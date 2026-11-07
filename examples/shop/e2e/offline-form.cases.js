@@ -1,4 +1,4 @@
-// The offline form cases (@qat/form/offline on /contact), shared by offline-form.spec.js (no
+// The offline form cases (@qatjs/form/offline on /contact), shared by offline-form.spec.js (no
 // service worker: the `online` event replays) and pwa.spec.js (the --pwa worker's Background Sync
 // too). The shop has no backend, so the test plays /api/messages; `context.route` also sees the
 // requests a service worker makes.

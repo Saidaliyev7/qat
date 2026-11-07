@@ -1,5 +1,5 @@
-// @qat/core/i18n in the toolchain (Phase 9a B4) on examples/shop (en and az): QX-I18N-MISSING-KEY and
-// QX-I18N-BARE-TEXT in qat check, i18n.d.ts, `qat i18n extract`, and compress's per-chunk message
+// @qatjs/core/i18n in the toolchain (Phase 9a B4) on examples/shop (en and az): QX-I18N-MISSING-KEY and
+// QX-I18N-BARE-TEXT in qatjs check, i18n.d.ts, `qatjs i18n extract`, and compress's per-chunk message
 // files, ICU compiled.
 import { spawnSync } from 'node:child_process'
 import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 describe('the toolchain: check, extract, types, the locale chunks (examples/shop in en and az)', () => {
   const repo = join(import.meta.dirname, '../../..')
-  const bin = join(import.meta.dirname, '../bin/qat.js')
+  const bin = join(import.meta.dirname, '../bin/qatjs.js')
   const shop = join(repo, 'examples/shop')
   const copy = join(shop, 'test-results/i18n')
   const run = (args: string[]) => spawnSync(process.execPath, [bin, ...args], { cwd: copy, encoding: 'utf8' })
@@ -21,7 +21,7 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     fresh()
     expect(diags().filter((d) => /^QX-I18N-/.test(d.code))).toEqual([])
     const dts = readFileSync(join(copy, 'i18n.d.ts'), 'utf8')
-    expect(dts).toContain(`declare module '@qat/core/i18n' {`)
+    expect(dts).toContain(`declare module '@qatjs/core/i18n' {`)
     expect(dts).toContain('"nav.cart": { count: string | number }')
     expect(dts).toContain('"products.reviews": { count: number }')
     expect(dts).toContain('"checkout.place": void')
@@ -36,7 +36,7 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     const d = diags().filter((x) => x.code === 'QX-I18N-MISSING-KEY')
     expect(d.map((x) => [x.file, x.severity, x.message]).sort()).toEqual([
       ['src/pages/checkout.qx', 'error', "The message key 'checkout.place' is missing in locales/az.json"],
-      ['src/pages/done.qx', 'error', "The message key 'done.thanks' is missing in every locale (locales/az.json, locales/en.json): add it, or run `qat i18n extract`"],
+      ['src/pages/done.qx', 'error', "The message key 'done.thanks' is missing in every locale (locales/az.json, locales/en.json): add it, or run `qatjs i18n extract`"],
     ])
     const r = run(['i18n', 'extract', '--json'])
     expect(JSON.parse(r.stdout).added).toEqual({ az: ['checkout.place', 'done.thanks'], en: ['done.thanks'] })
@@ -70,7 +70,7 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     expect(en().heading).toBe('Thanks!')
     expect(drift()).toEqual([])
     // (the default is the catalog's business: the compiled call is t(key, params), in dev and in a build)
-    const { compile } = await import('@qat/compiler')
+    const { compile } = await import('@qatjs/compiler')
     for (const dev of [false, true]) {
       const out = compile(readFileSync(f, 'utf8'), { filename: f, dev }).code
       expect(out).not.toContain('Thanks!')

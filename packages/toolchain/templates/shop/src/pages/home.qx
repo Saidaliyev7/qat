@@ -1,6 +1,6 @@
 // The front page: a heading and the featured products (from the route's load, rendered on the server).
-import { Head } from '@qat/head'
-import { t } from '@qat/core/i18n'
+import { Head } from '@qatjs/head'
+import { t } from '@qatjs/core/i18n'
 import { to } from '../routes.js'
 import { money, type Product } from '../data.js'
 import Card from '../ui/card/card.qx'

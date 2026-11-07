@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 
 const port = Number(process.argv[2] ?? 4190)
 const dist = join(import.meta.dirname, '../../packages/compiler/dist/browser')

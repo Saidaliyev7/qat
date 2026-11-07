@@ -11,10 +11,10 @@ Do not open a public issue, pull request or discussion for a vulnerability.
 
 Please send:
 
-- the affected package(s) and version(s) (`npm ls qat @qat/*`), and the browser or Node version
+- the affected package(s) and version(s) (`npm ls qat @qatjs/*`), and the browser or Node version
 - what an attacker can do, and under which conditions
 - the smallest reproduction you have: a `.qx`/`.tsx` component, the compiled output
-  (`qat check --json` or `npx qat compress`), or the steps against `qat dev`/`qat preview`
+  (`qatjs check --json` or `npx qatjs compress`), or the steps against `qatjs dev`/`qatjs preview`
 - whether it is already known to anyone else, and how you would like to be credited
 
 ## What happens next
@@ -39,7 +39,7 @@ credits the reporter unless you ask us not to. Please do not disclose before the
 | Version | Supported |
 |---|---|
 | the latest `0.9.0-rc.N` (the `next` channel) | yes: a fix ships as the next `0.9.0-rc.N` |
-| an earlier `0.9.0-rc.N` | no: upgrade (`qat upgrade` moves the project) |
+| an earlier `0.9.0-rc.N` | no: upgrade (`qatjs upgrade` moves the project) |
 | < 0.9 (`0.0.0`, unreleased development builds) | no |
 
 Once `stable` exists (0.9.0 on `latest`), its latest patch receives fixes too. Until 1.0, only the
@@ -51,5 +51,5 @@ What Qat guarantees — values are never markup, `innerHTML={…}` is the one HT
 `javascript:`/`vbscript:` URLs are refused, CSP-compatible output with SRI, `csp.json` and
 `audit.json` — and where each guarantee is tested is in [docs/security.md](./docs/security.md). A
 way around one of those guarantees is a vulnerability. `innerHTML={…}` with untrusted markup, the
-raw runtime API used by hand (`attr()` does not check URLs), and the dev server (`qat dev` is for
+raw runtime API used by hand (`attr()` does not check URLs), and the dev server (`qatjs dev` is for
 your machine, not for the network) are documented limits, not vulnerabilities.

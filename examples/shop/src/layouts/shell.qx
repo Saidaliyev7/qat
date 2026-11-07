@@ -1,6 +1,6 @@
 // The app shell: header, progress bar while a navigation is pending, the page in <qat-outlet>.
-import { Head } from '@qat/head'
-import { locale, setLocale, t } from '@qat/core/i18n'
+import { Head } from '@qatjs/head'
+import { locale, setLocale, t } from '@qatjs/core/i18n'
 import routes, { to } from '../routes.js'
 import { cart } from '../stores/cart.js'
 

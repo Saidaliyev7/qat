@@ -4,21 +4,21 @@ State that several people share and that merges after time offline; loads the se
 current; and changes you try before you make them. Everything here is opt-in,
 and nothing in it sends data anywhere but your own server.
 
-## Shared documents: `@qat/core/sync`
+## Shared documents: `@qatjs/core/sync`
 
 `shared(initial, { room })` is a deep store that everyone in `room` shares. You read and write it
 as you would a deep `state`:
 
 ```js
 // src/todos.js
-import { shared } from '@qat/core/sync'
+import { shared } from '@qatjs/core/sync'
 
 export const todos = shared([], { room: 'todos' })
 ```
 
 ```jsx
 // src/app.qx
-import { room } from '@qat/core/sync'
+import { room } from '@qatjs/core/sync'
 import { todos } from './todos.js'
 
 export default function App() {
@@ -49,11 +49,11 @@ queue up (`r.pending()`); on reconnect they are sent, and what others wrote mean
 Every client ends with the same document.
 
 It covers lists and maps. For rich text, which several people edit at once, use the Yjs adapter,
-`@qat/sync-yjs`: it carries a Yjs document through the same relay, its texts and maps as signals.
+`@qatjs/sync-yjs`: it carries a Yjs document through the same relay, its texts and maps as signals.
 
 ```js
 // src/notes.js
-import { yjs } from '@qat/sync-yjs'
+import { yjs } from '@qatjs/sync-yjs'
 
 export const notes = yjs('notes-7')
 export const body = notes.text('body') // body.y.insert(0, 'Hi'); body.value() is the text
@@ -71,7 +71,7 @@ How concurrent writes merge:
 - **A value you write is copied in.** Its objects and arrays become parts of the document, so
   editing your original afterwards changes nothing.
 
-The CRDT is Qat's own. Yjs is 29 kB gzip; Loro and Automerge ship over 1 MB of WASM. `@qat/core/sync` is
+The CRDT is Qat's own. Yjs is 29 kB gzip; Loro and Automerge ship over 1 MB of WASM. `@qatjs/core/sync` is
 2.2 kB gzip with its CRDT (665 B of that).
 
 ### Options
@@ -100,7 +100,7 @@ the whole log it holds, so what the relay lost comes back from the clients that 
 
 ```js
 // src/board.js
-import { shared } from '@qat/core/sync'
+import { shared } from '@qatjs/core/sync'
 
 export const board = shared({ title: '', cards: [] }, {
   room: 'board',
@@ -127,19 +127,19 @@ Presence is opt-in: nothing is sent until you call `present()`. It is never stor
 
 On a server-rendered route, `shared()` renders the relay's latest state, and the page carries it so
 the browser starts from the same state. Such a page is sent as `Cache-Control: private, no-store`,
-so it never lands in a shared cache. A static route cannot use `@qat/core/sync` (`QX-SYNC-STATIC`): its
+so it never lands in a shared cache. A static route cannot use `@qatjs/core/sync` (`QX-SYNC-STATIC`): its
 page is built once, and a shared document changes after that.
 
 ## The relay
 
-`qat dev` and `qat preview` serve a relay at `/__qat/sync`, with rooms kept in
-`node_modules/.qat/sync`. In production, `@qat/sync-server` is the reference relay. Attach it to
+`qatjs dev` and `qatjs preview` serve a relay at `/__qat/sync`, with rooms kept in
+`node_modules/.qat/sync`. In production, `@qatjs/sync-server` is the reference relay. Attach it to
 your own server:
 
 ```js
 // server.js
 import { createServer } from 'node:http'
-import { attach, file, relay } from '@qat/sync-server'
+import { attach, file, relay } from '@qatjs/sync-server'
 
 const rooms = relay({ store: file('./rooms'), cap: 5e6, version: 2 })
 const server = createServer((req, res) => res.writeHead(404).end())
@@ -149,7 +149,7 @@ server.listen(3000)
 
 - **`onJoin(req, room)`** decides who may join. It reads the request's own auth (its cookies, its
   headers); a refused join closes the socket, and the client's status becomes `'denied'`. It is
-  required: without it, `attach` lets nobody join. (`qat dev` and `qat preview`, on your machine,
+  required: without it, `attach` lets nobody join. (`qatjs dev` and `qatjs preview`, on your machine,
   let everyone in.)
 - **`version`** is the highest store version your deploy has. A client that claims a higher one,
   in its join or in a migration, is closed (4008). Without it, any member could raise a room past
@@ -192,8 +192,8 @@ export default function Product({ id }) {
 A live load needs a key (`QX-LIVE-KEY`), unless an api operation keys it, as
 `load(() => api.stock.get({ id }), { live: true })` does.
 
-On the server, a hub from `@qat/server/live` resolves each key with the session's own request, so
-the auth is the request's. Put it in `server/live.js`: `qat dev` and `qat preview` serve it at
+On the server, a hub from `@qatjs/server/live` resolves each key with the session's own request, so
+the auth is the request's. Put it in `server/live.js`: `qatjs dev` and `qatjs preview` serve it at
 `/__qat/live`. The example's `node:sqlite` needs Node 22.13 or later (on 22.12, Qat's minimum, it
 is behind `--experimental-sqlite`). `sqlite()` takes any connection with the same `prepare` and
 `exec`, so better-sqlite3's works too.
@@ -201,7 +201,7 @@ is behind `--experimental-sqlite`). `sqlite()` takes any connection with the sam
 ```js
 // server/live.js
 import { DatabaseSync } from 'node:sqlite'
-import { live, sqlite } from '@qat/server/live'
+import { live, sqlite } from '@qatjs/server/live'
 
 const db = new DatabaseSync('stock.db')
 const count = db.prepare('select n from stock where id = ?')
@@ -217,10 +217,10 @@ export default hub
 - **Cap:** a session holds at most 50 keys (`cap`); the rest are left out.
 - **One read:** `GET /__qat/live?k=<key>` returns a key's value once. A live load can read its
   first value there, and so can the server render, in process, through `withLive(handler, hub)`.
-- **Disconnects:** with no session, `stale` (from `@qat/core/live`) is true and the loads keep what they
+- **Disconnects:** with no session, `stale` (from `@qatjs/core/live`) is true and the loads keep what they
   had. When the session comes back, every live load fetches again, as any load does.
-- **Transport:** Server-Sent Events by default. `import '@qat/core/live/ws'` uses a WebSocket to the same
-  path instead; `@qat/sync-server`'s `attach(server, relay, { live: hub })` serves it beside the
+- **Transport:** Server-Sent Events by default. `import '@qatjs/core/live/ws'` uses a WebSocket to the same
+  path instead; `@qatjs/sync-server`'s `attach(server, relay, { live: hub })` serves it beside the
   relay.
 
 Adapters turn your database's changes into `changed()`:
@@ -233,7 +233,7 @@ Adapters turn your database's changes into `changed()`:
 
 Where it runs:
 
-- **Node:** in process (`withLive`), as `qat preview` runs it.
+- **Node:** in process (`withLive`), as `qatjs preview` runs it.
 - **workerd (Cloudflare):** one request cannot write to a stream that another request opened. Keep
   the hub in a Durable Object, which all its requests share, and pass `/__qat/live` to it.
   `examples/workerd/test/live.test.ts` runs it this way.
@@ -251,7 +251,7 @@ the change would leave it, and then commit it or discard it.
 
 ```jsx
 // src/pages/orders.qx
-import { Compare, scenario, scoped } from '@qat/core/scenario'
+import { Compare, scenario, scoped } from '@qatjs/core/scenario'
 import { setStatus } from '../api.js'
 
 export default function Orders({ data }) {
@@ -297,14 +297,14 @@ export default function Orders({ data }) {
 - **`s.commit()`** is ordered, not atomic:
   - first it checks for conflicts. If a field the branch wrote has changed meanwhile, say through a
     live push from another session, it returns `QX-SCENARIO-CONFLICT` with those fields and commits
-    nothing. A field of a shared document (`@qat/core/sync`) is merged instead;
+    nothing. A field of a shared document (`@qatjs/core/sync`) is merged instead;
   - then it runs each step in order, a mutate through its own request, which the server checks
     again;
   - the first step that fails stops the commit. That step is put back, the report says which one
     it was, and the branch stays open with the steps left.
   - `commit({ transaction })` is reserved.
 - **`s.discard()`** drops the branch.
-- **QX-SCENARIO-UNTRACKED** (a warning; an error with `qat check --strict`): `s.run(fn)` or a
+- **QX-SCENARIO-UNTRACKED** (a warning; an error with `qatjs check --strict`): `s.run(fn)` or a
   mutate's `apply` calls something that acts on the world (a request, storage, a socket), followed
   through the file's own functions. That call runs at once, for real. Put it in the mutate's
   `commit`.
@@ -316,5 +316,5 @@ orders meanwhile, the commit stops with the conflict.
 
 ## Try it
 
-`examples/sync` is a shared todo list: run `qat dev` and open it in two windows. Its Playwright
+`examples/sync` is a shared todo list: run `qatjs dev` and open it in two windows. Its Playwright
 tests use two browser contexts, one of which goes offline and merges on reconnect.

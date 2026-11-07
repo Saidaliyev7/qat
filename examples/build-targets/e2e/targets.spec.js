@@ -1,4 +1,4 @@
-// import.meta.glob and a module worker in Chrome, against `qat dev` (default) and the build
+// import.meta.glob and a module worker in Chrome, against `qatjs dev` (default) and the build
 // (QAT_SERVER=preview): the same app, the same results.
 import { expect, test } from '@playwright/test'
 

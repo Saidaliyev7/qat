@@ -2,7 +2,7 @@
 import { provideZonelessChangeDetection } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { createCustomElement } from '@angular/elements'
-import { adapter } from '@qat/bridge-angular/remote'
+import { adapter } from '@qatjs/bridge-angular/remote'
 import { RatingComponent } from './rating.component'
 
 const app = await createApplication({ providers: [provideZonelessChangeDetection()] })

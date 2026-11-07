@@ -1,6 +1,6 @@
 // tiny-date: format(date, pattern, locale = 'en'). The tokens: yyyy, MM, dd (numbers), MMMM, MMM
 // (month names), EEEE, EEE (day names). The names live in one table per locale; qat.shake.json tells
-// `qat compress` which calls need them, and the flags below gate them (unbuilt, every flag is on).
+// `qatjs compress` which calls need them, and the flags below gate them (unbuilt, every flag is on).
 import en from './names/en.js'
 import az from './names/az.js'
 import de from './names/de.js'

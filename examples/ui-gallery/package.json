@@ -4,16 +4,16 @@
   "type": "module",
   "description": "Every qat/ui component in its typical states, checked with axe (WCAG 2.1 AA) in Playwright.",
   "scripts": {
-    "dev": "node copy-ui.js && qat dev .",
+    "dev": "node copy-ui.js && qatjs dev .",
     "e2e": "playwright test && QAT_SERVER=preview playwright test"
   },
   "dependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/ui": "workspace:*",
-    "@qat/form": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/ui": "workspace:*",
+    "@qatjs/form": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@playwright/test": "1.64.1",
     "@axe-core/playwright": "4.14.0"
   }

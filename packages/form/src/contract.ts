@@ -3,7 +3,7 @@
  * Forms from a backend contract and from Standard Schema validators (Phase 9a B2, additions §6.4),
  * over `form()` unchanged:
  *
- *   form(api.users.create)                 the operation's request schema (`qat api`): fields,
+ *   form(api.users.create)                 the operation's request schema (`qatjs api`): fields,
  *                                          required, length, range, enum, format; submit calls it
  *   form(api.users.create, { schema })     the contract first, the schema refines it
  *   form({ schema: zodSchema })            a Standard Schema validator alone (zod, valibot, arktype)
@@ -18,9 +18,9 @@
  * let f = form(api.users.create)
  * <form novalidate on:submit={f.submit()}> <input ref={f.field('email')} /> … </form>
  */
-import { type FieldRule, type Form, form } from '@qat/form'
+import { type FieldRule, type Form, form } from '@qatjs/form'
 
-/** one field of an operation's body, as `qat api` writes it */
+/** one field of an operation's body, as `qatjs api` writes it */
 export interface ContractField {
   type?: FieldRule['type']
   required?: boolean

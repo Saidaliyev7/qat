@@ -1,5 +1,5 @@
 // <OtpField> (qat/ui, 9b B2 wave 3), the .tsx twin of otp.qx: the same component, the same output.
-import { For, emits, shallow, type Events, type QatNode } from '@qat/core'
+import { For, emits, shallow, type Events, type QatNode } from '@qatjs/core'
 import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import '../input/input.css'

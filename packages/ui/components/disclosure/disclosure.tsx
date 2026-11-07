@@ -1,5 +1,5 @@
 // <Accordion>, <Tree>, <Disclosure> (qat/ui, 9b B2 wave 2), the .tsx twin of disclosure.qx: the same components, the same output.
-import { For, If, derived, emits, shallow, state, watch, type Events, type QatNode } from '@qat/core'
+import { For, If, derived, emits, shallow, state, watch, type Events, type QatNode } from '@qatjs/core'
 import { step, typeahead, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './disclosure.css'

@@ -1,11 +1,11 @@
-// @qat/report-sentry (Phase 9a B5): the DSN's envelope URL, the event's exception chain, the
+// @qatjs/report-sentry (Phase 9a B5): the DSN's envelope URL, the event's exception chain, the
 // envelope's items (report() as an attachment, its length in bytes), beforeSend.
 import { describe, expect, it } from 'vitest'
 import { capture, endpoint, envelope, exception, sentry } from '../src/index'
 
 const dsn = 'https://k3y@o1.ingest.example.io/42'
 
-describe('@qat/report-sentry', () => {
+describe('@qatjs/report-sentry', () => {
   it('endpoint: the project’s envelope URL; a path prefix is kept; a bad DSN throws', () => {
     expect(endpoint(dsn)).toBe('https://o1.ingest.example.io/api/42/envelope/?sentry_key=k3y&sentry_version=7&sentry_client=qat.report-sentry/0.9.0')
     expect(endpoint('https://k@sentry.example/prefix/7')).toMatch(/^https:\/\/sentry\.example\/prefix\/api\/7\/envelope\//)

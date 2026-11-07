@@ -8,7 +8,7 @@ the first time.
 tasks/<id>/task.md            the task, framework-neutral, with its element contract (data-testid, routes)
 hidden/<id>.spec.js           its hidden Playwright test (uses hidden/fixture.mjs)
 reference/{react,qat}/<id>/   a reference solution per framework, overlaid on the template
-templates/{react,qat}/        the starting apps: Vite + React 19 + react-router 7; `qat init` (with AGENTS.md)
+templates/{react,qat}/        the starting apps: Vite + React 19 + react-router 7; `qatjs init` (with AGENTS.md)
 api/server.mjs                the tasks' API under /api (more endpoints: api/routes/*.mjs)
 scripts/prepare.mjs           a run folder: template + TASK.md + node_modules, outside the repo
 scripts/score.mjs             dev server + hidden test + production build → pass or a failure category

@@ -78,14 +78,14 @@ describe('compressFramework: a Vue remote qat builds', () => {
     expect(m.framework).toBe('vue')
     expect(m.exposes['./Stars']).toMatchObject({ props: ['value', 'max', 'label'], events: ['rate'] })
     expect(m.shared.vue).toMatchObject({ version: '3.5.44', singleton: true })
-    expect(Object.keys(m.shared).sort()).toEqual(['@qat/bridge-vue', '@vue/reactivity', '@vue/runtime-core', '@vue/runtime-dom', '@vue/shared', 'vue'])
+    expect(Object.keys(m.shared).sort()).toEqual(['@qatjs/bridge-vue', '@vue/reactivity', '@vue/runtime-core', '@vue/runtime-dom', '@vue/shared', 'vue'])
     for (const s of Object.values(m.shared) as any[]) for (const f of Object.values(s.imports) as string[]) expect(existsSync(join(out, f))).toBe(true)
     expect(r.runtime).toBeGreaterThan(40_000)
     // (the expose: the component, its scoped style; vue and the bridge imported by name)
     const expose = readFileSync(join(out, m.exposes['./Stars'].file), 'utf8')
     expect(expose.length).toBeLessThan(4000)
     expect(expose).toMatch(/from\s*["']vue["']/)
-    expect(expose).toMatch(/from\s*["']@qat\/bridge-vue\/remote["']/)
+    expect(expose).toMatch(/from\s*["']@qatjs\/bridge-vue\/remote["']/)
     expect(expose).toContain('.stars button.on[data-v-')
     const el = r.elements.modules[0].declarations[0]
     expect(el).toMatchObject({ tagName: 'vuewidgets-stars', events: [{ name: 'rate', type: { text: 'CustomEvent<number>' } }] })
@@ -93,7 +93,7 @@ describe('compressFramework: a Vue remote qat builds', () => {
   }, 120_000)
   it('the framework runtime is never bundled into a shared module of a shell (the import map gives the remotes’ singleton)', () => {
     for (const id of ['vue', '@vue/runtime-dom', '@angular/core', '@angular/common/http', 'rxjs', 'rxjs/operators', 'tslib']) expect(FRAMEWORK_RUNTIME.test(id), id).toBe(true)
-    for (const id of ['qat', '@qat/router', 'dayjs', 'vuex-thing', 'angular-x']) expect(FRAMEWORK_RUNTIME.test(id), id).toBe(false)
+    for (const id of ['qat', '@qatjs/router', 'dayjs', 'vuex-thing', 'angular-x']) expect(FRAMEWORK_RUNTIME.test(id), id).toBe(false)
   })
 })
 
@@ -136,10 +136,10 @@ describe('a shell and its bridged remotes', () => {
     mkdirSync(join(root, 'src'), { recursive: true })
     writeFileSync(join(root, 'package.json'), '{ "name": "shell", "type": "module" }')
     writeFileSync(join(root, 'qat.federate.js'), `export default { name: 'shell', remotes: { ngorders: '${s.url}/ng/qat.json' } }\n`)
-    writeFileSync(join(root, 'src/routes.js'), `import { router } from '@qat/router'\nimport { remote } from '@qat/federate'\nexport default router({ '/o/**': remote('ngorders', './routes', { ssr: 'import' }) })\n`)
+    writeFileSync(join(root, 'src/routes.js'), `import { router } from '@qatjs/router'\nimport { remote } from '@qatjs/federate'\nexport default router({ '/o/**': remote('ngorders', './routes', { ssr: 'import' }) })\n`)
     try {
       expect(await writeRemoteTypes(root)).toEqual({ read: ['ngorders'], missing: [] })
-      expect(readFileSync(join(root, 'remotes.d.ts'), 'utf8')).toContain(`"ngorders-table": import('@qat/core').RemoteElement<{ "rows": any[]; "picked": string; "free": any }, { "select": any }>`)
+      expect(readFileSync(join(root, 'remotes.d.ts'), 'utf8')).toContain(`"ngorders-table": import('@qatjs/core').RemoteElement<{ "rows": any[]; "picked": string; "free": any }, { "select": any }>`)
       const d = await checkFederationEnv(root)
       expect(d.map((x) => `${x.code} ${x.severity}`)).toEqual(['QX-FEDERATION-SSR error'])
       expect(d[0].message).toContain("`ssr: 'import'` is Qat-only")
@@ -149,11 +149,11 @@ describe('a shell and its bridged remotes', () => {
   })
 })
 
-describe('qat dev on a bridged remote', () => {
+describe('qatjs dev on a bridged remote', () => {
   it('its manifest: the exposes are the dev wrappers (with the components’ props and events), its runtime shared from the dev server', async () => {
     const cfg = await readFederation(fed('vue-widgets'))
     const b = devBridged(fed('vue-widgets'), cfg)
-    expect(b.exposes).toEqual({ './Stars': { file: '@qat/expose/Stars.js', props: ['value', 'max', 'label'], events: ['rate'] } })
+    expect(b.exposes).toEqual({ './Stars': { file: '@qatjs/expose/Stars.js', props: ['value', 'max', 'label'], events: ['rate'] } })
     expect(b.shared('http://localhost:9', { vue: '/@modules/vue/dist/vue.runtime.esm-bundler.js', '@vue/shared': '/@modules/@vue/shared/dist/shared.esm-bundler.js', dayjs: '/@modules/dayjs/esm/index.js', 'vue/': '/@modules/vue/' })).toEqual({
       vue: { version: '3.5.44', imports: { vue: 'http://localhost:9/@modules/vue/dist/vue.runtime.esm-bundler.js' }, singleton: true },
       '@vue/shared': { version: '3.5.44', imports: { '@vue/shared': 'http://localhost:9/@modules/@vue/shared/dist/shared.esm-bundler.js' }, singleton: true },
@@ -161,7 +161,7 @@ describe('qat dev on a bridged remote', () => {
   })
   it('the expose mounts the newest component; the component module’s footer registers it and swaps the mounted instances to a newer one (HMR)', async () => {
     const cfg = { name: 'vw', framework: 'vue', exposes: { './Stars': './src/stars.vue' } }
-    expect(devExpose(cfg, './Stars', '/src/stars.vue')).toContain(`import "/src/stars.vue"\nimport { adapter } from '@qat/bridge-vue/remote'\nconst b = globalThis.__qat_bridged["vw/Stars"]`)
+    expect(devExpose(cfg, './Stars', '/src/stars.vue')).toContain(`import "/src/stars.vue"\nimport { adapter } from '@qatjs/bridge-vue/remote'\nconst b = globalThis.__qat_bridged["vw/Stars"]`)
     const footer = devFooter(cfg, './Stars', 'const stars_default = {}\nexport { stars_default as default }')!
     expect(footer).toContain('("vw/Stars", stars_default)')
     expect(devFooter(cfg, './Stars', 'export const x = 1')).toBe(null)

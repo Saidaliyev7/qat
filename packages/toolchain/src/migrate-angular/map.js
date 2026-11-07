@@ -1,10 +1,10 @@
-// `qat migrate --map` for Angular (Phase 10 B2): before converting, the app's DI graph — its
+// `qatjs migrate --map` for Angular (Phase 10 B2): before converting, the app's DI graph — its
 // services (root or provided by a component), who injects them, what each holds (state: a
 // BehaviorSubject, signals; requests: HttpClient) — its injection tokens, its interceptors, and the
 // Qat-shaped proposals it leads to:
 //
 //   - a root service holding state → a store module (its subjects signals, its derived streams computed)
-//   - a root service of requests only → an API module (`qat api` from the OpenAPI spec when there is one)
+//   - a root service of requests only → an API module (`qatjs api` from the OpenAPI spec when there is one)
 //   - a service a component provides → `provide` there, `inject` below
 //   - an InjectionToken with a root factory → a module constant; any other → a `provide` key
 //   - a stateless service one component injects → its functions in that component
@@ -20,7 +20,7 @@ import { serviceStreams } from './streams.js'
 const posix = (/** @type {string} */ p) => p.split(sep).join('/')
 const camel = (/** @type {string} */ s) => s[0].toLowerCase() + s.slice(1)
 
-/** OpenAPI specs in the repository (not node_modules): `qat api`'s input */
+/** OpenAPI specs in the repository (not node_modules): `qatjs api`'s input */
 function openapiSpecs(/** @type {string} */ dir) {
   /** @type {string[]} */ const out = []
   const walk = (/** @type {string} */ d, depth = 0) => {
@@ -107,7 +107,7 @@ export function mapAngular(dir) {
     else if (s.requests.length)
       proposals.push(
         specs.length
-          ? { id: `api:${s.name}`, kind: 'api', safe: false, title: `${s.name} is requests only (${s.requests.join(', ')}) → \`qat api ${specs[0]}\` writes a typed client for them (review: its names are the spec's)`, files: [s.file, specs[0]], detail: { service: s.name, requests: s.requests, spec: specs[0] } }
+          ? { id: `api:${s.name}`, kind: 'api', safe: false, title: `${s.name} is requests only (${s.requests.join(', ')}) → \`qatjs api ${specs[0]}\` writes a typed client for them (review: its names are the spec's)`, files: [s.file, specs[0]], detail: { service: s.name, requests: s.requests, spec: specs[0] } }
           : { id: `api:${s.name}`, kind: 'api', safe: true, title: `${s.name} is requests only (${s.requests.join(', ')}) → an API module: each method a promise, \`load\`/\`mutate\` in the components`, files: [s.file], detail: { service: s.name, requests: s.requests } },
       )
     else if (s.injectedBy.length === 1 && !s.requests.length) proposals.push({ id: `inline:${s.name}`, kind: 'inline', safe: false, title: `${s.name} holds nothing and only ${s.injectedBy[0].split('#')[1]} injects it → its functions in ${s.injectedBy[0].split('#')[1]} (review: it may be meant for more)`, files: [s.file, s.injectedBy[0].split('#')[0]], detail: { service: s.name, reader: s.injectedBy[0] } })
@@ -120,7 +120,7 @@ export function mapAngular(dir) {
 /** the map as Markdown, with a Mermaid graph of who injects what */
 export function mapAngularMarkdown(/** @type {ReturnType<typeof mapAngular>} */ m) {
   const comps = m.classes.filter((c) => c.kind === 'component').length
-  const L = [`# DI graph of ${posix(m.root).replace(/^.*\//, '')}`, '', `${comps} components, ${m.services.size} services (${[...m.services.values()].filter((s) => s.root).length} root), ${m.tokens.length} tokens, ${m.interceptors.length} interceptors${m.specs.length ? `, OpenAPI: ${m.specs.join(', ')}` : ''}. Proposals: ${m.proposals.length} (${m.proposals.filter((p) => p.safe).length} safe: \`qat migrate --apply-map\`).`, '']
+  const L = [`# DI graph of ${posix(m.root).replace(/^.*\//, '')}`, '', `${comps} components, ${m.services.size} services (${[...m.services.values()].filter((s) => s.root).length} root), ${m.tokens.length} tokens, ${m.interceptors.length} interceptors${m.specs.length ? `, OpenAPI: ${m.specs.join(', ')}` : ''}. Proposals: ${m.proposals.length} (${m.proposals.filter((p) => p.safe).length} safe: \`qatjs migrate --apply-map\`).`, '']
   for (const p of m.proposals) L.push(`- ${p.safe ? '**safe** ' : ''}${p.title} — ${p.files.map((f) => `[${f}](${f})`).join(', ')}`)
   const node = (/** @type {string} */ id) => id.replace(/[^A-Za-z0-9_]/g, '_')
   L.push('', '```mermaid', 'graph LR')

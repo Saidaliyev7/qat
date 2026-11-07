@@ -5,24 +5,24 @@ Qat reads that description once, at build time, and the app is typed and checked
 
 | From the backend | In the app | Checked by |
 |---|---|---|
-| OpenAPI operations | `api.orders.create(…)`, typed params, responses and errors | TypeScript; `qat check --api-drift` |
+| OpenAPI operations | `api.orders.create(…)`, typed params, responses and errors | TypeScript; `qatjs check --api-drift` |
 | A request body's schema | `form(api.orders.create)`: fields, required, length, pattern | `QX-FORM-UNKNOWN-FIELD`, `QX-FORM-SCHEMA-DRIFT` |
-| Permissions (policy.json or the OAuth scopes) | `can('orders.place')` | `QX-POLICY-UNKNOWN`; `qat check --policy` |
+| Permissions (policy.json or the OAuth scopes) | `can('orders.place')` | `QX-POLICY-UNKNOWN`; `qatjs check --policy` |
 | Message catalogs (locales/*.json) | `t('checkout.title')` | `QX-I18N-MISSING-KEY`, `QX-I18N-DEFAULT-DRIFT` |
 | Your error tracker | `onError(sentry(…))`, `onError(otel(…))` | the `.qx` line in every stack |
 
 Every example on this page is type-checked inside `examples/shop`, against the client it generates
 (`packages/toolchain/test/docs-backend.test.ts`).
 
-## A typed client: `qat api`
+## A typed client: `qatjs api`
 
 ```sh
-qat api openapi.json --out src/contract
+qatjs api openapi.json --out src/contract
 ```
 
-`qat api` reads an OpenAPI document — a file or a URL, OpenAPI 3.x or Swagger 2.0, JSON or YAML —
+`qatjs api` reads an OpenAPI document — a file or a URL, OpenAPI 3.x or Swagger 2.0, JSON or YAML —
 and writes `src/contract/index.ts`: one namespace per tag, one function per operation, `fetch` only.
-It records the source in `package.json#qat.api`, so `qat api` alone regenerates:
+It records the source in `package.json#qat.api`, so `qatjs api` alone regenerates:
 
 ```json
 { "qat": { "api": { "source": "openapi.json", "out": "src/contract", "validate": true } } }
@@ -31,7 +31,7 @@ It records the source in `package.json#qat.api`, so `qat api` alone regenerates:
 A document behind auth: the token is used for the request and never written anywhere.
 
 ```sh
-qat api https://api.example.com/openapi.json --header "Authorization: Bearer $QAT_API_TOKEN"
+qatjs api https://api.example.com/openapi.json --header "Authorization: Bearer $QAT_API_TOKEN"
 ```
 
 In a `load`, pass the load's `signal` on: leaving the page aborts the request. The compiler keys the
@@ -79,15 +79,15 @@ export async function place(email: string, name: string, zip: string) {
 }
 ```
 
-**Drift.** When the backend changes, `qat check --api-drift` compares the source with the client
+**Drift.** When the backend changes, `qatjs check --api-drift` compares the source with the client
 that was generated from it: one `QX-API-DRIFT` per changed operation, naming the components that
 call it. It is the only check that fetches.
 
 ```sh
-qat check --api-drift
+qatjs check --api-drift
 ```
 
-**Validate.** With `"validate": true` (or `qat api --validate`), each response in `qat dev` is
+**Validate.** With `"validate": true` (or `qatjs api --validate`), each response in `qatjs dev` is
 checked against its schema; a mismatch is a `QX-API-CONTRACT` warning in the console and the
 devtools. A build carries none of that code.
 
@@ -100,7 +100,7 @@ compile error (`QX-FORM-UNKNOWN-FIELD`); when the contract changes under a form,
 its field.
 
 ```jsx
-import { form } from '@qat/form'
+import { form } from '@qatjs/form'
 import { api } from '../contract/index.ts'
 
 export default function Signup() {
@@ -127,7 +127,7 @@ contract, or stands alone:
 
 ```jsx
 import { z } from 'zod'
-import { form } from '@qat/form'
+import { form } from '@qatjs/form'
 
 const schema = z.object({ email: z.email(), age: z.number().min(18) })
 
@@ -144,7 +144,7 @@ export default function Join() {
 }
 ```
 
-## Permissions: `@qat/policy`
+## Permissions: `@qatjs/policy`
 
 `policy.json` declares what can be asked; who may do it is the app's to answer.
 
@@ -156,22 +156,22 @@ export default function Join() {
 ```
 
 Without a policy.json, the permissions are the OAuth scopes of the OpenAPI security schemes (`qat
-api` writes them). `qat check` and `qat dev` write `policy.d.ts`, so `can()` takes only declared
+api` writes them). `qatjs check` and `qatjs dev` write `policy.d.ts`, so `can()` takes only declared
 names, and a typo is `QX-POLICY-UNKNOWN` with the nearest name as its fix.
 
 The resolver is any function: a role table, a token's scopes, an answer from the server kept in a
 signal. One that reads signals makes everything that asks reactive.
 
 ```ts
-import { signal } from '@qat/core'
-import { providePolicy } from '@qat/policy'
+import { signal } from '@qatjs/core'
+import { providePolicy } from '@qatjs/policy'
 
 export const scopes = signal<string[]>([])
 providePolicy((p) => scopes().includes(p))
 ```
 
 ```jsx
-import { can } from '@qat/policy'
+import { can } from '@qatjs/policy'
 
 export default function Orders() {
   return (
@@ -188,10 +188,10 @@ redirect: '/' })`. The audit reads the program graph — per route what it requi
 components ask for, which roles reach it, and the declared permissions nothing uses:
 
 ```sh
-qat check --policy
+qatjs check --policy
 ```
 
-## Messages: `@qat/core/i18n`
+## Messages: `@qatjs/core/i18n`
 
 `locales/<locale>.json` per language, flat or nested; ICU plural and select, compiled at build so
 the runtime (600 B) has no parser. `t()` is typed from the catalogs: its keys, and each message's
@@ -205,7 +205,7 @@ params.
 ```
 
 ```jsx
-import { t, locale, setLocale } from '@qat/core/i18n'
+import { t, locale, setLocale } from '@qatjs/core/i18n'
 
 export default function Header() {
   return (
@@ -223,48 +223,48 @@ export default function Header() {
 A key a locale lacks is `QX-I18N-MISSING-KEY`, naming the locale; prose in JSX that is not a `t()`
 call is `QX-I18N-BARE-TEXT` (mark an element `i18n-ignore` to say it is not prose). The second
 argument, the default text, is written in the source locale — index.html's `<html lang>` — and
-never reaches the output; `qat i18n extract` writes it into the source catalog and `TODO` into the
+never reaches the output; `qatjs i18n extract` writes it into the source catalog and `TODO` into the
 others, and `QX-I18N-DEFAULT-DRIFT` says when the two diverge (`--defaults` makes the catalog follow
 the code):
 
 ```sh
-qat i18n extract
+qatjs i18n extract
 ```
 
 In the editor, each `t('key')` shows the source locale's text after it, and the hover shows every
-locale's text linked to its line; in `qat dev --devtools`, the **Aa** button names the key of any
+locale's text linked to its line; in `qatjs dev --devtools`, the **Aa** button names the key of any
 text on the page.
 
 ## Errors to your tracker
 
 What no `{try}` catches goes to `onError`. The adapters send it with every frame at its `.qx` line —
-`qat dev` has the source maps inline, a build has them with `qat compress --sourcemap`. With
-`report: true` and @qat/devtools in the page, Phase 8's `report()` (snapshot, action log, recent
+`qatjs dev` has the source maps inline, a build has them with `qatjs compress --sourcemap`. With
+`report: true` and @qatjs/devtools in the page, Phase 8's `report()` (snapshot, action log, recent
 errors) goes with it. It is off by default: the report is the page's state, and Sentry is a third
 party.
 
 ```ts
-import { onError } from '@qat/core'
-import { sentry } from '@qat/report-sentry'
-import { otel } from '@qat/report-otel'
+import { onError } from '@qatjs/core'
+import { sentry } from '@qatjs/report-sentry'
+import { otel } from '@qatjs/report-otel'
 
 const toSentry = sentry({ dsn: 'https://public@o1.ingest.example.io/42', release: '1.4.0' })
 const toOtel = otel({ endpoint: 'https://collector.example.com/v1/logs', service: 'shop' })
 onError((e) => (toSentry(e), toOtel(e)))
 ```
 
-`@qat/report-sentry` posts to Sentry's envelope endpoint (no SDK; 1.15 kB). `@qat/report-otel`
+`@qatjs/report-sentry` posts to Sentry's envelope endpoint (no SDK; 1.15 kB). `@qatjs/report-otel`
 sends an OTLP/HTTP log record with the semantic conventions' `exception.*` attributes, or, given the
 app's own tracer, an `exception` span:
 
 ```ts
-import { onError } from '@qat/core'
-import { otel, type Tracer } from '@qat/report-otel'
+import { onError } from '@qatjs/core'
+import { otel, type Tracer } from '@qatjs/report-otel'
 
 declare const tracer: Tracer // e.g. trace.getTracer('shop') from @opentelemetry/api
 onError(otel({ tracer }))
 ```
 
-Both resolve stacks with `@qat/stack`, which any other tracker can use the same way:
+Both resolve stacks with `@qatjs/stack`, which any other tracker can use the same way:
 `await resolve(error)` gives `{ type, message, frames: [{ fn, file: '/src/pages/checkout.qx', line,
 col, mapped, app }], cause? }`.

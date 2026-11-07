@@ -1,6 +1,6 @@
 import { RecoveryCode, VaultUnlock, type VaultLike } from '../ui/vault/vault.qx'
 
-// (a stand-in of @qat/vault's vault: this page opens nothing — its "create" shows a sample code)
+// (a stand-in of @qatjs/vault's vault: this page opens nothing — its "create" shows a sample code)
 const sample = 'legal winner thank year wave sausage worth useful legal winner thank yellow'.split(' ')
 
 export default function Example() {

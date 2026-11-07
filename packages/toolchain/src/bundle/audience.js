@@ -1,5 +1,5 @@
-// Audience builds in `qat compress` (additions §6.2.1; the mechanism of Phase 7, which Phase 9's
-// @qat/policy binds to `can()`): `qat compress --audience officer` writes `dist/officer/`, a build
+// Audience builds in `qatjs compress` (additions §6.2.1; the mechanism of Phase 7, which Phase 9's
+// @qatjs/policy binds to `can()`): `qatjs compress --audience officer` writes `dist/officer/`, a build
 // without the pages whose `page(p, { audience })` does not name `officer`.
 //
 // - The route table is cut before it is compiled (`strip`), so the removed pages' modules are never
@@ -12,7 +12,7 @@
 //   their paths, nor the other audiences' names: nothing of what was removed is in the output.)
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { toURLPath } from '../paths.js'
 
 const IGNORE = new Set(['node_modules', 'dist', '.git'])
@@ -36,14 +36,14 @@ function tableSources(/** @type {string} */ root, /** @type {string} */ dir = ro
  *   (`compiled`: compress's compile results, by file; `fail`: how compress collects errors)
  */
 export async function audienceBuild(root, audience, { compiled, fail }) {
-  const { audienceTables, audienceLinkDiagnostic, audienceValueDiagnostics, brokenLink, moduleBundleFacts, stripAudience } = await import('@qat/compiler')
+  const { audienceTables, audienceLinkDiagnostic, audienceValueDiagnostics, brokenLink, moduleBundleFacts, stripAudience } = await import('@qatjs/compiler')
   const tables = audienceTables(tableSources(root))
   const named = [...new Set(tables.flatMap((t) => t.audiences))].sort()
-  if (!/^[\w-]+$/.test(audience)) throw new Error(`qat compress --audience ${audience}: an audience is a name (letters, digits, - and _)`)
+  if (!/^[\w-]+$/.test(audience)) throw new Error(`qatjs compress --audience ${audience}: an audience is a name (letters, digits, - and _)`)
   if (!named.includes(audience))
-    throw new Error(`qat compress --audience ${audience}: no route names it. The route tables name ${named.length ? named.map((a) => `'${a}'`).join(', ') : 'no audience'} (page(p, { audience: [...] }))`)
+    throw new Error(`qatjs compress --audience ${audience}: no route names it. The route tables name ${named.length ? named.map((a) => `'${a}'`).join(', ') : 'no audience'} (page(p, { audience: [...] }))`)
   const invalid = tables.flatMap((t) => audienceValueDiagnostics(t, readFileSync(join(root, t.file), 'utf8')))
-  if (invalid.length) throw new Error('qat compress: \n' + invalid.map((/** @type {any} */ d) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.message}`).join('\n'))
+  if (invalid.length) throw new Error('qatjs compress: \n' + invalid.map((/** @type {any} */ d) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.message}`).join('\n'))
   /** @type {{ table: string, included: string[], excluded: string[] }[]} */
   const cut = []
   /** what a link check has already looked at (the probe pass and the build read the same modules) */

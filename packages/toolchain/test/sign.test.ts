@@ -1,14 +1,14 @@
 // Signed manifests (Phase 7b): sign/verify (ed25519, node:crypto) over the canonical JSON, and the
-// CLI: `qat federate --sign key.pem`, `qat verify file.json [--key public.pem]`.
+// CLI: `qatjs federate --sign key.pem`, `qatjs verify file.json [--key public.pem]`.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { canonical, keygen, sign, verify } from '../src/sign.js'
-import { readManifest } from '@qat/schemas'
+import { readManifest } from '@qatjs/schemas'
 
 const out = join(import.meta.dirname, '.out/sign')
-const bin = join(import.meta.dirname, '../bin/qat.js')
+const bin = join(import.meta.dirname, '../bin/qatjs.js')
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 const keys = keygen()
@@ -60,7 +60,7 @@ describe('sign() / verify()', () => {
   })
 })
 
-describe('qat verify', () => {
+describe('qatjs verify', () => {
   it('a file Qat wrote: its schema and version; a signed one: its signature by --key', () => {
     writeFileSync(join(out, 'qat.json'), JSON.stringify(sign(manifest, keys.private), null, 2))
     const ok = run('verify', join(out, 'qat.json'), '--key', join(out, 'public.pem'))
@@ -76,7 +76,7 @@ describe('qat verify', () => {
     expect(run('verify', join(out, 'bad.json'))).toMatchObject({ code: 1, out: expect.stringContaining('audit v1: not valid') })
   })
 
-  it('qat federate --sign signs dist/qat.json; qat verify accepts it', () => {
+  it('qatjs federate --sign signs dist/qat.json; qatjs verify accepts it', () => {
     const app = join(out, 'remote')
     mkdirSync(join(app, 'src'), { recursive: true })
     writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'remote', private: true, type: 'module' }))

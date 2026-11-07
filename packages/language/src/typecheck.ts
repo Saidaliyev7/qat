@@ -4,7 +4,7 @@
  * `.qx` locations. Also emits `<name>.qx.d.ts`.
  */
 import { proxyCreateProgram } from '@volar/typescript'
-import { DIAGNOSTICS, type Diagnostic, type EnvNames, check as compilerCheck, compileRoutes, declaredTokens, focusRingRemoved, tokensUnknown } from '@qat/compiler'
+import { DIAGNOSTICS, type Diagnostic, type EnvNames, check as compilerCheck, compileRoutes, declaredTokens, focusRingRemoved, tokensUnknown } from '@qatjs/compiler'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
@@ -22,7 +22,7 @@ export const DEFAULT_OPTIONS: TS.CompilerOptions = {
   strict: true,
   noImplicitAny: false,
   jsx: ts.JsxEmit.Preserve,
-  jsxImportSource: '@qat/core',
+  jsxImportSource: '@qatjs/core',
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   target: ts.ScriptTarget.ES2022,
@@ -106,7 +106,7 @@ export function typeDiagnostics(project: Project, root: string, shard: { only?: 
 }
 
 /**
- * TypeScript is single-threaded and checking dominates `qat check` on a large app (Phase 5 scale
+ * TypeScript is single-threaded and checking dominates `qatjs check` on a large app (Phase 5 scale
  * test: 70% of the time, in the checker). A project of more than 200 files is checked in worker
  * threads: each builds the program (parsing and binding are cheap) and checks every n-th file.
  * `QAT_CHECK_WORKERS` sets the count (1: in process).
@@ -148,7 +148,7 @@ export function generateRoutes(root: string): string[] {
 
 /**
  * The app's plain modules under `root` (`.js`, `.mjs`, `.ts`: not .qx/.tsx, declarations, tests or
- * config files), as `qat check --unused` finds them.
+ * config files), as `qatjs check --unused` finds them.
  */
 export function appModules(root: string): string[] {
   return ts.sys
@@ -164,7 +164,7 @@ export function htmlEntries(root: string): string[] {
 }
 
 /**
- * `qat check`: compiler diagnostics (syntax, macros, lints, protocol, styles) + TypeScript,
+ * `qatjs check`: compiler diagnostics (syntax, macros, lints, protocol, styles) + TypeScript,
  * deduplicated. The class and token checks run when the project has an `index.html` (its global
  * stylesheets are found from it).
  */
@@ -173,13 +173,13 @@ export async function checkAll(
   options: {
     lint?: Record<string, 'off' | 'warn' | 'error'>
     files?: string[]
-    /** the .env variables (`qat check` loads them): QX-ENV-UNKNOWN and QX-ENV-PRIVATE in every module */
+    /** the .env variables (`qatjs check` loads them): QX-ENV-UNKNOWN and QX-ENV-PRIVATE in every module */
     env?: EnvNames
-    /** a page's mode when its `mode` is not a literal (`qat check` passes QAT_MODE): the render-mode checks */
+    /** a page's mode when its `mode` is not a literal (`qatjs check` passes QAT_MODE): the render-mode checks */
     mode?: string | null
-    /** the permissions policy.json declares: QX-POLICY-UNKNOWN (@qat/policy) */
+    /** the permissions policy.json declares: QX-POLICY-UNKNOWN (@qatjs/policy) */
     policy?: readonly string[]
-    /** the catalogs' keys per locale: QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (@qat/core/i18n) */
+    /** the catalogs' keys per locale: QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (@qatjs/core/i18n) */
     i18n?: { keys: Record<string, readonly string[]> }
     /** `--strict-secrets` (13.1): where a secret goes unverified is an error */
     strictSecrets?: boolean
@@ -235,21 +235,21 @@ function cssTokens(root: string, vars: Set<string>, lint?: Record<string, 'off' 
 }
 
 /**
- * QX-TS7-NO-PLUGIN (info): tsconfig.json names @qat/typescript-plugin while the project resolves
- * TypeScript 7, whose native tsserver loads no plugins (D233) — the editor's .qx support is `qat lsp`.
+ * QX-TS7-NO-PLUGIN (info): tsconfig.json names @qatjs/typescript-plugin while the project resolves
+ * TypeScript 7, whose native tsserver loads no plugins (D233) — the editor's .qx support is `qatjs lsp`.
  */
 function ts7Plugin(root: string): Diagnostic[] {
   const major = typescriptMajor(root)
   const file = join(root, 'tsconfig.json')
   if ((major ?? 0) < 7 || !existsSync(file)) return []
   const text = readFileSync(file, 'utf8')
-  const at = text.search(/["']@qat\/typescript-plugin["']/)
+  const at = text.search(/["']@qatjs\/typescript-plugin["']/)
   if (at < 0) return []
   const before = text.slice(0, at).split('\n')
   const line = before.length
   const col = before[before.length - 1].length + 1
   const version = JSON.parse(readFileSync(createRequire(join(root, 'package.json')).resolve('typescript/package.json'), 'utf8')).version
-  return [{ file: 'tsconfig.json', line, col, endLine: line, endCol: col + '"@qat/typescript-plugin"'.length, code: 'QX-TS7-NO-PLUGIN', severity: 'info', message: DIAGNOSTICS['QX-TS7-NO-PLUGIN'][1].replace('{version}', version), start: at, end: at + '"@qat/typescript-plugin"'.length }]
+  return [{ file: 'tsconfig.json', line, col, endLine: line, endCol: col + '"@qatjs/typescript-plugin"'.length, code: 'QX-TS7-NO-PLUGIN', severity: 'info', message: DIAGNOSTICS['QX-TS7-NO-PLUGIN'][1].replace('{version}', version), start: at, end: at + '"@qatjs/typescript-plugin"'.length }]
 }
 
 /**

@@ -189,7 +189,7 @@ describe('output contract', () => {
   })
   it('only the public runtime API is called', () => {
     const all = Object.values(SAMPLES).map((s) => compile(s, { filename: 'x.qx' }).code).join('\n')
-    const imported = [...all.matchAll(/import \{ ([^}]+) \} from '(qat[^']*|@qat\/load)'/g)].flatMap((m) => m[1].split(', ').map((n) => n.split(' as ')[0]))
+    const imported = [...all.matchAll(/import \{ ([^}]+) \} from '(qat[^']*|@qatjs\/load)'/g)].flatMap((m) => m[1].split(', ').map((n) => n.split(' as ')[0]))
     const PUBLIC = new Set([
       'branch', 'component', 'computed', 'effect', 'inject', 'insert', 'list', 'on', 'onCleanup', 'onMount', 'prop', 'attr', 'provide', 'signal', 'style',
       'template', 'toggleClass', 'u', 'watch', 'deep', 'raw', 'tryCatch', 'transition', 'fade', 'slide', 'mergeProps', 'splitProps', 'css', 'createLoad',
@@ -255,9 +255,9 @@ describe('D2: secondary entry points are reachable only through syntax', () => {
     })
   }
   it('importing a secondary entry point explicitly in .qx is an error with a fix-it', () => {
-    const d = qx(`import { deep } from '@qat/core/deep'`).diagnostics[0]
+    const d = qx(`import { deep } from '@qatjs/core/deep'`).diagnostics[0]
     expect(d.code).toBe('QX-ENTRY-IMPORT')
     expect(d.fix!.edits[0].text).toBe('')
-    expect(codes(`import { selector } from '@qat/core'`)).toEqual([])
+    expect(codes(`import { selector } from '@qatjs/core'`)).toEqual([])
   })
 })

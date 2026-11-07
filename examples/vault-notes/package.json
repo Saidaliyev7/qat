@@ -2,20 +2,20 @@
   "name": "vault-notes-example",
   "private": true,
   "type": "module",
-  "description": "@qat/vault (Phase 13.2): private notes, device-encrypted and server-blind \u2014 a passkey unlocks them, a 12-word recovery code brings them back, a second device syncs them through qat dev's relay, which sees ciphertext only. Playwright tests with Chromium virtual authenticators in e2e/.",
+  "description": "@qatjs/vault (Phase 13.2): private notes, device-encrypted and server-blind \u2014 a passkey unlocks them, a 12-word recovery code brings them back, a second device syncs them through qatjs dev's relay, which sees ciphertext only. Playwright tests with Chromium virtual authenticators in e2e/.",
   "scripts": {
-    "dev": "qat dev",
+    "dev": "qatjs dev",
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@qat/store": "workspace:*",
-    "@qat/ui": "workspace:*",
-    "@qat/vault": "workspace:*",
-    "@qat/core": "workspace:*"
+    "@qatjs/store": "workspace:*",
+    "@qatjs/ui": "workspace:*",
+    "@qatjs/vault": "workspace:*",
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
-    "@qat/server": "workspace:*",
-    "@qat/toolchain": "workspace:*"
+    "@qatjs/server": "workspace:*",
+    "@qatjs/toolchain": "workspace:*"
   }
 }

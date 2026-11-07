@@ -6,11 +6,11 @@ scripts are in `benchmarks/scale`; numbers from an 11-core Apple Silicon laptop,
 
 | | Measured (median) | Target |
 |---|---|---|
-| `qat dev` cold start (server ready) | **12 ms** (53 ms including Node's own start) | < 300 ms |
+| `qatjs dev` cold start (server ready) | **12 ms** (53 ms including Node's own start) | < 300 ms |
 | HMR, a leaf component | **18 ms** (9–21) | < 50 ms |
 | HMR, the shared header (re-creates its 300-component subtree) | **38 ms** (31–44) | < 50 ms |
-| `qat compress` (1,000 route chunks) | **2.8 s** | < 5 s |
-| `qat check` (compiler + TypeScript) | **11.1 s** (compiler checks alone: 2.3 s) | < 15 s |
+| `qatjs compress` (1,000 route chunks) | **2.8 s** | < 5 s |
+| `qatjs check` (compiler + TypeScript) | **11.1 s** (compiler checks alone: 2.3 s) | < 15 s |
 | completion in VS Code on a 2,045-line `.qx`, after an edit | **98 ms** (p95 140 ms; first 68 ms) | < 200 ms |
 
 ## The first page in dev (Phase 6)
@@ -21,7 +21,7 @@ to the page's `<h1>` in the DOM, "with driver" adds Playwright's round trips, as
 
 | First page (`/p500`) | in page | with driver | target |
 |---|---|---|---|
-| a later `qat dev` start (compiled components kept), HTTP/1.1 | **182 ms** | **216 ms** | < 300 ms |
+| a later `qatjs dev` start (compiled components kept), HTTP/1.1 | **182 ms** | **216 ms** | < 300 ms |
 | the same, HTTP/2 (`--https`) | 189 ms | 226 ms | < 300 ms |
 | the first start on a machine (`--force`: nothing kept), HTTP/1.1 | 385 ms | 419 ms | < 300 ms (missed) |
 | the same, HTTP/2 | 368 ms | 418 ms | < 300 ms (missed) |
@@ -37,7 +37,7 @@ What changed, in the order of the remedy rule (D115):
 3. **A worker pool** (4 workers for this app: past four, each compile slows down on this machine).
 4. **Nothing compiled twice:** compiled components are kept in `node_modules/.qat/transform`
    across restarts.
-5. **HTTP/2** (`qat dev --https`): measured, it hardly matters on localhost once the server keeps
+5. **HTTP/2** (`qatjs dev --https`): measured, it hardly matters on localhost once the server keeps
    up.
 
 The first start on a fresh machine still misses the target: about 130 ms of compiling, 70 ms of
@@ -86,7 +86,7 @@ of it algorithm, none of it Rust or a worker:
   inode) is kept with its digest, and the compile result is found by the digest (Bazel's digest
   cache does the same; a file changed in the last 2 s is read again). Opening a file costs 20–60 µs
   here, a stat 3 µs.
-- **Fewer hook calls:** Rolldown filters the glob, worker, `qat` and `@qat/resume` hooks; the facts
+- **Fewer hook calls:** Rolldown filters the glob, worker, `qat` and `@qatjs/resume` hooks; the facts
   are read in the load hook; a module's size is found by its compile result's key, without its code.
 - **The chunk plan is reused** while the modules' sizes move by less than its margin (the distance of
   every size-dependent decision from flipping: 203 B on the scale app).
@@ -112,7 +112,7 @@ edited component with a cold JIT, about 0.02 s; reading the cache, 0.03 s; impor
 
 ## The one miss, and why there is no Rust port
 
-`qat check` first measured **22 s**. A CPU profile put 70% of it in TypeScript's checker (relating
+`qatjs check` first measured **22 s**. A CPU profile put 70% of it in TypeScript's checker (relating
 JSX attributes to each tag's attribute type), 14% in Qat's compiler, and I/O at noise level — so a
 Rust compiler would not have moved it. Two fixes, both in TypeScript:
 
@@ -183,7 +183,7 @@ is written, so it streams. `results/phase-8-ssr.json`, both modes, the same figu
   warning adds that limit as a hint when a load is among the largest parts. `/big` gets no hint,
   since route data is always a seed.
 - **`QX-RESUME-STRUCTURE`** is silent for both routes, in server, island and static mode (checked
-  with `qat check` on the table with an explicit `mode`). It reports a `cache: 'user'` value the
+  with `qatjs check` on the table with an explicit `mode`). It reports a `cache: 'user'` value the
   server does not render deciding an `{if}`/`{switch}`. Both routes' loads have no `cache`, so the
   server renders the `{if (more.loading)}` branch, as the seed or the stream then confirms. As a
   control, the same `/big/async` with `cache: 'user', then: 'user'` makes it fire ("`more`

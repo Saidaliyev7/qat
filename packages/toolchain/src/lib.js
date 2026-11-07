@@ -1,11 +1,11 @@
-// `qat compress --lib` (Phase 7b): a package of components, built for other apps — Qat apps import
+// `qatjs compress --lib` (Phase 7b): a package of components, built for other apps — Qat apps import
 // the components, any other app (React, Vue, plain HTML) uses the Custom Elements its `define()`
 // calls register.
 //
 //   dist/index.js              ESM from src/index.{ts,js} (chunks under dist/chunks/), with source maps;
 //                              dependencies and peerDependencies stay imports; each component's <style>
-//                              registers itself (@qat/core/style), so there is no stylesheet to link
-//   dist/index.d.ts            the declarations (dist/types/, from `qat dts`'s emitter)
+//                              registers itself (@qatjs/core/style), so there is no stylesheet to link
+//   dist/index.d.ts            the declarations (dist/types/, from `qatjs dts`'s emitter)
 //   dist/custom-elements.json  the Custom Elements Manifest (schema 2.1.0), from every `define()`:
 //                              tag, class, attributes and properties from the component's props
 //                              (types and defaults from its signature), events from its emits<…>()
@@ -268,9 +268,9 @@ export async function customElementsManifest(root, compiled) {
 const inferred = (/** @type {string | null} */ d) => (d == null ? null : /^-?\d/.test(d) ? 'number' : /^['"`]/.test(d) ? 'string' : /^(true|false)$/.test(d) ? 'boolean' : null)
 
 /**
- * The Custom Elements Manifest of a federated remote (`qat federate`, B5): a Qat remote's
+ * The Custom Elements Manifest of a federated remote (`qatjs federate`, B5): a Qat remote's
  * `define()` calls; a React or Angular remote's exposes, each the element the shell's bridge
- * defines (`<remote-expose>`, @qat/bridge-react's tagOf), its props and events as qat.federate.js
+ * defines (`<remote-expose>`, @qatjs/bridge-react's tagOf), its props and events as qat.federate.js
  * declares them, typed (and described) from the expose's source when there is one.
  * @param {string} root @param {any} cfg readFederation's @param {(file: string) => any} compiled
  */
@@ -301,7 +301,7 @@ export async function federationElements(root, cfg, compiled) {
           name: className,
           tagName: tag,
           customElement: true,
-          description: (api?.description ? api.description + ' ' : '') + `The ${key} expose of the ${cfg.name} remote (${cfg.framework}), defined in a Qat shell by @qat/bridge-${cfg.framework}.`,
+          description: (api?.description ? api.description + ' ' : '') + `The ${key} expose of the ${cfg.name} remote (${cfg.framework}), defined in a Qat shell by @qatjs/bridge-${cfg.framework}.`,
           superclass: { name: 'HTMLElement' },
           attributes: props.filter((/** @type {any} */ p) => !p.type || ATTRIBUTE.test(p.type.text)).map((/** @type {any} */ p) => ({ name: kebab(p.name), fieldName: p.name, ...(p.description ? { description: p.description } : {}), ...(p.type ? { type: p.type } : {}), ...(p.default ? { default: p.default } : {}) })),
           members: props.map((/** @type {any} */ p) => ({ kind: 'field', ...p })),
@@ -323,10 +323,10 @@ export async function compressLib({ root = process.cwd(), out = 'dist', sourcema
   const outDir = resolve(root, out)
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const entry = ['src/index.ts', 'src/index.js', 'src/index.mjs', 'src/index.tsx'].map((f) => join(root, f)).find(existsSync)
-  if (!entry) throw new Error(`qat compress --lib: ${root} has no src/index.ts or src/index.js (the library's entry)`)
+  if (!entry) throw new Error(`qatjs compress --lib: ${root} has no src/index.ts or src/index.js (the library's entry)`)
   const deps = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.peerDependencies ?? {})]
   const external = (/** @type {string} */ id) => deps.some((d) => id === d || id.startsWith(d + '/'))
-  const { compile } = await import('@qat/compiler')
+  const { compile } = await import('@qatjs/compiler')
   /** @type {Map<string, any>} */
   const compiledFiles = new Map()
   const compiled = (/** @type {string} */ file) => {
@@ -354,16 +354,16 @@ export async function compressLib({ root = process.cwd(), out = 'dist', sourcema
   const { rolldown } = await import('rolldown')
   const { globPlugin } = await import('./glob.js')
   const bundle = await rolldown({ input: { index: entry }, cwd: root, external, plugins: [plugin, globPlugin({ root })], platform: 'browser', logLevel: 'silent' })
-  if (errors.length) throw new Error('qat compress --lib:\n' + errors.join('\n'))
+  if (errors.length) throw new Error('qatjs compress --lib:\n' + errors.join('\n'))
   const result = await bundle.write({ dir: outDir, format: 'esm', sourcemap: sourcemap === 'hidden' ? 'hidden' : !!sourcemap, entryFileNames: '[name].js', chunkFileNames: 'chunks/[name]-[hash].js' })
   await bundle.close()
-  if (errors.length) throw new Error('qat compress --lib:\n' + errors.join('\n'))
+  if (errors.length) throw new Error('qatjs compress --lib:\n' + errors.join('\n'))
 
   // declarations: every source's, under dist/types/, and dist/index.d.ts pointing at the entry's
   /** @type {string | null} */
   let types = null
   try {
-    const { emitDeclarations } = await import('@qat/language')
+    const { emitDeclarations } = await import('@qatjs/language')
     emitDeclarations(root, join(outDir, 'types'))
     const base = posix(relative(outDir, join(outDir, 'types', relative(root, entry)))).replace(/\.(m?[jt]sx?)$/, '')
     if (existsSync(join(outDir, base + '.d.ts'))) {
@@ -382,7 +382,7 @@ export async function compressLib({ root = process.cwd(), out = 'dist', sourcema
   const elements = manifest.modules.flatMap((m) => m.declarations.map((/** @type {any} */ d) => d.tagName))
   const chunks = result.output.filter((o) => o.type === 'chunk')
   const ms = performance.now() - t0
-  log?.(`qat compress --lib → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunk${chunks.length === 1 ? '' : 's'}${types ? ', declarations' : ''}, custom-elements.json (${elements.length} element${elements.length === 1 ? '' : 's'}: ${elements.join(', ') || 'no define() calls'})`)
+  log?.(`qatjs compress --lib → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunk${chunks.length === 1 ? '' : 's'}${types ? ', declarations' : ''}, custom-elements.json (${elements.length} element${elements.length === 1 ? '' : 's'}: ${elements.join(', ') || 'no define() calls'})`)
   // (the package's own pointers are the author's to write: said, not changed)
   const want = { customElements: `${out}/custom-elements.json`, ...(types ? { types: `${out}/index.d.ts` } : {}) }
   const missing = Object.entries(want).filter(([k]) => !pkg[k])

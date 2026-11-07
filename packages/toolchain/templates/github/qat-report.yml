@@ -1,12 +1,12 @@
 # The build regression gate as a pull-request comment (Qat, additions §6.2.1). A template: copy it
 # to .github/workflows/qat-report.yml in your app's repository. No configuration: it builds the
-# pull request's base and its head with `qat compress`, compares their report.json and posts the
+# pull request's base and its head with `qatjs compress`, compares their report.json and posts the
 # diff — size per route, runtime units a change brings in ("this change brings `portal` into 12
 # routes, +80 B each"), new dependencies, budgets crossed, i18n keys lost — as one comment, updated
 # on each push. `--fail-on` makes the job fail too (remove it to only comment).
 #
 # Assumes the app is at the repository's root (APP below otherwise) and pnpm (npm and yarn work
-# the same: `npx qat …`).
+# the same: `npx qatjs …`).
 name: qat report
 on:
   pull_request:
@@ -30,16 +30,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec qat compress "$APP" --no-cache --out "$RUNNER_TEMP/base"
+      - run: pnpm exec qatjs compress "$APP" --no-cache --out "$RUNNER_TEMP/base"
       # the head: built and compared with the base
       - uses: actions/checkout@v4
         with:
           clean: false
       - run: pnpm install --frozen-lockfile
       - id: compress
-        run: pnpm exec qat compress "$APP" --no-cache --compare "$RUNNER_TEMP/base/report.json" --fail-on budget
+        run: pnpm exec qatjs compress "$APP" --no-cache --compare "$RUNNER_TEMP/base/report.json" --fail-on budget
       - if: always() && steps.compress.outcome != 'skipped'
-        run: pnpm exec qat compare "$RUNNER_TEMP/base/report.json" "$APP/dist/report.json" --markdown > "$RUNNER_TEMP/qat-report.md"
+        run: pnpm exec qatjs compare "$RUNNER_TEMP/base/report.json" "$APP/dist/report.json" --markdown > "$RUNNER_TEMP/qat-report.md"
       # one comment per pull request, replaced on each push
       - if: always() && steps.compress.outcome != 'skipped'
         uses: actions/github-script@v7

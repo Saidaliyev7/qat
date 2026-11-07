@@ -53,7 +53,7 @@ it shows up in the sidebar and in search.
 ## Words and languages
 
 The interface's words (Search, On this page, Previous, Next) are messages:
-`t('toc.title', 'On this page')`. `npm run i18n` (`qat i18n extract`) writes new keys into
+`t('toc.title', 'On this page')`. `npm run i18n` (`qatjs i18n extract`) writes new keys into
 `locales/en.json` and adds them to every other locale as `TODO`.
 
 - **Translate:** replace the `TODO`s in `locales/az.json`. The language menu switches between

@@ -1,6 +1,6 @@
 // The event log: 100,000 lines, a virtual window (qat/ui's virtual(): only the lines in view, plus a
 // few on each side, have nodes, and they are a pool, recycled as the log scrolls).
-import { t } from '@qat/core/i18n'
+import { t } from '@qatjs/core/i18n'
 import { virtual } from '../ui/virtual/virtual.ts'
 import { log } from '../data.js'
 

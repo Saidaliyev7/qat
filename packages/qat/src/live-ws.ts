@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/core/live/ws` (Phase 12 B2, D313): @qat/core/live over a WebSocket to `/__qat/live` instead of
- * Server-Sent Events — for a server that answers it there (`@qat/sync-server`'s `attach(…, { live })`).
+ * `@qatjs/core/live/ws` (Phase 12 B2, D313): @qatjs/core/live over a WebSocket to `/__qat/live` instead of
+ * Server-Sent Events — for a server that answers it there (`@qatjs/sync-server`'s `attach(…, { live })`).
  * Import it once, before the first live load; a socket that closes is opened again after a second.
- * @example import '@qat/core/live/ws'
+ * @example import '@qatjs/core/live/ws'
  */
 // (built apart: it shares no code with the core's split and must not move its bytes)
 const G: any = globalThis

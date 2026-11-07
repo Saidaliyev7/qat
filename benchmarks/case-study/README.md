@@ -9,8 +9,8 @@ node benchmarks/case-study/measure.mjs --app <the app's directory, built> --site
   --endpoint /vitals --devices /counters/devices --lighthouse
 ```
 
-- **Bundle per route:** `qat budget --json` on the app's build.
-- **Field vitals p75:** the app's own `@qat/vitals` endpoint (docs/vitals.md), over `--window`.
+- **Bundle per route:** `qatjs budget --json` on the app's build.
+- **Field vitals p75:** the app's own `@qatjs/vitals` endpoint (docs/vitals.md), over `--window`.
 - **Device split:** the app's own counter, counts per device class only.
 - **Lighthouse per route:** the deployed site, mobile profile (`--lighthouse`).
 

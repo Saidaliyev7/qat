@@ -1,14 +1,14 @@
-// The live version transition's build side (11b B2, D300). `qat compress` writes dist/versions.json:
+// The live version transition's build side (11b B2, D300). `qatjs compress` writes dist/versions.json:
 // this build (its id, chunks, which chunk each module is in, its routes, each component's state
-// signature, each store's fields and version, the `qat api` operations) and the previous builds,
+// signature, each store's fields and version, the `qatjs api` operations) and the previous builds,
 // newest first, up to `package.json#qat.retain` (3). Their chunks stay in dist/assets: a session
-// opened on an older build keeps loading its own (level 0). The client (`@qat/core/version`) reads the
+// opened on an older build keeps loading its own (level 0). The client (`@qatjs/core/version`) reads the
 // file at navigation and on `visibilitychange`; the rest of it is what a live switch compares.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { parseSync } from 'oxc-parser'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { normalize, operations } from './api.js'
 
 /** how many earlier builds a deploy keeps (their chunks and their entries) */
@@ -84,7 +84,7 @@ export function storeShapes(root) {
   /** @type {Record<string, { version: number, persist?: boolean, fields: Record<string, { shape: string, start?: unknown }>, migrate: number[] }>} */ const out = {}
   for (const path of sourcesUnder(join(root, 'src'))) {
     const code = readFileSync(path, 'utf8')
-    if (!code.includes('@qat/store')) continue
+    if (!code.includes('@qatjs/store')) continue
     const file = relative(root, path).replaceAll('\\', '/')
     const { program } = parseSync(path, code)
     for (const st of program.body) {
@@ -156,10 +156,10 @@ export function migrationsNeeded(now, earlier, live = false) {
 }
 
 /**
- * The `qat api` operations (package.json#qat.api's document): id → a hash of everything a call
+ * The `qatjs api` operations (package.json#qat.api's document): id → a hash of everything a call
  * depends on — its method, path, parameters, request body and responses, each schema they reference
  * written out. A changed body schema changes its operation; a new operation is an addition.
- * Null without `qat api` (or with a YAML document: not read here)
+ * Null without `qatjs api` (or with a YAML document: not read here)
  * @param {string} root
  */
 export function apiOperations(root) {
@@ -207,7 +207,7 @@ export const idOf = (/** @type {string[]} */ chunks) => createHash('sha256').upd
 /**
  * versions.json: this build as `current`, the earlier ones after it (up to `n`). For each earlier
  * build, `current.added` holds one pattern of the paths only this build routes: a session on it that
- * navigates there loads this build (@qat/core/version)
+ * navigates there loads this build (@qatjs/core/version)
  * @param {ReturnType<typeof entryOf>} entry @param {any} prev @param {number} n
  */
 export function versionsOf(entry, prev, n) {
@@ -222,7 +222,7 @@ export function versionsOf(entry, prev, n) {
   return stamp('versions', { current: { id, ...entry, added }, previous: earlier })
 }
 /**
- * QX-DEPLOY-NO-RETENTION (`qat preview`): a build versions.json keeps has lost chunks, so a session
+ * QX-DEPLOY-NO-RETENTION (`qatjs preview`): a build versions.json keeps has lost chunks, so a session
  * open on it fails at its next lazy chunk (a deploy from an empty dist/ keeps none, and says so by
  * listing none: docs/compress.md, "Deploying")
  * @param {string} dir the build (dist/)
@@ -234,8 +234,8 @@ export function retentionNotes(dir) {
 }
 
 /**
- * does the app want a live build (D302)? It imports @qat/core/version/live, or a store literal of it says
- * `version:` (`versionStores`: the compiler's router to @qat/store/version)
+ * does the app want a live build (D302)? It imports @qatjs/core/version/live, or a store literal of it says
+ * `version:` (`versionStores`: the compiler's router to @qatjs/store/version)
  * @param {string} root @param {(code: string, file: string) => string | null} versionStores
  */
 export function liveWanted(root, versionStores) {
@@ -250,7 +250,7 @@ export function liveWanted(root, versionStores) {
   }
   const wants = (/** @type {string} */ p) => {
     const code = readFileSync(p, 'utf8')
-    return /['"]@qat\/core\/version\/live['"]/.test(code) || (/\bversion\s*:/.test(code) && code.includes('@qat/store') && versionStores(code, p.replace(/\.(qx|tsx|jsx)$/, '.js')) !== null)
+    return /['"]@qatjs\/core\/version\/live['"]/.test(code) || (/\bversion\s*:/.test(code) && code.includes('@qatjs/store') && versionStores(code, p.replace(/\.(qx|tsx|jsx)$/, '.js')) !== null)
   }
   return walk(join(root, 'src'))
 }

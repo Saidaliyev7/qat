@@ -1,4 +1,4 @@
-// Phase 11a A1, D293: `virtual()` (qat/ui's `@qat/ui/virtual`) is known to the compiler. A `{for}`
+// Phase 11a A1, D293: `virtual()` (qat/ui's `@qatjs/ui/virtual`) is known to the compiler. A `{for}`
 // over a virtual — `const v = virtual(rows, { size: 32 })`, then `{for (const row of v)}` — is the
 // virtual's own recycler: `v.list((row, i) => …)`, each pool slot a row whose item and index are
 // accessors (so a slot given a new item rewrites only its changed bindings, and 10a's selector
@@ -7,12 +7,12 @@
 import type { Node } from './ast'
 import type { Binding, ScopeInfo } from './scope'
 
-/** is this binding qat/ui's `virtual` (imported from `@qat/ui/virtual` or a copied `…/virtual.ts`)? */
+/** is this binding qat/ui's `virtual` (imported from `@qatjs/ui/virtual` or a copied `…/virtual.ts`)? */
 export function isVirtualImport(b: Binding | null | undefined): boolean {
   if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration') return false
   const sp = (b.decl.specifiers as Node[]).find((s) => s.local === b.id)
   const name = sp?.type === 'ImportSpecifier' ? (sp.imported.name ?? sp.imported.value) : null
-  return name === 'virtual' && /(^@qat\/ui\/virtual$|(^|\/)virtual(\.[jt]s)?$)/.test(String(b.decl.source.value))
+  return name === 'virtual' && /(^@qatjs\/ui\/virtual$|(^|\/)virtual(\.[jt]s)?$)/.test(String(b.decl.source.value))
 }
 
 /** a `virtual(…)` call */

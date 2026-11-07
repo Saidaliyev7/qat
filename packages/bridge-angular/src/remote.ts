@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The remote side of `@qat/bridge-angular`: what an Angular remote's expose exports. Angular makes
+ * The remote side of `@qatjs/bridge-angular`: what an Angular remote's expose exports. Angular makes
  * the Custom Element (`createCustomElement` from @angular/elements: inputs as properties, outputs
  * as `CustomEvent`s with the value as `detail`); the adapter puts it behind the bridge contract.
  *

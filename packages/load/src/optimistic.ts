@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// `@qat/load/optimistic` (Phase 11a A3, D295): a change shown at once, and undone if the server
+// `@qatjs/load/optimistic` (Phase 11a A3, D295): a change shown at once, and undone if the server
 // says no. `draft` writes to a deep store (a `state`, a store field, a load's data) through a proxy
 // that records each write's inverse; `commit` sends it. A rejection undoes exactly those writes, in
 // reverse (others made meanwhile stay). A response that contradicts a value the draft wrote is a
 // conflict: undone, and the server's values put in their place (the server wins). Otherwise the
 // server's values are taken (reconciled).
 //   await optimistic(order, (o) => (o.status = 'paid'), () => api.orders.update({ id: order.id, status: 'paid' }))
-// (built apart: it shares nothing with @qat/load's core and must not move its bytes)
-import { batch } from '@qat/core'
+// (built apart: it shares nothing with @qatjs/load's core and must not move its bytes)
+import { batch } from '@qatjs/core'
 
 type Write = [target: any, key: PropertyKey, before: unknown, had: boolean]
 

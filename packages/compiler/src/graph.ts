@@ -1,7 +1,7 @@
 /**
  * The reactive graph of a file's components, from the compile (additions §6.1): each `state`,
  * `derived`, `load` and prop, and what reads it — DOM positions (text, attributes, blocks), other
- * derived values, effects and watches, child components' props — and where. `qat explain` prints
+ * derived values, effects and watches, child components' props — and where. `qatjs explain` prints
  * it, the language server's inlay hints count it, and the devtools (Phase 8) will show the same
  * data. Static: nothing runs.
  */

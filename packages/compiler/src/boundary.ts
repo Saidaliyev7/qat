@@ -1,6 +1,6 @@
 /**
  * The server/client boundary, per file (additions §6.2.0): what a module does that matters when a
- * route renders on the server. Mode-independent facts, collected from the AST; `qat check`
+ * route renders on the server. Mode-independent facts, collected from the AST; `qatjs check`
  * (modes.ts) applies them to the routes that reach the module.
  *
  * **What runs on the server.** When a route renders in `server`, `static` or `island` mode, the
@@ -135,7 +135,7 @@ export interface BoundaryFacts {
   functions: Record<string, number>
 }
 
-/** the extensions `./x` resolves with, then `./x/index.*` (the order of `qat check --unused`) */
+/** the extensions `./x` resolves with, then `./x/index.*` (the order of `qatjs check --unused`) */
 export const MODULE_EXTENSIONS = ['.qx', '.tsx', '.ts', '.jsx', '.js']
 /** the files `base` may name, in resolution order */
 export const moduleCandidates = (base: string, sep = '/'): string[] => [base, ...MODULE_EXTENSIONS.map((e) => base + e), ...MODULE_EXTENSIONS.map((e) => base + sep + 'index' + e)]
@@ -176,7 +176,7 @@ export function parseModule(file: string, source: string, raw: boolean = RAW): N
   return r.errors.length ? null : (r.program as unknown as Node)
 }
 
-/** what a module imports (the edges `qat check --unused` and the render-mode checks follow) */
+/** what a module imports (the edges `qatjs check --unused` and the render-mode checks follow) */
 export function moduleEdges(file: string, source: string): ModuleEdge[] {
   const program = parseModule(file, source)
   return program ? edgesOf(program) : []
@@ -187,13 +187,13 @@ const FUNCTION = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFun
 const TS_VALUE = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSInstantiationExpression', 'TSParameterProperty', 'TSExportAssignment', 'TSEnumDeclaration'])
 /** array methods that call their callback on the spot */
 const ITERATION = new Set(['map', 'forEach', 'filter', 'reduce', 'reduceRight', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flatMap', 'sort', 'toSorted'])
-/** functions from `@qat/core` (and its siblings) the classification knows, by exported name */
+/** functions from `@qatjs/core` (and its siblings) the classification knows, by exported name */
 const KNOWN_IMPORTS: Record<string, Record<string, string>> = {
-  '@qat/core': Object.fromEntries(['signal', 'computed', 'effect', 'watch', 'untrack', 'batch', 'root', 'onMount', 'onCleanup', 'state', 'shallow', 'derived', 'load', 'mount', 'unmount', 'idle', 'transition', 'defer'].map((n) => [n, n])),
-  '@qat/store': { store: 'store' },
-  '@qat/load': { createLoad: 'load' },
+  '@qatjs/core': Object.fromEntries(['signal', 'computed', 'effect', 'watch', 'untrack', 'batch', 'root', 'onMount', 'onCleanup', 'state', 'shallow', 'derived', 'load', 'mount', 'unmount', 'idle', 'transition', 'defer'].map((n) => [n, n])),
+  '@qatjs/store': { store: 'store' },
+  '@qatjs/load': { createLoad: 'load' },
   // (Phase 13.2: a test on the vault's status — `{if (vault.status() === 'unlocked')}` — is a client-only boundary)
-  '@qat/vault': { vault: 'vault' },
+  '@qatjs/vault': { vault: 'vault' },
 }
 /** the canonical name an import binding stands for, if the classification knows it */
 export function knownImport(b: Binding | null | undefined): string | null {
@@ -329,7 +329,7 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
     }
     return null
   }
-  /** a test that reads `@qat/vault`'s `vault` (its status): what it guards runs unlocked, in the browser */
+  /** a test that reads `@qatjs/vault`'s `vault` (its status): what it guards runs unlocked, in the browser */
   const vaulted = (t: Node | null | undefined): boolean => !!t && ((t.type === 'Identifier' && knownImport(info.refs.get(t)) === 'vault') || childNodes(t).some(vaulted))
   /** `typeof window !== 'undefined'` (any browser global): which side of the test it guards */
   const guarded = (test: Node): 'yes' | 'no' | null => {

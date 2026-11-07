@@ -63,22 +63,22 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       '@vitejs/plugin-react':
@@ -102,7 +102,7 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       lighthouse:
@@ -111,26 +111,26 @@ importers:
 
   benchmarks/devtools:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
     devDependencies:
-      '@qat/devtools':
+      '@qatjs/devtools':
         specifier: workspace:*
         version: link:../../packages/devtools
-      '@qat/devtools-panel':
+      '@qatjs/devtools-panel':
         specifier: workspace:*
         version: link:../../packages/devtools-panel
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       playwright-core:
@@ -139,10 +139,10 @@ importers:
 
   benchmarks/js-framework-benchmark:
     dependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
     devDependencies:
@@ -161,29 +161,29 @@ importers:
 
   benchmarks/scale:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
     devDependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
-      '@qat/language':
+      '@qatjs/language':
         specifier: workspace:*
         version: link:../../packages/language
-      '@qat/server':
+      '@qatjs/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       playwright-core:
@@ -195,20 +195,20 @@ importers:
 
   benchmarks/virtual:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
-      '@qat/server':
+      '@qatjs/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       '@tanstack/react-virtual':
@@ -229,25 +229,25 @@ importers:
 
   examples/admin:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../../packages/head
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/server':
+      '@qatjs/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
@@ -257,10 +257,10 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/test':
+      '@qatjs/test':
         specifier: workspace:*
         version: link:../../packages/test
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
@@ -287,13 +287,13 @@ importers:
       '@angular/platform-browser':
         specifier: 22.2.3
         version: 22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))
-      '@qat/bridge-angular':
+      '@qatjs/bridge-angular':
         specifier: workspace:*
         version: link:../../packages/bridge-angular
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
       rxjs:
@@ -312,7 +312,7 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       typescript:
@@ -321,16 +321,16 @@ importers:
 
   examples/bridge-vue:
     dependencies:
-      '@qat/bridge-vue':
+      '@qatjs/bridge-vue':
         specifier: workspace:*
         version: link:../../packages/bridge-vue
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
       '@vuepic/vue-datepicker':
@@ -346,32 +346,32 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/build-targets:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/bundle-cases:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
       tiny-date:
@@ -381,47 +381,47 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/devtools-cases:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/docs:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../../packages/head
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
@@ -431,10 +431,10 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       highlight.js:
@@ -452,44 +452,44 @@ importers:
 
   examples/everything:
     dependencies:
-      '@qat/bridge-angular':
+      '@qatjs/bridge-angular':
         specifier: workspace:*
         version: link:../../packages/bridge-angular
-      '@qat/bridge-vue':
+      '@qatjs/bridge-vue':
         specifier: workspace:*
         version: link:../../packages/bridge-vue
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/federate':
+      '@qatjs/federate':
         specifier: workspace:*
         version: link:../../packages/federate
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/policy':
+      '@qatjs/policy':
         specifier: workspace:*
         version: link:../../packages/policy
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/server':
+      '@qatjs/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@qat/test':
+      '@qatjs/test':
         specifier: workspace:*
         version: link:../../packages/test
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
@@ -498,26 +498,26 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/federation/account:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../../packages/qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../../packages/load
-      '@qat/resume':
+      '@qatjs/resume':
         specifier: workspace:*
         version: link:../../../packages/resume
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../../packages/router
     devDependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
 
@@ -538,7 +538,7 @@ importers:
       '@angular/platform-browser':
         specifier: 22.2.3
         version: 22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))
-      '@qat/bridge-angular':
+      '@qatjs/bridge-angular':
         specifier: workspace:*
         version: link:../../../packages/bridge-angular
       rxjs:
@@ -557,7 +557,7 @@ importers:
       '@angular/compiler-cli':
         specifier: 22.2.3
         version: 22.2.3(@angular/compiler@22.2.3)(typescript@6.0.3)
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
       typescript:
@@ -584,7 +584,7 @@ importers:
       '@angular/platform-browser':
         specifier: 22.2.3
         version: 22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))
-      '@qat/bridge-angular':
+      '@qatjs/bridge-angular':
         specifier: workspace:*
         version: link:../../../packages/bridge-angular
       rxjs:
@@ -597,63 +597,63 @@ importers:
       '@angular/compiler-cli':
         specifier: 22.2.3
         version: 22.2.3(@angular/compiler@22.2.3)(typescript@6.0.3)
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
 
   examples/federation/payments:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../../packages/qat
-      '@qat/federate':
+      '@qatjs/federate':
         specifier: workspace:*
         version: link:../../../packages/federate
-      '@qat/resume':
+      '@qatjs/resume':
         specifier: workspace:*
         version: link:../../../packages/resume
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../../packages/router
     devDependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
 
   examples/federation/shell:
     dependencies:
-      '@qat/bridge-angular':
+      '@qatjs/bridge-angular':
         specifier: workspace:*
         version: link:../../../packages/bridge-angular
-      '@qat/bridge-react':
+      '@qatjs/bridge-react':
         specifier: workspace:*
         version: link:../../../packages/bridge-react
-      '@qat/bridge-vue':
+      '@qatjs/bridge-vue':
         specifier: workspace:*
         version: link:../../../packages/bridge-vue
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../../packages/qat
-      '@qat/federate':
+      '@qatjs/federate':
         specifier: workspace:*
         version: link:../../../packages/federate
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../../packages/load
-      '@qat/resume':
+      '@qatjs/resume':
         specifier: workspace:*
         version: link:../../../packages/resume
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../../packages/router
     devDependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
 
   examples/federation/vue-dates:
     dependencies:
-      '@qat/bridge-vue':
+      '@qatjs/bridge-vue':
         specifier: workspace:*
         version: link:../../../packages/bridge-vue
       '@vuepic/vue-datepicker':
@@ -663,26 +663,26 @@ importers:
         specifier: 3.5.44
         version: 3.5.44(typescript@7.0.2)
     devDependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
 
   examples/federation/vue-widgets:
     dependencies:
-      '@qat/bridge-vue':
+      '@qatjs/bridge-vue':
         specifier: workspace:*
         version: link:../../../packages/bridge-vue
       vue:
         specifier: 3.5.44
         version: 3.5.44(typescript@7.0.2)
     devDependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
 
   examples/federation/widgets:
     dependencies:
-      '@qat/bridge-react':
+      '@qatjs/bridge-react':
         specifier: workspace:*
         version: link:../../../packages/bridge-react
       react:
@@ -692,17 +692,17 @@ importers:
         specifier: 19.2.0
         version: 19.2.0(react@19.2.0)
     devDependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
 
   examples/lib-elements:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
     devDependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       '@storybook/web-components':
@@ -733,7 +733,7 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       '@vitejs/plugin-react':
@@ -748,13 +748,13 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
 
   examples/plugins:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
     devDependencies:
@@ -764,7 +764,7 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       '@tailwindcss/vite':
@@ -782,75 +782,75 @@ importers:
 
   examples/report-cases:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/report-otel':
+      '@qatjs/report-otel':
         specifier: workspace:*
         version: link:../../packages/report-otel
-      '@qat/report-sentry':
+      '@qatjs/report-sentry':
         specifier: workspace:*
         version: link:../../packages/report-sentry
-      '@qat/stack':
+      '@qatjs/stack':
         specifier: workspace:*
         version: link:../../packages/stack
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/devtools':
+      '@qatjs/devtools':
         specifier: workspace:*
         version: link:../../packages/devtools
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/router-cases:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../../packages/head
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/shop:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../../packages/head
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/policy':
+      '@qatjs/policy':
         specifier: workspace:*
         version: link:../../packages/policy
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/server':
+      '@qatjs/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
@@ -860,25 +860,25 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
-      '@qat/devtools':
+      '@qatjs/devtools':
         specifier: workspace:*
         version: link:../../packages/devtools
-      '@qat/report-otel':
+      '@qatjs/report-otel':
         specifier: workspace:*
         version: link:../../packages/report-otel
-      '@qat/report-sentry':
+      '@qatjs/report-sentry':
         specifier: workspace:*
         version: link:../../packages/report-sentry
-      '@qat/stack':
+      '@qatjs/stack':
         specifier: workspace:*
         version: link:../../packages/stack
-      '@qat/test':
+      '@qatjs/test':
         specifier: workspace:*
         version: link:../../packages/test
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       esbuild:
@@ -896,51 +896,51 @@ importers:
 
   examples/ssr:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../../packages/head
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/sync:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/ui-gallery:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
     devDependencies:
@@ -950,60 +950,60 @@ importers:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/vault-notes:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@qat/vault':
+      '@qatjs/vault':
         specifier: workspace:*
         version: link:../../packages/vault
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/server':
+      '@qatjs/server':
         specifier: workspace:*
         version: link:../../packages/server
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/vercel-edge:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../../packages/head
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/resume':
+      '@qatjs/resume':
         specifier: workspace:*
         version: link:../../packages/resume
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       edge-runtime:
@@ -1015,51 +1015,51 @@ importers:
 
   examples/vitals-cases:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
-      '@qat/vitals':
+      '@qatjs/vitals':
         specifier: workspace:*
         version: link:../../packages/vitals
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
 
   examples/workerd:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../../packages/qat
-      '@qat/federate':
+      '@qatjs/federate':
         specifier: workspace:*
         version: link:../../packages/federate
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../../packages/form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../../packages/head
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
-      '@qat/resume':
+      '@qatjs/resume':
         specifier: workspace:*
         version: link:../../packages/resume
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
       miniflare:
@@ -1068,19 +1068,19 @@ importers:
 
   launch:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../packages/qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../packages/load
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../packages/router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../packages/store
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../packages/toolchain
       '@tanstack/react-query':
@@ -1089,7 +1089,7 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.1.2
         version: 6.1.2(vite@8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.105.2)(sass@1.105.2)(yaml@2.9.1))
-      create-qat:
+      create-qatjs:
         specifier: workspace:*
         version: link:../packages/create-qat
       lighthouse:
@@ -1143,7 +1143,7 @@ importers:
       '@angular/platform-browser':
         specifier: 22.2.3
         version: 22.2.3(@angular/common@22.2.3(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2))
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
       rxjs:
@@ -1155,7 +1155,7 @@ importers:
 
   packages/bridge-react:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
       react:
@@ -1167,10 +1167,10 @@ importers:
 
   packages/bridge-vue:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../load
       vue:
@@ -1179,7 +1179,7 @@ importers:
 
   packages/compiler:
     dependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
       oxc-parser:
@@ -1195,35 +1195,35 @@ importers:
 
   packages/create-qat:
     dependencies:
-      '@qat/toolchain':
+      '@qatjs/toolchain':
         specifier: workspace:*
         version: link:../toolchain
 
   packages/devtools:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../load
-      '@qat/schemas':
+      '@qatjs/schemas':
         specifier: workspace:*
         version: link:../schemas
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../store
 
   packages/devtools-panel:
     dependencies:
-      '@qat/graph':
+      '@qatjs/graph':
         specifier: workspace:*
         version: link:../graph
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../form
       esbuild:
@@ -1232,7 +1232,7 @@ importers:
 
   packages/eslint-plugin:
     dependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../compiler
     devDependencies:
@@ -1254,16 +1254,16 @@ importers:
 
   packages/federate:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../router
 
   packages/form:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
       valibot:
@@ -1275,19 +1275,19 @@ importers:
 
   packages/graph:
     dependencies:
-      '@qat/schemas':
+      '@qatjs/schemas':
         specifier: workspace:*
         version: link:../schemas
 
   packages/head:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
 
   packages/language:
     dependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../compiler
       '@volar/language-core':
@@ -1309,10 +1309,10 @@ importers:
         specifier: ^3.2.0
         version: 3.2.0
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../router
       '@types/node':
@@ -1330,19 +1330,19 @@ importers:
 
   packages/load:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
 
   packages/policy:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
 
   packages/prettier-plugin:
     dependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../compiler
     devDependencies:
@@ -1357,28 +1357,28 @@ importers:
 
   packages/report-otel:
     devDependencies:
-      '@qat/stack':
+      '@qatjs/stack':
         specifier: workspace:*
         version: link:../stack
 
   packages/report-sentry:
     devDependencies:
-      '@qat/stack':
+      '@qatjs/stack':
         specifier: workspace:*
         version: link:../stack
 
   packages/resume:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../load
 
   packages/router:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
 
@@ -1390,28 +1390,28 @@ importers:
 
   packages/server:
     devDependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../compiler
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../head
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../load
-      '@qat/resume':
+      '@qatjs/resume':
         specifier: workspace:*
         version: link:../resume
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../router
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../store
 
@@ -1419,7 +1419,7 @@ importers:
 
   packages/store:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
 
@@ -1435,7 +1435,7 @@ importers:
 
   packages/sync-yjs:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
       yjs:
@@ -1444,10 +1444,10 @@ importers:
 
   packages/tanstack-query:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../load
       '@tanstack/query-core':
@@ -1456,71 +1456,71 @@ importers:
 
   packages/test:
     dependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../compiler
-      '@qat/devtools':
+      '@qatjs/devtools':
         specifier: workspace:*
         version: link:../devtools
       vitest:
         specifier: '*'
         version: 5.0.5(@edge-runtime/vm@5.0.0)(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.105.2)(sass@1.105.2)(yaml@2.9.1))
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/form':
+      '@qatjs/form':
         specifier: workspace:*
         version: link:../form
-      '@qat/head':
+      '@qatjs/head':
         specifier: workspace:*
         version: link:../head
-      '@qat/load':
+      '@qatjs/load':
         specifier: workspace:*
         version: link:../load
-      '@qat/policy':
+      '@qatjs/policy':
         specifier: workspace:*
         version: link:../policy
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../router
-      '@qat/schemas':
+      '@qatjs/schemas':
         specifier: workspace:*
         version: link:../schemas
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../store
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../ui
 
   packages/toolchain:
     dependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../compiler
-      '@qat/devtools-panel':
+      '@qatjs/devtools-panel':
         specifier: workspace:*
         version: link:../devtools-panel
-      '@qat/graph':
+      '@qatjs/graph':
         specifier: workspace:*
         version: link:../graph
-      '@qat/language':
+      '@qatjs/language':
         specifier: workspace:*
         version: link:../language
-      '@qat/resume':
+      '@qatjs/resume':
         specifier: workspace:*
         version: link:../resume
-      '@qat/schemas':
+      '@qatjs/schemas':
         specifier: workspace:*
         version: link:../schemas
-      '@qat/server':
+      '@qatjs/server':
         specifier: workspace:*
         version: link:../server
-      '@qat/sync-server':
+      '@qatjs/sync-server':
         specifier: workspace:*
         version: link:../sync-server
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../ui
       browserslist:
@@ -1548,13 +1548,13 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/federate':
+      '@qatjs/federate':
         specifier: workspace:*
         version: link:../federate
-      '@qat/router':
+      '@qatjs/router':
         specifier: workspace:*
         version: link:../router
       custom-elements-manifest:
@@ -1575,10 +1575,10 @@ importers:
 
   packages/typescript-plugin:
     dependencies:
-      '@qat/compiler':
+      '@qatjs/compiler':
         specifier: workspace:*
         version: link:../compiler
-      '@qat/language':
+      '@qatjs/language':
         specifier: workspace:*
         version: link:../language
       '@volar/typescript':
@@ -1588,7 +1588,7 @@ importers:
         specifier: ^0.154.0
         version: 0.154.0
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
       '@types/node':
@@ -1612,7 +1612,7 @@ importers:
       '@fontsource/commit-mono':
         specifier: 5.3.0
         version: 5.3.0
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
       subset-font:
@@ -1621,25 +1621,25 @@ importers:
 
   packages/vault:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/store':
+      '@qatjs/store':
         specifier: workspace:*
         version: link:../store
 
   packages/vitals:
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
 
   packages/vscode:
     dependencies:
-      '@qat/language':
+      '@qatjs/language':
         specifier: workspace:*
         version: link:../language
-      '@qat/typescript-plugin':
+      '@qatjs/typescript-plugin':
         specifier: workspace:*
         version: link:../typescript-plugin
       oxc-parser:
@@ -1649,10 +1649,10 @@ importers:
         specifier: 9.0.1
         version: 9.0.1
     devDependencies:
-      '@qat/core':
+      '@qatjs/core':
         specifier: workspace:*
         version: link:../qat
-      '@qat/ui':
+      '@qatjs/ui':
         specifier: workspace:*
         version: link:../ui
       '@types/vscode':

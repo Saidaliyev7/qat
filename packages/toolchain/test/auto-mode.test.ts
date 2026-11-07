@@ -5,7 +5,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { compileRoutes } from '@qat/compiler'
+import { compileRoutes } from '@qatjs/compiler'
 import { autoModes, hasAuto } from '../src/auto-mode.js'
 import { add } from '../src/add.js'
 import { compress } from '../src/compress.js'
@@ -25,7 +25,7 @@ const pure = (name: string) => `export default function ${name}() {\n  return <p
 
 describe("mode: 'auto'", () => {
   const files = {
-    'src/routes.js': `import { guard, page, router } from '@qat/router'
+    'src/routes.js': `import { guard, page, router } from '@qatjs/router'
 import { allowed } from './auth.js'
 export default router({
   '/': page('./pages/home.qx', { mode: 'auto' }),
@@ -80,7 +80,7 @@ export default router({
     // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
     cpSync(join(repo, 'examples/admin/node_modules'), join(admin, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
     // (its qat/ui copies, as its `ui` script makes them: src/ui is not in git, and CI's clone has none — 14)
-    const names = JSON.parse(readFileSync(join(admin, 'package.json'), 'utf8')).scripts.ui.split(' ').filter((w: string) => /^[a-z]+$/.test(w) && w !== 'qat' && w !== 'add')
+    const names = JSON.parse(readFileSync(join(admin, 'package.json'), 'utf8')).scripts.ui.split(' ').filter((w: string) => /^[a-z]+$/.test(w) && w !== 'qatjs' && w !== 'add')
     await add(admin, names, { surface: 'qx', force: true, log: () => {} })
     const routes = join(admin, 'src/routes.js')
     writeFileSync(routes, readFileSync(routes, 'utf8').replaceAll("mode: 'server'", "mode: 'auto'"))

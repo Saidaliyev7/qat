@@ -1,5 +1,5 @@
 // Angular ahead of time in a build (D269): what the Angular CLI's own build does, as a plugin of
-// `qat compress` (and of a federated Angular remote's build).
+// `qatjs compress` (and of a federated Angular remote's build).
 //
 //   - the app's Angular components: compiled by ngtsc (@angular/compiler-cli's program), in full —
 //     their templates become render functions, their decorators static definitions;
@@ -9,7 +9,7 @@
 //     module (the island's side-effect import included) and `ngJitMode` is false, which lets
 //     @angular/core drop its JIT paths.
 //
-// `qat dev` keeps JIT (one file at a time, no program): angular.js.
+// `qatjs dev` keeps JIT (one file at a time, no program): angular.js.
 import { readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -52,7 +52,7 @@ export function angularAot(root) {
     try {
       return req.resolve('@angular/compiler-cli')
     } catch {
-      throw new Error(`qat compress: an Angular build needs typescript and @angular/compiler-cli in ${root}: npm i -D typescript @angular/compiler-cli`)
+      throw new Error(`qatjs compress: an Angular build needs typescript and @angular/compiler-cli in ${root}: npm i -D typescript @angular/compiler-cli`)
     }
   }
   /** every component of the app, in one program */
@@ -83,7 +83,7 @@ export function angularAot(root) {
     const program = ng.createProgram({ rootNames: files, options, host })
     await program.loadNgStructureAsync()
     const errors = [...program.getNgStructuralDiagnostics(), ...program.getNgSemanticDiagnostics()].filter((d) => d.category === ts.DiagnosticCategory.Error)
-    if (errors.length) throw new Error('qat compress: Angular (AOT):\n' + ts.formatDiagnostics(errors, { getCanonicalFileName: (/** @type {string} */ f) => f, getCurrentDirectory: () => root, getNewLine: () => '\n' }))
+    if (errors.length) throw new Error('qatjs compress: Angular (AOT):\n' + ts.formatDiagnostics(errors, { getCanonicalFileName: (/** @type {string} */ f) => f, getCurrentDirectory: () => root, getNewLine: () => '\n' }))
     program.emit()
     return out
   }
@@ -92,7 +92,7 @@ export function angularAot(root) {
     async component(file) {
       const out = await (compiled ??= compileAll())
       const js = out.get(file) ?? out.get(file.replace(/\.mts$/, '.ts'))
-      if (js == null) throw new Error(`qat compress: Angular (AOT) did not compile ${file}`)
+      if (js == null) throw new Error(`qatjs compress: Angular (AOT) did not compile ${file}`)
       return js
     },
     /** @param {string} code @param {string} file */

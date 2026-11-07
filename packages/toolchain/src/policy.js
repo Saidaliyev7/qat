@@ -1,6 +1,6 @@
-// @qat/policy in the toolchain (Phase 9a B3, additions §6.4): the permissions read from policy.json
-// (or, without one, from the OpenAPI security schemes `qat api` wrote), policy.d.ts written so
-// `can()` is typed, and `qat check --policy`: per route and per component, which permissions are
+// @qatjs/policy in the toolchain (Phase 9a B3, additions §6.4): the permissions read from policy.json
+// (or, without one, from the OpenAPI security schemes `qatjs api` wrote), policy.d.ts written so
+// `can()` is typed, and `qatjs check --policy`: per route and per component, which permissions are
 // used, which declared ones are unused, which routes are reachable without any — from the program
 // graph (route and component nodes' `permissions`, route → component → component `renders` edges).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -11,7 +11,7 @@ import { join } from 'node:path'
  *   `roles`: what each role may do ('*': everything), for the audit's per-role reach
  */
 
-/** policy.json (`{ permissions: { name: description } | name[], roles?: { role: name[] } }`), else `qat api`'s scopes */
+/** policy.json (`{ permissions: { name: description } | name[], roles?: { role: name[] } }`), else `qatjs api`'s scopes */
 export function loadPolicy(/** @type {string} */ root) {
   const file = join(root, 'policy.json')
   /** @type {any} */ let data = null
@@ -31,14 +31,14 @@ export function loadPolicy(/** @type {string} */ root) {
 
 /** policy.d.ts: `can()` typed against the declared permissions (written when it changes) */
 export function writePolicyTypes(/** @type {string} */ root, /** @type {Policy} */ policy) {
-  const text = `// Written by qat (from ${policy.source}): the permissions can() accepts. Do not edit.\nexport {}\ndeclare module '@qat/policy' {\n  interface Permissions {\n${policy.names.map((n) => `    /** ${(policy.descriptions[n] || n).replace(/\*\//g, '* /')} */\n    ${JSON.stringify(n)}: true`).join('\n')}\n  }\n}\n`
+  const text = `// Written by qat (from ${policy.source}): the permissions can() accepts. Do not edit.\nexport {}\ndeclare module '@qatjs/policy' {\n  interface Permissions {\n${policy.names.map((n) => `    /** ${(policy.descriptions[n] || n).replace(/\*\//g, '* /')} */\n    ${JSON.stringify(n)}: true`).join('\n')}\n  }\n}\n`
   const file = join(root, 'policy.d.ts')
   if (existsSync(file) && readFileSync(file, 'utf8') === text) return false
   writeFileSync(file, text)
   return true
 }
 
-/** the scopes of an OpenAPI document's security schemes (oauth2 flows), as `qat api` records them */
+/** the scopes of an OpenAPI document's security schemes (oauth2 flows), as `qatjs api` records them */
 export function scopesOf(/** @type {any} */ doc) {
   /** @type {Record<string, string>} */ const out = {}
   for (const s of Object.values(doc.components?.securitySchemes ?? {}))

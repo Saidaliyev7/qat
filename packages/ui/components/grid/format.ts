@@ -1,8 +1,8 @@
-// A column's `format` (DataGrid, Phase 11a A2): its values as text in the page's locale (@qat/core/i18n's
+// A column's `format` (DataGrid, Phase 11a A2): its values as text in the page's locale (@qatjs/core/i18n's
 // `locale`: the text follows a change of locale), the formatters made once per locale and options.
 //   { key: 'total', label: 'Total', align: 'end', format: currency('AZN') }
 //   number({ maximumFractionDigits: 1 }), percent(), date({ dateStyle: 'medium' })
-import { locale } from '@qat/core/i18n'
+import { locale } from '@qatjs/core/i18n'
 
 const made = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>()
 const fmt =

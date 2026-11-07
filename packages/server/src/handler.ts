@@ -4,8 +4,8 @@
  * Promise<Response>` — static files first, then the route: a redirect, the client shell for a
  * `'client'` route, or the page rendered and streamed. Node, edge and static adapters wrap it.
  */
-import { component } from '@qat/core'
-import { type Router, modeOf, pageOf, peek, resolve } from '@qat/router/server'
+import { component } from '@qatjs/core'
+import { type Router, modeOf, pageOf, peek, resolve } from '@qatjs/router/server'
 import { type Context, context, ext } from './context'
 import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
@@ -24,7 +24,7 @@ export interface HandlerOptions {
   root?: string
   /** a route's mode when its `page()` sets none (default 'client'; `QAT_MODE` in tests) */
   mode?: Mode
-  /** loader number → the module's URL, and its stylesheets (from `qat compress`) */
+  /** loader number → the module's URL, and its stylesheets (from `qatjs compress`) */
   modules?: Record<number, { file: string; imports?: string[]; css?: string[] }>
   /** static files (the client build): served before routes */
   assets?: (request: Request) => Promise<Response | null>
@@ -33,7 +33,7 @@ export interface HandlerOptions {
   /** prerendered pages of 'static' routes, by path */
   pages?: Record<string, string>
   /**
-   * render for a file, not a request (`qat compress --static`): every non-client route is rendered
+   * render for a file, not a request (`qatjs compress --static`): every non-client route is rendered
    * complete, as a `'static'` one is (all loads settled; `cache: 'user'` ones left to the browser)
    */
   prerender?: boolean
@@ -68,10 +68,10 @@ export function createHandler(o: HandlerOptions): Handler {
     const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null
     if (res?.location) return new Response(null, { status: 302, headers: { location: res.location } })
     // (a page's own mode, else the nearest layout's: a federation remote mounted with `ssr`)
-    // (never 'auto' here: `qat compress` wrote the route's chosen mode in its place, D290)
+    // (never 'auto' here: `qatjs compress` wrote the route's chosen mode in its place, D290)
     const mode: Mode = (res && (modeOf(res) as Mode | undefined)) ?? o.mode ?? (res ? 'client' : 'server')
     if (mode === 'client') return html(o.template)
-    // a form posted without JavaScript (@qat/server/form): validated, handled, redirected or re-rendered
+    // a form posted without JavaScript (@qatjs/server/form): validated, handled, redirected or re-rendered
     if (request.method === 'POST' && ext.post)
       return ext.post(
         request,

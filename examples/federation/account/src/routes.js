@@ -1,4 +1,4 @@
-import { page } from '@qat/router'
+import { page } from '@qatjs/router'
 
 export default {
   '/': page('./profile.qx'),

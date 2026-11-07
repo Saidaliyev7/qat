@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/report-otel` (Phase 9a B5): errors no `{try}` caught, to OpenTelemetry, with the stack at
- * its `.qx` lines (@qat/stack), under the semantic conventions' `exception.*` attributes. Either
+ * `@qatjs/report-otel` (Phase 9a B5): errors no `{try}` caught, to OpenTelemetry, with the stack at
+ * its `.qx` lines (@qatjs/stack), under the semantic conventions' `exception.*` attributes. Either
  * straight to a collector — an OTLP/HTTP JSON log record — or as an `exception` event on a span of
  * the tracer the app already has (@opentelemetry/api's, or anything with `startSpan`).
  *
- *   import { onError } from '@qat/core'
- *   import { otel } from '@qat/report-otel'
+ *   import { onError } from '@qatjs/core'
+ *   import { otel } from '@qatjs/report-otel'
  *   onError(otel({ endpoint: 'https://collector.example/v1/logs', service: 'shop' }))
  *   // or, with the app's own SDK: onError(otel({ tracer: trace.getTracer('shop') }))
  *
- * With @qat/devtools in the page, Phase 8's `report()` goes with each record as `qat.report` (JSON).
+ * With @qatjs/devtools in the page, Phase 8's `report()` goes with each record as `qat.report` (JSON).
  */
-import { context, resolve, text, type Resolved } from '@qat/stack'
+import { context, resolve, text, type Resolved } from '@qatjs/stack'
 
 /** the part of an OpenTelemetry tracer this adapter uses */
 export interface Tracer {
@@ -31,7 +31,7 @@ export interface OtelOptions {
   service?: string
   /** headers for the collector (an API key) */
   headers?: Record<string, string>
-  /** attach `report()` when @qat/devtools is present (default true) */
+  /** attach `report()` when @qatjs/devtools is present (default true) */
   report?: boolean
 }
 
@@ -56,8 +56,8 @@ export function logs(attrs: Record<string, string>, service = 'qat-app'): object
   return {
     resourceLogs: [
       {
-        resource: { attributes: kv({ 'service.name': service, 'telemetry.sdk.name': '@qat/report-otel', 'telemetry.sdk.version': VERSION }) },
-        scopeLogs: [{ scope: { name: '@qat/report-otel', version: VERSION }, logRecords: [{ timeUnixNano: String(Date.now() * 1e6), severityNumber: 17, severityText: 'ERROR', body: { stringValue: attrs['exception.message'] }, attributes: kv(attrs) }] }],
+        resource: { attributes: kv({ 'service.name': service, 'telemetry.sdk.name': '@qatjs/report-otel', 'telemetry.sdk.version': VERSION }) },
+        scopeLogs: [{ scope: { name: '@qatjs/report-otel', version: VERSION }, logRecords: [{ timeUnixNano: String(Date.now() * 1e6), severityNumber: 17, severityText: 'ERROR', body: { stringValue: attrs['exception.message'] }, attributes: kv(attrs) }] }],
       },
     ],
   }
@@ -83,6 +83,6 @@ export async function capture(error: unknown, o: OtelOptions): Promise<void> {
  * error still reaches `console.error` from the runtime).
  */
 export function otel(o: OtelOptions): (error: unknown) => void {
-  if (!o.endpoint && !o.tracer) throw new Error('@qat/report-otel: give an endpoint (OTLP/HTTP logs) or a tracer')
-  return (error) => void capture(error, o).catch((x) => console.warn('@qat/report-otel: not sent', x))
+  if (!o.endpoint && !o.tracer) throw new Error('@qatjs/report-otel: give an endpoint (OTLP/HTTP logs) or a tracer')
+  return (error) => void capture(error, o).catch((x) => console.warn('@qatjs/report-otel: not sent', x))
 }

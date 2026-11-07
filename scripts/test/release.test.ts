@@ -24,7 +24,7 @@ describe('release metadata', () => {
     for (const { pkg } of publishable) expect(`${pkg.name}@${pkg.version}`).toBe(`${pkg.name}@${version}`)
   })
 
-  it('qat init and migrate --write-package depend on the toolchain’s own version', async () => {
+  it('qatjs init and migrate --write-package depend on the toolchain’s own version', async () => {
     const { VERSION, RANGE } = await import('../../packages/toolchain/src/version.js')
     expect(VERSION).toBe(version)
     expect(RANGE).toBe(`^${version}`)

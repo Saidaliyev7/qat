@@ -1,4 +1,4 @@
-// @qat/server/live in workerd (Phase 12 B2, D313), through miniflare: the hub, bundled into a worker
+// @qatjs/server/live in workerd (Phase 12 B2, D313), through miniflare: the hub, bundled into a worker
 // with nodejs_compat (its AsyncLocalStorage) and kept in a Durable Object, opens a Server-Sent
 // Events session, takes the page's keys by POST, and pushes a change — the same endpoint as on Node.
 import { build } from 'esbuild'
@@ -6,7 +6,7 @@ import { Miniflare } from 'miniflare'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-describe('@qat/server/live on workerd', () => {
+describe('@qatjs/server/live on workerd', () => {
   it('a session, its keys, a push', async () => {
     // (workerd keeps each request's I/O to itself: a stream one request opened cannot be written by
     // another. The hub lives in a Durable Object, whose requests share its context; the worker

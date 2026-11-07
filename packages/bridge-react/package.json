@@ -1,5 +1,5 @@
 {
-  "name": "@qat/bridge-react",
+  "name": "@qatjs/bridge-react",
   "version": "0.9.0-rc.2",
   "description": "React remotes in a Qat shell: each exposed React component becomes a Custom Element (props ↔ properties and attributes, events ↔ CustomEvent); the remote ships its own React.",
   "type": "module",
@@ -30,16 +30,16 @@
     "build": "node ../../scripts/build.js bridge-react && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@qat/core": {
+    "@qatjs/core": {
       "optional": true
     }
   },
   "devDependencies": {
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   }
 }

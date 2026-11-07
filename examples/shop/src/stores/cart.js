@@ -1,5 +1,5 @@
 // The cart: a global store persisted in localStorage (main spec §6, additions §4.1).
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 // The cart lives in the browser (persist: local): a server render only reads its empty initial
 // state, and the browser resumes with the saved one (only its own nodes update).

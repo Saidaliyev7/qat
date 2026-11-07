@@ -1,7 +1,7 @@
 // Stylesheets (additions §5.3): `<style lang="scss">` through `sass-embedded` (optional: a clear
 // error names it when it is missing), `lang="postcss"` through the project's postcss config, Tailwind
 // `@apply` (v4, no `@reference` needed: it is injected) — all before scoping, so mixins and nesting
-// scope correctly. `qat compress` always finishes with Lightning CSS (minify, prefixes from the
+// scope correctly. `qatjs compress` always finishes with Lightning CSS (minify, prefixes from the
 // project's browserslist).
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -121,7 +121,7 @@ export async function finish(text, root = process.cwd()) {
   return transform({ filename: 'out.css', code: Buffer.from(text), minify: true, targets: targetsOf.get(root) ?? undefined }).code.toString()
 }
 
-// A stylesheet's @import (9b B1: an app links `@import '@qat/ui/theme/tokens.css'`): a bare
+// A stylesheet's @import (9b B1: an app links `@import '@qatjs/ui/theme/tokens.css'`): a bare
 // specifier is a package's file, a relative one a file beside the sheet. Media and layer
 // conditions are not followed: such an @import is left as it is.
 const IMPORT = /@import\s+(?:url\(\s*)?(['"])([^'"]+)\1\s*\)?\s*;/g
@@ -130,7 +130,7 @@ const bare = (/** @type {string} */ s) => !/^(\.{0,2}\/|[a-z][\w+.-]*:)/i.test(s
 /** index.html's `<link rel="preload" href="pkg/file">` that names a package's file (a theme's font, 9b B1): [tag, spec] */
 export const preloadsOf = (/** @type {string} */ html) => [...html.matchAll(/<link\b[^>]*\brel=["']?preload["']?[^>]*>/gi)].map((m) => [m[0], /\bhref=["']([^"']+)["']/.exec(m[0])?.[1] ?? '']).filter(([, s]) => s && bare(s))
 
-/** `qat dev`: a package's CSS import becomes the URL the dev server serves the package's file at */
+/** `qatjs dev`: a package's CSS import becomes the URL the dev server serves the package's file at */
 export const devImports = (/** @type {string} */ text) => text.replace(IMPORT, (m, q, spec) => (bare(spec) ? `@import ${q}/@modules/${spec}${q};` : m))
 
 /**

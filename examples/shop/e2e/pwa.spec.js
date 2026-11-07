@@ -1,5 +1,5 @@
-// `qat compress --pwa` (additions §6.2): the shop built into dist-pwa/ with the route-aware service
-// worker, served by `qat preview`. Offline: the precached entry route and a route visited online
+// `qatjs compress --pwa` (additions §6.2): the shop built into dist-pwa/ with the route-aware service
+// worker, served by `qatjs preview`. Offline: the precached entry route and a route visited online
 // open, an unvisited one gets the offline page; a load's GET is answered from the worker's cache
 // within its `stale`; the manifest comes from index.html; SRI and the strict CSP keep working; the
 // offline form cases replay through the worker's Background Sync as well as the `online` event.
@@ -10,7 +10,7 @@ import { compress } from '../../../packages/toolchain/src/compress.js'
 import { preview } from '../../../packages/toolchain/src/preview.js'
 import { conflict, open, queueAndReplay, send, server } from './offline-form.cases.js'
 
-test.skip(process.env.QAT_SERVER !== 'preview', 'the --pwa build is what qat compress writes')
+test.skip(process.env.QAT_SERVER !== 'preview', 'the --pwa build is what qatjs compress writes')
 
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist-pwa')

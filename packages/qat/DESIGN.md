@@ -91,5 +91,5 @@ algorithm inside a module that stays sits behind a build-time flag (`__QAT_*__`,
 the renderer's method per binder, the delegation table and dispatcher, direct listeners, SVG
 templates, `{for}` item and index accessors, `transition:` leave hooks, the boundary handler
 lookup. `dist/` and `dist/min/` define every flag at its full value, so they fold away (the full
-core); `dist/units/` leaves them free, and `qat compress` defines them from what the app's compiled
+core); `dist/units/` leaves them free, and `qatjs compress` defines them from what the app's compiled
 modules call. There is no second runtime: a trimmed core is the same modules, constants folded.

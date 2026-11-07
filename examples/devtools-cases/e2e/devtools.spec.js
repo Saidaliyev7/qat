@@ -1,4 +1,4 @@
-// The devtools fixtures (Phase 8 B5) in `qat dev --devtools`: QX-RESOURCE-GROWTH on a page that
+// The devtools fixtures (Phase 8 B5) in `qatjs dev --devtools`: QX-RESOURCE-GROWTH on a page that
 // leaks, none on one that cleans up, and the element-first explain of a disabled submit button
 // down to the failing field's validationMessage; the Routes tab's field data from package.json#qat.vitals.
 import { execFileSync } from 'node:child_process'
@@ -99,7 +99,7 @@ test('Explain, element-first: why is the submit button disabled — the failing 
 test('Routes: the budget table’s field data in dev, from package.json#qat.vitals (a local NDJSON file, D207)', async ({ page }) => {
   // (a build for the build columns, and the rows the vitals endpoint would have stored, an hour old)
   const root = join(import.meta.dirname, '..')
-  execFileSync(process.execPath, [join(root, '../../packages/toolchain/bin/qat.js'), 'compress', root], { stdio: 'pipe' })
+  execFileSync(process.execPath, [join(root, '../../packages/toolchain/bin/qatjs.js'), 'compress', root], { stdio: 'pipe' })
   const t = Date.now() - 3_600_000
   const rows = [
     { t, route: '/leak', LCP: 3200, INP: 240, CLS: 0.01 },
@@ -110,7 +110,7 @@ test('Routes: the budget table’s field data in dev, from package.json#qat.vita
   try {
     await page.goto('/')
     const main = await tab(page, 'routes')
-    await expect(main).toContainText('from qat budget')
+    await expect(main).toContainText('from qatjs budget')
     await expect(main.locator('[data-field="e2e/.vitals.ndjson"]')).toHaveText('field: 3 visits from e2e/.vitals.ndjson')
     const budget = main.locator('[data-table="budget"]')
     await expect(budget.locator('tr[data-row="/leak"]')).toContainText('3.2 s')

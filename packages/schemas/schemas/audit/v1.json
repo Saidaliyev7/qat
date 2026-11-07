@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/audit/v1.json",
   "title": "audit.json (what the bundle contains)",
-  "description": "Every package in the bundle with its version, license, the chunks it is in and how many of its modules. Written by `qat compress`.",
+  "description": "Every package in the bundle with its version, license, the chunks it is in and how many of its modules. Written by `qatjs compress`.",
   "type": "object",
   "required": ["$schema", "version", "packages"],
   "properties": {

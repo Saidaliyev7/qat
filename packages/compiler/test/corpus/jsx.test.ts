@@ -143,7 +143,7 @@ describe('jsx: attributes and properties', () => {
   })
   it('an enumerated attribute keeps its keyword (spellcheck="false"; a boolean false would remove it)', async () => {
     // the JSX types accept the keywords (packages/qat/types/jsx.d.ts EnumeratedValues): examples/docs'
-    // editor writes spellcheck="false", which `qat check` rejected as "string is not boolean"
+    // editor writes spellcheck="false", which `qatjs check` rejected as "string is not boolean"
     const t = await one(`return <textarea aria-label="x" spellcheck="false" draggable="true" translate="no" />`)
     const el = t.q('textarea')
     expect([el.getAttribute('spellcheck'), el.getAttribute('draggable'), el.getAttribute('translate')]).toEqual(['false', 'true', 'no'])
@@ -363,9 +363,9 @@ describe('jsx: errors (React syntax and more)', () => {
   it('unknown transition', () => {
     expect(codes(`export default function A() { return <p transition:spin /> }`)).toContain('QX-TRANSITION')
   })
-  it('transition:fade imports @qat/core/transition', () => {
+  it('transition:fade imports @qatjs/core/transition', () => {
     const out = qx(`export default function A() { return <p transition:fade={{ duration: 100 }}>x</p> }`).code
-    expect(out).toContain("from '@qat/core/transition'")
+    expect(out).toContain("from '@qatjs/core/transition'")
     expect(out).toMatch(/transition\(_p\$1, fade, \{ duration: 100 \}\)/)
   })
 })

@@ -1,7 +1,7 @@
 // The routes: the first content page at /, every other at /<its name> (content/02-writing.md is
-// /writing), and 404. Every page is 'static': `qat compress --static` renders it to HTML at build
+// /writing), and 404. Every page is 'static': `qatjs compress --static` renders it to HTML at build
 // (the content pages through `paths`), and the browser resumes it in place — no second render.
-import { layout, notFound, page, router } from '@qat/router'
+import { layout, notFound, page, router } from '@qatjs/router'
 import { page as read, pages } from '~content'
 
 /** a content page's data, or the 404 page */

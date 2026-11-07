@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const repo = process.cwd()
-const bin = join(repo, 'packages/toolchain/bin/qat.js')
+const bin = join(repo, 'packages/toolchain/bin/qatjs.js')
 const out = join(repo, 'packages/toolchain/test/.out/docs')
 const env: Record<string, string | undefined> = { ...process.env, QAT_NO_OPEN: '1', PORTAL_OVERRIDE_TOKEN: 'docs-token' }
 
@@ -66,7 +66,7 @@ for (const [page, where] of Object.entries(PAGES)) {
     let cwd = where.cwd
     /** @type {Map<string, string>} the docs' port → the one the system picked */
     const picked = new Map<string, string>()
-    it('has commands', () => expect(lines.filter((l) => l.startsWith('qat ')).length).toBeGreaterThan(0))
+    it('has commands', () => expect(lines.filter((l) => l.startsWith('qatjs ')).length).toBeGreaterThan(0))
     where.setup?.()
     for (const line of lines) {
       if (line.startsWith('cd ')) {
@@ -76,7 +76,7 @@ for (const [page, where] of Object.entries(PAGES)) {
         })
         continue
       }
-      if (!line.startsWith('qat ')) continue
+      if (!line.startsWith('qatjs ')) continue
       const written = argv(line).slice(1)
       it(line, async () => {
         if (where.fresh) where.setup?.()

@@ -1,4 +1,4 @@
-// The orders' statuses are live (Phase 12 B2, D313): qat preview serves the admin's hub
+// The orders' statuses are live (Phase 12 B2, D313): qatjs preview serves the admin's hub
 // (server/live.js); each status, as the backend holds it, lives in SQLite. Another session writes
 // one — the open orders page shows it in its row, the row itself untouched.
 import { expect, test } from '@playwright/test'

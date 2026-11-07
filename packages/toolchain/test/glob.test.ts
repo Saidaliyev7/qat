@@ -94,7 +94,7 @@ describe('import.meta.glob: the expansion', () => {
 })
 
 describe('import.meta.glob: dev and compress run the same code', () => {
-  it('qat dev serves the expansion; an error is the overlay’s QX-GLOB', async () => {
+  it('qatjs dev serves the expansion; an error is the overlay’s QX-GLOB', async () => {
     const tx = createTransformer({ root, env: { names: { public: [], private: [] }, client: {}, runtime: [] } })
     const { code } = await tx.transform(main)
     expect(code).toContain('() => import("./shapes/circle.ts")')
@@ -103,7 +103,7 @@ describe('import.meta.glob: dev and compress run the same code', () => {
     rmSync(join(root, 'src/bad.ts'))
   })
 
-  it('qat compress: the values at run time (a file imported eagerly too is in the importer: one chunk)', async () => {
+  it('qatjs compress: the values at run time (a file imported eagerly too is in the importer: one chunk)', async () => {
     const r = await compress({ root, out: 'dist', log: null })
     expect(r.chunks.map((c) => c.file)).toEqual([expect.stringMatching(/^main-/)])
     const entry = r.chunks.find((c) => c.entry)!
@@ -117,7 +117,7 @@ describe('import.meta.glob: types (glob.d.ts)', () => {
     const text = await writeGlobTypes(root)
     expect(text).toContain(`"./shapes/square.ts": typeof import("./src/shapes/square")`)
     expect(text).toContain(`"./notes/a.md": unknown`)
-    // (the project's own tsc, TypeScript 6 or 7: what the app's editor and `qat check` see)
+    // (the project's own tsc, TypeScript 6 or 7: what the app's editor and `qatjs check` see)
     const pkgJSON = createRequire(join(root, 'package.json')).resolve('typescript/package.json')
     const tsc = join(dirname(pkgJSON), JSON.parse(readFileSync(pkgJSON, 'utf8')).bin.tsc)
     writeFileSync(join(root, 'tsconfig.glob.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: 'es2022', module: 'esnext', moduleResolution: 'bundler', lib: ['es2022', 'dom'], types: [], allowImportingTsExtensions: true }, files: [main, join(root, 'glob.d.ts')] }))

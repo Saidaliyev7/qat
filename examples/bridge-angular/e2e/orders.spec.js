@@ -48,7 +48,7 @@ test('axe: no violation on the page', async ({ page }) => {
 
 test.describe('server-rendered: the host in the server’s HTML, Angular in the browser', () => {
   test('without JavaScript: the host, its role and label, busy', async ({ browser }) => {
-    test.skip(process.env.QAT_SERVER === 'dev', 'qat dev renders in the browser')
+    test.skip(process.env.QAT_SERVER === 'dev', 'qatjs dev renders in the browser')
     const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
     await page.goto('/')
     const host = page.locator('orders-table[data-qat-island="angular"]')
@@ -67,7 +67,7 @@ test.describe('server-rendered: the host in the server’s HTML, Angular in the 
 })
 
 test('HMR through the bridge: an edit of the Angular component swaps the island, not the page; Qat’s state stays', async ({ page }) => {
-  test.skip(process.env.QAT_SERVER !== 'dev', 'qat dev only')
+  test.skip(process.env.QAT_SERVER !== 'dev', 'qatjs dev only')
   const { readFileSync, writeFileSync } = await import('node:fs')
   const file = new URL('../src/orders-table.component.ts', import.meta.url)
   const source = readFileSync(file, 'utf8')

@@ -33,13 +33,13 @@ export interface Rendered {
   reject(name: string, error: unknown): Promise<Update>
   navigate(path: string): Promise<Update>
   unmount(): Update
-  /** the actions so far, as a sequence (v1) for qat replay and qat repro */
+  /** the actions so far, as a sequence (v1) for qatjs replay and qatjs repro */
   sequence(): { $schema: string; version: 1; start: null; url: string; steps: unknown[]; expect: Record<string, unknown> }
 }
 
 /** mount `Comp` (or a function that renders, `() => <Cart />`) in the test's document */
 export function render(Comp: (props: any) => any, props?: Record<string, unknown>, options?: { mock?: Record<string, object> }): Rendered
-/** answer @qat/core/i18n's dev request for a locale's catalog with these compiled messages (call it before importing a component that reads t()) */
+/** answer @qatjs/core/i18n's dev request for a locale's catalog with these compiled messages (call it before importing a component that reads t()) */
 export function messages(catalogs: Record<string, Record<string, unknown>>): void
 /** golden state tests: every reachable state (from the graph's value domains) rendered and held to a snapshot */
 export function golden(

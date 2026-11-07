@@ -5,13 +5,13 @@
 // The router's viewport prefetch loads other routes' sets on purpose, so it is turned off here
 // (no IntersectionObserver); a navigation then adds only the next route's chunks. And no file is
 // requested twice (a preload the import does not reuse would be).
-// Runs against `qat compress` + `qat preview` (QAT_SERVER=preview), at the root or under a base
+// Runs against `qatjs compress` + `qatjs preview` (QAT_SERVER=preview), at the root or under a base
 // (QAT_BASE=/shop/: report.json's files are dist/-relative, the browser asks for them under the base).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BASE, expect, test } from './test.js'
 
-test.skip(process.env.QAT_SERVER !== 'preview', 'the route sets are what qat compress writes')
+test.skip(process.env.QAT_SERVER !== 'preview', 'the route sets are what qatjs compress writes')
 
 const dist = join(import.meta.dirname, '../dist')
 const report = () => JSON.parse(readFileSync(join(dist, 'report.json'), 'utf8'))

@@ -1,4 +1,4 @@
-// `qat migrate --config` (Phase 7b): a webpack, Vite or Create React App config onto Qat's
+// `qatjs migrate --config` (Phase 7b): a webpack, Vite or Create React App config onto Qat's
 // conventions — each section mapped (index.html, package.json#imports, .env, --proxy,
 // qat.federate.js, package.json#qat) or marked manual; the config removed only when every section
 // mapped. On examples/migrate/webpack-dashboard (a realistic webpack 5 config) and small fixtures.
@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { migrateConfig } from '../src/migrate-config.js'
 import { ownImports } from '../src/modules.js'
-import { validate } from '@qat/schemas'
+import { validate } from '@qatjs/schemas'
 
 const out = join(process.cwd(), 'packages/toolchain/test/.out/migrate-config')
 const fixture = (name: string, files: Record<string, string>) => {
@@ -30,7 +30,7 @@ describe('webpack: examples/migrate/webpack-dashboard', () => {
   it('every section a row: 26 of 29 mapped, the 3 manual ones say what to do', async () => {
     const r = await migrateConfig(copy(), { config: 'webpack.config.js', dry: true })
     expect(r).toMatchObject({ $schema: 'https://qat.dev/schema/migrate-config/v1.json', version: 1, tool: 'webpack', mapped: 26, total: 29, manual: 3, removed: false, kept: true })
-    // (the --json output, as @qat/schemas describes it)
+    // (the --json output, as @qatjs/schemas describes it)
     expect(validate(JSON.parse(JSON.stringify(r)))).toEqual([])
     expect(r.sections.filter((s) => s.status === 'manual').map((s) => s.section)).toEqual(['module.rules /\\.svg$/', 'plugins SentryWebpackPlugin', 'performance'])
     for (const s of r.sections.filter((s) => s.status === 'manual')) expect(s.note).toBeTruthy()
@@ -53,7 +53,7 @@ describe('webpack: examples/migrate/webpack-dashboard', () => {
     // alias → imports; proxy, port → the dev script; devtool → the compress script
     const pkg = JSON.parse(read(dir, 'package.json'))
     expect(pkg.imports).toEqual({ '#src/*': './src/*', '#components/*': './src/components/*' })
-    expect(pkg.scripts).toEqual({ start: 'qat dev --port 3000 --proxy /api=http://localhost:8080', build: 'qat compress --sourcemap' })
+    expect(pkg.scripts).toEqual({ start: 'qatjs dev --port 3000 --proxy /api=http://localhost:8080', build: 'qatjs compress --sourcemap' })
     // define → .env
     expect(read(dir, '.env')).toContain('PUBLIC_API_URL=https://api.example.com\nPUBLIC_APP_VERSION=2.4.0\n')
     // Module Federation → qat.federate.js (React is the migration's; qat is always shared)
@@ -66,7 +66,7 @@ describe('webpack: examples/migrate/webpack-dashboard', () => {
     expect(read(dir, 'src/App.jsx')).toContain('v{import.meta.env.PUBLIC_APP_VERSION}')
     expect(r.rewritten).toEqual({ 'src/App.jsx': 3, 'src/index.jsx': 2 })
     expect(existsSync(join(dir, 'webpack.config.js'))).toBe(true)
-    // and qat dev's import map serves the aliases
+    // and qatjs dev's import map serves the aliases
     expect(ownImports(dir)).toEqual({ '#src/': '/src/', '#components/': '/src/components/' })
   })
 })
@@ -84,7 +84,7 @@ describe('webpack: removed only when everything mapped', () => {
     expect(existsSync(join(dir, 'webpack.config.js'))).toBe(false)
     expect(read(dir, 'index.html')).toContain('<title>A</title>')
     expect(read(dir, 'index.html')).toContain('<script type="module" src="/src/main.js"></script>')
-    expect(JSON.parse(read(dir, 'package.json')).scripts).toEqual({ start: 'qat dev --proxy /api=http://localhost:9000', build: 'qat compress' })
+    expect(JSON.parse(read(dir, 'package.json')).scripts).toEqual({ start: 'qatjs dev --proxy /api=http://localhost:9000', build: 'qatjs compress' })
   })
 
   it('the config is read, never run', async () => {
@@ -117,7 +117,7 @@ describe('Vite', () => {
     expect(r.removed).toBe(false)
     const pkg = JSON.parse(read(dir, 'package.json'))
     expect(pkg.qat.plugins).toEqual([['unplugin-icons/vite', { compiler: 'jsx' }]])
-    expect(pkg.scripts).toEqual({ dev: 'qat dev --port 4000 --proxy /ws=ws://localhost:3002', build: 'qat compress --out build --sourcemap', test: 'vitest' })
+    expect(pkg.scripts).toEqual({ dev: 'qatjs dev --port 4000 --proxy /ws=ws://localhost:3002', build: 'qatjs compress --out build --sourcemap', test: 'vitest' })
     expect(read(dir, 'src/main.tsx')).toBe("import { thing } from '#src/thing.ts'\nconsole.log(thing, import.meta.env.PUBLIC_BUILD)\n")
     expect(read(dir, '.env')).toContain('PUBLIC_BUILD=42')
   })
@@ -157,7 +157,7 @@ describe('Create React App (react-scripts: no config file of its own)', () => {
     const pkg = JSON.parse(read(dir, 'package.json'))
     expect(pkg.imports).toEqual({ '#services/*': './src/services/*' })
     expect(pkg.qat).toEqual({ base: '/shop/' })
-    expect(pkg.scripts).toEqual({ start: 'qat dev --proxy /api=http://localhost:4000', build: 'qat compress' })
+    expect(pkg.scripts).toEqual({ start: 'qatjs dev --proxy /api=http://localhost:4000', build: 'qatjs compress' })
   })
 
   it('an unknown config file is an error that names it', async () => {

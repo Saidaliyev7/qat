@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// The panel's tables, from the program graph (`@qat/graph`) and what the agent reports. Pure
+// The panel's tables, from the program graph (`@qatjs/graph`) and what the agent reports. Pure
 // functions: no DOM, no fetch — the tests call them with a graph.json and the agent's JSON.
-import { merge, readGraph } from '@qat/graph'
+import { merge, readGraph } from '@qatjs/graph'
 
-/** @typedef {import('@qat/graph').Graph} Graph */
-/** @typedef {import('@qat/graph').GraphNode} GraphNode */
+/** @typedef {import('@qatjs/graph').Graph} Graph */
+/** @typedef {import('@qatjs/graph').GraphNode} GraphNode */
 
 /** a node's place in the source: `src/cart.qx:12:3` */
 export function spanOf(/** @type {Graph | null} */ g, /** @type {string | null | undefined} */ id) {
@@ -68,14 +68,14 @@ export function chunkTable(/** @type {Graph} */ g, /** @type {Record<string, num
 export const reportSizes = (/** @type {any} */ report) => Object.fromEntries((report?.chunks ?? []).map((/** @type {any} */ c) => [String(c.name).replace(/\.js$/, ''), c.gzip]))
 
 /**
- * The budget table (additions §6.3 `qat budget`: route · build kB · limit · p75 LCP · p75 INP ·
- * target · status). `qat budget` provides the rows when it is installed (the seam: `rows`);
+ * The budget table (additions §6.3 `qatjs budget`: route · build kB · limit · p75 LCP · p75 INP ·
+ * target · status). `qatjs budget` provides the rows when it is installed (the seam: `rows`);
  * until then the build numbers come from report.json or the dev production view, the field
  * columns stay empty.
  * @param {{ rows?: any[] | null, report?: any, views?: Record<string, any> }} o
  */
 export function budgetTable({ rows = null, report = null, views = {} }) {
-  if (rows) return { source: 'qat budget', rows }
+  if (rows) return { source: 'qatjs budget', rows }
   /** @type {any[]} */ const out = []
   if (report?.routes)
     for (const r of report.routes) out.push({ route: r.path, build: r.gzip, limit: r.budget ?? null, lcp: null, inp: null, target: null, status: r.over ? 'over' : r.budget != null ? 'ok' : 'no budget' })
@@ -215,7 +215,7 @@ export function signalGraph(signals) {
 }
 
 /**
- * Load the graph the panel reads: the full graph when the server has it (`qat dev`:
+ * Load the graph the panel reads: the full graph when the server has it (`qatjs dev`:
  * .qat/graph.json; a build: graph.json), else the current route's slice and the parts of the
  * chunks it names, by the index's chunk → part map (D207; D198: the devtools load parts when they
  * open, never before).

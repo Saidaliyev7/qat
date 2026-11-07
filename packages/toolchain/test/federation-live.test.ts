@@ -1,4 +1,4 @@
-// @qat/federate/live's build side (Phase 12 A2, D311): the inline boot keeps the shell's `pin`
+// @qatjs/federate/live's build side (Phase 12 A2, D311): the inline boot keeps the shell's `pin`
 // for it, and a remote's live variants point at the running build's files by their hashed names
 // (a remote's chunks import each other by them), else at the variant beside.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

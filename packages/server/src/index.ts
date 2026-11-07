@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/server` (Phase 7a): server rendering for Qat. A string renderer over light DOM-shaped
+ * `@qatjs/server` (Phase 7a): server rendering for Qat. A string renderer over light DOM-shaped
  * nodes, a per-request pass, streaming, the per-signal cache, and the adapter interface
  * `(request: Request) => Promise<Response>`. Server-only code: nothing here ships to the browser.
  * See DESIGN.md.
  *
  * @example
  *   import routes from './routes.js'
- *   import { createHandler } from '@qat/server'
- *   import { listen, serveStatic } from '@qat/server/node'
+ *   import { createHandler } from '@qatjs/server'
+ *   import { listen, serveStatic } from '@qatjs/server/node'
  *   listen(createHandler({ app: routes, template, assets: serveStatic('dist') }), 3000)
  */
 import { current } from './context'

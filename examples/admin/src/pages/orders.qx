@@ -1,17 +1,17 @@
 // Kassa's orders (design: "UI Orders Page"), from qat/ui. The server renders the list as the URL asks
 // (?q= and ?status=: query(), bound both ways); in the browser: search, the status filter, selection
 // with its bar, an order's side sheet (its details, history and a note), cancelling behind a
-// confirm (the status changed at once, through @qat/load/optimistic: put back if the backend refuses
+// confirm (the status changed at once, through @qatjs/load/optimistic: put back if the backend refuses
 // it), and a toast whose Undo puts the order back. On a phone the table is cards (qat/ui's
 // Table) and the navigation a sheet behind "Menu".
-import { Head } from '@qat/head'
-import { query } from '@qat/router'
+import { Head } from '@qatjs/head'
+import { query } from '@qatjs/router'
 import Button from '../ui/button/button.qx'
 import { type NavItem, Sidebar, TopBar } from '../ui/shell/shell.qx'
 import { SearchField } from '../ui/input/input.qx'
 import { Field, Form } from '../ui/form/form.qx'
-import { form } from '@qat/form'
-import { optimistic } from '@qat/load/optimistic'
+import { form } from '@qatjs/form'
+import { optimistic } from '@qatjs/load/optimistic'
 import { Select } from '../ui/select/select.qx'
 import Table from '../ui/table/table.qx'
 import Badge from '../ui/badge/badge.qx'
@@ -24,7 +24,7 @@ import { Toaster, toast } from '../ui/toast/toast.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import type { Order, Status } from '../data.js'
 import { setStatus } from '../api.js'
-import { Compare, type Scenario, scenario, scoped } from '@qat/core/scenario'
+import { Compare, type Scenario, scenario, scoped } from '@qatjs/core/scenario'
 
 const STATUSES: Status[] = ['New', 'On the way', 'Delivered', 'Failed']
 const TONES = { New: 'info', 'On the way': 'warning', Delivered: 'success', Failed: 'danger', Cancelled: undefined } as const
@@ -57,7 +57,7 @@ export default function Orders({ data }: { data: Order[] }) {
   let current = derived(seen.find((o) => o.id === open))
   let doomed = derived(orders.find((o) => o.id === asking))
   let filtered = derived(!!q().trim() || !!status())
-  // the rules `qat check --explore` holds the page to (9c B6)
+  // the rules `qatjs check --explore` holds the page to (9c B6)
   invariant(!asking || !!doomed, 'the confirm names an order that exists')
   invariant(!open || !!current, 'the side sheet shows an order that exists')
   invariant(!doomed || (doomed.status !== 'Cancelled' && doomed.status !== 'Delivered'), 'only an open order can be cancelled')

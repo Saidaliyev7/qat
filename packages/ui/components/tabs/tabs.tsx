@@ -1,5 +1,5 @@
 // <Tabs> (qat/ui, 9b B2), the .tsx twin of tabs.qx: the same component, the same output.
-import { For, If, emits, mount, state, watch, type Events, type QatNode } from '@qat/core'
+import { For, If, emits, mount, state, watch, type Events, type QatNode } from '@qatjs/core'
 import { step, uid, say } from '../_core/core.ts'
 import { Menu } from '../menu/menu.tsx'
 import '../_core/core.css'

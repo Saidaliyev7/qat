@@ -3,7 +3,7 @@
 // aria-current="page". Past `max` levels (4) the middle ones collapse into a "…" menu (<Menu>).
 //
 //   <Breadcrumb items={[{ label: 'Orders', href: '/orders' }, { label: 'October', href: '/orders/2026-10' }, { label: 'Order 10482' }]} />
-import type { QatHref } from '@qat/core'
+import type { QatHref } from '@qatjs/core'
 import { Menu } from '../menu/menu.qx'
 import './breadcrumb.css'
 import { say } from '../_core/core.ts'

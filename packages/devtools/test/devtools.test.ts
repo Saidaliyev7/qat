@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
-// @qat/devtools (Phase 8 §6.3, B2/B3): the registry the compiler's hooks fill (here called by hand,
+// @qatjs/devtools (Phase 8 §6.3, B2/B3): the registry the compiler's hooks fill (here called by hand,
 // as compiled output calls them), snapshot / patch / restore, redaction, the action log's bounds
 // and replay's pause on the first onError. The shop's round trip is packages/toolchain/test/devtools-shop.test.ts.
-import { component, effect, on, render, signal } from '@qat/core'
-import { createLoad } from '@qat/load'
-import { store } from '@qat/store'
-import { validate } from '@qat/schemas'
+import { component, effect, on, render, signal } from '@qatjs/core'
+import { createLoad } from '@qatjs/load'
+import { store } from '@qatjs/store'
+import { validate } from '@qatjs/schemas'
 import { describe, expect, it, vi } from 'vitest'
 
-/** console.error's output, switchable — installed before @qat/devtools wraps console.error (its wrapper must stay) */
+/** console.error's output, switchable — installed before @qatjs/devtools wraps console.error (its wrapper must stay) */
 const quiet = vi.hoisted(() => {
   const state = { on: false }
   const real = console.error
@@ -634,7 +634,7 @@ describe('route loads and keyless loads in the snapshot (D208 draft)', () => {
 
 describe('replay()', () => {
   it('performs the steps with their timing and pauses on the first onError', async () => {
-    // (the replayed click's error reaches onError, then console.error by design — @qat/devtools sees
+    // (the replayed click's error reaches onError, then console.error by design — @qatjs/devtools sees
     // it there, so its wrapper stays: only the output underneath is switched off)
     quiet.on = true
     const n = hot.signal('src/boom.js', 'boom', signal, 0)

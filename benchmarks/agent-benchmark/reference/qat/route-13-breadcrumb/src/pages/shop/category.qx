@@ -1,4 +1,4 @@
-import { params } from '@qat/router'
+import { params } from '@qatjs/router'
 import { shop } from '../../shop.js'
 
 export default function Category() {

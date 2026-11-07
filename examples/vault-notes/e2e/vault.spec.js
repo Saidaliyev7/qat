@@ -1,5 +1,5 @@
-// @qat/vault in Chrome (Phase 13.2, D319): each device a browser context with its own virtual
-// authenticator (WebAuthn's PRF extension, over the DevTools protocol), qat dev its relay and its
+// @qatjs/vault in Chrome (Phase 13.2, D319): each device a browser context with its own virtual
+// authenticator (WebAuthn's PRF extension, over the DevTools protocol), qatjs dev its relay and its
 // server copy. The vault is made with a passkey and its recovery code is shown once; a reload keeps
 // the session; locked, the passkey opens it. A second device — another authenticator — opens it
 // with the recovery code and wraps it under its own passkey; both edit offline, and on reconnect

@@ -3,7 +3,7 @@ import { Sig, batch, notify, readNode, untrack, writeNode } from './reactive'
 
 /*
  * Deep reactivity (DECISIONS: B4). Plain objects and arrays — and Maps/Sets once
- * `@qat/core/deep/collections` is loaded — are wrapped in a cached Proxy that tracks reads per path
+ * `@qatjs/core/deep/collections` is loaded — are wrapped in a cached Proxy that tracks reads per path
  * segment and notifies per segment on write:
  *  - only plain objects (proto Object.prototype or null), arrays, and exact Map/Set instances are
  *    proxied; class instances, Date, DOM nodes, functions and frozen objects pass through;
@@ -19,7 +19,7 @@ export const RAW = Symbol()
 export const KEYS = Symbol()
 const proxies = new WeakMap<object, object>()
 const nodes = new WeakMap<object, Map<unknown, Sig>>()
-/** @internal Map/Set handler, installed by `@qat/core/deep/collections` */
+/** @internal Map/Set handler, installed by `@qatjs/core/deep/collections` */
 let collections: ProxyHandler<any> | undefined
 /** @internal */
 export const useCollections = (h: ProxyHandler<any>) => void (collections = h)
@@ -96,7 +96,7 @@ const objects: ProxyHandler<any> = {
 }
 
 /**
- * Wrap a plain object or array (or Map/Set, with `@qat/core/deep/collections`) in a deep-reactive proxy
+ * Wrap a plain object or array (or Map/Set, with `@qatjs/core/deep/collections`) in a deep-reactive proxy
  * (identity for anything else).
  * Compiled from `state(init)`; proxies are cached per raw object.
  * @example const todos = deep([{ done: false }]); effect(() => log(todos[0].done)); todos[0].done = true

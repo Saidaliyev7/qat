@@ -1,5 +1,5 @@
 {
-  "name": "@qat/tanstack-query",
+  "name": "@qatjs/tanstack-query",
   "version": "0.9.0-rc.2",
   "description": "TanStack Query's QueryClient as the cache of a Qat load: `query()` has load's shape (loading, data, error, reload, mutate) and keeps its data in the app's QueryClient, shared with the code that already uses it.",
   "type": "module",
@@ -22,13 +22,13 @@
     "build": "node ../../scripts/build.js tanstack-query && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/load": "workspace:*",
+    "@qatjs/core": "workspace:*",
+    "@qatjs/load": "workspace:*",
     "@tanstack/query-core": "^5.90.0"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/load": "workspace:*",
+    "@qatjs/core": "workspace:*",
+    "@qatjs/load": "workspace:*",
     "@tanstack/query-core": "5.104.1"
   }
 }

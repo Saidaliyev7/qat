@@ -1,5 +1,5 @@
 // Qat keyed implementation, written against the raw runtime API (no compiler).
-import { batch, component, list, on, prop, render, selector, signal, template } from '@qat/core'
+import { batch, component, list, on, prop, render, selector, signal, template } from '@qatjs/core'
 import { buildData } from '../shared/data.js'
 
 const rowTpl = template(

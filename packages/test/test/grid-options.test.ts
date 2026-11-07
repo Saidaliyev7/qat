@@ -5,8 +5,8 @@
 // writes the counts and sums that changed.
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deep } from '@qat/core/deep'
-import { signal } from '@qat/core'
+import { deep } from '@qatjs/core/deep'
+import { signal } from '@qatjs/core'
 import { golden, render } from '../src/index.js'
 import { load } from './harness'
 

@@ -1,4 +1,4 @@
-// @qat/brand (9b B1): the SVGs and signal.css are what the build writes from design/ now; the PNGs
+// @qatjs/brand (9b B1): the SVGs and signal.css are what the build writes from design/ now; the PNGs
 // have their sizes; the mark is the design's three bands; the signal stops for reduced motion.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,7 +12,7 @@ const size = (f: string) => {
   return [b.readUInt32BE(16), b.readUInt32BE(20)]
 }
 
-describe('@qat/brand', () => {
+describe('@qatjs/brand', () => {
   it('every SVG and signal.css is what the build writes from design/ (no drift)', () => {
     for (const [rel, text] of Object.entries<string>(build())) expect(readFileSync(join(brand, rel), 'utf8'), rel).toBe(text)
   })

@@ -2,8 +2,8 @@
 // asks account's own server for the HTML, within 1 s, else the browser renders it) and by import
 // (account's server entry would be loaded from a string, which Workers refuse: the edge build
 // mounts it without `ssr`, and the browser renders it; QX-EDGE-NO-EVAL).
-import { layout, page, router } from '@qat/router'
-import { remote } from '@qat/federate'
+import { layout, page, router } from '@qatjs/router'
+import { remote } from '@qatjs/federate'
 
 export default router({
   '/': layout('./layouts/shell.qx', {

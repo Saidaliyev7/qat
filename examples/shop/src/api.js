@@ -45,7 +45,7 @@ export const api = {
     await sleep(150, signal, 'products')
     return products.filter((p) => p.id !== 'slow' && p.id !== 'broken')
   },
-  /** the catalog a page at a time (@qat/load/pages): `cursor` is where the page starts; `next`, the next one's */
+  /** the catalog a page at a time (@qatjs/load/pages): `cursor` is where the page starts; `next`, the next one's */
   async productsPage(cursor = 0, signal) {
     log().calls.push('products ' + cursor)
     await sleep(150, signal, 'products ' + cursor)

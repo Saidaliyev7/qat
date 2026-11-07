@@ -1,11 +1,11 @@
 // qat/ui's sizes (9b B2): each exported component, compiled, minified and gzipped, `qat` itself
 // not counted (an app has it already), each measured in its own app (D241):
-//   alone — the component with everything it uses from the set: what a lone `qat add` copies
+//   alone — the component with everything it uses from the set: what a lone `qatjs add` copies
 //           (reported);
 //   own   — alone less its app: the shared code it builds on (the core, the components it uses),
 //           exactly what of them its bundle keeps (the gate).
 // The limits are on `own`: 2 kB a component; the table and data grid 5 kB; a date picker 4 kB.
-// `qat add` prints both, from the same function (`measure`, packages/toolchain/src/add.js).
+// `qatjs add` prints both, from the same function (`measure`, packages/toolchain/src/add.js).
 //
 //   node scripts/size/ui.mjs [--json]      (run by `pnpm size`)
 import { readdirSync } from 'node:fs'
@@ -17,7 +17,7 @@ const dir = join(root, 'packages/ui/components')
 /** the limit of a component by name (bytes, gzip) */
 export const limitOf = (name) => (/^(Table|DataGrid)$/.test(name) ? 5000 : /Picker$/.test(name) ? 4000 : 2000)
 
-/** every exported component's sizes (own, the gate; alone, reported), measured as `qat add` prints them (D241) */
+/** every exported component's sizes (own, the gate; alone, reported), measured as `qatjs add` prints them (D241) */
 export async function sizes() {
   const { measure } = await import(join(root, 'packages/toolchain/src/add.js'))
   const rows = []

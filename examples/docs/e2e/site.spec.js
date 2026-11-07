@@ -264,7 +264,7 @@ test('the landing page: its numbers are the result files’, Bill.qx is live, th
   await page.locator('.lang select').selectOption('en')
 })
 
-test('a qat/ui page: the component live above its source, `qat add`, each component’s props and events from the manifest, its keys', async ({ page }) => {
+test('a qat/ui page: the component live above its source, `qatjs add`, each component’s props and events from the manifest, its keys', async ({ page }) => {
   const manifest = json('packages/ui/custom-elements.json')
   const mod = manifest.modules.find((m) => m.path === 'components/toggle/toggle.qx')
   await page.goto('/ui/toggle')
@@ -274,10 +274,10 @@ test('a qat/ui page: the component live above its source, `qat add`, each compon
   await expect(page.locator('.live p')).toHaveText('Emails on')
   await page.locator('.live').getByRole('switch', { name: 'Email me on failures' }).click()
   await expect(page.locator('.live p')).toHaveText('Emails off')
-  // its source, as it reads after `qat add` (./ui/), and the command
+  // its source, as it reads after `qatjs add` (./ui/), and the command
   await expect(page.locator('.live-source .code-file')).toHaveText('Example.qx')
   await expect(page.locator('.live-source pre')).toContainText("from './ui/toggle/toggle.qx'")
-  await expect(page.locator('pre', { hasText: 'npx qat add toggle' })).toBeVisible()
+  await expect(page.locator('pre', { hasText: 'npx qatjs add toggle' })).toBeVisible()
   // the props and events tables: the manifest's
   const d = mod.declarations[0]
   const props = page.locator('table', { has: page.locator('caption', { hasText: 'Toggle: props' }) })

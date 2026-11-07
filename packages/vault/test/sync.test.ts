@@ -1,5 +1,5 @@
-// Phase 13.2 (D319): @qat/vault/sync — two devices of one user, the reference relay
-// (@qat/sync-server) between them over a stand-in WebSocket that can go offline. The relay keeps and
+// Phase 13.2 (D319): @qatjs/vault/sync — two devices of one user, the reference relay
+// (@qatjs/sync-server) between them over a stand-in WebSocket that can go offline. The relay keeps and
 // passes what it is given; the test reads what it kept: ciphertext only. Both devices edit offline,
 // reconnect, and converge on the same document.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -113,7 +113,7 @@ afterEach(() => {
   nav(undefined)
 })
 
-describe('@qat/vault/sync', () => {
+describe('@qatjs/vault/sync', () => {
   it('two devices of one user: each write reaches the other; the relay holds ciphertext only', async () => {
     const a = await device('a')
     await a.v.vault.create()

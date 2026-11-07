@@ -215,7 +215,7 @@ export function formatDiff(d, { markdown = false, top = 15 } = {}) {
   const h = (/** @type {string} */ t) => L.push(markdown ? `#### ${t}` : t)
   const item = (/** @type {string} */ t) => L.push(markdown ? `- ${t}` : `  ${t}`)
   const code = (/** @type {string} */ t) => (markdown ? '`' + t + '`' : t)
-  if (markdown) L.push('### qat compress: what this change does to the build', '')
+  if (markdown) L.push('### qatjs compress: what this change does to the build', '')
   if (!d.changed && !d.totals.js) return markdown ? L.concat('No change in any route.').join('\n') : 'report: no change from the last build'
   L.push(`${markdown ? '**JavaScript in total:** ' : 'report: JavaScript in total '}${signed(d.totals.js)} gzip (${kB(d.totals.after?.js ?? 0)})`)
   if (d.sizes.length) {

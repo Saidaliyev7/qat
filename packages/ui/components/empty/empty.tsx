@@ -1,5 +1,5 @@
 // <EmptyState> (qat/ui, 9b B2 wave 2), the .tsx twin of empty.qx: the same component, the same output.
-import { If, type QatNode } from '@qat/core'
+import { If, type QatNode } from '@qatjs/core'
 import './empty.css'
 
 export default function EmptyState(props: { title: QatNode; icon?: QatNode; action?: QatNode; children?: QatNode }) {

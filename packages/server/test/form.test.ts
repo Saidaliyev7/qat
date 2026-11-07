@@ -77,7 +77,7 @@ describe('progressive forms (no JavaScript)', () => {
     expect(res.status).toBe(422)
     expect(errors(await res.text())).toEqual({ email: 'Already registered' })
 
-    const g = build({ 'plain.qx': `import { form } from '@qat/form'\nexport default function P() { let f = form({ q: { required: true } }); return <form on:submit={f.submit((v) => (globalThis.__saved = v))}><input ref={f.field('q')} /></form> }` })
+    const g = build({ 'plain.qx': `import { form } from '@qatjs/form'\nexport default function P() { let f = form({ q: { required: true } }); return <form on:submit={f.submit((v) => (globalThis.__saved = v))}><input ref={f.field('q')} /></form> }` })
     const h2 = await server(g.server)
     const back = await post(h2, 'http://localhost/search?page=2&qat-form=0', { q: 'kettle' })
     expect([back.status, back.headers.get('location')]).toEqual([303, 'http://localhost/search?page=2'])

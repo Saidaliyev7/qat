@@ -24,10 +24,10 @@ export function words() {
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => (a < b ? -1 : 1)))
 }
 
-export const source = (/** @type {Record<string, string>} */ w) => `// @qat/ui/intl-en: qat/ui's own words in English, written by scripts/words.mjs from the components'
+export const source = (/** @type {Record<string, string>} */ w) => `// @qatjs/ui/intl-en: qat/ui's own words in English, written by scripts/words.mjs from the components'
 // say() calls. Do not edit. The components carry this English themselves: no app imports this
 // module to get it. It is the catalog a translation starts from — a language registers its words
-// as globalThis.__qat_intl.<lang>.words, as @qat/ui/intl-az does.
+// as globalThis.__qat_intl.<lang>.words, as @qatjs/ui/intl-az does.
 /** @type {Record<string, string>} */
 export const words = {
 ${Object.entries(w).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n')}

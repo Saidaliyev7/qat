@@ -1,7 +1,7 @@
 // qat/ui's shared core (9b B2): what several components need — ids, a floating layer next to its
 // anchor, roving focus with typeahead, focus return. Plain TypeScript: `.qx` and `.tsx` components
-// import it alike, and `qat add` copies it with the first component that does.
-import { onCleanup } from '@qat/core'
+// import it alike, and `qatjs add` copies it with the first component that does.
+import { onCleanup } from '@qatjs/core'
 
 let n = 0
 /** an id unique in the page, for aria-* references: `uid('menu')` → `menu-3` */
@@ -11,9 +11,9 @@ export const uid = (prefix: string) => `${prefix}-${++n}`
 export const pageLang = (l?: string) => l || (globalThis.document ? document.documentElement.lang || navigator.language : 'en')
 
 /**
- * qat/ui's own words in the page's language (9c B1): the registry's (`@qat/ui/intl-<lang>`), else
+ * qat/ui's own words in the page's language (9c B1): the registry's (`@qatjs/ui/intl-<lang>`), else
  * the English written at the call, with its `{name}` holes filled from `vars`.
- * @example say('close', 'Close') // 'Bağla' on an az page (the toolchain imports @qat/ui/intl-az)
+ * @example say('close', 'Close') // 'Bağla' on an az page (the toolchain imports @qatjs/ui/intl-az)
  */
 export function say(key: string, en: string, vars?: Record<string, string | number | undefined>): string {
   const w: string = (globalThis as any).__qat_intl?.[pageLang().split('-')[0]]?.words?.[key] ?? en

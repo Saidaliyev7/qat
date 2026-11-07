@@ -3,8 +3,8 @@
  * The request a server pass renders (DESIGN.md §2). A pass is synchronous, so the request being
  * rendered is a module variable: `<Head>`, `load`, components and custom elements report to it.
  */
-import type { LoadOptions } from '@qat/load'
-import type { Resolution } from '@qat/router/server'
+import type { LoadOptions } from '@qatjs/load'
+import type { Resolution } from '@qatjs/router/server'
 import type { SNode } from './dom'
 
 /** a load of the request, by position (its id) */
@@ -53,9 +53,9 @@ export interface Context {
   /** called when a load settles */
   settled?: (id: number) => void
   dispose?: () => void
-  /** the forms of the pass, in creation order (their ids), when `@qat/server/form` is loaded */
+  /** the forms of the pass, in creation order (their ids), when `@qatjs/server/form` is loaded */
   forms?: any[]
-  /** federation (`@qat/server/federate`): the remotes rendered by the browser or as fragments, by load position */
+  /** federation (`@qatjs/server/federate`): the remotes rendered by the browser or as fragments, by load position */
   remotes?: { at: number; node: SNode; job?: Promise<unknown> }[]
   /** a load id as the browser will count it (null: left to the browser) */
   ids?: (id: number) => number | null
@@ -64,9 +64,9 @@ export interface Context {
 }
 
 /**
- * What the server-only entries plug in. `@qat/server/form` (progressive forms): `post` answers a
+ * What the server-only entries plug in. `@qatjs/server/form` (progressive forms): `post` answers a
  * form's native POST, `done` writes the forms' attributes into a pass's markup before it is
- * serialized. `@qat/server/federate`: `module` gives a remote route's client module by its loader
+ * serialized. `@qatjs/server/federate`: `module` gives a remote route's client module by its loader
  * number, `remotes` waits for the remotes' fragments once the pass is over, `state` adds their state.
  */
 export const ext: {

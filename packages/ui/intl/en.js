@@ -1,7 +1,7 @@
-// @qat/ui/intl-en: qat/ui's own words in English, written by scripts/words.mjs from the components'
+// @qatjs/ui/intl-en: qat/ui's own words in English, written by scripts/words.mjs from the components'
 // say() calls. Do not edit. The components carry this English themselves: no app imports this
 // module to get it. It is the catalog a translation starts from — a language registers its words
-// as globalThis.__qat_intl.<lang>.words, as @qat/ui/intl-az does.
+// as globalThis.__qat_intl.<lang>.words, as @qatjs/ui/intl-az does.
 /** @type {Record<string, string>} */
 export const words = {
   actions: "Actions",

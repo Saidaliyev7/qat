@@ -1,4 +1,4 @@
-// `qat dev --count` (10b B4, D289): this session's counters for the app's local profile — route
+// `qatjs dev --count` (10b B4, D289): this session's counters for the app's local profile — route
 // visits and transitions (by pattern, from the router), how many of each component's elements were
 // rendered and how many were ever seen (an IntersectionObserver). Counters only; posted to this dev
 // server, which adds them to qat.profile.json in the app. Nothing goes anywhere else.
@@ -48,7 +48,7 @@ const send = () => {
   delta.visits = {}
   delta.transitions = {}
   for (const c of Object.values(delta.components)) (c.rendered = 0), (c.visible = 0)
-  fetch('/@qat/count', { method: 'POST', body, keepalive: true }).catch(() => {})
+  fetch('/@qatjs/count', { method: 'POST', body, keepalive: true }).catch(() => {})
 }
 setInterval(send, 5000)
 addEventListener('pagehide', send)

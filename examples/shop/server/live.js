@@ -1,10 +1,10 @@
-// The shop's live hub (Phase 12 B2, D313): `qat dev` and `qat preview` serve it at /__qat/live. The
+// The shop's live hub (Phase 12 B2, D313): `qatjs dev` and `qatjs preview` serve it at /__qat/live. The
 // stock count of each product lives in SQLite; a write by another connection or process (the
 // warehouse, an order placed elsewhere) moves its data_version, and every page showing a count
 // that changed is pushed the new one.
 import { mkdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { live, sqlite } from '@qat/server/live'
+import { live, sqlite } from '@qatjs/server/live'
 
 const file = process.env.QAT_SHOP_STOCK ?? new URL('../node_modules/.qat/stock.db', import.meta.url).pathname
 mkdirSync(new URL('.', 'file://' + file).pathname, { recursive: true })

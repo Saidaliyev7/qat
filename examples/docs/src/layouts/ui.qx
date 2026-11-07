@@ -1,10 +1,10 @@
 // A qat/ui page (/ui/<folder>): the docs are the component gallery. The folder's live example (the
-// page: src/ui-examples/<folder>.qx, in <qat-outlet />) above its source, the `qat add` command, then
-// each component's props and events (from @qat/ui's custom-elements.json) and the keys it answers.
+// page: src/ui-examples/<folder>.qx, in <qat-outlet />) above its source, the `qatjs add` command, then
+// each component's props and events (from @qatjs/ui's custom-elements.json) and the keys it answers.
 // The source and the command are code blocks rendered at build (plugins/docs.js), our own HTML.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 import type { UIPage } from '~docs/ui'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 
 const id = (name: string) => name.toLowerCase()
 

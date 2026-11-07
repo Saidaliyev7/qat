@@ -1,9 +1,9 @@
 // The checkout: form() puts the fields on the browser's own validation (the rules are the schema's,
 // the messages ours) and keeps the values; qat/ui's <Form> and <Field> give each field its label,
 // its error once it was left or a submit tried, and the required marker.
-import { Head } from '@qat/head'
-import { form } from '@qat/form'
-import { t } from '@qat/core/i18n'
+import { Head } from '@qatjs/head'
+import { form } from '@qatjs/form'
+import { t } from '@qatjs/core/i18n'
 import routes, { to } from '../routes.js'
 import { api, money } from '../data.js'
 import { cart } from '../stores/cart.js'

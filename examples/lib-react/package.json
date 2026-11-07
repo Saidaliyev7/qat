@@ -2,9 +2,9 @@
   "name": "lib-react",
   "private": true,
   "type": "module",
-  "description": "A React app (Vite) that uses examples/lib-elements through its Custom Elements: props in, events out (Phase 7b, qat compress --lib).",
+  "description": "A React app (Vite) that uses examples/lib-elements through its Custom Elements: props in, events out (Phase 7b, qatjs compress --lib).",
   "scripts": {
-    "build": "qat compress --lib ../lib-elements && vite build",
+    "build": "qatjs compress --lib ../lib-elements && vite build",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@vitejs/plugin-react": "6.1.2",
     "vite": "8.3.4"
   }

@@ -1,6 +1,6 @@
-@import '@qat/ui/theme/fonts.css';
-@import '@qat/ui/theme/tokens.css';
-/* The docs site: one stylesheet (linked from index.html; qat compress inlines its imports, hashes
+@import '@qatjs/ui/theme/fonts.css';
+@import '@qatjs/ui/theme/tokens.css';
+/* The docs site: one stylesheet (linked from index.html; qatjs compress inlines its imports, hashes
    the fonts and minifies it). The colours, type and fonts are qat/ui's theme: its tokens, light
    and dark from prefers-color-scheme or data-theme on <html> when the visitor chose one
    (stores/prefs.js). The layout is the design's "Docs v2" and "Home v2" (9b B5); the components'

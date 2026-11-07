@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/audience/v1.json",
   "title": "<audience>/audience.json (an audience build's routes)",
-  "description": "What `qat compress --audience <name>` kept (additions §6.2.1): per route table, the routes this build has and how many it removed. Not the removed paths, nor other audiences' names: nothing of what was removed is in the output. Written into dist/<name>/.",
+  "description": "What `qatjs compress --audience <name>` kept (additions §6.2.1): per route table, the routes this build has and how many it removed. Not the removed paths, nor other audiences' names: nothing of what was removed is in the output. Written into dist/<name>/.",
   "type": "object",
   "required": ["$schema", "version", "audience", "tables"],
   "additionalProperties": false,

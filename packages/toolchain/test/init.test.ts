@@ -1,5 +1,5 @@
-// `qat init && qat dev` with no config (Phase 4 DoD): the generated app is served, compiles, runs in
-// a browser and hot-swaps; `qat compress` builds it; --shell / --remote add qat.federate.js.
+// `qatjs init && qatjs dev` with no config (Phase 4 DoD): the generated app is served, compiles, runs in
+// a browser and hot-swaps; `qatjs compress` builds it; --shell / --remote add qat.federate.js.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,13 +9,13 @@ import { compress } from '../src/compress.js'
 import { dev } from '../src/dev.js'
 import { preview } from '../src/preview.js'
 
-const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
+const bin = join(process.cwd(), 'packages/toolchain/bin/qatjs.js')
 const at = (name: string) => join(process.cwd(), 'packages/toolchain/test/.out', name)
 const qat = (...args: string[]) => execFileSync(process.execPath, [bin, ...args], { encoding: 'utf8' })
 // (an app depends on the toolchain's own version: every Qat package is released with one version)
 const range = '^' + JSON.parse(readFileSync(join(process.cwd(), 'packages/toolchain/package.json'), 'utf8')).version
 
-describe('qat init', () => {
+describe('qatjs init', () => {
   const dir = at('init-app')
   rmSync(dir, { recursive: true, force: true })
   qat('init', dir)
@@ -26,17 +26,17 @@ describe('qat init', () => {
     for (const f of ['package.json', 'index.html', 'src/main.js', 'src/routes.js', 'src/pages/home.qx', 'src/pages/404.qx', 'src/global.css', '.gitignore']) expect(existsSync(join(dir, f)), f).toBe(true)
     for (const f of ['vite.config.js', 'qat.config.js', 'tsconfig.json', 'qat.federate.js']) expect(existsSync(join(dir, f)), f).toBe(false)
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    expect(pkg.dependencies).toEqual({ '@qat/core': range, '@qat/router': range }) // D46: you import @qat/core and @qat/*
-    expect(pkg.devDependencies).toEqual({ '@qat/toolchain': range })
-    expect(pkg.scripts).toEqual({ dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' })
+    expect(pkg.dependencies).toEqual({ '@qatjs/core': range, '@qatjs/router': range }) // D46: you import @qatjs/core and @qatjs/*
+    expect(pkg.devDependencies).toEqual({ '@qatjs/toolchain': range })
+    expect(pkg.scripts).toEqual({ dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' })
   })
 
-  it('writes AGENTS.md (the dictionary, the reserved names, the rules, qat check --json) and a CLAUDE.md that includes it', async () => {
-    const { RESERVED } = await import('@qat/compiler')
+  it('writes AGENTS.md (the dictionary, the reserved names, the rules, qatjs check --json) and a CLAUDE.md that includes it', async () => {
+    const { RESERVED } = await import('@qatjs/compiler')
     const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
     expect(agents).toContain('| `useState` | `state` (`setX(v)` → `x = v`) |')
     expect(agents).toContain('`' + RESERVED.join(' ') + '`')
-    expect(agents).toContain('qat check --json')
+    expect(agents).toContain('qatjs check --json')
     expect(agents).toContain('The closure rule')
     expect(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).toBe('# CLAUDE.md\n\n@AGENTS.md\n')
     // --agents: the two files again, in a project that is not empty
@@ -49,7 +49,7 @@ describe('qat init', () => {
     expect(() => qat('init', dir)).toThrow(/is not empty/)
   })
 
-  it('qat dev serves it; it runs in a browser and hot-swaps a page edit', async () => {
+  it('qatjs dev serves it; it runs in a browser and hot-swaps a page edit', async () => {
     server = await dev({ root: dir, port: 0, log: null })
     const browser = await chromium.launch({ channel: 'chrome' })
     try {
@@ -76,18 +76,18 @@ describe('qat init', () => {
     }
   }, 30_000)
 
-  it('qat compress builds it', async () => {
+  it('qatjs compress builds it', async () => {
     const r = await compress({ root: dir, log: null })
     expect(r.chunks.some((c) => c.route === 'src/pages/home.qx')).toBe(true)
     expect(r.initial).toBeLessThan(8000)
   })
 
-  it('--shell and --remote add qat.federate.js (and @qat/federate)', () => {
+  it('--shell and --remote add qat.federate.js (and @qatjs/federate)', () => {
     for (const [name, flag] of [['init-shell', ['--shell']], ['init-remote', ['--remote', 'payments']]] as const) {
       rmSync(at(name), { recursive: true, force: true })
       qat('init', at(name), ...flag)
       expect(readFileSync(join(at(name), 'qat.federate.js'), 'utf8')).toContain(flag[0] === '--shell' ? 'remotes: {' : "name: \"payments\",\n  exposes: { './routes': './src/remote-routes.js' }")
-      expect(JSON.parse(readFileSync(join(at(name), 'package.json'), 'utf8')).dependencies['@qat/federate']).toBe(range)
+      expect(JSON.parse(readFileSync(join(at(name), 'package.json'), 'utf8')).dependencies['@qatjs/federate']).toBe(range)
     }
   })
 

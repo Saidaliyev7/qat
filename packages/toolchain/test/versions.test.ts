@@ -1,27 +1,27 @@
 // dist/versions.json and chunk retention (11b B2 level 0, D300): each build is an entry; the earlier
 // ones (package.json#qat.retain, 3) follow it and their chunks stay in dist/assets, so a session
-// opened on one keeps loading its own; past that they go. A page using @qat/core/version names its build
+// opened on one keeps loading its own; past that they go. A page using @qatjs/core/version names its build
 // in <meta name="qat-version">; a path only the newer build routes is listed for the older ones.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { validate } from '@qat/schemas'
+import { validate } from '@qatjs/schemas'
 import { compress } from '../src/compress.js'
 import { liveVariants, migrationsNeeded, retentionNotes, storeShapes } from '../src/versions.js'
 
 const root = join(import.meta.dirname, '.out/versions-app')
 const write = (f: string, t: string) => (mkdirSync(join(root, f, '..'), { recursive: true }), writeFileSync(join(root, f), t))
 const page = (name: string, text: string) => `export default function ${name}() {\n  let n = state(0)\n  return <p on:click={() => n++}>${text} {n}</p>\n}\n`
-const routes = (extra = '') => `import { page, router } from '@qat/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/a': page('./pages/a.qx'),\n${extra}  '*': page('./pages/home.qx'),\n})\n`
+const routes = (extra = '') => `import { page, router } from '@qatjs/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/a': page('./pages/a.qx'),\n${extra}  '*': page('./pages/home.qx'),\n})\n`
 const versions = () => JSON.parse(readFileSync(join(root, 'dist/versions.json'), 'utf8'))
 const build = () => compress({ root, log: null })
 afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 describe('versions.json and retention', () => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' } }))
+  write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*' } }))
   write('index.html', '<!doctype html><html><head><title>v</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-  write('src/main.js', "import { render } from '@qat/core'\nimport { outdated } from '@qat/core/version'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\nglobalThis.outdated = outdated\n")
+  write('src/main.js', "import { render } from '@qatjs/core'\nimport { outdated } from '@qatjs/core/version'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\nglobalThis.outdated = outdated\n")
   write('src/routes.js', routes())
   write('src/pages/home.qx', page('Home', 'home'))
   write('src/pages/a.qx', page('A', 'a, first'))
@@ -73,14 +73,14 @@ describe('versions.json and retention', () => {
     expect(v.previous.map((e: any) => e.id)).not.toContain(first.id)
     expect(existsSync(join(root, 'dist', first.modules['src/pages/a.qx']))).toBe(false)
     for (const e of v.previous) for (const c of e.chunks) expect([c, existsSync(join(root, 'dist', c))]).toEqual([c, true])
-    // (qat preview: kept, nothing to say; a kept build missing a chunk, a warning)
+    // (qatjs preview: kept, nothing to say; a kept build missing a chunk, a warning)
     expect(retentionNotes(join(root, 'dist'))).toEqual([])
     const lost = v.previous[0].chunks.find((c: string) => !v.current.chunks.includes(c))
     const bytes = readFileSync(join(root, 'dist', lost))
     rmSync(join(root, 'dist', lost))
     expect(retentionNotes(join(root, 'dist')).map((n: any) => [n.code, n.severity])).toEqual([['QX-DEPLOY-NO-RETENTION', 'warning']])
     writeFileSync(join(root, 'dist', lost), bytes)
-    write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' }, qat: { retain: 0 } }))
+    write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*' }, qat: { retain: 0 } }))
     write('src/pages/a.qx', page('A', 'a, sixth'))
     await build()
     expect(versions().previous).toEqual([])
@@ -115,20 +115,20 @@ describe('stores between builds: what migrates by itself, and QX-STORE-MIGRATION
     expect(migrationsNeeded({ [id]: { ...renamed[id], version: 2, migrate: [2] } }, kept)).toEqual([])
     expect(migrationsNeeded({ [id]: { ...renamed[id], version: 2 } }, kept)).toHaveLength(1)
   })
-  it('qat compress stops on it, before writing anything; the store read from its source', async () => {
+  it('qatjs compress stops on it, before writing anything; the store read from its source', async () => {
     const dir = join(import.meta.dirname, '.out/versions-store-app')
     const put = (f: string, t: string) => (mkdirSync(join(dir, f, '..'), { recursive: true }), writeFileSync(join(dir, f), t))
     rmSync(dir, { recursive: true, force: true })
-    put('package.json', JSON.stringify({ name: 'versions-store-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/store': '*' } }))
+    put('package.json', JSON.stringify({ name: 'versions-store-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/store': '*' } }))
     put('index.html', '<!doctype html><html><head><title>s</title></head><body><script type="module" src="/src/main.js"></script></body></html>')
     put('src/main.js', "import { draft } from './stores/draft.js'\ndocument.body.textContent = draft.name()\n")
-    const store = (state: string, more = '') => `import { store } from '@qat/store'\nexport const draft = store({ name: 'draft', state: { ${state} }${more}, persist: 'session' })\n`
+    const store = (state: string, more = '') => `import { store } from '@qatjs/store'\nexport const draft = store({ name: 'draft', state: { ${state} }${more}, persist: 'session' })\n`
     put('src/stores/draft.js', store("name: '', email: /** @type {string} */ ('')"))
     // (the workspace's packages, as an installed app has them)
     const repo = join(import.meta.dirname, '../../..')
-    mkdirSync(join(dir, 'node_modules/@qat'), { recursive: true })
+    mkdirSync(join(dir, 'node_modules/@qatjs'), { recursive: true })
     symlinkSync(join(repo, 'packages/qat'), join(dir, 'node_modules/qat'), 'junction')
-    symlinkSync(join(repo, 'packages/store'), join(dir, 'node_modules/@qat/store'), 'junction')
+    symlinkSync(join(repo, 'packages/store'), join(dir, 'node_modules/@qatjs/store'), 'junction')
     await compress({ root: dir, log: null })
     expect(storeShapes(dir)).toEqual({ [id]: { version: 1, persist: true, fields: { name: { shape: 'string', start: '' }, email: { shape: 'string', start: '' } }, migrate: [] } })
     put('src/stores/draft.js', store("fullName: '', email: ''"))
@@ -138,7 +138,7 @@ describe('stores between builds: what migrates by itself, and QX-STORE-MIGRATION
     put('src/stores/draft.js', store("fullName: '', email: ''", ', version: 2, migrate: { 2: (s) => ({ ...s, fullName: s.name }) }'))
     await compress({ root: dir, log: null })
     expect(JSON.parse(readFileSync(join(dir, 'dist/versions.json'), 'utf8')).current.stores[id]).toMatchObject({ version: 2, migrate: [2] })
-    // (and the build routes the store to @qat/store/version: its handoff read is in the app's code)
+    // (and the build routes the store to @qatjs/store/version: its handoff read is in the app's code)
     const js = JSON.parse(readFileSync(join(dir, 'dist/versions.json'), 'utf8')).current.chunks.filter((c: string) => c.endsWith('.js')).map((c: string) => readFileSync(join(dir, 'dist', c), 'utf8')).join('\n')
     expect(js).toContain('__qat_handoff')
     rmSync(dir, { recursive: true, force: true })

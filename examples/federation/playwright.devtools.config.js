@@ -4,9 +4,9 @@ import { origin, port } from './ports.js'
 // (e2e/devtools.spec.js runs only under this config)
 process.env.QAT_DEVTOOLS_FED = '1'
 
-// The devtools' Federation tab (Phase 8 B5): the shell in `qat dev --devtools` with its
+// The devtools' Federation tab (Phase 8 B5): the shell in `qatjs dev --devtools` with its
 // remotes built and served from their dist/, each on a port the system picks (ports.js).
-const qat = 'node ../../packages/toolchain/bin/qat.js'
+const qat = 'node ../../packages/toolchain/bin/qatjs.js'
 const serve = (app) => ({ command: `${qat} preview ${app} --port ${port[app]}`, url: `${origin(app)}/qat.json`, reuseExistingServer: false, timeout: 60_000 })
 
 export default defineConfig({

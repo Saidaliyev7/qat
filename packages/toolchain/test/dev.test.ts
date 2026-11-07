@@ -1,4 +1,4 @@
-// `qat dev` (main spec §9, additions §2): the server on a generated app — the import map (ESM
+// `qatjs dev` (main spec §9, additions §2): the server on a generated app — the import map (ESM
 // packages served as they are, CommonJS pre-converted), transforms, `?import` modules, the proxy,
 // the error overlay, env, and the HMR update kinds the server decides (the browser half is the
 // Playwright matrix in examples/shop/e2e/hmr.spec.js).
@@ -17,23 +17,23 @@ const read = (file: string) => readFileSync(join(root, file), 'utf8')
 
 function app() {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'dev-app', private: true, type: 'module', dependencies: { '@qat/core': '*', 'esm-lib': '*', 'cjs-lib': '*' } }))
+  write('package.json', JSON.stringify({ name: 'dev-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', 'esm-lib': '*', 'cjs-lib': '*' } }))
   write('node_modules/esm-lib/package.json', JSON.stringify({ name: 'esm-lib', version: '1.0.0', type: 'module', exports: { '.': './index.js', './extra': { import: './extra.js', require: './extra.cjs' } } }))
   write('node_modules/esm-lib/index.js', 'export const hello = "esm"\n')
   write('node_modules/esm-lib/extra.js', 'export const extra = 1\n')
-  // (a package that ships its TypeScript sources, as @qat/ui's `virtual` does)
+  // (a package that ships its TypeScript sources, as @qatjs/ui's `virtual` does)
   write('node_modules/esm-lib/src.ts', 'export const n: number = 1\n')
   write('node_modules/cjs-lib/package.json', JSON.stringify({ name: 'cjs-lib', version: '2.0.0', main: 'index.js' }))
   write('node_modules/cjs-lib/index.js', 'exports.add = (a, b) => a + b\nexports.name = "cjs"\n')
   write('.env', 'PUBLIC_TITLE=Dev app\nSECRET=hunter2\n')
   write('index.html', '<!doctype html><html><head><title>x</title><link rel="stylesheet" href="/src/global.css"></head><body><script type="module" src="/src/main.js"></script></body></html>')
   write('src/global.css', 'body { margin: 0 }\n')
-  write('src/main.js', "import { render } from '@qat/core'\nimport App from './app.qx'\nimport './theme.css'\nrender(App, document.body)\n")
+  write('src/main.js', "import { render } from '@qatjs/core'\nimport App from './app.qx'\nimport './theme.css'\nrender(App, document.body)\n")
   write('src/theme.css', ':root { --x: 1 }\n')
   write('src/app.qx', "import Widget from './widget.qx'\nexport default function App() {\n  return <main><h1>{import.meta.env.PUBLIC_TITLE}</h1><Widget /></main>\n}\n")
   write('src/widget.qx', "import { twice } from './util.js'\nimport { count } from './store.js'\nexport default function Widget() {\n  let n = state(1)\n  return <p class=\"w\">{twice(n)} {count}</p>\n}\n\n<style>\n.w { color: red; }\n</style>\n")
   write('src/util.js', 'export const twice = (n) => n * 2\n')
-  write('src/store.js', "import { signal } from '@qat/core'\nexport const count = signal(0)\n")
+  write('src/store.js', "import { signal } from '@qatjs/core'\nexport const count = signal(0)\n")
   write('src/routes.js', "export default {}\n")
 }
 
@@ -76,22 +76,22 @@ afterAll(async () => {
   api?.close()
 })
 
-describe('qat dev: serving', () => {
+describe('qatjs dev: serving', () => {
   it('cold start on examples/shop is under 100 ms (Phase 4 DoD)', async () => {
     // (a perf gate: its median over 9 starts in CI against the calibrated limit, D232. Each start is
-    // a new `qat dev` process — in one process every start after the first is warm, ~2 ms — and
-    // its time is what it prints: `qat dev on … (N ms)`)
+    // a new `qatjs dev` process — in one process every start after the first is warm, ~2 ms — and
+    // its time is what it prints: `qatjs dev on … (N ms)`)
     const start = () =>
       new Promise<number>((resolve, reject) => {
-        const p = spawn(process.execPath, [join(process.cwd(), 'packages/toolchain/bin/qat.js'), 'dev', join(process.cwd(), 'examples/shop'), '--port', '0'], { env: { ...process.env, QAT_NO_OPEN: '1' } })
+        const p = spawn(process.execPath, [join(process.cwd(), 'packages/toolchain/bin/qatjs.js'), 'dev', join(process.cwd(), 'examples/shop'), '--port', '0'], { env: { ...process.env, QAT_NO_OPEN: '1' } })
         let out = ''
         const done = (f: () => void) => (p.kill(), f())
         p.stdout.on('data', (d) => {
           out += d
-          const m = /qat dev on \S+ \((\d+) ms/.exec(out)
+          const m = /qatjs dev on \S+ \((\d+) ms/.exec(out)
           if (m) done(() => resolve(Number(m[1])))
         })
-        p.on('exit', (code) => done(() => reject(new Error(`qat dev exited (${code}) before it was ready: ${out}`))))
+        p.on('exit', (code) => done(() => reject(new Error(`qatjs dev exited (${code}) before it was ready: ${out}`))))
       })
     const times: number[] = []
     for (let i = 0, n = samples(1); i < n; i++) times.push(await start())
@@ -103,11 +103,11 @@ describe('qat dev: serving', () => {
     const { text } = await get('/')
     const map = JSON.parse(/<script type="importmap">(.*?)<\/script>/.exec(text)![1])
     expect(text.indexOf('importmap')).toBeLessThan(text.indexOf('/src/main.js'))
-    expect(text).toContain('<script type="module" src="/@qat/hmr.js"></script>')
+    expect(text).toContain('<script type="module" src="/@qatjs/hmr.js"></script>')
     expect(map.imports['esm-lib']).toBe('/@modules/esm-lib/index.js')
     expect(map.imports['esm-lib/extra']).toBe('/@modules/esm-lib/extra.js')
     expect(map.imports['esm-lib/']).toBe('/@modules/esm-lib/')
-    expect(map.imports['@qat/core']).toMatch(/^\/@modules\/@qat\/core\/dist\/index\.js$/)
+    expect(map.imports['@qatjs/core']).toMatch(/^\/@modules\/@qatjs\/core\/dist\/index\.js$/)
     expect(map.imports['cjs-lib']).toBe('/@deps/cjs_lib.js')
   })
 
@@ -136,7 +136,7 @@ describe('qat dev: serving', () => {
   it('.qx is compiled on request with the dev output (hot wrappers, state keys)', async () => {
     const { type, text } = await get('/src/widget.qx')
     expect(type).toBe('text/javascript')
-    expect(text).toContain(`import { hot } from '/@qat/hmr.js'`)
+    expect(text).toContain(`import { hot } from '/@qatjs/hmr.js'`)
     expect(text).toContain('hot.s("n", "number", () => signal(1))')
     expect(text).toContain('Widget = hot.c(import.meta.url, "Widget", Widget,')
     expect(text).toContain('_hot$css.css("q-')
@@ -162,7 +162,7 @@ describe('qat dev: serving', () => {
   it('a transform error answers with a module that shows the overlay at the .qx location', async () => {
     write('src/broken.qx', 'export default function B() {\n  return <div className="x" />\n}\n')
     const { text } = await get('/src/broken.qx')
-    expect(text).toContain(`import { overlay } from '/@qat/hmr.js'`)
+    expect(text).toContain(`import { overlay } from '/@qatjs/hmr.js'`)
     const shown = JSON.parse(/overlay\((.*)\)\n/.exec(text)![1])
     expect(shown.file).toBe('/src/broken.qx')
     expect(shown.diagnostics[0]).toMatchObject({ code: 'QX-REACT-ATTR', line: 2 })
@@ -170,13 +170,13 @@ describe('qat dev: serving', () => {
   })
 
   it('the dev client is served with HMR on', async () => {
-    const { text } = await get('/@qat/hmr.js')
+    const { text } = await get('/@qatjs/hmr.js')
     expect(text).toContain('primary.HMR : true')
     expect(text).toContain('export const hot')
   })
 })
 
-describe('qat dev: env', () => {
+describe('qatjs dev: env', () => {
   it('a module that reads import.meta.env gets the public variables only', async () => {
     const { text } = await get('/src/app.qx')
     const env = JSON.parse(/import\.meta\.env = (\{.*?\});/.exec(text)![1])
@@ -198,7 +198,7 @@ describe('qat dev: env', () => {
   })
 })
 
-describe('qat dev: HMR update kinds (additions §2.2)', () => {
+describe('qatjs dev: HMR update kinds (additions §2.2)', () => {
   it('only <style> changed → style: the new sheet for that component, nothing re-executes', async () => {
     const m = await after(() => write('src/widget.qx', read('src/widget.qx').replace('color: red', 'color: blue')))
     expect(m).toMatchObject({ kind: 'style', file: '/src/widget.qx' })
@@ -250,7 +250,7 @@ describe('qat dev: HMR update kinds (additions §2.2)', () => {
   })
 
   it('a module of store/signal exports absorbs its own change (state kept by file + name)', async () => {
-    const m = await after(() => write('src/store.js', "import { signal } from '@qat/core'\nexport const count = signal(5)\n"))
+    const m = await after(() => write('src/store.js', "import { signal } from '@qatjs/core'\nexport const count = signal(5)\n"))
     expect(m).toMatchObject({ kind: 'module', files: ['/src/store.js'] })
   })
 
@@ -289,15 +289,15 @@ describe('qat dev: HMR update kinds (additions §2.2)', () => {
   })
 })
 
-describe('qat dev --no-hmr', () => {
+describe('qatjs dev --no-hmr', () => {
   it('every change is a full reload, and the client only reloads', async () => {
     const s = await dev({ root, port: 0, hmr: false, log: null })
     const got: any[] = []
     const c = new WebSocket(s.url.replace('http', 'ws') + '/__qat/hmr')
     c.on('message', (d) => got.push(JSON.parse(String(d))))
     await new Promise((r) => c.on('open', r))
-    expect(await (await fetch(s.url + '/')).text()).toContain('/@qat/hmr.js?reload')
-    expect(await (await fetch(s.url + '/@qat/hmr.js?reload')).text()).toContain('primary.HMR : false')
+    expect(await (await fetch(s.url + '/')).text()).toContain('/@qatjs/hmr.js?reload')
+    expect(await (await fetch(s.url + '/@qatjs/hmr.js?reload')).text()).toContain('primary.HMR : false')
     expect(await (await fetch(s.url + '/src/widget.qx')).text()).not.toContain('hot.c(')
     write('src/widget.qx', read('src/widget.qx').replace('color', 'background'))
     for (let i = 0; i < 100 && !got.some((m) => m.kind === 'reload'); i++) await new Promise((r) => setTimeout(r, 10))

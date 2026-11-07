@@ -1,4 +1,4 @@
-// Core trimming (additions §6.2): every example's Playwright suite against its `qat compress`
+// Core trimming (additions §6.2): every example's Playwright suite against its `qatjs compress`
 // build, whose runtime core keeps only the units the app uses. Each built app's dist/core.json must
 // show a trimmed core (units removed), so a suite that passes ran on the trimmed core.
 //

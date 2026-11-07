@@ -1,8 +1,8 @@
 // The qat CLI on this OS (CI job `smoke`: Linux and Windows), on examples/shop, with Node:
-//   1. `qat dev examples/shop` starts; GET / has the import map; one .qx module is transformed to
+//   1. `qatjs dev examples/shop` starts; GET / has the import map; one .qx module is transformed to
 //      JavaScript; the HMR socket (/__qat/hmr) sends an update when that file changes (the file is
 //      put back afterwards, whatever happened)
-//   2. `qat compress examples/shop` writes dist/ with hashed chunks, and every file it names in
+//   2. `qatjs compress examples/shop` writes dist/ with hashed chunks, and every file it names in
 //      index.html and in the import map exists
 // Run after `pnpm install && pnpm build`: `node scripts/ci/smoke.mjs`. PORT: the dev port (5198).
 // Everything is started through process.execPath and script paths, never a shell or a .cmd shim.
@@ -12,7 +12,7 @@ import { join, relative } from 'node:path'
 
 const root = join(import.meta.dirname, '../..')
 const port = Number(process.env.PORT ?? 5198)
-const qat = join(root, 'packages/toolchain/bin/qat.js')
+const qat = join(root, 'packages/toolchain/bin/qatjs.js')
 const shop = join(root, 'examples/shop')
 /** @type {string[]} */
 const failures = []
@@ -30,16 +30,16 @@ console.log(`node ${process.version} on ${process.platform}-${process.arch}`)
   child.stderr.on('data', (d) => (out += d))
   const ready = await new Promise((done) => {
     const timer = setTimeout(() => done(false), 30_000)
-    const check = () => /qat dev on http/.test(out) && (clearTimeout(timer), done(true))
+    const check = () => /qatjs dev on http/.test(out) && (clearTimeout(timer), done(true))
     child.stdout.on('data', check)
     child.on('exit', () => (clearTimeout(timer), done(false)))
   })
   const file = findQx(join(shop, 'src'))
   const original = readFileSync(file, 'utf8')
   try {
-    if (!ready) fail(`qat dev did not start:\n${out}`)
+    if (!ready) fail(`qatjs dev did not start:\n${out}`)
     else {
-      ok(`qat dev started (${(performance.now() - t0).toFixed(0)} ms to the ready line)`)
+      ok(`qatjs dev started (${(performance.now() - t0).toFixed(0)} ms to the ready line)`)
       const base = `http://localhost:${port}`
       const page = await fetch(base + '/')
       const html = await page.text()
@@ -51,7 +51,7 @@ console.log(`node ${process.version} on ${process.platform}-${process.arch}`)
       const js = await mod.text()
       // (and no import specifier with a `\`: a Windows path leaking into a URL)
       const specs = [...js.matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
-      if (mod.status === 200 && /javascript/.test(mod.headers.get('content-type') ?? '') && specs.includes('@qat/core') && !specs.some((x) => x.includes('\\'))) ok(`GET ${url} → compiled JavaScript (${js.length} bytes)`)
+      if (mod.status === 200 && /javascript/.test(mod.headers.get('content-type') ?? '') && specs.includes('@qatjs/core') && !specs.some((x) => x.includes('\\'))) ok(`GET ${url} → compiled JavaScript (${js.length} bytes)`)
       else fail(`GET ${url} → ${mod.status} ${mod.headers.get('content-type')}:\n${js.slice(0, 400)}`)
       // an HMR message: the page's socket, then an edit of the module it was served
       /** @type {any[]} */
@@ -69,7 +69,7 @@ console.log(`node ${process.version} on ${process.platform}-${process.arch}`)
       ws.close()
     }
   } catch (e) {
-    fail(`qat dev: ${/** @type {Error} */ (e).stack}`)
+    fail(`qatjs dev: ${/** @type {Error} */ (e).stack}`)
   } finally {
     writeFileSync(file, original)
     child.kill()
@@ -84,8 +84,8 @@ console.log(`node ${process.version} on ${process.platform}-${process.arch}`)
   const dist = join(shop, 'dist')
   const html = existsSync(join(dist, 'index.html')) ? readFileSync(join(dist, 'index.html'), 'utf8') : ''
   const assets = existsSync(join(dist, 'assets')) ? readdirSync(join(dist, 'assets')) : []
-  if (r.status === 0 && /src="\/assets\/[\w-]+-[\w-]{8}\.js"/.test(html) && assets.some((f) => f.endsWith('.js'))) ok(`qat compress (${((performance.now() - t0) / 1000).toFixed(1)} s): ${(r.stdout || '').trim().split('\n').pop()}`)
-  else fail(`qat compress (exit ${r.status}${r.error ? ', ' + r.error.message : ''}):\n${r.stdout}\n${r.stderr}`)
+  if (r.status === 0 && /src="\/assets\/[\w-]+-[\w-]{8}\.js"/.test(html) && assets.some((f) => f.endsWith('.js'))) ok(`qatjs compress (${((performance.now() - t0) / 1000).toFixed(1)} s): ${(r.stdout || '').trim().split('\n').pop()}`)
+  else fail(`qatjs compress (exit ${r.status}${r.error ? ', ' + r.error.message : ''}):\n${r.stdout}\n${r.stderr}`)
   // every URL the page and its import map name: `/` separators, and the file is there
   const map = /<script type="importmap"[^>]*>([^]*?)<\/script>/.exec(html)?.[1]
   const urls = [...html.matchAll(/\s(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])

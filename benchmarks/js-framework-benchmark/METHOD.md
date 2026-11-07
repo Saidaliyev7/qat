@@ -80,7 +80,7 @@ That run predates the `SIG` tag (fix prompt B1). An 11-run check after B1: 01 1.
 
 `results/phase-2.json` / `results/phase-2.txt` — same machine and Chrome, 15 runs, three
 implementations: `qat` (raw runtime API), `qat-qx` (the same app written in `.qx`, compiled by
-`@qat/compiler`) and `solid`. Every row of both Qat builds is within budget; the `.qx` build is
+`@qatjs/compiler`) and `solid`. Every row of both Qat builds is within budget; the `.qx` build is
 within ±2% of the raw-API build on every row (run memory 3.131 MB vs 3.138 MB).
 
 ## Commands

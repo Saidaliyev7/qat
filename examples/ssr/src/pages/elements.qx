@@ -1,5 +1,5 @@
 // define(…, { shadow: true }): the server writes the component into Declarative Shadow DOM, the
-// browser attaches it while parsing, and @qat/resume claims it when the element upgrades.
+// browser attaches it while parsing, and @qatjs/resume claims it when the element upgrades.
 import Counter from '../components/counter.qx'
 
 define('x-counter', Counter, { shadow: true })

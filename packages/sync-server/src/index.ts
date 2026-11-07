@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/sync-server` (Phase 12 B1, D312): the reference relay for `@qat/core/sync`. A room is an
+ * `@qatjs/sync-server` (Phase 12 B1, D312): the reference relay for `@qatjs/core/sync`. A room is an
  * append-only log of operations; the relay passes each new one to everyone in the room, keeps the
  * log (memory, a directory, Postgres), and sends a joining client what it has not seen. It never
  * reads an operation's content: an operation is kept or not by its id alone, and the size cap
- * counts bytes. `qat dev` runs one at `/__qat/sync`.
+ * counts bytes. `qatjs dev` runs one at `/__qat/sync`.
  *
  *   import { createServer } from 'node:http'
- *   import { attach, file, relay } from '@qat/sync-server'
+ *   import { attach, file, relay } from '@qatjs/sync-server'
  *   const r = relay({ store: file('./rooms'), onJoin: (req, room) => req.headers.cookie?.includes('session=') ?? false })
  *   attach(createServer(app), r).listen(3000)
  *
@@ -31,7 +31,7 @@ import type { IncomingMessage, Server } from 'node:http'
 import { join } from 'node:path'
 import { WebSocketServer } from 'ws'
 
-/** an operation, as @qat/core/sync writes it; the relay reads its id only */
+/** an operation, as @qatjs/core/sync writes it; the relay reads its id only */
 export type Op = [string, ...unknown[]]
 /** a room as a store keeps it */
 export interface Saved {
@@ -249,14 +249,14 @@ export function relay(o: RelayOptions = {}) {
 }
 export type Relay = ReturnType<typeof relay>
 
-/** a live hub (`@qat/server/live`), as `attach` serves it over a WebSocket */
+/** a live hub (`@qatjs/server/live`), as `attach` serves it over a WebSocket */
 export interface LiveHub {
   connect(req: Request, push: (data: string) => void): { keys(list: unknown): void; close(): void }
 }
 
 /**
  * Serve `r` on `server`'s WebSocket upgrades at `path` (default `/__qat/sync`), and a live hub at
- * `/__qat/live` (`@qat/core/live/ws`: each socket one page's session); other upgrades are left to other
+ * `/__qat/live` (`@qatjs/core/live/ws`: each socket one page's session); other upgrades are left to other
  * listeners.
  */
 export function attach<S extends Server>(server: S, r: Relay | null, o: { path?: string; /** who may join a room (required: without it, nobody does) */ onJoin?: RelayOptions['onJoin']; live?: LiveHub | null | (() => LiveHub | null | Promise<LiveHub | null>) } = {}): S {
@@ -279,7 +279,7 @@ export function attach<S extends Server>(server: S, r: Relay | null, o: { path?:
     }
     if (url.pathname != (o.path ?? '/__qat/sync') || !r) return
     const name = url.searchParams.get('room') ?? ''
-    // (no onJoin: nobody joins — a room is the app's to open, by its session; qat dev and qat preview,
+    // (no onJoin: nobody joins — a room is the app's to open, by its session; qatjs dev and qatjs preview,
     // on this machine, pass their own; 14 D, H3)
     const ok = !!name && !!o.onJoin && (await o.onJoin(req, name))
     wss.handleUpgrade(req, socket, head, (ws) => {

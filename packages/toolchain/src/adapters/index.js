@@ -24,7 +24,7 @@ export function adapterOf(/** @type {string} */ root) {
   const file = join(root, 'package.json')
   const qat = existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')).qat ?? {}) : {}
   const a = qat.adapter ?? 'node'
-  if (!ADAPTERS.includes(a)) throw new Error(`qat compress: package.json#qat.adapter is ${JSON.stringify(a)}: one of ${ADAPTERS.map((x) => `"${x}"`).join(', ')}`)
+  if (!ADAPTERS.includes(a)) throw new Error(`qatjs compress: package.json#qat.adapter is ${JSON.stringify(a)}: one of ${ADAPTERS.map((x) => `"${x}"`).join(', ')}`)
   return { adapter: /** @type {'node' | 'edge' | 'edge-cloudflare' | 'static'} */ (a), site: /** @type {string | undefined} */ (qat.site) }
 }
 
@@ -52,7 +52,7 @@ export async function deploy(o) {
 
 /**
  * The static adapter's runtime env: a static host has no run time, so the build's environment
- * (`PUBLIC_X` or `QAT_PUBLIC_X`, as `qat env` shows) fills `#qat-env` in every page it wrote. A
+ * (`PUBLIC_X` or `QAT_PUBLIC_X`, as `qatjs env` shows) fills `#qat-env` in every page it wrote. A
  * variable it does not have is reported, and the page names it when it loads (D108).
  * @param {string} outDir
  * @param {{ log?: ((s: string) => void) | null }} o
@@ -66,7 +66,7 @@ function fillStatic(outDir, o, env) {
     const filled = fillEnv(html, values)
     if (filled !== html) writeFileSync(f, filled)
   }
-  if (missing.length) o.log?.(`  static: runtime ${missing.length > 1 ? 'variables' : 'variable'} ${missing.join(', ')} not set in this build's environment: the pages will report ${missing.length > 1 ? 'them' : 'it'} (set PUBLIC_X or QAT_PUBLIC_X when running qat compress)`)
+  if (missing.length) o.log?.(`  static: runtime ${missing.length > 1 ? 'variables' : 'variable'} ${missing.join(', ')} not set in this build's environment: the pages will report ${missing.length > 1 ? 'them' : 'it'} (set PUBLIC_X or QAT_PUBLIC_X when running qatjs compress)`)
 }
 
 /** every .html under dir (not dist/server/) */

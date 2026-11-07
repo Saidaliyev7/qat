@@ -1,5 +1,5 @@
-// `mode: 'auto'` (10b B5, D290): `qat compress` chooses a route's render mode, at build, by what the
-// render-mode checks of `qat check` say of it — never a mode they fail:
+// `mode: 'auto'` (10b B5, D290): `qatjs compress` chooses a route's render mode, at build, by what the
+// render-mode checks of `qatjs check` say of it — never a mode they fail:
 //   - behind a guard: 'client' (what the guard protects is the browser's to fetch);
 //   - else 'server' when every check passes for the route, else 'client' (the codes that failed are
 //     the decision's reason).
@@ -11,7 +11,7 @@
 // it as if written so), and it goes into dist/report.json with its reason. A route that names its
 // mode keeps it (`mode: 'server'` pins it). Nothing changes at run time.
 import { readFileSync } from 'node:fs'
-import { check, routeTables } from '@qat/compiler'
+import { check, routeTables } from '@qatjs/compiler'
 import { adapterOf } from './adapters/index.js'
 import { modules } from './unused.js'
 

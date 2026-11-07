@@ -2,8 +2,8 @@
 import { vi } from 'vitest'
 import { TEMPLATE } from './harness'
 
-export const APPLY = `import { form } from '@qat/form'
-import { navigate } from '@qat/router'
+export const APPLY = `import { form } from '@qatjs/form'
+import { navigate } from '@qatjs/router'
 export default function Apply() {
   let f = form({
     name: { required: true, minLength: 2, message: { valueMissing: 'Enter your name', tooShort: 'At least 2 letters' } },
@@ -38,8 +38,8 @@ export default function Apply() {
 
 export async function server(entry: string) {
   vi.resetModules()
-  const s = await import('@qat/server')
-  await import('@qat/server/form')
+  const s = await import('@qatjs/server')
+  await import('@qatjs/server/form')
   const app = (await import(/* @vite-ignore */ entry)).default
   return s.createHandler({ app, template: TEMPLATE, mode: 'server' } as any)
 }

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// `@qat/server/styles` (9b B5, D248): a server-rendered page carries its `style:` values as one
+// `@qatjs/server/styles` (9b B5, D248): a server-rendered page carries its `style:` values as one
 // stylesheet of `[data-qs="n"]:not([style])` rules; resuming sets the styles through the CSSOM, and
 // the rules stop matching by themselves. A page without `style:` values is byte-identical.
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -7,11 +7,11 @@ import { TEMPLATE, build, nodes, resume, tick } from './harness'
 
 afterEach(() => (document.body.innerHTML = ''))
 
-/** render on the server, with `@qat/server/styles` loaded (or not) */
+/** render on the server, with `@qatjs/server/styles` loaded (or not) */
 async function render(entry: string, styles = true) {
   vi.resetModules()
-  if (styles) await import('@qat/server/styles')
-  const server = await import('@qat/server')
+  if (styles) await import('@qatjs/server/styles')
+  const server = await import('@qatjs/server')
   const app = (await import(/* @vite-ignore */ entry)).default
   const res = await server.createHandler({ app, template: TEMPLATE, mode: 'server' } as any)(new Request('http://localhost/'))
   return res.text()
@@ -25,7 +25,7 @@ const WEEK = {
 }`,
 }
 
-describe('@qat/server/styles', () => {
+describe('@qatjs/server/styles', () => {
   it('each element with style: values gets data-qs and one rule, in one <style> with the nonce placeholder', async () => {
     const html = await render(build(WEEK).server)
     expect(html).toContain('<button class="ev" data-qs="1">')
@@ -61,7 +61,7 @@ describe('@qat/server/styles', () => {
 
   it('runs beside another ext.done (progressive forms), whichever is set first', async () => {
     vi.resetModules()
-    await import('@qat/server/styles')
+    await import('@qatjs/server/styles')
     const { ext } = await import('../src/context')
     const ran: string[] = []
     ext.done = () => ran.push('form')
@@ -71,8 +71,8 @@ describe('@qat/server/styles', () => {
 
   it('withStyles: the rules linked from /__qat/qs/<rules>.css, which it answers; nothing inline', async () => {
     vi.resetModules()
-    const { withStyles } = await import('@qat/server/styles')
-    const server = await import('@qat/server')
+    const { withStyles } = await import('@qatjs/server/styles')
+    const server = await import('@qatjs/server')
     const app = (await import(/* @vite-ignore */ build(WEEK).server)).default
     const handler = withStyles(server.createHandler({ app, template: TEMPLATE, mode: 'server' } as any), { base: '/' })
     const html = await (await handler(new Request('http://localhost/'))).text()
@@ -90,8 +90,8 @@ describe('@qat/server/styles', () => {
 
   it('withStyles: a page without style: values passes through unchanged', async () => {
     vi.resetModules()
-    const { withStyles } = await import('@qat/server/styles')
-    const server = await import('@qat/server')
+    const { withStyles } = await import('@qatjs/server/styles')
+    const server = await import('@qatjs/server')
     const app = (await import(/* @vite-ignore */ build({ 'a.qx': `export default function A() { return <p>plain</p> }` }).server)).default
     const plain = server.createHandler({ app, template: TEMPLATE, mode: 'server' } as any)
     const wrapped = withStyles(plain)

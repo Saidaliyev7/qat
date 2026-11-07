@@ -9,7 +9,7 @@ import { compile } from '../src/index'
 
 const dir = join(process.cwd(), 'packages/test/test/optimize')
 const ITEMS = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : []
-/** an item's whole-program input, when it has one: (f)'s plan.json, what `qat compress` would pass (static-props.js; the toolchain's test checks it is that) */
+/** an item's whole-program input, when it has one: (f)'s plan.json, what `qatjs compress` would pass (static-props.js; the toolchain's test checks it is that) */
 const planOf = (item: string, file: string) => {
   const rel = file.slice(join(dir, item).length + 1)
   const read = (name: string) => (existsSync(join(dir, item, name)) ? JSON.parse(readFileSync(join(dir, item, name), 'utf8'))[rel] : undefined)

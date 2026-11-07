@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/graph`: the reader of the program graph (additions §6.3) — dist/graph.json from
- * `qat compress`, .qat/graph.json from `qat dev`, and the route slices. Every tool that needs the
- * app's structure (devtools, `explain`, `check --impact`, `--explore`, `qat budget`, `qat mcp`, …)
+ * `@qatjs/graph`: the reader of the program graph (additions §6.3) — dist/graph.json from
+ * `qatjs compress`, .qat/graph.json from `qatjs dev`, and the route slices. Every tool that needs the
+ * app's structure (devtools, `explain`, `check --impact`, `--explore`, `qatjs budget`, `qatjs mcp`, …)
  * reads it through this package instead of reading the source.
  *
- *   import { readGraph, diff } from '@qat/graph'
+ *   import { readGraph, diff } from '@qatjs/graph'
  *   const g = readGraph(readFileSync('dist/graph.json', 'utf8'))
  *   g.readers('src/stores/cart.js#cart.items')   // what reads the field: nodes, derived, effects, props
  *   g.writers('src/stores/cart.js#cart.items')   // the handlers, effects and actions that assign it
@@ -17,7 +17,7 @@
  * provides, chunk. Containment (a component's signals, a store's fields) is a node's `in`.
  * No dependencies: Node, browsers and bundlers alike.
  */
-import { readManifest } from '@qat/schemas'
+import { readManifest } from '@qatjs/schemas'
 
 /** the graph's schema, v2 (D207: the slices' index maps chunk → part); v1 is read as the same data */
 const SCHEMA = 'https://qat.dev/schema/graph/v2.json'
@@ -158,7 +158,7 @@ function push(m, k, v) {
 
 /**
  * Read a graph.json (its text or the parsed object). `validate: true` checks it against the
- * schema (@qat/schemas `graph`) first; otherwise only its `$schema` and version. v1 and v2 are
+ * schema (@qatjs/schemas `graph`) first; otherwise only its `$schema` and version. v1 and v2 are
  * read alike (v1 → v2 is the same data).
  * @param {string | object} json
  * @param {{ validate?: boolean }} [o]

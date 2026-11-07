@@ -1,6 +1,6 @@
 @import './ui/theme/fonts.css';
 @import './ui/theme/tokens.css';
-/* Kassa Everything: qat/ui's theme (copied by `qat add` into src/ui/theme) and the page's own layout — the
+/* Kassa Everything: qat/ui's theme (copied by `qatjs add` into src/ui/theme) and the page's own layout — the
    orders page: a 56 px top bar, the 240 px sidebar, the page padded 24/32. */
 *,
 *::before,

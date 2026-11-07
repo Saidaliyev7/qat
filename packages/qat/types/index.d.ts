@@ -61,10 +61,10 @@ export declare function idle(fn: () => void): void
 export declare function raw<T>(value: T): T
 
 /** runs `fn(now, before)` when `src()` changes (not initially); with `debounce`/`throttle` (ms) it is the
- * `@qat/core/schedule` wrapper (the compiler picks it when options are given) */
+ * `@qatjs/core/schedule` wrapper (the compiler picks it when options are given) */
 export declare function watch<T>(src: () => T, fn: (now: T, before: T) => void, options?: { debounce?: number; throttle?: number }): () => void
 
-// ---------------------------------------------------------------- scheduling (B8; compile targets → @qat/core/schedule)
+// ---------------------------------------------------------------- scheduling (B8; compile targets → @qatjs/core/schedule)
 
 /** Low-priority writes: collected, then applied in background slices of ≤ 8 ms. */
 export declare function defer(fn: () => void): Promise<void>
@@ -95,7 +95,7 @@ export declare function If(props: { when: unknown; fallback?: QatNode; children?
  * `{for (const item of each)}`. With `key`, rows are matched by key and the item is an accessor
  * (`item()`); without, the item is the value. The index is an accessor (`index()`).
  */
-/** over a virtual window (`@qat/ui/virtual`): its pool's recycler — the item and the index are accessors (Phase 11a) */
+/** over a virtual window (`@qatjs/ui/virtual`): its pool's recycler — the item and the index are accessors (Phase 11a) */
 export declare function For<T>(props: { each: { list(map: (item: () => T, index: () => number) => Node): Node }; key?: undefined; children: (item: () => T, index: () => number) => QatNode }): QatNode
 export declare function For<T>(props: { each: Iterable<T> | null | undefined | false; key: (item: T) => unknown; children: (item: () => T, index: () => number) => QatNode }): QatNode
 export declare function For<T>(props: { each: Iterable<T> | null | undefined | false; key?: undefined; children: (item: T, index: () => number) => QatNode }): QatNode

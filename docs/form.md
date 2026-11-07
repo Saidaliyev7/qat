@@ -5,7 +5,7 @@ enforces and `:invalid` styles, with reactive values, errors and submit state:
 
 ```jsx
 // signup.qx
-import { form } from '@qat/form'
+import { form } from '@qatjs/form'
 
 export default function Signup() {
   let f = form({
@@ -53,8 +53,8 @@ or still loading. You write nothing extra: no endpoint, no second schema, no ser
 
 ```jsx
 // apply.qx (routes.js: '/apply': page('./pages/apply.qx', { mode: 'server' }))
-import { form } from '@qat/form'
-import { navigate } from '@qat/router'
+import { form } from '@qatjs/form'
+import { navigate } from '@qatjs/router'
 import { applications } from '../applications.js'
 
 export default function Apply() {
@@ -109,23 +109,23 @@ export default function Apply() {
 
 **This is the default for public-sector forms** and for any form that must work for everyone:
 render its route on the server and the form needs no JavaScript, as progressive enhancement
-(the GOV.UK Service Manual's rule for public services) asks. The one exception is `@qat/form/offline`: it sends its
+(the GOV.UK Service Manual's rule for public services) asks. The one exception is `@qatjs/form/offline`: it sends its
 submissions itself, so its route stays `'client'`.
 
 The validation rules are tested to agree with Chrome's own, row by row, from one table
-(`packages/server/test/form-validity.cases.js`). The server side is `@qat/server/form`: a server
-build includes it when the app depends on `@qat/form`, and the browser gets none of it. The form
+(`packages/server/test/form-validity.cases.js`). The server side is `@qatjs/server/form`: a server
+build includes it when the app depends on `@qatjs/form`, and the browser gets none of it. The form
 core grows by 65 B for it (1.21 kB).
 
 ## Offline forms
 
-`@qat/form/offline` is a `form(schema, options)` that sends itself. With `offline: true`, a
+`@qatjs/form/offline` is a `form(schema, options)` that sends itself. With `offline: true`, a
 submission made without network waits in IndexedDB and is sent, in order, when the network
 returns:
 
 ```jsx
 // contact.qx
-import { form } from '@qat/form/offline'
+import { form } from '@qatjs/form/offline'
 
 export default function Contact() {
   let f = form(
@@ -161,7 +161,7 @@ export default function Contact() {
   across a reload, and across tabs.
 - **Replay**, oldest first, under a Web Lock, so only one replayer runs at a time. A page replays
   on the `online` event, and at start when something is waiting. With a
-  [`qat compress --pwa`](compress.md#offline-and-installable---pwa) build, the service worker
+  [`qatjs compress --pwa`](compress.md#offline-and-installable---pwa) build, the service worker
   also replays on Background Sync, even with no page open. A replay stops at the first network
   failure, which keeps the order. Its results go to the callbacks of every open form with that
   `name`.
@@ -170,4 +170,4 @@ export default function Contact() {
 - Without `offline: true`, a network failure is `onFailed({ status: 0, … })`.
 
 The entry is separate: an app that does not import it pays nothing. The form core is 1.21 kB;
-`@qat/form/offline` adds about 0.94 kB.
+`@qatjs/form/offline` adds about 0.94 kB.

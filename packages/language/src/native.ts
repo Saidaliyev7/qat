@@ -1,11 +1,11 @@
 /**
- * TypeScript 7 (the native compiler, D121). It has no JavaScript compiler API: `qat check` talks
+ * TypeScript 7 (the native compiler, D121). It has no JavaScript compiler API: `qatjs check` talks
  * to it through its API server (`typescript/unstable/sync`), serving each `.qx` file's shadow
  * TSX from memory as `<name>.qx.tsx` — which is also what `import './x.qx'` resolves to — and maps
  * the diagnostics back to the `.qx` source. Declarations come from its `tsc`, run on a mirror of
  * the project with the shadows written out (the API server does not emit).
  */
-import { type Diagnostic, QX_ENV, qx2tsx, type Shadow } from '@qat/compiler'
+import { type Diagnostic, QX_ENV, qx2tsx, type Shadow } from '@qatjs/compiler'
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -43,7 +43,7 @@ function optionsJSON(options: TS.CompilerOptions): Record<string, unknown> {
 }
 
 /**
- * The config the native compiler opens: the project's options as `qat check` reads them (its
+ * The config the native compiler opens: the project's options as `qatjs check` reads them (its
  * tsconfig.json over Qat's defaults, D30), written out, with the shadows as the files.
  */
 function virtualConfig(project: Project, files: string[], extra: Record<string, unknown> = {}): string {
@@ -81,7 +81,7 @@ interface NativeDiagnostic {
 /** TypeScript's chained message, as `flattenDiagnosticMessageText` writes it */
 const flatten = (d: NativeDiagnostic, depth = 0): string => [d.text, ...(d.messageChain ?? []).map((c) => '\n' + '  '.repeat(depth + 1) + flatten(c, depth + 1))].join('')
 
-/** `qat check`'s type diagnostics through TypeScript 7 */
+/** `qatjs check`'s type diagnostics through TypeScript 7 */
 export async function nativeTypeDiagnostics(project: Project, root: string): Promise<Diagnostic[]> {
   const req = createRequire(join(root, 'package.json'))
   const { API } = await import(pathToFileURL(req.resolve('typescript/unstable/sync')).href)
@@ -163,7 +163,7 @@ export function nativeEmitDeclarations(project: Project, root: string): { dir: s
   const config = join(mirror, 'tsconfig.json')
   writeFileSync(config, virtualConfig(project, files, { noEmit: false, declaration: true, emitDeclarationOnly: true, rootDir: mirror, outDir: out, declarationDir: out }))
   const tsc = join(dirname(createRequire(join(root, 'package.json')).resolve('typescript/package.json')), 'bin/tsc')
-  // (type errors do not stop declarations: noEmitOnError is off; `qat check` reports them)
+  // (type errors do not stop declarations: noEmitOnError is off; `qatjs check` reports them)
   spawnSync(process.execPath, [tsc, '-p', config], { cwd: root, encoding: 'utf8' })
   const emitted: string[] = []
   const collect = (d: string) => {

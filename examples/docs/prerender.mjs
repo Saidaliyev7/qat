@@ -1,8 +1,8 @@
-// The site's build: `qat compress --static` (package.json#qat.adapter is "static"). Every route is
+// The site's build: `qatjs compress --static` (package.json#qat.adapter is "static"). Every route is
 // `mode: 'static'`, so each one is rendered at build into dist/<route>/index.html (/ →
 // dist/index.html, the 404 page → dist/404.html) with its resume state: without JavaScript it is
 // the page, with JavaScript the browser resumes it in place (no second copy, no rebuild). This
-// file is what the checks share: the route list, the file of a route, the build, `qat preview`.
+// file is what the checks share: the route list, the file of a route, the build, `qatjs preview`.
 //
 //   node prerender.mjs            build (and report the pages)
 //   node prerender.mjs --no-build report the dist/ that is there
@@ -15,7 +15,7 @@ import { readDocs } from './plugins/docs.js'
 import { COMPONENTS } from './src/data/components.js'
 
 const here = import.meta.dirname
-const qat = join(dirname(createRequire(join(here, 'package.json')).resolve('@qat/toolchain/package.json')), 'bin/qat.js')
+const qat = join(dirname(createRequire(join(here, 'package.json')).resolve('@qatjs/toolchain/package.json')), 'bin/qatjs.js')
 
 /** the base URL the e2e suite serves the site on: its sitemap.xml points there (no host exists yet, D153) */
 export const SITE = 'http://localhost:4196'
@@ -26,7 +26,7 @@ export const routes = () => ['/', ...readDocs().map((p) => (p.slug === 'README' 
 /** the file a route is written to */
 export const fileOf = (route) => join(here, 'dist', route === '/' ? 'index.html' : route.slice(1) + '/index.html')
 
-/** `qat preview` of dist/ on a free port: { url, close() } */
+/** `qatjs preview` of dist/ on a free port: { url, close() } */
 export async function startPreview(port = 0) {
   const child = spawn(process.execPath, [qat, 'preview', here, '--port', String(port)], { stdio: ['ignore', 'pipe', 'inherit'] })
   const url = await new Promise((resolve, reject) => {
@@ -36,16 +36,16 @@ export async function startPreview(port = 0) {
       const m = /on (http:\/\/localhost:\d+)/.exec(out)
       if (m) resolve(m[1])
     })
-    child.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${out}`)))
+    child.on('exit', (code) => reject(new Error(`qatjs preview exited (${code}): ${out}`)))
   })
   return { url, close: () => new Promise((r) => (child.once('exit', r), child.kill())) }
 }
 
-/** `qat compress --static`, then the pages it wrote (dist/static.json) */
+/** `qatjs compress --static`, then the pages it wrote (dist/static.json) */
 export async function prerender({ build = true, log = console.log } = {}) {
   if (build) {
     const r = spawnSync(process.execPath, [qat, 'compress', here, '--static', '--site', SITE], { stdio: 'inherit' })
-    if (r.status) throw new Error('qat compress --static failed')
+    if (r.status) throw new Error('qatjs compress --static failed')
   }
   const { pages } = JSON.parse(readFileSync(join(here, 'dist/static.json'), 'utf8'))
   const rows = pages.map((p) => {

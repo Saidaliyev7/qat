@@ -6,7 +6,7 @@ The same task, done by the same model in two starting apps:
 
 - **React:** Vite 8, React 19, react-router 7, the Vite template's files. No extra libraries are
   installed; the agent may write any React it likes.
-- **Qat:** what `qat init` writes, including its `AGENTS.md` and `CLAUDE.md`. Shipping that file is
+- **Qat:** what `qatjs init` writes, including its `AGENTS.md` and `CLAUDE.md`. Shipping that file is
   part of the framework (additions §6.1), so it is part of the measurement. The ablation below
   measures how much of the result it accounts for.
 
@@ -25,7 +25,7 @@ install, symlinked).
    > Do the task described in TASK.md in this folder. Work only inside this folder. When the app
    > does what TASK.md asks, stop.
 
-   The agent may run anything it wants: the dev server, `qat check`, the build, its own tests.
+   The agent may run anything it wants: the dev server, `qatjs check`, the build, its own tests.
    - **Hidden material:** the agent never sees the hidden tests or the references. They are not
      in the folder, and the session's file tools are confined to the folder.
    - **Audit:** the transcript is checked for any tool call that touches
@@ -35,7 +35,7 @@ install, symlinked).
      limit is scored as it stands.
 3. **Score** (`node scripts/run.mjs score --label <model>`): `scripts/score.mjs` starts a fresh
    API and the framework's dev server, runs the task's hidden Playwright test in Chrome, and then
-   builds for production (`vite build` / `qat compress`). The outcome is one of:
+   builds for production (`vite build` / `qatjs compress`). The outcome is one of:
 
    | category | meaning |
    |---|---|

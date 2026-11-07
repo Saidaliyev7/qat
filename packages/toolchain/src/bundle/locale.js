@@ -1,5 +1,5 @@
-// Locale-split chunks in `qat compress` (additions §6.2.1; the mechanism of Phase 7, which Phase 9's
-// @qat/core/i18n binds): instead of one dictionary per locale, each chunk gets the messages its own
+// Locale-split chunks in `qatjs compress` (additions §6.2.1; the mechanism of Phase 7, which Phase 9's
+// @qatjs/core/i18n binds): instead of one dictionary per locale, each chunk gets the messages its own
 // modules ask for, one small file per locale, loaded for the active locale only.
 //
 // - The dictionary is the convention `locales/<locale>.json` at the app root (flat keys, or nested
@@ -12,7 +12,7 @@
 //
 //     await (globalThis.__qat_i18n ||= []).push([import.meta.url, { en: [url, integrity], az: … }])
 //
-//   The protocol for a helper (the fixture's, @qat/core/i18n's): until one installs itself the array
+//   The protocol for a helper (the fixture's, @qatjs/core/i18n's): until one installs itself the array
 //   collects the entries; a helper takes them, and replaces it with `{ push(entry) }`, which fetches
 //   the active locale's file (with its SRI hash) and returns a promise of it. A route's chunk is
 //   evaluated after its messages have arrived; switching locale fetches the other locale's file of
@@ -23,7 +23,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { toURLPath } from '../paths.js'
 import { compileDictionary } from '../icu.js'
 
@@ -93,7 +93,7 @@ export async function localePlan(root, { compiled }) {
   if (!dicts) return null
   const locales = Object.keys(dicts)
   const all = [...new Set(locales.flatMap((l) => Object.keys(dicts[l])))].sort()
-  const { moduleBundleFacts } = await import('@qat/compiler')
+  const { moduleBundleFacts } = await import('@qatjs/compiler')
   /** @type {Map<string, { keys: Set<string>, why: string | null }>} module → the keys it asks for */
   const asks = new Map()
   /** @type {Map<string, { files: Record<string, { name: string, text: string, integrity: string }>, keys: string[], why: string | null }>} chunk (by its modules) → its message files */
@@ -130,7 +130,7 @@ export async function localePlan(root, { compiled }) {
         /** @type {Record<string, { name: string, text: string, integrity: string }>} */
         const files = {}
         for (const l of locales) {
-          // (ICU compiled here, Phase 9a B4: @qat/core/i18n walks the result, it has no parser)
+          // (ICU compiled here, Phase 9a B4: @qatjs/core/i18n walks the result, it has no parser)
           const messages = Object.fromEntries(keys.filter((k) => k in icu[l]).map((k) => [k, icu[l][k]]))
           const text = JSON.stringify(stamp('messages', { locale: l, messages }))
           files[l] = { name: `i18n/${chunk.name}.${l}-${hash8(text)}.json`, text, integrity: sri(text) }

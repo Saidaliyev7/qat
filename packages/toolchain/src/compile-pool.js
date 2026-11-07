@@ -1,4 +1,4 @@
-// `qat dev` compiles in worker threads when a project is large (D119): a first page that needs
+// `qatjs dev` compiles in worker threads when a project is large (D119): a first page that needs
 // hundreds of modules is otherwise one thread compiling them one after another. Each worker holds
 // its own copy of the compiler; the result is the same `compile()` result, structured-cloned.
 // Small projects (the shop) get no pool: compiling inline is faster than a message round trip.

@@ -4,13 +4,13 @@
 // changed, and how many effects ran. `expect(r.click('#add')).toUpdate(['#total', '#count'])` holds
 // it to exactly those nodes; a failure lists the nodes updated and not expected, and expected and
 // not updated, each with its graph id. The actions are recorded as a sequence (v1), which
-// `qat replay` and `qat repro` take.
+// `qatjs replay` and `qatjs repro` take.
 //
-//   import { render } from '@qat/test'
+//   import { render } from '@qatjs/test'
 //   const r = render(Cart, { items: [] }, { mock: { api } })
 //   expect(r.click('button.add')).toUpdate(['.count', '.total'])
 //   expect(await r.resolve('api.pay', { id: 'A1' })).toUpdate(['.receipt'])
-import { component, render as mount } from '@qat/core'
+import { component, render as mount } from '@qatjs/core'
 import { expect } from 'vitest'
 import { graphs, runs } from './counter.js'
 import { assertRules } from './rules.js'
@@ -19,7 +19,7 @@ import { assertRules } from './rules.js'
 /** @type {((id: string) => Element[]) | null} */ let nodesOf = null
 /** @type {any} */ let devtools = null
 // (the graph ids, when the component was compiled for a test: a recording build registers its bound nodes)
-await import('@qat/devtools').then(
+await import('@qatjs/devtools').then(
   (m) => ((devtools = m), (idsOf = m.idsOf), (nodesOf = m.nodes)),
   () => {},
 )
@@ -27,8 +27,8 @@ await import('@qat/devtools').then(
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
 /**
- * The app's messages for @qat/core/i18n in a test: its dev request for a locale's catalog
- * (`/@qat/i18n/en.json`) is answered with these compiled messages (`qat test` does this from
+ * The app's messages for @qatjs/core/i18n in a test: its dev request for a locale's catalog
+ * (`/@qatjs/i18n/en.json`) is answered with these compiled messages (`qatjs test` does this from
  * locales/). Call it before a component that reads `t()` is imported.
  * @param {Record<string, Record<string, unknown>>} catalogs locale → compiled messages
  */
@@ -38,7 +38,7 @@ export function messages(catalogs) {
   const real = globalThis.fetch
   globalThis.fetch = /** @type {typeof fetch} */ (
     (input, init) => {
-      const m = /\/@qat\/i18n\/([\w-]+)\.json$/.exec(String(/** @type {any} */ (input)?.url ?? input))
+      const m = /\/@qatjs\/i18n\/([\w-]+)\.json$/.exec(String(/** @type {any} */ (input)?.url ?? input))
       if (m && catalogs[m[1]]) return Promise.resolve(new Response(JSON.stringify({ locale: m[1], messages: catalogs[m[1]] }), { headers: { 'content-type': 'application/json' } }))
       return real(input, init)
     }
@@ -212,7 +212,7 @@ export function render(Comp, props = {}, options = {}) {
     reject: (/** @type {string} */ name, /** @type {unknown} */ error) => answer(name, 'error', error),
     /** go to `path` with the app's router */
     navigate: async (/** @type {string} */ path) => {
-      const { navigate } = await import('@qat/router')
+      const { navigate } = await import('@qatjs/router')
       changed()
       await navigate(path)
       return settle({ kind: 'navigate', url: path, via: 'code' }, false)
@@ -225,7 +225,7 @@ export function render(Comp, props = {}, options = {}) {
       for (const f of restore) f()
       return u
     },
-    /** the actions so far, as a replayable sequence (v1: qat replay, qat repro) */
+    /** the actions so far, as a replayable sequence (v1: qatjs replay, qatjs repro) */
     sequence: () => ({ $schema: 'https://qat.dev/schema/sequence/v1.json', version: 1, start: null, url, steps: structuredClone(steps), expect: {} }),
   }
   const answer = async (/** @type {string} */ name, /** @type {'ok' | 'error'} */ outcome, /** @type {unknown} */ v) => {
@@ -264,7 +264,7 @@ expect.extend({
               ...(extra.length ? ['updated, not expected:', ...extra.map((e) => '  + ' + describe(e))] : []),
               ...(missing.length ? ['expected, not updated:', ...missing.map((e) => '  - ' + describe(e))] : []),
               ...(unmatched.length ? ['matching nothing:', ...unmatched.map((t) => '  ? ' + String(t))] : []),
-              `(r.sequence() replays the actions with qat replay)`,
+              `(r.sequence() replays the actions with qatjs replay)`,
             ].join('\n'),
     }
   },
@@ -308,7 +308,7 @@ export function normalize(/** @type {string} */ html) {
  * @param {{ props?: Record<string, unknown>, states?: 'auto' | Record<string, unknown>[], extra?: Record<string, unknown>[], limit?: number, mock?: Record<string, object>, answers?: Record<string, unknown>, name?: string }} [o]
  */
 export async function golden(Comp, o = {}) {
-  if (!devtools) throw new Error('golden(): @qat/devtools is not installed (qat/test reads the states it registers)')
+  if (!devtools) throw new Error('golden(): @qatjs/devtools is not installed (qat/test reads the states it registers)')
   const name = o.name ?? Comp.qatId?.split('#')[1] ?? Comp.name ?? 'component'
   // the first render: the component's own instance and the signals it registered
   const before = new Set(devtools.snapshot().instances.map((/** @type {any} */ i) => `${i.component}#${i.n}`))

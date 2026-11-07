@@ -3,14 +3,14 @@
 // product added, a line removed, a checkout submitted — exactly, and the effects it runs.
 // QAT_PROBE=1 prints each case's updated nodes.
 import { join } from 'node:path'
-import { component, provide } from '@qat/core'
-import { LoadCache, createCache } from '@qat/load'
+import { component, provide } from '@qatjs/core'
+import { LoadCache, createCache } from '@qatjs/load'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { messages, render } from '../src/index.js'
 import { loadAll } from './harness'
 
 const root = join(process.cwd(), 'examples/shop')
-// (the shop's messages, compiled as qat dev serves them: qat test does this from locales/)
+// (the shop's messages, compiled as qatjs dev serves them: qatjs test does this from locales/)
 beforeAll(async () => {
   const { readLocales } = await import('../../toolchain/src/bundle/locale.js' as string)
   const { compileDictionary } = await import('../../toolchain/src/icu.js' as string)
@@ -18,7 +18,7 @@ beforeAll(async () => {
 })
 const src = (f: string) => join(root, 'src', f)
 const probe = (name: string, u: any) => process.env.QAT_PROBE && console.log(`PROBE ${name}: ${u.describe().split('\n').join(' | ')} effects ${u.effects}`)
-/** the product list and the view store, the catalog's one page answered at once (the list loads it itself: @qat/load/pages) */
+/** the product list and the view store, the catalog's one page answered at once (the list loads it itself: @qatjs/load/pages) */
 const catalog = async (items: object[]) => {
   const [list, view, api] = await loadAll([src('pages/products/list.qx'), src('stores/view.js'), src('api.js')], root)
   api.api.productsPage = async () => ({ items, next: null, prev: null })

@@ -1,4 +1,4 @@
-// Two Vite plugins, unmodified, in qat dev and in qat compress (Phase 4 DoD): Tailwind CSS v4
+// Two Vite plugins, unmodified, in qatjs dev and in qatjs compress (Phase 4 DoD): Tailwind CSS v4
 // generates the utilities the .qx files use; unplugin-icons serves an icon as a virtual module.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

@@ -1,5 +1,5 @@
 // Phase 14 C: a deploy mid-session, on the whole app (a live build: src/main.js imports
-// @qat/core/version/live). A copy of the app is built with `qat compress` against the remotes this suite
+// @qatjs/core/version/live). A copy of the app is built with `qatjs compress` against the remotes this suite
 // serves, opened, its state changed; the copy is changed and built again into the same dist/, and
 // the open page sees the newer build when its tab comes back.
 //   (a) a handler changed → switched in place: the revenue the user changed stays, the newer
@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { port } from './ports.js'
 
 const here = join(import.meta.dirname, '..')
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 test.describe.configure({ mode: 'serial' })
 test.setTimeout(180_000)
 
@@ -49,7 +49,7 @@ const edit = (dir, file, from, to) => {
   expect(text, `${file} has ${from}`).toContain(from)
   writeFileSync(join(dir, file), text.replace(from, to))
 }
-/** `qat preview` of the copy's dist/: its URL, and how to stop it */
+/** `qatjs preview` of the copy's dist/: its URL, and how to stop it */
 const serve = (dir, at = 0) =>
   new Promise((resolve, reject) => {
     const p = spawn(process.execPath, [qat, 'preview', '.', '--port', String(at)], { cwd: dir, env })
@@ -61,7 +61,7 @@ const serve = (dir, at = 0) =>
     }
     p.stdout.on('data', seen)
     p.stderr.on('data', seen)
-    p.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${out}`)))
+    p.on('exit', (code) => reject(new Error(`qatjs preview exited (${code}): ${out}`)))
   })
 let server
 test.afterEach(() => server?.stop())
@@ -74,7 +74,7 @@ async function redeploy(dir) {
   server = await serve(dir, at)
 }
 
-/** the tab comes back: @qat/core/version reads versions.json */
+/** the tab comes back: @qatjs/core/version reads versions.json */
 const back = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
 const status = (page) => page.evaluate(() => globalThis.__qat?.explain?.('version'))
 const revenue = async (page) => Number((await page.locator('.revenue b').textContent()).replace(/[^\d.-]/g, ''))

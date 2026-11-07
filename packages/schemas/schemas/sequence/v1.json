@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/sequence/v1.json",
-  "title": "A replayable sequence: report()'s action log, qat replay and qat repro's input, qat check --explore's output",
-  "description": "A start state and the steps after it (Phase 8, additions §6.3). Steps are user events on a target (with the handler that ran, by graph id, and what it wrote), navigations, and — for Phase 9's `qat check --explore`, which emits the same shape — load responses, unmounts and waits. `expect` holds each written signal's value after the last step (summaries, by graph id).",
+  "title": "A replayable sequence: report()'s action log, qatjs replay and qatjs repro's input, qatjs check --explore's output",
+  "description": "A start state and the steps after it (Phase 8, additions §6.3). Steps are user events on a target (with the handler that ran, by graph id, and what it wrote), navigations, and — for Phase 9's `qatjs check --explore`, which emits the same shape — load responses, unmounts and waits. `expect` holds each written signal's value after the last step (summaries, by graph id).",
   "type": "object",
   "required": ["$schema", "version", "start", "url", "steps", "expect"],
   "properties": {

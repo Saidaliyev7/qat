@@ -6,21 +6,21 @@ leave the view is a compile error with the path it took.
 
 ```js
 // src/session.js
-import { secret } from '@qat/core/secret'
+import { secret } from '@qatjs/core/secret'
 
 export const token = secret(sessionStorage.getItem('session') ?? 'guest')
 ```
 
 ```js
 // src/backend.js
-import { reveal } from '@qat/core/secret'
+import { reveal } from '@qatjs/core/secret'
 import { token } from './session.js'
 
 // the one place it goes: the app's own API, revealed there
 export const headers = () => ({ authorization: 'Bearer ' + reveal(token) })
 ```
 
-`reveal(s)` is the only way back to the value. `qat check` lists each reveal as `QX-SECRET-REVEALED`
+`reveal(s)` is the only way back to the value. `qatjs check` lists each reveal as `QX-SECRET-REVEALED`
 (info), so every place a secret leaves is written down and can be found.
 
 ## What follows a secret
@@ -48,7 +48,7 @@ and the message carries the path the secret took, such as
 
 | Code | The sink |
 |---|---|
-| `QX-SECRET-TO-SERVER` | `fetch` (under another name, or handed on as a callback, too), `navigator.sendBeacon`, a WebSocket or EventSource (one a function of the app returns too), an XMLHttpRequest's `open()` and `send()`, a load's request, `mutate`, a `qat api` call, `form()`, a form's `action`, a field of a form whose `action` is another origin's, a scenario's commit queue |
+| `QX-SECRET-TO-SERVER` | `fetch` (under another name, or handed on as a callback, too), `navigator.sendBeacon`, a WebSocket or EventSource (one a function of the app returns too), an XMLHttpRequest's `open()` and `send()`, a load's request, `mutate`, a `qatjs api` call, `form()`, a form's `action`, a field of a form whose `action` is another origin's, a scenario's commit queue |
 | `QX-SECRET-IN-SEED` | a load's data (the resume seed, snapshots), `report()`, `snapshot()`, `repro`, a replay trace |
 | `QX-SECRET-IN-CACHE` | a load cached for everyone (`cache: 'static'` or a duration) |
 | `QX-SECRET-IN-URL` | every attribute the browser fetches or navigates to (`href`, `src`, `srcset`, `action`, `formaction`, `poster`, `ping`, `data`, `background`, `xlink:href`, a meta refresh's `content`), a style (`style:…`, `style={…}`: a `url()` is fetched), the same properties set in code (`img.src =`, `new Image().src =`, `a.href =`), `navigate()`, `history.pushState`, `location` (through `window` or `document` too), a typed route (`to.user({ id })`), a `query()` signal |
@@ -57,7 +57,7 @@ and the message carries the path the secret took, such as
 | `QX-SECRET-IN-SYNC` | `shared()`: its initial value, a write, a push |
 | `QX-SECRET-IN-SCENARIO` | a scenario's `of()`, `mutate()` target or `scoped()`: a secret cannot be branched |
 
-`qat check` and `qat compress` both report them. `qat compress` stops before it writes anything.
+`qatjs check` and `qatjs compress` both report them. `qatjs compress` stops before it writes anything.
 
 ## What is verified, and what is not
 
@@ -67,7 +67,7 @@ and the message carries the path the secret took, such as
 | a function's parameters and what it returns (a parameter that is ever given a secret is one) | `as any` (its type no longer says secret) |
 | props, emits, `provide`/`inject`, store fields, `{for}` items, `for…of` | a dynamic key on an object the app does not hold (`window[k] = s`), and a method chosen by name (`obj[m](s)`) |
 | JSON, `String()`, `Object.*`, `Math.*`, `Array.*`, `encodeURIComponent` and the other pure built-ins | `eval`, `new Function`, a timer given code as a string |
-| qat's own entries (`qat`, `qat/*`, `@qat/*`) | a bridged component's prop (React, Vue, Angular), or a package's component |
+| qat's own entries (`qat`, `qat/*`, `@qatjs/*`) | a bridged component's prop (React, Vue, Angular), or a package's component |
 
 The analysis does not follow the order in which code runs, and it does not tell one call of a
 function from another. A binding that ever holds a secret counts as one everywhere, and so does a
@@ -94,11 +94,11 @@ They are in it now, and no claim of zero misses is made beyond it. It does not f
 - In its own view the compiler reveals it for you: what the markup shows is unwrapped there.
 
 Devtools, `__qat.explain` and the panel show `🔒 secret`, never the value. The editor's hover shows
-where it came from (`token → header`). `qat mcp` returns code and graphs, never a value.
+where it came from (`token → header`). `qatjs mcp` returns code and graphs, never a value.
 
 ```js
 // src/card.js
-import { reveal, secret } from '@qat/core/secret'
+import { reveal, secret } from '@qatjs/core/secret'
 
 const card = secret({ number: '4111 1111 1111 1111', holder: 'Ada' })
 JSON.stringify({ card }) // '{"card":"[secret]"}'

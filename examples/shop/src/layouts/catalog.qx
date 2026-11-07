@@ -1,6 +1,6 @@
 // The catalog layout: categories from its own load (in parallel with the page's), and the scoped
 // view-mode store for the pages inside it. It survives navigations between products.
-import { t } from '@qat/core/i18n'
+import { t } from '@qatjs/core/i18n'
 import { View, viewStore } from '../stores/view.js'
 
 export default function Catalog({ data }: { data: { id: string; name: string }[] }) {

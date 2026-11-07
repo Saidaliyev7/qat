@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { effect, inject, insert, onCleanup, onError, render, signal, template } from '@qat/core'
+import { effect, inject, insert, onCleanup, onError, render, signal, template } from '@qatjs/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { guard, layout, navigate, notFound, page, params, query, redirect, router } from '../src'
 
@@ -220,7 +220,7 @@ describe('router', () => {
     off()
   })
   it('query(): reactive, and writing it updates the URL', async () => {
-    let q: import("@qat/core").Signal<number> | undefined
+    let q: import("@qatjs/core").Signal<number> | undefined
     const r = router({ '/list': page(() => () => { q = query('page', 1); const p = el('<p></p>'); insert(p, () => 'page ' + q!()); return p }) })
     history.replaceState(null, '', '/list?page=3')
     start(r)
@@ -360,7 +360,7 @@ describe('focus on route change', () => {
     expect([app(), active()]).toEqual(['Results', input])
   })
   it('query() writes do not navigate, so focus stays', async () => {
-    let q: import('@qat/core').Signal<number> | undefined
+    let q: import('@qatjs/core').Signal<number> | undefined
     start(router({ '/': page(text('<div><a href="/list">list</a></div>')), '/list': page(() => () => ((q = query('page', 1)), el('<div><h1>List</h1><button>next</button></div>'))) }))
     await settle()
     click('/list')

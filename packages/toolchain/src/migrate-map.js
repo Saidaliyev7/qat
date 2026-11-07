@@ -1,4 +1,4 @@
-// `qat migrate --map` (9c B5, additions §6.4): before converting, the React app's state flow as a
+// `qatjs migrate --map` (9c B5, additions §6.4): before converting, the React app's state flow as a
 // graph — Contexts with their providers and consumers, hook state, store slices (Redux) with their
 // readers, and props as they are passed down — and the Qat-shaped proposals it leads to:
 //
@@ -10,8 +10,8 @@
 // performs those, on the React source, before migrate converts it. The report is Markdown with a
 // Mermaid graph, or JSON (`schema: 1`). Static reading only: nothing of the app runs.
 //
-//   qat migrate <dir> --map [--json]        the map
-//   qat migrate <dir> --apply-map [--to qx]  the safe proposals, then the conversion
+//   qatjs migrate <dir> --map [--json]        the map
+//   qatjs migrate <dir> --apply-map [--to qx]  the safe proposals, then the conversion
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { parseSync } from 'oxc-parser'
@@ -330,7 +330,7 @@ function propose(/** @type {Map<string, Comp>} */ comps, /** @type {Map<string, 
 
 /** the map as Markdown, with a Mermaid graph of the flow */
 export function mapMarkdown(/** @type {ReturnType<typeof mapProject>} */ m) {
-  const L = [`# State flow of ${posix(m.root).replace(/^.*\//, '')}`, '', `${m.comps.size} components, ${m.contexts.size} Contexts, ${m.slices.size} store slices. Proposals: ${m.proposals.length} (${m.proposals.filter((p) => p.safe).length} safe: \`qat migrate --apply-map\`).`, '']
+  const L = [`# State flow of ${posix(m.root).replace(/^.*\//, '')}`, '', `${m.comps.size} components, ${m.contexts.size} Contexts, ${m.slices.size} store slices. Proposals: ${m.proposals.length} (${m.proposals.filter((p) => p.safe).length} safe: \`qatjs migrate --apply-map\`).`, '']
   for (const p of m.proposals) L.push(`- ${p.safe ? '**safe** ' : ''}${p.title} — ${p.files.map((f) => `[${f}](${f})`).join(', ')}`)
   const node = (/** @type {string} */ id) => id.replace(/[^A-Za-z0-9_]/g, '_')
   L.push('', '```mermaid', 'graph LR')
@@ -385,7 +385,7 @@ export function applyMap(m) {
     const ctxFile = join(srcDir, 'qat-map', `${ctx}.ts`)
     if (!existsSync(ctxFile)) {
       mkdirSync(dirname(ctxFile), { recursive: true })
-      writeFileSync(ctxFile, `// A Context made by \`qat migrate --apply-map\` for \`${prop}\`, which was passed down through ${chain.length - 2} components that only passed it on.\nimport { createContext } from 'react'\n\nexport const ${ctx} = createContext<any>(undefined)\n`)
+      writeFileSync(ctxFile, `// A Context made by \`qatjs migrate --apply-map\` for \`${prop}\`, which was passed down through ${chain.length - 2} components that only passed it on.\nimport { createContext } from 'react'\n\nexport const ${ctx} = createContext<any>(undefined)\n`)
       created.push(posix(relative(m.root, ctxFile)))
     }
     const need = (/** @type {string} */ file) => {

@@ -5,8 +5,8 @@
 //   inp     — the longest interaction (Event Timing): typing in the search, a status picked, a
 //             filter cleared;
 //   js      — the JS a first visit loads (gzip).
-// Each mode is a copy of examples/admin (same depth, its node_modules linked) built by `qat compress`
-// and served by `qat preview`. Run on an idle machine (the end-of-10b window).
+// Each mode is a copy of examples/admin (same depth, its node_modules linked) built by `qatjs compress`
+// and served by `qatjs preview`. Run on an idle machine (the end-of-10b window).
 //   node scripts/10b/island.mjs [--runs 7] [--label x]
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -20,7 +20,7 @@ const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.inde
 const RUNS = Number(arg('--runs', 7))
 const label = arg('--label', 'head')
 const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]
-const qat = join(repo, 'packages/toolchain/bin/qat.js')
+const qat = join(repo, 'packages/toolchain/bin/qatjs.js')
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' })
 const out = { label, commit: execFileSync('git', ['-C', repo, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() }
 

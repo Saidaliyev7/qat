@@ -81,7 +81,7 @@ test('the officer build: /reports is there, /admin is a page it does not have', 
   await expect(page.getByRole('row')).toHaveCount(2)
 })
 
-test('qat dev has no chunks: the helper reads the whole dictionary, the text is the same', async ({ page }) => {
+test('qatjs dev has no chunks: the helper reads the whole dictionary, the text is the same', async ({ page }) => {
   const seen = []
   page.on('request', (r) => seen.push(new URL(r.url()).pathname))
   await page.goto(`http://localhost:${freePort('bundle-dev')}/about`)

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Qat keyed implementation (.qx) for krausest/js-framework-benchmark, built with `qat compress`.",
+  "description": "Qat keyed implementation (.qx) for krausest/js-framework-benchmark, built with `qatjs compress`.",
   "js-framework-benchmark": {
     "frameworkVersionFromPackage": "qat",
     "frameworkHomeURL": "",
@@ -12,23 +12,23 @@
     "includeInBuild": "dist"
   },
   "scripts": {
-    "build-prod": "qat compress",
-    "dev": "qat dev"
+    "build-prod": "qatjs compress",
+    "dev": "qatjs dev"
   },
   "qat": {
     "base": "./"
   },
   "license": "MIT",
   "dependencies": {
-    "@qat/core": "file:vendor/qat.tgz"
+    "@qatjs/core": "file:vendor/qat.tgz"
   },
   "devDependencies": {
-    "@qat/compiler": "file:vendor/qat-compiler.tgz",
-    "@qat/language": "file:vendor/qat-language.tgz",
-    "@qat/load": "file:vendor/qat-load.tgz",
-    "@qat/resume": "file:vendor/qat-resume.tgz",
-    "@qat/router": "file:vendor/qat-router.tgz",
-    "@qat/server": "file:vendor/qat-server.tgz",
-    "@qat/toolchain": "file:vendor/qat-toolchain.tgz"
+    "@qatjs/compiler": "file:vendor/qat-compiler.tgz",
+    "@qatjs/language": "file:vendor/qat-language.tgz",
+    "@qatjs/load": "file:vendor/qat-load.tgz",
+    "@qatjs/resume": "file:vendor/qat-resume.tgz",
+    "@qatjs/router": "file:vendor/qat-router.tgz",
+    "@qatjs/server": "file:vendor/qat-server.tgz",
+    "@qatjs/toolchain": "file:vendor/qat-toolchain.tgz"
   }
 }

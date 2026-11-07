@@ -25,11 +25,11 @@ describe('docs/vault.md', () => {
 
   it('names every export of what it documents', () => {
     const entries: Record<string, string> = {
-      '@qat/vault': 'packages/vault/src/index.ts',
-      '@qat/vault/sync': 'packages/vault/src/sync.ts',
-      '@qat/vault/escrow': 'packages/vault/src/escrow.ts',
-      '@qat/vault/words': 'packages/vault/src/words.ts',
-      '@qat/server/vault': 'packages/server/src/vault.ts',
+      '@qatjs/vault': 'packages/vault/src/index.ts',
+      '@qatjs/vault/sync': 'packages/vault/src/sync.ts',
+      '@qatjs/vault/escrow': 'packages/vault/src/escrow.ts',
+      '@qatjs/vault/words': 'packages/vault/src/words.ts',
+      '@qatjs/server/vault': 'packages/server/src/vault.ts',
     }
     // (@internal: what the entries share among themselves)
     const internal = new Set(['local', 'remote', 'enter', 'join', 'start', 'K', 'ask', 'kek', 'ext', 'KEK', 'pbkdf', 'fail', 'rand', 'te', 'unwrap', 'deposit'])
@@ -50,7 +50,7 @@ describe('docs/vault.md', () => {
     const dir = mkdtempSync(join(tmpdir(), 'qat-vault-docs-'))
     try {
       const file = join(dir, 'vault.mjs')
-      writeFileSync(file, block.code.replace("'./vaults'", JSON.stringify(join(dir, 'vaults'))).replace("'@qat/server/vault'", JSON.stringify(join(repo, 'packages/server/src/vault.ts'))))
+      writeFileSync(file, block.code.replace("'./vaults'", JSON.stringify(join(dir, 'vaults'))).replace("'@qatjs/server/vault'", JSON.stringify(join(repo, 'packages/server/src/vault.ts'))))
       const v = (await import(file)).default
       const req = (user: string | null, init?: RequestInit) => new Request('http://x/__qat/vault/blob:notes', { ...init, headers: user ? { 'x-user': user } : {} })
       expect((await v.handle(req(null))).status).toBe(401)
@@ -70,7 +70,7 @@ describe('docs/vault.md', () => {
       expect(doc, line).toContain(line)
       expect(example, line).toContain(line)
     }
-    const compare = `import { Compare, scenario, scoped } from '@qat/core/scenario'\nimport { notes } from './notes.js'\nexport default function Trial() {\n  const s = scenario({ name: 'Try' })\n  return <Compare scope={s}>{(side) => <p>{side}: {scoped(notes.items).length}</p>}</Compare>\n}\n`
+    const compare = `import { Compare, scenario, scoped } from '@qatjs/core/scenario'\nimport { notes } from './notes.js'\nexport default function Trial() {\n  const s = scenario({ name: 'Try' })\n  return <Compare scope={s}>{(side) => <p>{side}: {scoped(notes.items).length}</p>}</Compare>\n}\n`
     const ds = secretDiagnostics({ 'src/notes.js': example, 'src/trial.qx': compare })
     expect(ds.filter((d) => d.severity === 'error').map((d) => d.code)).toContain('QX-SECRET-IN-SCENARIO')
   })

@@ -1,14 +1,14 @@
 // The TypeScript 7 dimension of CI (D121): a user project on TypeScript 7 is checked by the native
-// compiler. The repository itself builds with TypeScript 6 (tsc for declarations; @qat/language
+// compiler. The repository itself builds with TypeScript 6 (tsc for declarations; @qatjs/language
 // depends on typescript-6), so "TS 7" here means examples/shop as a TS 7 project:
 //
-//   1. `qat check examples/shop --json` with the shop's own TypeScript 6 — the reference
+//   1. `qatjs check examples/shop --json` with the shop's own TypeScript 6 — the reference
 //   2. examples/shop/node_modules/typescript pointed at TypeScript 7.0.2 — the copy the lockfile
-//      already pins for @qat/language (devDependency `typescript-7`), as
+//      already pins for @qatjs/language (devDependency `typescript-7`), as
 //      packages/language/test/ts7.test.ts links it. No `pnpm add`: nothing is downloaded or
 //      re-resolved, package.json and the lockfile stay as they are, and the same TS 7 is used
 //      on every run and every platform.
-//   3. `qat check` again: the shop must resolve TypeScript 7, and report what TypeScript 6 reported
+//   3. `qatjs check` again: the shop must resolve TypeScript 7, and report what TypeScript 6 reported
 //      (it is clean: none), and a copy with one type error must get the same error, file, line,
 //      column and code from both — so the native path is shown to find errors, not just none.
 //   4. the shop's TypeScript 6 link is put back, whatever happened.
@@ -19,7 +19,7 @@ import { cpSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, rmdirS
 import { join } from 'node:path'
 
 const repo = join(import.meta.dirname, '../..')
-const qat = join(repo, 'packages/toolchain/bin/qat.js')
+const qat = join(repo, 'packages/toolchain/bin/qatjs.js')
 const shop = join(repo, 'examples/shop')
 const link = join(shop, 'node_modules/typescript')
 const saved = link + '.ts6'
@@ -31,7 +31,7 @@ const probe = join(shop, '.out/ts7-probe')
 /** the major version of the TypeScript `dir` resolves (in a child process: this one's resolution cache would answer from before the switch) */
 const major = (/** @type {string} */ dir) =>
   Number(execFileSync(process.execPath, ['-e', `process.stdout.write(require(require.resolve('typescript/package.json', { paths: [${JSON.stringify(dir)}] })).version)`], { encoding: 'utf8' }).split('.')[0])
-/** `qat check --json` → "file:line:col code" per diagnostic (exit code 1 = errors found, still JSON) */
+/** `qatjs check --json` → "file:line:col code" per diagnostic (exit code 1 = errors found, still JSON) */
 function check(/** @type {string} */ dir) {
   let out
   try {
@@ -87,4 +87,4 @@ if (failures.length) {
   console.error('\nts7: ' + failures.join('\n\n'))
   process.exit(1)
 }
-console.log('ts7: qat check on examples/shop agrees under TypeScript 6 and 7')
+console.log('ts7: qatjs check on examples/shop agrees under TypeScript 6 and 7')

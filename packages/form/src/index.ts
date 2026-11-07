@@ -14,8 +14,8 @@
  * A field's error shows once it was touched (blurred) or a submit was attempted. `validate`
  * functions add custom rules through `setCustomValidity`, so `:invalid` CSS works for them too.
  */
-import { effect, onCleanup, signal } from '@qat/core'
-import { deep, raw } from '@qat/core/deep'
+import { effect, onCleanup, signal } from '@qatjs/core'
+import { deep, raw } from '@qatjs/core/deep'
 import type { ContractForm, ContractOptions, OutputOf, StandardSchema } from './contract'
 
 type Messages = string | Partial<Record<Exclude<keyof ValidityState, 'valid'>, string>>
@@ -66,17 +66,17 @@ const ATTRS = ['required', 'min', 'max', 'step', 'minLength', 'maxLength', 'patt
 const FLAGS = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'tooShort', 'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput', 'customError'] as const
 
 /**
- * Progressive forms (additions §6.2.0): `@qat/server/form` is told of each form a server pass
+ * Progressive forms (additions §6.2.0): `@qatjs/server/form` is told of each form a server pass
  * creates — its schema, state and fields — so a submit without JavaScript is validated with the
  * same schema and handled by the same `submit(handler)` on the server. Nothing runs in the browser.
  */
 let server: ((...a: any[]) => void) | undefined
-/** (@qat/server/form) */
+/** (@qatjs/server/form) */
 export const serverForms = (fn: typeof server) => void (server = fn)
 
 /**
- * A form of an operation's contract (`qat api`'s client, Phase 9a B2): the compiler writes it as
- * `formFor` from `@qat/form/contract` (types only here: no byte of it in this entry).
+ * A form of an operation's contract (`qatjs api`'s client, Phase 9a B2): the compiler writes it as
+ * `formFor` from `@qatjs/form/contract` (types only here: no byte of it in this entry).
  */
 export function form<P>(op: (params: P, init?: any) => Promise<unknown>, options?: ContractOptions): ContractForm<P extends { body?: infer B } ? NonNullable<B> : Record<string, unknown>>
 /** a form of a Standard Schema validator (zod, valibot, arktype): written as `formFor` too */

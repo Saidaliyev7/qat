@@ -1,5 +1,5 @@
-// Phase 13.2 (D319): @qat/vault in Node — WebCrypto as it is, IndexedDB a minimal in-memory one,
-// the server @qat/server/vault's own handler behind `fetch`, and a passkey a stand-in authenticator
+// Phase 13.2 (D319): @qatjs/vault in Node — WebCrypto as it is, IndexedDB a minimal in-memory one,
+// the server @qatjs/server/vault's own handler behind `fetch`, and a passkey a stand-in authenticator
 // whose PRF is an HMAC under the credential's own secret (as a real one's is, inside it). A device
 // is a fresh copy of the module with its own IndexedDB; the server and the passkeys are shared, as
 // a synced passkey is.
@@ -65,12 +65,12 @@ let api: ReturnType<typeof server>
 let passkeys: ReturnType<typeof authenticator>
 let release = false
 const records = () => JSON.stringify([...(api.store as any).dump?.() ?? []])
-/** a device: its own IndexedDB and its own copy of @qat/vault */
+/** a device: its own IndexedDB and its own copy of @qatjs/vault */
 async function device(idb = fakeIndexedDB()) {
   G.indexedDB = idb
   vi.resetModules()
   const v = await import('../src/index')
-  const { store } = await import('@qat/store')
+  const { store } = await import('@qatjs/store')
   return { idb, v, store }
 }
 const settle = async (n = 30) => {
@@ -105,7 +105,7 @@ afterEach(() => {
 
 const NOTES = { name: 'notes', state: { items: [] as string[], title: '' }, persist: 'vault' as const }
 
-describe('@qat/vault', () => {
+describe('@qatjs/vault', () => {
   it('a round trip: made with a passkey, written, read back after a reload (the session) and on a second device (the same passkey)', async () => {
     const a = await device()
     const notes: any = a.v.vaultStore({ ...NOTES })
@@ -413,7 +413,7 @@ describe('@qat/vault', () => {
   })
 })
 
-describe('@qat/vault/words', () => {
+describe('@qatjs/vault/words', () => {
   it('BIP-39 encoding: the standard test vector, and back', async () => {
     const { fromWords, toWords, isWord } = await import('../src/words')
     // (BIP-39's first English vector: 16 zero bytes)
@@ -427,7 +427,7 @@ describe('@qat/vault/words', () => {
   })
 })
 
-describe('@qat/server/vault', () => {
+describe('@qatjs/server/vault', () => {
   it('a record moves forward from the version its writer saw; a blob is base64; escrow is written once', async () => {
     const s = server({ owner: () => 'u' })
     const put = (id: string, b: unknown) => s.handle(new Request('http://x/__qat/vault/' + id, { method: 'PUT', body: JSON.stringify(b) }))

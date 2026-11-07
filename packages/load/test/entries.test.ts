@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// @qat/load's three entries (Phase 11a A3, D295): /retry (count, backoff, jitter, when, abort, writes
+// @qatjs/load's three entries (Phase 11a A3, D295): /retry (count, backoff, jitter, when, abort, writes
 // only when idempotent), /optimistic (a draft shown at once, its exact writes undone on a rejection,
 // a conflict undone and the server's values taken), /pages (the first page a load, the next and the
-// previous appended into one deep store, a new key starting again). The frozen @qat/load is not
+// previous appended into one deep store, a new key starting again). The frozen @qatjs/load is not
 // touched by them.
-import { effect, root, signal } from '@qat/core'
-import { deep } from '@qat/core/deep'
+import { effect, root, signal } from '@qatjs/core'
+import { deep } from '@qatjs/core/deep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { optimistic } from '../src/optimistic'
 import { pages } from '../src/pages'
@@ -17,7 +17,7 @@ const flush = async () => {
 }
 afterEach(() => vi.useRealTimers())
 
-describe('@qat/load/retry', () => {
+describe('@qatjs/load/retry', () => {
   it('retries `count` times, waiting delay × 2ⁿ jittered (half to all of it); the attempt that succeeds wins', async () => {
     vi.useFakeTimers()
     vi.spyOn(Math, 'random').mockReturnValue(1)
@@ -53,7 +53,7 @@ describe('@qat/load/retry', () => {
     expect(((await r) as Error).name).toBe('AbortError')
     expect(slow.mock.calls.length).toBe(1)
   })
-  it('a write is retried only when idempotent: `idempotent: true`, or a `qat api` operation marked so', async () => {
+  it('a write is retried only when idempotent: `idempotent: true`, or a `qatjs api` operation marked so', async () => {
     vi.useFakeTimers()
     const post = vi.fn(async () => Promise.reject(new Error('x')))
     await expect(retry(post, { write: true, delay: 1 })({})).rejects.toThrow()
@@ -71,7 +71,7 @@ describe('@qat/load/retry', () => {
   })
 })
 
-describe('@qat/load/optimistic', () => {
+describe('@qatjs/load/optimistic', () => {
   it('the draft shows at once; a rejection undoes exactly its writes — a write made meanwhile stays', async () => {
     const order = deep({ id: 1, status: 'open', lines: [{ qty: 1 }], note: 'a' })
     const seen: string[] = []
@@ -96,7 +96,7 @@ describe('@qat/load/optimistic', () => {
   })
 })
 
-describe('@qat/load/pages', () => {
+describe('@qatjs/load/pages', () => {
   const api = (n = 3) => async (cursor: number | undefined) => {
     const at = cursor ?? 1
     return { items: [at * 10 + 1, at * 10 + 2], next: at < n ? at + 1 : null, prev: at > 1 ? at - 1 : null }

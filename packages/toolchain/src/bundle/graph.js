@@ -1,4 +1,4 @@
-// The module graph of a `qat compress` build, read from Rolldown when its build phase ends, and the
+// The module graph of a `qatjs compress` build, read from Rolldown when its build phase ends, and the
 // chunk plan made from it (plan.js) handed to Rolldown's code splitting: every module gets the
 // chunk the plan names (`null` leaves a root's own modules with the root).
 import { createHash } from 'node:crypto'
@@ -94,8 +94,8 @@ export function moduleLabel(/** @type {string} */ root) {
   }
 }
 
-/** qat and the @qat/* packages are one package for chunking: they are released and cached together */
-export const vendorKey = (/** @type {string | null} */ pkg) => (pkg && pkg.startsWith('@qat/') ? 'qat' : pkg)
+/** qat and the @qatjs/* packages are one package for chunking: they are released and cached together */
+export const vendorKey = (/** @type {string | null} */ pkg) => (pkg && pkg.startsWith('@qatjs/') ? 'qat' : pkg)
 
 /**
  * Minified size of one module's code, alone (before tree shaking): what the 3 kB rule compares.

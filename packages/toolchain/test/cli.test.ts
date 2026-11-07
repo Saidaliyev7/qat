@@ -1,9 +1,9 @@
-// `qat check` end to end: the real binary, the compiler's checks and TypeScript together.
+// `qatjs check` end to end: the real binary, the compiler's checks and TypeScript together.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const bin = process.cwd() + '/packages/toolchain/bin/qat.js'
+const bin = process.cwd() + '/packages/toolchain/bin/qatjs.js'
 const dir = process.cwd() + '/packages/toolchain/test/.out/check/'
 const run = (...args: string[]) => {
   try {
@@ -18,19 +18,19 @@ mkdirSync(dir, { recursive: true })
 writeFileSync(dir + 'child.qx', `export default function Child({ n }: { n: number }) {\n  return <p>{n}</p>\n}\n`)
 writeFileSync(dir + 'app.qx', `import Child from './child.qx'\nexport default function App() {\n  let s = state('a')\n  return <div><Child n={s} on:pick={() => 1} /></div>\n}\n`)
 
-describe('qat check', () => {
+describe('qatjs check', () => {
   it('reports TypeScript and protocol errors at .qx locations and exits 1', () => {
     const r = run('check', dir, '--json')
     expect(r.code).toBe(1)
     expect(JSON.parse(r.out).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code}`)).toEqual(['app.qx:4:22 TS2322', 'app.qx:4:28 QX-EVENT-UNDECLARED'])
-  }, 30_000) // (a whole `qat check` with types: TypeScript 7's native server starts slower on a Windows runner than 5 s allow)
+  }, 30_000) // (a whole `qatjs check` with types: TypeScript 7's native server starts slower on a Windows runner than 5 s allow)
 
   it('--no-types runs the compiler checks only', () => {
     const r = run('check', dir, '--no-types', '--json')
     expect(JSON.parse(r.out).diagnostics.map((d: any) => d.code)).toEqual(['QX-EVENT-UNDECLARED'])
   })
 
-  it('--json is versioned (@qat/schemas check v1): $schema and version, the diagnostics under their key', () => {
+  it('--json is versioned (@qatjs/schemas check v1): $schema and version, the diagnostics under their key', () => {
     const out = JSON.parse(run('check', dir, '--no-types', '--json').out)
     expect(Object.keys(out)).toEqual(['$schema', 'version', 'diagnostics'])
     expect(out).toMatchObject({ $schema: 'https://qat.dev/schema/check/v1.json', version: 1 })
@@ -60,7 +60,7 @@ describe('qat check', () => {
     rmSync(a, { recursive: true, force: true })
     mkdirSync(a, { recursive: true })
     writeFileSync(a + 'close.qx', `export default function Close() {\n  return <button on:click={() => 1}></button>\n}\n`)
-    writeFileSync(a + 'field.tsx', `import { state } from '@qat/core'\nexport default function Field() {\n  const v = state('')\n  return <input bind:value={v} />\n}\n`)
+    writeFileSync(a + 'field.tsx', `import { state } from '@qatjs/core'\nexport default function Field() {\n  const v = state('')\n  return <input bind:value={v} />\n}\n`)
     const r = run('check', a, '--json')
     expect(r.code).toBe(0) // warnings only
     expect(JSON.parse(r.out).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([
@@ -69,7 +69,7 @@ describe('qat check', () => {
     ])
     writeFileSync(a + 'package.json', JSON.stringify({ qat: { lint: { 'a11y-name': 'off', 'a11y-label': 'off' } } }))
     expect(JSON.parse(run('check', a, '--json').out).diagnostics).toEqual([])
-  }, 30_000) // (two `qat check` processes with TypeScript: about 2 s, over 5 s on a loaded machine)
+  }, 30_000) // (two `qatjs check` processes with TypeScript: about 2 s, over 5 s on a loaded machine)
 
   it('--json carries QX-ARROW-SOURCE (watch/derived given an arrow, D162) with its fix-it', () => {
     const a = process.cwd() + '/packages/toolchain/test/.out/check-arrow/'

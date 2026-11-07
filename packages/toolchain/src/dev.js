@@ -1,4 +1,4 @@
-// `qat dev` (main spec §9): a static server with per-file transforms on request, an import map over
+// `qatjs dev` (main spec §9): a static server with per-file transforms on request, an import map over
 // node_modules, `--proxy`, an error overlay with source locations, and HMR (additions §2) over a
 // WebSocket. No bundling, no config.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch, writeFileSync } from 'node:fs'
@@ -27,27 +27,27 @@ const debounce = (/** @type {() => void} */ fn, /** @type {number} */ ms) => {
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
 const CLIENT = fileURLToPath(new URL('./client/hmr.js', import.meta.url))
 
-/** the devtools drawer's files (`--devtools`): @qat/devtools-panel's build, dist/page/ */
-export const devtoolsDir = () => join(fileURLToPath(new URL('.', import.meta.resolve('@qat/devtools-panel/package.json'))), 'dist', 'page')
+/** the devtools drawer's files (`--devtools`): @qatjs/devtools-panel's build, dist/page/ */
+export const devtoolsDir = () => join(fileURLToPath(new URL('.', import.meta.resolve('@qatjs/devtools-panel/package.json'))), 'dist', 'page')
 
 /**
  * the HTML a page gets: the import map before any module, then the dev client, then — when the app
- * has it — @qat/devtools (Phase 8 §6.3: the action log; before the app, so it sees every
- * registration). `replay` (`qat replay`: `{ start, sequence, play }`): the page starts in the
+ * has it — @qatjs/devtools (Phase 8 §6.3: the action log; before the app, so it sees every
+ * registration). `replay` (`qatjs replay`: `{ start, sequence, play }`): the page starts in the
  * `start` snapshot's state, and plays `sequence` once the app is up (unless `play` is false).
  */
 export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr, replay = null, devtools: drawer = false, count = false }) {
-  const devtools = !!map.imports?.['@qat/devtools']
+  const devtools = !!map.imports?.['@qatjs/devtools']
   // (inside a <script>: `</script>` and `<!--` in the JSON must not end it)
   const json = (/** @type {any} */ v) => JSON.stringify(v).replace(/</g, '\\u003c')
   const restore = replay?.start && devtools ? `\n<script>globalThis.__qat_restore = ${json(replay.start)}</script>` : ''
-  const play = replay?.sequence && replay.play !== false && devtools ? `\n<script type="module">import { replayInPage } from '@qat/devtools/replay'\naddEventListener('load', () => setTimeout(() => replayInPage(${json({ ...replay.sequence, start: null })}), 300))</script>` : ''
-  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}${restore}${devtools ? `\n<script type="module">import '@qat/devtools'</script>` : ''}${drawer ? '\n<script type="module" src="/@qat/devtools/drawer.js"></script>' : ''}${count ? '\n<script type="module" src="/@qat/count.js"></script>' : ''}${play}`
+  const play = replay?.sequence && replay.play !== false && devtools ? `\n<script type="module">import { replayInPage } from '@qatjs/devtools/replay'\naddEventListener('load', () => setTimeout(() => replayInPage(${json({ ...replay.sequence, start: null })}), 300))</script>` : ''
+  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qatjs/hmr.js"></script>' : '\n<script type="module" src="/@qatjs/hmr.js?reload"></script>'}${restore}${devtools ? `\n<script type="module">import '@qatjs/devtools'</script>` : ''}${drawer ? '\n<script type="module" src="/@qatjs/devtools/drawer.js"></script>' : ''}${count ? '\n<script type="module" src="/@qatjs/count.js"></script>' : ''}${play}`
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (/** @type {any} */ m) => m + '\n' + head) : head + html
 }
 
 /**
- * The devtools' budget table (additions §6.3), from `qat budget`: the
+ * The devtools' budget table (additions §6.3), from `qatjs budget`: the
  * seam is `budget.js` exporting `budgetPanel({ root, origin })` → `{ rows: { route, build, limit, lcp,
  * inp, cls, target, status, over }[] | null, source, samples, error, warnings }` (rows null before a
  * build), or `budgetTable({ root })` → the rows. The field data comes from package.json#qat.vitals
@@ -105,7 +105,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const withRemotes = (/** @type {any} */ e) => (Object.assign(e.client, remoteVars(remotes)), e.names.public.push(...Object.keys(remoteVars(remotes)).filter((k) => !e.names.public.includes(k))), e)
   let env = withRemotes(loadEnv(root, mode, { command: 'serve' }))
   writeEnvTypes(root, env)
-  // (policy.d.ts and i18n.d.ts: can() and t() typed, as qat check writes them)
+  // (policy.d.ts and i18n.d.ts: can() and t() typed, as qatjs check writes them)
   const { loadPolicy, writePolicyTypes } = await import('./policy.js')
   const policy = loadPolicy(root)
   if (policy) writePolicyTypes(root, policy)
@@ -153,7 +153,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   tx.onProgram = (file, g) => graph.update(file, g)
   /** @type {((path: string) => Promise<any>) | null} */ let prod = null
   const prodViewOf = async () => {
-    const [{ prodView }, compiler] = await Promise.all([import('./bundle/dev-view.js'), import('@qat/compiler')])
+    const [{ prodView }, compiler] = await Promise.all([import('./bundle/dev-view.js'), import('@qatjs/compiler')])
     return prodView({ root, env, compileRoutes: compiler.compileRoutes, compile: async (/** @type {string} */ code, /** @type {any} */ o) => (await pool?.compile(code, o)) ?? compiler.compile(code, o) })
   }
   let boot
@@ -181,15 +181,15 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         return send200(res, '.json', JSON.stringify(devManifest(root, fed, { origin, imports: map.imports, bridged })))
       }
       // a bridged remote's expose in dev: its component behind the bridge, remounted on a change (B3)
-      if (path.startsWith('/@qat/expose/') && isBridged(fed)) {
-        const key = Object.keys(fed.exposes).find((k) => `/@qat/expose/${k.slice(2).replace(/[^\w]+/g, '-')}.js` === path)
+      if (path.startsWith('/@qatjs/expose/') && isBridged(fed)) {
+        const key = Object.keys(fed.exposes).find((k) => `/@qatjs/expose/${k.slice(2).replace(/[^\w]+/g, '-')}.js` === path)
         if (!key) return notFound(res)
         const e = fed.exposes[key]
         const { devExpose } = await import('./federation-bridged.js')
         return send200(res, '.js', devExpose(fed, key, '/' + String(typeof e === 'string' ? e : e.file).replace(/^\.\//, '')))
       }
       // the production view of a route (bundle/dev-view.js): the dev overlay and __qat.explain() ask for it
-      if (path === '/@qat/prod') {
+      if (path === '/@qatjs/prod') {
         try {
           const v = await (prod ??= await prodViewOf())(url.searchParams.get('path') ?? '/')
           return send200(res, '.json', JSON.stringify({ ...v, text: (await import('./bundle/dev-view.js')).viewText(v) }), true)
@@ -197,37 +197,37 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
           return send200(res, '.json', JSON.stringify({ error: String(/** @type {any} */ (e)?.message ?? e) }), true)
         }
       }
-      // @qat/core/i18n in dev: where each key is written, per locale — the devtools' key overlay links there
-      if (path === '/@qat/i18n-index') {
-        const { catalogs } = await import('@qat/language')
+      // @qatjs/core/i18n in dev: where each key is written, per locale — the devtools' key overlay links there
+      if (path === '/@qatjs/i18n-index') {
+        const { catalogs } = await import('@qatjs/language')
         const c = catalogs(root)
         return send200(res, '.json', JSON.stringify(c ? { root, source: c.source, locales: Object.fromEntries([...c.locales].map(([l, cat]) => [l, { file: cat.file, lines: Object.fromEntries(cat.lines) }])) } : null), true)
       }
-      // @qat/core/i18n in dev (Phase 9a B4): a locale's whole catalog, ICU compiled (no chunks in dev)
-      if (path.startsWith('/@qat/i18n/') && path.endsWith('.json')) {
-        const l = path.slice('/@qat/i18n/'.length, -5)
+      // @qatjs/core/i18n in dev (Phase 9a B4): a locale's whole catalog, ICU compiled (no chunks in dev)
+      if (path.startsWith('/@qatjs/i18n/') && path.endsWith('.json')) {
+        const l = path.slice('/@qatjs/i18n/'.length, -5)
         const dicts = (await import('./bundle/locale.js')).readLocales(root)
         if (!dicts?.[l]) return notFound(res)
         const { compileDictionary } = await import('./icu.js')
-        const { stamp } = await import('@qat/schemas')
+        const { stamp } = await import('@qatjs/schemas')
         return send200(res, '.json', JSON.stringify(stamp('messages', { locale: l, messages: compileDictionary(dicts[l]).messages })), true)
       }
       // `--count` (10b B4, D289): the session's counters, added to the app's local profile
-      if (count && path === '/@qat/count.js') return send200(res, '.js', readFileSync(join(dirname(CLIENT), 'count.js'), 'utf8'))
-      if (count && path === '/@qat/count' && req.method === 'POST') {
+      if (count && path === '/@qatjs/count.js') return send200(res, '.js', readFileSync(join(dirname(CLIENT), 'count.js'), 'utf8'))
+      if (count && path === '/@qatjs/count' && req.method === 'POST') {
         let body = ''
         for await (const chunk of req) body += chunk
         addCounts(root, JSON.parse(body || '{}'))
         res.writeHead(204).end()
         return
       }
-      if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
-      // --devtools: the drawer (agent, then the panel when it opens), and the seam for `qat budget`
-      if (devtools && path.startsWith('/@qat/devtools/')) {
-        const f = fileOfURL(devtoolsDir(), path.slice('/@qat/devtools'.length))
+      if (path === '/@qatjs/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
+      // --devtools: the drawer (agent, then the panel when it opens), and the seam for `qatjs budget`
+      if (devtools && path.startsWith('/@qatjs/devtools/')) {
+        const f = fileOfURL(devtoolsDir(), path.slice('/@qatjs/devtools'.length))
         return f && existsSync(f) ? send200(res, '.js', readFileSync(f), true) : notFound(res)
       }
-      if (devtools && path === '/@qat/budget') return send200(res, '.json', JSON.stringify(await budgetRows(root, selfOrigin)), true)
+      if (devtools && path === '/@qatjs/budget') return send200(res, '.json', JSON.stringify(await budgetRows(root, selfOrigin)), true)
       if (path.startsWith('/@id/')) {
         const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
         return code == null ? notFound(res) : send200(res, '.js', code)
@@ -241,7 +241,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         // (a package's stylesheet imported by a module — `import 'pkg/dist/main.css'` — is a JS module
         // that adds it, as an app's own is; Phase 10 B1)
         if (url.searchParams.has('import')) return send200(res, '.js', await importModule(f, path))
-        // (a package that ships its sources — @qat/ui's `.ts`, `.qx` — transformed as the app's own are)
+        // (a package that ships its sources — @qatjs/ui's `.ts`, `.qx` — transformed as the app's own are)
         if (/\.(ts|tsx|mts|qx)$/.test(f) && isModule(f)) return send200(res, '.js', forWorker((await tx.transform(f)).code), true)
         // (process.env.NODE_ENV: packages written for bundlers read it; pre-bundled ones get it defined, these too)
         return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? forWorker(envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"').replace(/\b__VUE_(OPTIONS_API|PROD_DEVTOOLS|PROD_HYDRATION_MISMATCH_DETAILS)__\b/g, (k) => VUE_FLAGS[/** @type {keyof typeof VUE_FLAGS} */ (k)]), env.client, env.runtime)) : readFileSync(f))
@@ -249,7 +249,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // (null: the path leaves the project — `..`, or `%5C..` on Windows)
       let file = fileOfURL(root, path)
       if (!file) return notFound(res)
-      // public/ is served at the root, as `qat compress` copies it there
+      // public/ is served at the root, as `qatjs compress` copies it there
       const pub = fileOfURL(join(root, 'public'), path)
       if (!(existsSync(file) && statSync(file).isFile()) && pub && path !== '/' && path !== '/index.html' && existsSync(pub) && statSync(pub).isFile()) file = pub
       const isFile = existsSync(file) && statSync(file).isFile()
@@ -290,7 +290,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (e instanceof TransformError) {
         send({ kind: 'error', file: urlPathOf(root, e.file), diagnostics: e.diagnostics })
         // the module reports the error to the overlay and fails, so the previous version stays running
-        return send200(res, '.js', `import { overlay } from '/@qat/hmr.js'\noverlay(${JSON.stringify({ file: urlPathOf(root, e.file), diagnostics: e.diagnostics })})\nthrow new Error(${JSON.stringify(e.message)})\n`)
+        return send200(res, '.js', `import { overlay } from '/@qatjs/hmr.js'\noverlay(${JSON.stringify({ file: urlPathOf(root, e.file), diagnostics: e.diagnostics })})\nthrow new Error(${JSON.stringify(e.message)})\n`)
       }
       res.writeHead(500, { 'content-type': 'text/plain' }).end(String(/** @type {any} */ (e)?.stack ?? e))
     }
@@ -302,7 +302,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
 
   /** the module set of the page at `path`: the entry's static imports, and the route's layouts and page with theirs */
   async function firstPage(/** @type {string} */ html, /** @type {string} */ path) {
-    const entries = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']\/(?!@qat\/)([^"']+)["']/g)].map((m) => join(root, m[1]))
+    const entries = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']\/(?!@qatjs\/)([^"']+)["']/g)].map((m) => join(root, m[1]))
     const files = (/** @type {string} */ u) => moduleFile(pkgs, u)
     const code = (/** @type {string} */ f) => tx.cache.get(f)?.result.code ?? null
     let urls = moduleSet(root, entries, map, files, code)
@@ -361,9 +361,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   server.on('upgrade', (/** @type {any} */ req, /** @type {any} */ socket, /** @type {any} */ head) => {
     if (new URL(req.url, 'http://x').pathname === '/__qat/hmr') wss.handleUpgrade(req, socket, head, (c) => wss.emit('connection', c, req))
   })
-  // @qat/core/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
-  const sync = await import('@qat/sync-server')
-  // (and the live hub's WebSocket, beside it: @qat/core/live/ws, 12 B2)
+  // @qatjs/core/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
+  const sync = await import('@qatjs/sync-server')
+  // (and the live hub's WebSocket, beside it: @qatjs/core/live/ws, 12 B2)
   sync.attach(server, sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }), { onJoin: () => true, live: async () => (await import('./live-server.js')).liveHub(root) }) // (this machine's dev server: anyone on it joins)
   wss.on('connection', (c, req) => {
     req.socket.setNoDelay(true)
@@ -376,8 +376,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   pool = createCompilePool({ files: countComponents(root) })
   const actual = server.address().port
   selfOrigin = `${scheme}://localhost:${actual}`
-  log?.(`qat dev on ${scheme}://localhost:${actual} (${ready.toFixed(0)} ms${https ? ', HTTP/2' : ''})`)
-  // package.json#qat.vitals on another origin: said once, as qat check and qat budget say it (D207)
+  log?.(`qatjs dev on ${scheme}://localhost:${actual} (${ready.toFixed(0)} ms${https ? ', HTTP/2' : ''})`)
+  // package.json#qat.vitals on another origin: said once, as qatjs check and qatjs budget say it (D207)
   if (log)
     import('./budget.js')
       .then(({ checkVitals }) => {
@@ -385,19 +385,19 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       })
       .catch(() => {})
   // routes with `mode` other than 'client' render in the browser here: the same app, without the
-  // server's first paint (Phase 7; `qat compress && qat preview` serves them server-rendered)
+  // server's first paint (Phase 7; `qatjs compress && qatjs preview` serves them server-rendered)
   if (log)
     import('./server-build.js')
       .then((s) => s.needsServer(root))
-      .then((s) => s && log(`  server-rendered routes run client-side in qat dev; qat compress && qat preview renders them on the server`))
+      .then((s) => s && log(`  server-rendered routes run client-side in qatjs dev; qatjs compress && qatjs preview renders them on the server`))
       .catch(() => {})
   // --shell: the real shell, with this remote pointed at this server (the shell must accept overrides)
   let shellURL = null
   if (shell) {
-    if (!fed) throw new Error('qat dev --shell: this app has no qat.federate.js (it is not a remote)')
+    if (!fed) throw new Error('qatjs dev --shell: this app has no qat.federate.js (it is not a remote)')
     const u = new URL(shell)
     const t = token ?? env.client.PUBLIC_QAT_OVERRIDE_TOKEN
-    if (!t) throw new Error('qat dev --shell needs the shell’s override token: --token <token> or PUBLIC_QAT_OVERRIDE_TOKEN in .env.development')
+    if (!t) throw new Error('qatjs dev --shell needs the shell’s override token: --token <token> or PUBLIC_QAT_OVERRIDE_TOKEN in .env.development')
     u.searchParams.set('__qat_override', t)
     u.searchParams.append('__qat_remote', `${fed.name}=${scheme}://localhost:${actual}/qat.json`)
     shellURL = u.href
@@ -435,7 +435,7 @@ async function devCertificate(root, https) {
     try {
       execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', key, '-out', cert, '-days', '365', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1'], { stdio: 'ignore' })
     } catch {
-      throw new Error(`qat dev --https: no certificate in ${dir} and openssl is not available: write key.pem and cert.pem there (mkcert -key-file key.pem -cert-file cert.pem localhost)`)
+      throw new Error(`qatjs dev --https: no certificate in ${dir} and openssl is not available: write key.pem and cert.pem there (mkcert -key-file key.pem -cert-file cert.pem localhost)`)
     }
   }
   return { key: readFileSync(key), cert: readFileSync(cert) }

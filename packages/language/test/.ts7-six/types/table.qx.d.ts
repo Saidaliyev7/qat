@@ -1,7 +1,7 @@
-/** @jsxImportSource @qat/core */
-import type { QatNode } from '@qat/core/jsx-runtime';
+/** @jsxImportSource @qatjs/core */
+import type { QatNode } from '@qatjs/core/jsx-runtime';
 import type { Row } from './types';
 export default function Table({ rows, children }: {
     rows: Row[];
     children: (row: Row) => QatNode;
-}): import("@qat/core").QatComponentResult<never, never>;
+}): import("@qatjs/core").QatComponentResult<never, never>;

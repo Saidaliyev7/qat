@@ -1,5 +1,5 @@
 // <Menu> and <ContextMenu> (qat/ui, 9b B2), the .tsx twin of menu.qx: the same components, the same output.
-import { For, If, mount, shallow, state, withModifiers, type QatNode } from '@qat/core'
+import { For, If, mount, shallow, state, withModifiers, type QatNode } from '@qatjs/core'
 import { float, keepFocus, step, typeahead, uid } from '../_core/core.ts'
 import '../_core/core.css'
 import '../button/button.css'

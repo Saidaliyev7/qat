@@ -1,7 +1,7 @@
 /**
- * VS Code client for `qat lsp`: `.qx` documents go to the Qat language server (TypeScript over the
+ * VS Code client for `qatjs lsp`: `.qx` documents go to the Qat language server (TypeScript over the
  * shadow TSX, plus the compiler's diagnostics and fix-its). `.ts`/`.tsx` files see `.qx` imports
- * through `@qat/typescript-plugin` in VS Code's own TypeScript (`typescriptServerPlugins`).
+ * through `@qatjs/typescript-plugin` in VS Code's own TypeScript (`typescriptServerPlugins`).
  *
  * The editor surface (9b B6, D249), beside what the server sends:
  * - decorations: `state`, `derived`, `load`, `effect` and errors in the docs' concept colours, weight
@@ -127,7 +127,7 @@ export async function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.commands.registerCommand('qat.golden', async (snapshot: string) => {
       if (snapshot && existsSync(snapshot)) await vscode.window.showTextDocument(vscode.Uri.file(snapshot))
-      else vscode.window.showInformationMessage('No golden snapshots yet: run qat test')
+      else vscode.window.showInformationMessage('No golden snapshots yet: run qatjs test')
     }),
   )
 

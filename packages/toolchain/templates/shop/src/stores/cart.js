@@ -1,6 +1,6 @@
 // The cart: a store saved in localStorage (persist: 'local'), shared by every page with no provider.
 // Actions are synchronous and batched; `cart.count` and `cart.total` follow the items.
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 // The cart lives in the browser: a server render reads its empty first state, and the browser resumes
 // with the saved one (only the nodes that show it update).

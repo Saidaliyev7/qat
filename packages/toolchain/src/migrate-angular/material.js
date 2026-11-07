@@ -1,9 +1,9 @@
 // Angular Material's common components in a migrated template (Phase 10 B2). Most are a styled
 // element: they become that element with a class the app's CSS can take over (a card is an
 // <article class="mat-card">, a form field a <div class="mat-form-field">). A few become qat/ui's
-// components (`qat add checkbox select tabs`): the checkbox, the slide toggle. The rest (menus,
+// components (`qatjs add checkbox select tabs`): the checkbox, the slide toggle. The rest (menus,
 // date pickers, tables, side navs, chips, sliders…) stay unconverted, each named: a qat/ui component
-// written by hand, or the Angular component kept with @qat/bridge-angular.
+// written by hand, or the Angular component kept with @qatjs/bridge-angular.
 import { convertExpr } from './expr.js'
 import { ngForParams } from './template.js'
 

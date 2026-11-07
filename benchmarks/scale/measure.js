@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 
 const here = import.meta.dirname
 const app = join(here, 'app')
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
 const RUNS = Number(arg('--runs', 5))
 const label = arg('--label', 'latest')
@@ -18,7 +18,7 @@ const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1]
 const stats = (a) => ({ min: Math.min(...a), median: median(a), max: Math.max(...a), runs: a.length })
 const out = {}
 
-/** start `qat dev` in a fresh process; resolves when it serves, with the ms it reported */
+/** start `qatjs dev` in a fresh process; resolves when it serves, with the ms it reported */
 function startDev(port, flags = []) {
   return new Promise((done, fail) => {
     const t0 = performance.now()
@@ -30,14 +30,14 @@ function startDev(port, flags = []) {
       if (m) done({ p, ready: Number(m[1]), wall: performance.now() - t0 })
     })
     p.stderr.on('data', (d) => (text += d))
-    p.once('exit', (c) => fail(new Error('qat dev exited ' + c + '\n' + text)))
-    setTimeout(() => (p.kill(), fail(new Error('qat dev did not report ready in 30 s\n' + text))), 30_000).unref()
+    p.once('exit', (c) => fail(new Error('qatjs dev exited ' + c + '\n' + text)))
+    setTimeout(() => (p.kill(), fail(new Error('qatjs dev did not report ready in 30 s\n' + text))), 30_000).unref()
   })
 }
 const stop = (p) => new Promise((r) => (p.once('exit', r), p.kill()))
 
 // ---------------------------------------------------------------- dev cold start, first page
-// The first page (/p500: its page, the header's 300-component subtree) in a fresh `qat dev`:
+// The first page (/p500: its page, the header's 300-component subtree) in a fresh `qatjs dev`:
 //   cold — no compiled components kept (`--force`: the first run on a machine, or after a clean)
 //   warm — node_modules/.qat/transform from an earlier run (every later start)
 // each over HTTP/1.1 and over HTTP/2 (`--https`). `ms` is navigation → the page's <h1> in the DOM as

@@ -1,8 +1,8 @@
-// @qat/stack (Phase 9a B5): stack frames from each engine, VLQ mappings, and the mapped resolve.
+// @qatjs/stack (Phase 9a B5): stack frames from each engine, VLQ mappings, and the mapped resolve.
 import { describe, expect, it } from 'vitest'
 import { decode, frames, resolve, text } from '../src/index'
 
-describe('@qat/stack', () => {
+describe('@qatjs/stack', () => {
   it('frames: V8, Firefox and Safari stacks, newest first; packages are not the app', () => {
     expect(frames('Error: x\n    at explode (http://h/src/boom.qx:6:11)\n    at http://h/node_modules/qat/dist/index.js:1:2')).toEqual([
       { fn: 'explode', file: 'http://h/src/boom.qx', line: 6, col: 11, mapped: false, app: true },

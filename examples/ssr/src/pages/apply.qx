@@ -2,9 +2,9 @@
 // Without it, the browser posts the form to this page and the server validates it with the same
 // schema, re-rendering with the errors or running `save` and redirecting. With it, the same markup
 // resumes as the reactive form: live errors, no page load, `save` runs in the browser.
-import { Head } from '@qat/head'
-import { form } from '@qat/form'
-import { navigate } from '@qat/router'
+import { Head } from '@qatjs/head'
+import { form } from '@qatjs/form'
+import { navigate } from '@qatjs/router'
 import { applications } from '../applications.js'
 
 export default function Apply() {

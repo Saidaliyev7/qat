@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/resume/element`: a custom element defined with `{ shadow: true }` whose shadow root the
+ * `@qatjs/resume/element`: a custom element defined with `{ shadow: true }` whose shadow root the
  * server wrote (Declarative Shadow DOM, attached by the browser's parser) claims it when it upgrades.
- * A resumable build imports it with `@qat/core/element`.
+ * A resumable build imports it with `@qatjs/core/element`.
  */
 import { S, pass } from './claim'
 

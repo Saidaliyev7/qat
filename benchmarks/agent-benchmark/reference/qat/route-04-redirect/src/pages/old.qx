@@ -1,4 +1,4 @@
-import { navigate } from '@qat/router'
+import { navigate } from '@qatjs/router'
 
 export default function Old() {
   mount(() => navigate('/new', { replace: true }))

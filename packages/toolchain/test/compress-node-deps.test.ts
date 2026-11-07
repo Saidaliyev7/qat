@@ -1,4 +1,4 @@
-// `qat compress` and a dependency written for Node (14 D, HospitalRun): PouchDB imports `events`,
+// `qatjs compress` and a dependency written for Node (14 D, HospitalRun): PouchDB imports `events`,
 // `stream`, `util` and reads `process.nextTick`, which webpack 4 filled in. A bare import nothing
 // resolves is an error (Rolldown left it in the output, and the built app failed in the browser);
 // a built-in is its browser package when that is installed; `process` likewise.
@@ -12,7 +12,7 @@ const app = (name: string, deps: Record<string, string>, main: string) => {
   const root = join(process.cwd(), `packages/toolchain/test/.out/node-deps-${name}`)
   rmSync(root, { recursive: true, force: true })
   mkdirSync(join(root, 'src'), { recursive: true })
-  writeFileSync(join(root, 'package.json'), JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qat/core': '*' } }))
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qatjs/core': '*' } }))
   writeFileSync(join(root, 'index.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
   writeFileSync(join(root, 'src/main.js'), main)
   for (const [pkg, code] of Object.entries(deps)) {
@@ -24,16 +24,16 @@ const app = (name: string, deps: Record<string, string>, main: string) => {
 }
 const js = (root: string) => readdirSync(join(root, 'dist/assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(root, 'dist/assets', f), 'utf8')).join('\n')
 
-describe('qat compress: a dependency written for Node', () => {
+describe('qatjs compress: a dependency written for Node', () => {
   it('a bare import nothing resolves stops the build, one line a package, naming the browser package of a built-in', async () => {
-    const root = app('missing', { 'uses-events': "import { EventEmitter } from 'events'\nimport left from 'left-pad-gone'\nexport const E = [EventEmitter, left]\n", 'also-events': "import 'events'\nexport const x = 1\n" }, "import { E } from 'uses-events'\nimport { x } from 'also-events'\nimport { y } from '@qat/not-installed'\nconsole.log(E, x, y)\n")
+    const root = app('missing', { 'uses-events': "import { EventEmitter } from 'events'\nimport left from 'left-pad-gone'\nexport const E = [EventEmitter, left]\n", 'also-events': "import 'events'\nexport const x = 1\n" }, "import { E } from 'uses-events'\nimport { x } from 'also-events'\nimport { y } from '@qatjs/not-installed'\nconsole.log(E, x, y)\n")
     const err = await compress({ root, log: null, cache: false }).then(() => null, (e) => String(e.message))
     expect(err).toMatch(/QX-COMPRESS-UNRESOLVED "events" is imported but nothing resolves it: a Node built-in, which the browser has none of — install its browser package: npm i events/)
     expect(err).toContain('(and 1 more)')
     expect(err).toMatch(/QX-COMPRESS-UNRESOLVED "left-pad-gone" is imported but nothing resolves it: add it to package\.json and install it/)
-    expect(err).toMatch(/QX-COMPRESS-UNRESOLVED "@qat\/not-installed" is imported but nothing resolves it: a Qat package the compiled code uses .*: npm i @qat\/not-installed/)
+    expect(err).toMatch(/QX-COMPRESS-UNRESOLVED "@qatjs\/not-installed" is imported but nothing resolves it: a Qat package the compiled code uses .*: npm i @qatjs\/not-installed/)
     // (the CLI says it and exits 1, without the toolchain's stack)
-    const cli = spawnSync(process.execPath, [join(process.cwd(), 'packages/toolchain/bin/qat.js'), 'compress'], { cwd: root, encoding: 'utf8' })
+    const cli = spawnSync(process.execPath, [join(process.cwd(), 'packages/toolchain/bin/qatjs.js'), 'compress'], { cwd: root, encoding: 'utf8' })
     expect(cli.status).toBe(1)
     expect(cli.stderr).toContain('QX-COMPRESS-UNRESOLVED "events"')
     expect(cli.stderr).not.toMatch(/^\s+at /m)

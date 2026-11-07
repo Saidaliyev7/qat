@@ -2,7 +2,7 @@
 // compiled templates are, so it renders on a server too — its events, and its content (a value, or
 // a function of signals that keeps it current). Options are plain modules, one surface for .qx and
 // .tsx apps alike; menus are qat/ui's Menu, mounted with `component`.
-import { attr, insert, on, template } from '@qat/core'
+import { attr, insert, on, template } from '@qatjs/core'
 
 const shapes = new Map<string, () => Node>()
 

@@ -9,7 +9,7 @@ import { autoModes } from '../../packages/toolchain/src/auto-mode.js'
 import { modules } from '../../packages/toolchain/src/unused.js'
 
 const repo = join(import.meta.dirname, '../..')
-const { check, routeTables } = await import(createRequire(join(repo, 'packages/toolchain/package.json')).resolve('@qat/compiler'))
+const { check, routeTables } = await import(createRequire(join(repo, 'packages/toolchain/package.json')).resolve('@qatjs/compiler'))
 const rows = []
 for (const app of ['examples/docs', 'examples/shop', 'examples/admin', 'benchmarks/scale/app']) {
   const root = join(repo, app)

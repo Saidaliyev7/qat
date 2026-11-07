@@ -1,11 +1,11 @@
-// `qat check --json` and render modes (additions §6.2.0): the server/client boundary through the
+// `qatjs check --json` and render modes (additions §6.2.0): the server/client boundary through the
 // real binary — the route table's modes, the import graph, env, suppression and the fix-its.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const bin = process.cwd() + '/packages/toolchain/bin/qat.js'
+const bin = process.cwd() + '/packages/toolchain/bin/qatjs.js'
 const dir = process.cwd() + '/packages/toolchain/test/.out/check-modes/'
 const run = (...args: string[]) => {
   try {
@@ -25,7 +25,7 @@ rmSync(dir, { recursive: true, force: true })
 write({
   'package.json': JSON.stringify({ name: 'modes-app', private: true, type: 'module' }),
   '.env': 'API_SECRET=s3cret\nPUBLIC_API=/api\n',
-  'src/routes.js': `import { router, page, layout } from '@qat/router'
+  'src/routes.js': `import { router, page, layout } from '@qatjs/router'
 export default router({
   '/': layout('./layouts/shell.qx', {
     '/': page('./pages/home.qx', { mode: 'server' }),
@@ -40,7 +40,7 @@ export default router({
   'src/components/likes.qx': `export default function Likes() {\n  let n = state(0)\n  return <button on:click={() => n++}>{n}</button>\n}\n`,
   // pure: resumed for nothing on a server route ('island' would not run it)
   'src/components/badge.qx': `export default function Badge({ label }) {\n  return <span>{label}</span>\n}\n`,
-  'src/stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n`,
+  'src/stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: { count: 0 } })\n`,
   // server: a browser API in setup, a private variable in a load, a global store, an interactive
   // child (fine: a server route resumes it) and a pure one (island mode would not run it)
   'src/pages/home.qx': `import Likes from '../components/likes.qx'
@@ -92,7 +92,7 @@ const EXPECTED = [
 ]
 const line = (d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity}`
 
-describe('qat check --json: render modes', () => {
+describe('qatjs check --json: render modes', () => {
   it('--no-types: each boundary rule once, at its place, with its fix-it, and exit 1', () => {
     const r = run('check', dir, '--no-types', '--json')
     expect(r.code).toBe(1)
@@ -116,7 +116,7 @@ describe('qat check --json: render modes', () => {
 
   it('package.json#qat.lint and qat-ignore suppress them', () => {
     write({ 'package.json': JSON.stringify({ name: 'modes-app', private: true, type: 'module', qat: { lint: { 'server-dom': 'off', 'cache-leak': 'warn' } } }) })
-    write({ 'src/stores/cart.js': `import { store } from '@qat/store'\n// qat-ignore QX-SERVER-GLOBAL — one process per user (a desktop app)\nexport const cart = store({ state: { count: 0 } })\n` })
+    write({ 'src/stores/cart.js': `import { store } from '@qatjs/store'\n// qat-ignore QX-SERVER-GLOBAL — one process per user (a desktop app)\nexport const cart = store({ state: { count: 0 } })\n` })
     const ds = JSON.parse(run('check', dir, '--no-types', '--json').out).diagnostics
     expect(ds.map(line)).toEqual([
       'src/pages/deals.qx:3:91 QX-CACHE-LEAK warning',
@@ -128,9 +128,9 @@ describe('qat check --json: render modes', () => {
   }, 30_000)
 })
 
-// QAT_MODE: `qat check` resolves a page's mode as `qat compress` builds it — the literal `mode`,
+// QAT_MODE: `qatjs check` resolves a page's mode as `qatjs compress` builds it — the literal `mode`,
 // else QAT_MODE, else client (routeMode).
-describe('qat check: QAT_MODE, as compress resolves it', () => {
+describe('qatjs check: QAT_MODE, as compress resolves it', () => {
   const app = process.cwd() + '/packages/toolchain/test/.out/check-modes-env/'
   rmSync(app, { recursive: true, force: true })
   const put = (files: Record<string, string>) => {
@@ -142,7 +142,7 @@ describe('qat check: QAT_MODE, as compress resolves it', () => {
   const setup = (name: string) => `export default function ${name}() {\n  document.title = '${name}'\n  return <p>x</p>\n}\n`
   put({
     'package.json': JSON.stringify({ name: 'modes-env-app', private: true, type: 'module' }),
-    'src/routes.js': `import { router, page } from '@qat/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/admin': page('./pages/admin.qx', { mode: 'server' }),\n})\n`,
+    'src/routes.js': `import { router, page } from '@qatjs/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/admin': page('./pages/admin.qx', { mode: 'server' }),\n})\n`,
     'src/pages/home.qx': setup('Home'),
     'src/pages/admin.qx': setup('Admin'),
   })

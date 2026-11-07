@@ -1,12 +1,12 @@
-# Where @qat/devtools' per-event cost goes (D216 follow-up), 2026-10-22
+# Where @qatjs/devtools' per-event cost goes (D216 follow-up), 2026-10-22
 #
-# Method: @qat/devtools built once per variant with ONE subsystem switched off (a temporary edit
+# Method: @qatjs/devtools built once per variant with ONE subsystem switched off (a temporary edit
 # of src/index.ts in a throwaway harness, the source restored after; no switch ships), each variant
-# served in place of the package's dist through request interception, against `qat dev` on the
+# served in place of the package's dist through request interception, against `qatjs dev` on the
 # page. Each run: a fresh context, 50 warm-up rounds, then 200 rounds of run.mjs's loop; the page
 # is cross-origin isolated (COOP/COEP added to the document), so performance.now() has 5 µs
 # resolution, not run.mjs's 0.1 ms. Per-event mean of the synchronous dispatch, median of 7 (5 for
-# heavy600) interleaved runs. `none`: @qat/devtools answered with an empty module.
+# heavy600) interleaved runs. `none`: @qatjs/devtools answered with an empty module.
 # Load: 3.07 2.96 2.76 before, 2.57 2.65 2.66 after (heavy); 2.09 2.56 2.62 after (heavy600, shop).
 #
 # Variants:
@@ -18,7 +18,7 @@
 #   no-selector       the event target's selector not computed
 #   no-await-attr     hot.k()/hot.w() answer nothing (D210)
 #   no-log-at-all     no capture listeners: no event is attributed, nothing is logged
-#   (resource tracking, QX-RESOURCE-GROWTH, is the --devtools agent's, not @qat/devtools': it is
+#   (resource tracking, QX-RESOURCE-GROWTH, is the --devtools agent's, not @qatjs/devtools': it is
 #   not in these runs; run.mjs's `closed` vs `package` is its cost)
 
 heavy /p0 (300 components, ~7,400 elements)      µs/event   over none

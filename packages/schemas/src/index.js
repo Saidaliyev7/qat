@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/schemas`: the JSON Schemas of everything machine-readable Qat writes, and the one way to
+ * `@qatjs/schemas`: the JSON Schemas of everything machine-readable Qat writes, and the one way to
  * read it. Every file and payload carries `"$schema": "https://qat.dev/schema/<name>/v<n>.json"`
  * and `"version": <n>`; `readManifest()` reads any version ever written (an unversioned file is
  * v0) and returns the current shape. Older versions are always readable: a new version adds an
  * upgrade step here, never removes one.
  *
- *   import { readManifest } from '@qat/schemas'
+ *   import { readManifest } from '@qatjs/schemas'
  *   const m = readManifest(await (await fetch(url)).json(), 'qat')   // v0 or v1 → v1
  *
  * Node, browsers and bundlers alike: the schemas are JSON modules, there are no dependencies.
@@ -53,11 +53,11 @@ export const BASE = 'https://qat.dev/schema/'
 
 /**
  * Every schema by name and version (`SCHEMAS.qat[1]`). The name is the file's (qat.json → `qat`,
- * dist/server/routes.json → `routes`) or the command's (`qat check --json` → `check`); a file
+ * dist/server/routes.json → `routes`) or the command's (`qatjs check --json` → `check`); a file
  * whose name says nothing has a name of its own (dist/shake.json → `shake-report`, beside the
  * library's qat.shake.json → `shake`; assets/i18n/*.json → `messages`; a federation remote's
- * `/__qat/fragment` answer → `fragment`; @qat/toolchain's upgrade-ledger.json, what `qat upgrade`
- * reads → `upgrade-ledger`; `qat upgrade --json` → `upgrade`; `qat compress`'s dist/versions.json → `versions`; the program graph, dist/graph.json, .qat/graph.json and the route slices → `graph`; `qat budget --json` → `budget`; `qat check --policy --json` → `policy`).
+ * `/__qat/fragment` answer → `fragment`; @qatjs/toolchain's upgrade-ledger.json, what `qatjs upgrade`
+ * reads → `upgrade-ledger`; `qatjs upgrade --json` → `upgrade`; `qatjs compress`'s dist/versions.json → `versions`; the program graph, dist/graph.json, .qat/graph.json and the route slices → `graph`; `qatjs budget --json` → `budget`; `qatjs check --policy --json` → `policy`).
  * @type {Readonly<Record<string, Readonly<Record<number, any>>>>}
  */
 export const SCHEMAS = Object.freeze({
@@ -97,7 +97,7 @@ export const SCHEMAS = Object.freeze({
 
 /**
  * Names taken for formats that do not exist yet: no schema, and readManifest() refuses them.
- * (`snapshot`, reserved by D176, exists since Phase 8: @qat/devtools' snapshot() and report().)
+ * (`snapshot`, reserved by D176, exists since Phase 8: @qatjs/devtools' snapshot() and report().)
  */
 export const RESERVED = Object.freeze(/** @type {string[]} */ ([]))
 
@@ -207,7 +207,7 @@ export function identify(json, name) {
 
 /**
  * Read any version of a Qat file and return it in the current shape, validated. A string is
- * parsed first. Throws QatSchemaError for a file newer than this @qat/schemas, a reserved or
+ * parsed first. Throws QatSchemaError for a file newer than this @qatjs/schemas, a reserved or
  * unknown format, or data its schema rejects.
  * @param {unknown} json the parsed file (or its text)
  * @param {string} [name] the format, needed only for an unversioned (v0) file whose shape is ambiguous
@@ -220,7 +220,7 @@ export function readManifest(json, name) {
   if (RESERVED.includes(id.name)) throw new QatSchemaError(`${id.name} is reserved: its format does not exist yet`)
   if (!(id.name in SCHEMAS)) throw new QatSchemaError(`no schema ${id.name}`)
   const current = CURRENT[id.name]
-  if (id.version > current) throw new QatSchemaError(`${id.name} v${id.version} is newer than this @qat/schemas reads (v${current}): update @qat/schemas`)
+  if (id.version > current) throw new QatSchemaError(`${id.name} v${id.version} is newer than this @qatjs/schemas reads (v${current}): update @qatjs/schemas`)
   if (id.version === 0 && BORN_VERSIONED.has(id.name)) throw new QatSchemaError(`${id.name} has carried $schema since v1: a file without it is not one`)
   const out = id.name === 'vitals' ? { $schema: schemaURL('vitals', id.version), version: id.version, ...omit(json) } : upgrade(id.name, id.version, json)
   const errors = validateSchema(schemaOf(id.name, current), out)

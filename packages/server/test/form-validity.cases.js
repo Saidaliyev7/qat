@@ -1,6 +1,6 @@
 // The shared validation table of progressive forms (additions §6.2.0: one schema, both sides).
 // Each row is a control (its markup attributes, as `field()` writes them from the schema) and a
-// value the user typed; `flag` is the validity flag @qat/form shows first ('' = valid).
+// value the user typed; `flag` is the validity flag @qatjs/form shows first ('' = valid).
 //
 // Read by packages/server/test/form.test.ts (the server's `validity()`, which a form posted without
 // JavaScript is validated with) and by examples/ssr/e2e/forms.spec.js (Chrome's own constraint
@@ -60,7 +60,7 @@ export const CASES = [
   // selects
   { tag: 'select', attrs: 'required', options: ['', 'a', 'b'], value: '', flag: 'valueMissing' },
   { tag: 'select', attrs: 'required', options: ['', 'a', 'b'], value: 'b', flag: '' },
-  // the order @qat/form shows them in: valueMissing before the rest, then typeMismatch, pattern, …
+  // the order @qatjs/form shows them in: valueMissing before the rest, then typeMismatch, pattern, …
   { tag: 'input', attrs: 'type="email" minlength="20"', value: 'ab', flag: 'typeMismatch' },
   { tag: 'input', attrs: 'pattern="[0-9]+" minlength="4"', value: 'ab', flag: 'patternMismatch' },
 ]

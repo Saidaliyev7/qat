@@ -1,6 +1,6 @@
 // The shell's user signal, through context (Symbol.for: no import of the shell needed), and the
 // env the shell passes (ShellEnv) next to the remote's own (import.meta.env).
-import { ShellEnv, type ShellEnvValues } from '@qat/federate'
+import { ShellEnv, type ShellEnvValues } from '@qatjs/federate'
 
 export default function Checkout() {
   const user = inject<() => string>(Symbol.for('shop.user'))

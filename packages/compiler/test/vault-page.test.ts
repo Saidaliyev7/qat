@@ -1,5 +1,5 @@
 // QX-VAULT-NO-CSP (Phase 13.2, D319): the page a vault opens in — index.html may not weaken the
-// policy `qat compress` writes, nor carry what a strict one blocks
+// policy `qatjs compress` writes, nor carry what a strict one blocks
 import { describe, expect, it } from 'vitest'
 import { usesVault, vaultPage } from '../src/index'
 

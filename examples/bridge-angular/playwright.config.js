@@ -1,8 +1,8 @@
 import { defineConfig } from '@playwright/test'
 import { freePort } from '../../scripts/test/free-port.mjs'
 
-// QAT_SERVER=build (default): qat compress, then qat preview serves dist/; QAT_SERVER=dev: qat dev.
-const qat = 'node ../../packages/toolchain/bin/qat.js'
+// QAT_SERVER=build (default): qatjs compress, then qatjs preview serves dist/; QAT_SERVER=dev: qatjs dev.
+const qat = 'node ../../packages/toolchain/bin/qatjs.js'
 const port = freePort('bridge-angular')
 const build = process.env.QAT_SERVER !== 'dev'
 export default defineConfig({

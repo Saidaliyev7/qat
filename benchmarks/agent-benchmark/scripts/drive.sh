@@ -39,7 +39,7 @@ fi
 runs="${QAT_BENCH_RUNS:-${TMPDIR:-/tmp}/qat-agent-bench}"
 if [ "$ablation" = 1 ]; then
   label="$model-no-agents-md"
-  node run.mjs prepare --label "$label" --model "$model" --fw qat --tasks ablation --no-agents-md --runs "$runs"
+  node run.mjs prepare --label "$label" --model "$model" --fw qatjs --tasks ablation --no-agents-md --runs "$runs"
 else
   label="$model"
   node run.mjs prepare --label "$label" --model "$model" --tasks "$tasks" --runs "$runs"

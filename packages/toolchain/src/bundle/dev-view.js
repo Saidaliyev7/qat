@@ -1,5 +1,5 @@
-// The production chunk view in `qat dev` (additions §6.2.1): for the current route, the chunk set
-// and gzip size `qat compress` would ship, computed from the compiler's module graph — no bundling.
+// The production chunk view in `qatjs dev` (additions §6.2.1): for the current route, the chunk set
+// and gzip size `qatjs compress` would ship, computed from the compiler's module graph — no bundling.
 // Each module is compiled as compress compiles it, minified alone and measured; the graph goes
 // through the same plan as compress (plan.js); a chunk's size is the gzip of its modules' minified
 // code together. It is an estimate: compress also trims the core to the app (dev keeps the full
@@ -71,7 +71,7 @@ export function prodView(o) {
    */
   return async function view(path) {
     const html = readFileSync(join(root, 'index.html'), 'utf8')
-    const entries = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']\/(?!@qat\/)([^"']+)["']/g)].map((m) => join(root, m[1]))
+    const entries = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']\/(?!@qatjs\/)([^"']+)["']/g)].map((m) => join(root, m[1]))
     /** @type {Map<string, any>} */ const graph = new Map()
     const queue = [...entries]
     while (queue.length) {
@@ -126,7 +126,7 @@ export function prodView(o) {
       return { name: unit.name ?? (unit.root ? unit.root.split(/[\\/]/).pop()?.replace(/\.\w+$/, '') : 'chunk'), gzip, modules: unit.modules.length, rule: unit.rule }
     })
     const gzip = chunks.reduce((n, c) => n + c.gzip, 0)
-    return { path: route?.path ?? path, gzip, budget: route?.budget ?? null, chunks: chunks.length, files: chunks.sort((a, b) => b.gzip - a.gzip), modules: seen.size, estimate: built.size ? "the app's modules measured now; packages as the last qat compress shipped them" : 'the full core (qat compress trims it to the app): run qat compress once for package sizes as shipped' }
+    return { path: route?.path ?? path, gzip, budget: route?.budget ?? null, chunks: chunks.length, files: chunks.sort((a, b) => b.gzip - a.gzip), modules: seen.size, estimate: built.size ? "the app's modules measured now; packages as the last qatjs compress shipped them" : 'the full core (qatjs compress trims it to the app): run qatjs compress once for package sizes as shipped' }
   }
 }
 

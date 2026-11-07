@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/resume/later`: prioritized resume (`page(p, { resume: ['#search'] })`) and island mode. A
+ * `@qatjs/resume/later`: prioritized resume (`page(p, { resume: ['#search'] })`) and island mode. A
  * build whose pages use them compiles `<Comp … />` to this `component`: a component the server left
  * for later (`<!--q:a:b-->`) is claimed without running its setup now, and resumes in an idle slice
  * (≤ 8 ms, B8's task), in document order, under the same owner; events on it are queued and replayed
  * once it has; a static one (`<!--q:a:b:s-->`, island mode) never runs.
  */
-import { component as create, getOwner, runWithOwner } from '@qat/core'
+import { component as create, getOwner, runWithOwner } from '@qatjs/core'
 import { H, claimingNow, drop, frag, isC, mine, pass, peek, replay, run, setLoads, take } from './claim'
 
 type N = any

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// @qat/form/offline: sends itself as JSON; without network (offline: true) the submission is queued
+// @qatjs/form/offline: sends itself as JSON; without network (offline: true) the submission is queued
 // and replayed in order on `online`; results go to onSubmitted/onFailed; a 409 is the form error.
 // (IndexedDB is the browser's: here a memory adapter; the shop's e2e runs the real one.)
-import { root } from '@qat/core'
+import { root } from '@qatjs/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { form, type QueueAdapter, type Queued } from '../src/offline'
 
@@ -57,7 +57,7 @@ const setup = (options: Record<string, unknown> = {}) => {
   return { f, queue, submitted, failed, submit }
 }
 
-describe('@qat/form/offline', () => {
+describe('@qatjs/form/offline', () => {
   it('submit() validates, then POSTs the values as JSON to action; a 2xx goes to onSubmitted', async () => {
     const { f, submitted, submit } = setup()
     await f.submit()()

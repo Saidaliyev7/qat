@@ -15,13 +15,13 @@
 // The runtime env (D108) comes from the platform's bindings (`env`; the generic target falls back
 // to `process.env`): read once, at the first request, before the app's modules run.
 //
-// Two targets, one code path (D207). Both carry a federated shell's remotes (`@qat/server/federate`
+// Two targets, one code path (D207). Both carry a federated shell's remotes (`@qatjs/server/federate`
 // needs only `fetch`: `ssr: 'fragment'` is rendered on the server; `ssr: 'import'` is mounted as a
 // remote without `ssr`, since Workers refuse code loaded from a string: edge-federate.js,
 // QX-EDGE-NO-EVAL). They differ in one import:
 //
 //   edge             no Node API at all; progressive forms are left to the browser (QX-EDGE-NO-ALS)
-//   edge-cloudflare  + `@qat/server/form`, which imports `node:async_hooks` (AsyncLocalStorage):
+//   edge-cloudflare  + `@qatjs/server/form`, which imports `node:async_hooks` (AsyncLocalStorage):
 //                    forms answer a POST without JavaScript; the Worker needs the
 //                    `nodejs_compat` compatibility flag (the build says so; COMPAT)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -49,9 +49,9 @@ export async function buildEdge(o) {
   const pages = Object.fromEntries((meta.pages ?? []).map((/** @type {string} */ p) => [p, read(PAGE(p))]))
   // (cache.json v1 holds the values under entries)
   const cache = existsSync(join(serverDir, 'cache.json')) ? ((c) => (c.version ? c.entries : c))(JSON.parse(read('server/cache.json'))) : undefined
-  const code = (/** @type {boolean} */ workers) => `${preamble}import { createHandler, serverCache } from '@qat/server'
-import { withStyles } from '@qat/server/styles'
-import { withDelta } from '@qat/server/delta'
+  const code = (/** @type {boolean} */ workers) => `${preamble}import { createHandler, serverCache } from '@qatjs/server'
+import { withStyles } from '@qatjs/server/styles'
+import { withDelta } from '@qatjs/server/delta'
 import { edgeAsset, fillEnv, setEnv } from ${JSON.stringify(RUNTIME)}
 const TEMPLATE = ${JSON.stringify(read('index.html'))}
 const META = ${JSON.stringify({ modules: meta.modules, mode: meta.mode })}
@@ -105,8 +105,8 @@ export async function fetch(request, env = globalThis.process?.env) {
 export default { fetch }`
 }
 `
-  // (`@qat/federate` with `ssr: 'import'` mounted as a client remote: edge-federate.js)
-  const aliases = { '@qat/federate': FEDERATE }
+  // (`@qatjs/federate` with `ssr: 'import'` mounted as a client remote: edge-federate.js)
+  const aliases = { '@qatjs/federate': FEDERATE }
   const common = { root: o.root, routesFile: o.routesFile, transform: o.transform, define: o.define, plugins: o.plugins, platform: /** @type {const} */ ('neutral'), single: true, aliases, ...(cloudflare ? { external: ['node:async_hooks'] } : {}) }
   await bundleServer({ ...common, code: code(false), dir: serverDir, name: 'fetch' })
   await bundleServer({ ...common, code: code(true), dir: o.outDir, name: 'worker', fileName: '_worker.js' })

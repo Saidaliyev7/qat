@@ -23,7 +23,7 @@ async function chunks(res: Response) {
 
 async function handlerFor(entry: string, o: Record<string, unknown> = {}) {
   vi.resetModules()
-  const server = await import('@qat/server')
+  const server = await import('@qatjs/server')
   const app = (await import(/* @vite-ignore */ entry)).default
   return { server, handler: server.createHandler({ app, template: TEMPLATE, mode: 'server', ...o } as any) }
 }

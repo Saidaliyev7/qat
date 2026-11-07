@@ -9,7 +9,7 @@ const run = (src: string, bridges: Record<string, 'vue' | 'angular' | 'react' | 
 describe('bridged imports', () => {
   it('a Vue component (default, named, aliased): wrapped by vue(); a helper of the same package left alone', () => {
     const r = run(`import Picker, { VueDatePicker as DP, version } from '@vuepic/vue-datepicker'\nexport default function A() {\n  return <div><Picker /><DP placeholder="x" />{version}</div>\n}`, { '@vuepic/vue-datepicker': 'vue' })
-    expect(r.code).toContain(`import { vue } from '@qat/bridge-vue/island'`)
+    expect(r.code).toContain(`import { vue } from '@qatjs/bridge-vue/island'`)
     expect(r.code).toContain(`import _b$Picker, { VueDatePicker as _b$DP, version } from '@vuepic/vue-datepicker'`)
     expect(r.code).toContain(`const Picker = /*#__PURE__*/ vue(_b$Picker)`)
     expect(r.code).toContain(`const DP = /*#__PURE__*/ vue(_b$DP)`)
@@ -17,9 +17,9 @@ describe('bridged imports', () => {
   })
   it('an Angular component: angular(); a React one: island() with React passed in', () => {
     const r = run(`import { OrdersTable } from './orders-table.component.ts'\nimport { Chart } from 'react-charts'\nexport default function A() {\n  return <div><OrdersTable rows={[]} /><Chart /></div>\n}`, { './orders-table.component.ts': 'angular', 'react-charts': 'react' })
-    expect(r.code).toContain(`import { angular } from '@qat/bridge-angular/island'`)
+    expect(r.code).toContain(`import { angular } from '@qatjs/bridge-angular/island'`)
     expect(r.code).toContain(`const OrdersTable = /*#__PURE__*/ angular(_b$OrdersTable)`)
-    expect(r.code).toContain(`import { island } from '@qat/bridge-react/island'`)
+    expect(r.code).toContain(`import { island } from '@qatjs/bridge-react/island'`)
     expect(r.code).toContain(`const Chart = /*#__PURE__*/ island(_b$Chart, { createElement: createElement, createRoot: createRoot })`)
     expect(r.code).toContain(`import { createElement } from 'react'`)
     expect(r.code).toContain(`import { createRoot } from 'react-dom/client'`)

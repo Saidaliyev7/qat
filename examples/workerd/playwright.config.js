@@ -5,7 +5,7 @@ import { origin, port } from './ports.js'
 // its edge-cloudflare build, and a federated shell built for edge and edge-cloudflare rendering
 // account (its own Node server) through /__qat/fragment; every server on a port the system picks
 // (ports.js).
-const qat = 'node ../../packages/toolchain/bin/qat.js'
+const qat = 'node ../../packages/toolchain/bin/qatjs.js'
 
 export default defineConfig({
   timeout: 60_000,

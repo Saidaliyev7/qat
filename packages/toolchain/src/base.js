@@ -1,4 +1,4 @@
-// `qat compress --base <path>` (7b §9), or `package.json#qat.base`: the URL path the app is served
+// `qatjs compress --base <path>` (7b §9), or `package.json#qat.base`: the URL path the app is served
 // from, so a build runs from a subdirectory. Every URL compress writes goes through here:
 //
 //   '/'        the default: root-absolute URLs, as before (`/assets/main-x.js`)
@@ -27,12 +27,12 @@ export function baseOf(root, given) {
   let b = given
   if (b === undefined && existsSync(join(root, 'package.json'))) b = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).qat?.base
   if (b === undefined || b === null) return '/'
-  if (typeof b !== 'string') throw new Error(`qat compress: package.json#qat.base must be a string (a path: "/shop/", or "./")`)
+  if (typeof b !== 'string') throw new Error(`qatjs compress: package.json#qat.base must be a string (a path: "/shop/", or "./")`)
   b = b.trim()
   if (b === '' || b === '.' || b === './') return RELATIVE
-  if (/^[a-z][\w+.-]*:|^\/\//i.test(b)) throw new Error(`qat compress: base ${b}: a base is a path on the page's own origin ("/shop/", or "./" for relative URLs), not a URL`)
-  if (!b.startsWith('/')) throw new Error(`qat compress: base ${b}: start it with / ("/${b.replace(/^\.?\/*/, '')}"), or use "./" for relative URLs`)
-  if (/[\s"'<>`?#\\]|(^|\/)\.\.?(\/|$)/.test(b)) throw new Error(`qat compress: base ${b}: only path segments (no quotes, spaces, ?, #, \\, . or ..)`)
+  if (/^[a-z][\w+.-]*:|^\/\//i.test(b)) throw new Error(`qatjs compress: base ${b}: a base is a path on the page's own origin ("/shop/", or "./" for relative URLs), not a URL`)
+  if (!b.startsWith('/')) throw new Error(`qatjs compress: base ${b}: start it with / ("/${b.replace(/^\.?\/*/, '')}"), or use "./" for relative URLs`)
+  if (/[\s"'<>`?#\\]|(^|\/)\.\.?(\/|$)/.test(b)) throw new Error(`qatjs compress: base ${b}: only path segments (no quotes, spaces, ?, #, \\, . or ..)`)
   return (b + '/').replace(/\/{2,}/g, '/')
 }
 
@@ -81,7 +81,7 @@ export function cssURLs(/** @type {string} */ css, /** @type {string} */ base, /
 }
 
 /**
- * `qat preview`: the base a build was made with, read from its index.html (the entry script's
+ * `qatjs preview`: the base a build was made with, read from its index.html (the entry script's
  * URL, `<base>assets/…`). A relative build is served at the root.
  */
 export function baseOfBuild(/** @type {string} */ html) {

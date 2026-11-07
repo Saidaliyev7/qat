@@ -1,7 +1,7 @@
-// `qat migrate --ai` (D123): each `// TODO:qat` left by migrate goes to the agent connected to a
-// running `qat mcp` (its local socket; the agent answers through MCP sampling), with what it
+// `qatjs migrate --ai` (D123): each `// TODO:qat` left by migrate goes to the agent connected to a
+// running `qatjs mcp` (its local socket; the agent answers through MCP sampling), with what it
 // needs — the file, the original React code, the React → Qat dictionary and the project's
-// AGENTS.md. The proposal is shown as a diff and applied only when confirmed; `qat check` runs at
+// AGENTS.md. The proposal is shown as a diff and applied only when confirmed; `qatjs check` runs at
 // the end. Nothing is sent anywhere else: the agent is the one the user connected.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
@@ -63,11 +63,11 @@ function guidance(/** @type {string} */ dir) {
   return `${dict}\n\n${agents ? readFileSync(agents, 'utf8') : ''}`.trim()
 }
 
-/** one question to the agent, through the running `qat mcp` */
+/** one question to the agent, through the running `qatjs mcp` */
 function askAgent(/** @type {string} */ dir, /** @type {{ system: string, prompt: string }} */ q) {
   return new Promise((ok, no) => {
     const c = connect(socketPath(dir))
-    c.once('error', () => no(new Error(`qat migrate --ai: no qat mcp running for ${dir}. Connect it to your agent (claude mcp add qat -- npx qat mcp), open the agent in this project, and run this again.`)))
+    c.once('error', () => no(new Error(`qatjs migrate --ai: no qatjs mcp running for ${dir}. Connect it to your agent (claude mcp add qatjs -- npx qatjs mcp), open the agent in this project, and run this again.`)))
     createInterface({ input: c }).once('line', (line) => {
       c.end()
       const r = JSON.parse(line)
@@ -126,8 +126,8 @@ export async function proposeAll(dir, { yes = false, log = console.log, ask = (q
     }
   }
   // the result, checked
-  const { checkAll } = await import('@qat/language')
+  const { checkAll } = await import('@qatjs/language')
   const errors = (await checkAll(existsSync(join(dir, 'src')) ? join(dir, 'src') : dir)).filter((d) => d.severity === 'error')
-  log(`qat migrate --ai: ${proposed} proposed, ${applied} applied; qat check: ${errors.length} error${errors.length === 1 ? '' : 's'}`)
+  log(`qatjs migrate --ai: ${proposed} proposed, ${applied} applied; qatjs check: ${errors.length} error${errors.length === 1 ? '' : 's'}`)
   return { proposed, applied, errors: errors.length }
 }

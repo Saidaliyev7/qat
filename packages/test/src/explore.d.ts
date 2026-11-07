@@ -38,7 +38,7 @@ export interface ExploreOptions {
   only?: Record<string, string[]>
   /** what an answered call returns, by name (`'api.search': (args) => …`) */
   answers?: Record<string, unknown>
-  /** a call answered ok without an `answers` entry gets what the app's own function returns, called then (default: null) — `qat check --explore` sets it */
+  /** a call answered ok without an `answers` entry gets what the app's own function returns, called then (default: null) — `qatjs check --explore` sets it */
   through?: boolean
   /** the values typed into a field, by selector (default: '' and a value its type accepts) */
   inputs?: Record<string, unknown[]>

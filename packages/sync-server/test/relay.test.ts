@@ -1,4 +1,4 @@
-// @qat/sync-server (Phase 12 B1, D312) over real WebSockets: a room's operations reach everyone in
+// @qatjs/sync-server (Phase 12 B1, D312) over real WebSockets: a room's operations reach everyone in
 // it (the writer too: that confirms them); a joining client gets what it has not seen; onJoin
 // refuses with 4003; a room past its cap closes with 4013; a newer version closes the older clients
 // with 4009; presence; the log survives a restart in a directory and in Postgres (a stand-in client);
@@ -36,7 +36,7 @@ const until = async (fn: () => boolean) => {
   expect(fn()).toBe(true)
 }
 
-describe('@qat/sync-server', () => {
+describe('@qatjs/sync-server', () => {
   // (14 D, H3: the default let anyone who could name a room write to it — now nobody joins without onJoin)
   it('attach() without onJoin lets nobody join: 4003', async () => {
     const url = await serve(relay(), null)
@@ -226,7 +226,7 @@ describe('@qat/sync-server', () => {
     delete G.__qat_sync_read
   })
 
-  it('a live hub over a WebSocket at /__qat/live (@qat/core/live/ws): the session, its keys, the pushes (12 B2)', async () => {
+  it('a live hub over a WebSocket at /__qat/live (@qatjs/core/live/ws): the session, its keys, the pushes (12 B2)', async () => {
     const { live } = await import('../../server/src/live')
     let n = 1
     const hub = live({ resolve: { n: (_, req) => n + (req.headers.get('cookie') ? 100 : 0) } })

@@ -1,4 +1,4 @@
-// `qat compress`, security outputs (additions §6.1, D132):
+// `qatjs compress`, security outputs (additions §6.1, D132):
 // - `integrity` (SRI, sha384) on every script and stylesheet/preload link index.html references,
 //   and an import map `integrity` section for the chunks loaded later (lazy routes);
 // - dist/csp.json: a strict Content-Security-Policy for the build — 'self' plus the hashes of
@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { fileOf, urlOf } from './base.js'
 
 export const NONCE = '__QAT_CSP_NONCE__'

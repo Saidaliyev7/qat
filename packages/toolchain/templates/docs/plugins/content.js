@@ -1,6 +1,6 @@
 // The site's content: content/*.md, rendered to HTML when the site is built or served (never in the
 // browser). A plugin listed in package.json "qat.plugins" — a Rollup/Vite plugin, so it runs in
-// `qat dev` and in `qat compress` alike. It gives two kinds of module:
+// `qatjs dev` and in `qatjs compress` alike. It gives two kinds of module:
 //
 //   ~content              `pages` (slug and title of each, in order: the sidebar, the search, the
 //                         previous/next links) and `page(slug)`, which imports one page

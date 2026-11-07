@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/vault` (Phase 13.2, D319): device-encrypted, server-blind stores. `store({ persist: 'vault' })`
- * (the compiler routes it here; @qat/store is frozen) keeps its state as AES-256-GCM ciphertext in
- * IndexedDB and, when the app's server has `@qat/server/vault`, a copy of the ciphertext there for
+ * `@qatjs/vault` (Phase 13.2, D319): device-encrypted, server-blind stores. `store({ persist: 'vault' })`
+ * (the compiler routes it here; @qatjs/store is frozen) keeps its state as AES-256-GCM ciphertext in
+ * IndexedDB and, when the app's server has `@qatjs/server/vault`, a copy of the ciphertext there for
  * the user's other devices. The server never holds a key that opens it.
  *
  * Losing every key without the recovery code loses the data: nobody — not the app, not its server —
@@ -20,14 +20,14 @@
  * made (to show its words) and when its words are typed back.
  * @example export const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })
  */
-import { type Signal, batch, effect, report, signal } from '@qat/core'
-import { type Store, type StoreDef, store } from '@qat/store'
+import { type Signal, batch, effect, report, signal } from '@qatjs/core'
+import { type Store, type StoreDef, store } from '@qatjs/store'
 
 /** where the vault stands: 'opening' (reading IndexedDB), 'new' (no vault yet), 'locked', 'unlocked' */
 export type Status = 'opening' | 'new' | 'locked' | 'unlocked'
 /** a vault error's `code`: 'no-prf' (the browser or the passkey cannot derive a key), 'wrong-key' (the passkey, passphrase or code does not open this vault), 'no-vault', 'rolled-back' (the server's copy is older than this device's: refused) */
 export type Code = 'no-prf' | 'wrong-key' | 'no-vault' | 'rolled-back'
-/** a server record, as `@qat/server/vault` keeps it: ciphertext and a version, nothing else */
+/** a server record, as `@qatjs/server/vault` keeps it: ciphertext and a version, nothing else */
 export interface Blob {
   id?: string
   blob: string
@@ -146,7 +146,7 @@ export const local = {
 }
 const o = { url: '/__qat/vault', session: 12 * 36e5 }
 /**
- * Where the server's copy is (default `/__qat/vault`, what `@qat/server/vault` answers), and how
+ * Where the server's copy is (default `/__qat/vault`, what `@qatjs/server/vault` answers), and how
  * long an unlocked device stays unlocked across reloads (default 12 hours; 0: until the tab closes).
  */
 export const configure = (options: { url?: string; session?: number }): void => void Object.assign(o, options)
@@ -224,7 +224,7 @@ export const vault = {
    * Make the vault: its root, wrapped under a new passkey (or `passphrase`). Returns the recovery
    * code, to show once — it is the only way back when every passkey is lost.
    * `escrow` (opt-in, with the user's consent): a share for the app's operator, which with this
-   * device's share opens the vault (2 of 3: device, recovery code, operator; `@qat/vault/escrow`).
+   * device's share opens the vault (2 of 3: device, recovery code, operator; `@qatjs/vault/escrow`).
    */
   create: (options: { passphrase?: string; name?: string; escrow?: { consent: true } } = {}): Promise<string[]> => import('./setup').then((m) => m.create(options)),
   /** open it with a passkey this vault knows, or with its passphrase */

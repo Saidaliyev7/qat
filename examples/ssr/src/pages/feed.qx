@@ -1,5 +1,5 @@
 // A page with a search box and a feed of `data.n` cards: page size is the only variable.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 import Search from '../components/search.qx'
 import Feed from '../components/feed.qx'
 

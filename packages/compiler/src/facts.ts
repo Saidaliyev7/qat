@@ -1,9 +1,9 @@
 /**
- * Bundle facts (additions §6.2.1): what a module tells `qat compress` beyond its imports, read from
+ * Bundle facts (additions §6.2.1): what a module tells `qatjs compress` beyond its imports, read from
  * the source tree the compiler already has (a `.qx`/`.tsx` file's own, or a plain module's).
  *
  * - `calls`: every use of a function imported from a package (a bare specifier other than qat and
- *   @qat/*), with its constant arguments: what semantic shaking reads (`qat.shake.json`). A use
+ *   @qatjs/*), with its constant arguments: what semantic shaking reads (`qat.shake.json`). A use
  *   that is not a call (passed as a value, a namespace used as an object, a spread) has
  *   `args: null`: the reader cannot follow it, so the library keeps everything it could reach;
  * - `messages`: each `t()`-shaped call (an imported `t`): its literal key, the static prefix of a
@@ -38,7 +38,7 @@ export interface MessageFact {
   key: string | null
   /** a template key's static prefix (`t(\`nav.${x}\`)` → 'nav.'); absent: none */
   prefix?: string
-  /** the default text, `t('checkout.title', 'Ödəniş')` (qat i18n extract writes it) */
+  /** the default text, `t('checkout.title', 'Ödəniş')` (qatjs i18n extract writes it) */
   fallback?: string
   start: number
   end: number
@@ -60,7 +60,7 @@ export interface BundleFacts {
   dynamic: string[]
 }
 
-const isPackage = (s: string) => !/^[./]/.test(s) && !/^[a-z]+:/i.test(s) && !s.startsWith('@qat/')
+const isPackage = (s: string) => !/^[./]/.test(s) && !/^[a-z]+:/i.test(s) && !s.startsWith('@qatjs/')
 const isRoutes = (s: string) => /(^|\/)routes(\.[jt]s)?$/.test(s)
 const ROUTER_LINKS = new Set(['navigate', 'redirect'])
 
@@ -139,7 +139,7 @@ export function bundleFacts(program: Node): BundleFacts {
         else if (url !== null) messages.push({ key: null, prefix: url.slice(0, url.indexOf('\u0000')), start: n.start, end: n.end })
         else messages.push({ key: null, start: n.start, end: n.end })
       }
-      if (c.type === 'Identifier' && ROUTER_LINKS.has(c.name) && bound.get(c.name)?.spec === '@qat/router') {
+      if (c.type === 'Identifier' && ROUTER_LINKS.has(c.name) && bound.get(c.name)?.spec === '@qatjs/router') {
         const url = urlOf(n.arguments[0])
         if (url !== null && url.startsWith('/')) links.push({ url, start: n.arguments[0].start, end: n.arguments[0].end })
       }

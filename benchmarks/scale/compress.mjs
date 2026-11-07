@@ -1,11 +1,11 @@
-// `qat compress` on the scale app (Phase 7b, additions §6.2.1):
+// `qatjs compress` on the scale app (Phase 7b, additions §6.2.1):
 //   invalidation — after one edit, the JavaScript a returning visitor downloads again (the files
 //                  whose names are new), for a leaf component, the shared header and the store;
 //   incremental  — a clean build, a build with no change, and one after a one-file change (each of
 //                  the three edits; `oneFile` is the leaf component's, the Phase 8 gate);
 //   identity     — after each edit, the incremental dist/ against a clean build's in another folder:
 //                  the same bytes, file for file.
-//   node compress.mjs [--qat <path to bin/qat.js>] [--runs 5] [--label phase-7b] [--only invalidation|incremental|identity]
+//   node compress.mjs [--qat <path to bin/qatjs.js>] [--runs 5] [--label phase-7b] [--only invalidation|incremental|identity]
 // `--qat` measures another toolchain (an older checkout, for the "before" numbers) on the same app.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -15,7 +15,7 @@ import { gzipSync } from 'node:zlib'
 const here = import.meta.dirname
 const app = join(here, 'app')
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
-const qat = arg('--qat', join(here, '../../packages/toolchain/bin/qat.js'))
+const qat = arg('--qat', join(here, '../../packages/toolchain/bin/qatjs.js'))
 const RUNS = Number(arg('--runs', 5))
 const label = arg('--label', null)
 const only = arg('--only', null)

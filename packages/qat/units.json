@@ -1,5 +1,5 @@
 {
-  "about": "The runtime's removable units (core trimming, additions §6.2). The full core is every unit; `qat compress` keeps the ones an app uses: units with `exports`/`entry` drop out by tree shaking, `flags` are build-time constants (`dist/units/`, src/flags.d.ts) that remove an algorithm inside the modules that stay. `syntax` is what --analyze names as the reason.",
+  "about": "The runtime's removable units (core trimming, additions §6.2). The full core is every unit; `qatjs compress` keeps the ones an app uses: units with `exports`/`entry` drop out by tree shaking, `flags` are build-time constants (`dist/units/`, src/flags.d.ts) that remove an algorithm inside the modules that stay. `syntax` is what --analyze names as the reason.",
   "delegated": "(dbl)?click|focus(in|out)|input|key(down|up)|(mouse|pointer)(down|move|out|over|up)|touch(end|move|start)",
   "flags": {
     "__QAT_SVG__": true,
@@ -32,16 +32,16 @@
     "selector": { "exports": ["selector"], "modules": ["selector.ts"], "syntax": "`selector()`" },
     "watch": { "exports": ["watch"], "modules": ["reactive.ts"], "syntax": "`watch()`" },
     "context": { "exports": ["provide", "inject"], "modules": ["reactive.ts"], "syntax": "`provide()` / `inject()`" },
-    "transition": { "entry": "@qat/core/transition", "flags": ["__QAT_TRANSITION__"], "modules": ["transition.ts", "content.ts"], "syntax": "`transition:`" },
-    "boundary": { "entry": "@qat/core/boundary", "flags": ["__QAT_BOUNDARY__"], "modules": ["boundary.ts", "reactive.ts", "render.ts"], "syntax": "`{try}…{catch}` or `render(…, { onError })`" },
-    "deep": { "entry": "@qat/core/deep", "modules": ["deep-proxy.ts"], "syntax": "deep `state({…})` / `state([…])`" },
-    "deep.collections": { "entry": "@qat/core/deep/collections", "needs": ["deep"], "modules": ["deep-collections.ts"], "syntax": "deep `state(new Map)` / `state(new Set)`" },
-    "portal": { "entry": "@qat/core/portal", "modules": ["portal.ts"], "syntax": "`<Portal>`" },
-    "dynamic": { "entry": "@qat/core/dynamic", "modules": ["dynamic.ts"], "syntax": "`<Dynamic>`" },
-    "element": { "entry": "@qat/core/element", "modules": ["define.ts"], "syntax": "`define()`" },
-    "props": { "entry": "@qat/core/props", "modules": ["props.ts"], "syntax": "`{...spread}` / `...rest` props" },
-    "css": { "entry": "@qat/core/style", "modules": ["style.ts"], "syntax": "a component `<style>` added at run time (`qat dev`; `compress` extracts CSS)" },
-    "keep": { "entry": "@qat/core/keep", "modules": ["keep.ts"], "syntax": "`keepBranch()` (tabs, kept pages)" },
-    "schedule": { "entry": "@qat/core/schedule", "modules": ["schedule.ts"], "syntax": "`defer()` / `transition()` / `chunked()` / `watch(…, { debounce })`" }
+    "transition": { "entry": "@qatjs/core/transition", "flags": ["__QAT_TRANSITION__"], "modules": ["transition.ts", "content.ts"], "syntax": "`transition:`" },
+    "boundary": { "entry": "@qatjs/core/boundary", "flags": ["__QAT_BOUNDARY__"], "modules": ["boundary.ts", "reactive.ts", "render.ts"], "syntax": "`{try}…{catch}` or `render(…, { onError })`" },
+    "deep": { "entry": "@qatjs/core/deep", "modules": ["deep-proxy.ts"], "syntax": "deep `state({…})` / `state([…])`" },
+    "deep.collections": { "entry": "@qatjs/core/deep/collections", "needs": ["deep"], "modules": ["deep-collections.ts"], "syntax": "deep `state(new Map)` / `state(new Set)`" },
+    "portal": { "entry": "@qatjs/core/portal", "modules": ["portal.ts"], "syntax": "`<Portal>`" },
+    "dynamic": { "entry": "@qatjs/core/dynamic", "modules": ["dynamic.ts"], "syntax": "`<Dynamic>`" },
+    "element": { "entry": "@qatjs/core/element", "modules": ["define.ts"], "syntax": "`define()`" },
+    "props": { "entry": "@qatjs/core/props", "modules": ["props.ts"], "syntax": "`{...spread}` / `...rest` props" },
+    "css": { "entry": "@qatjs/core/style", "modules": ["style.ts"], "syntax": "a component `<style>` added at run time (`qatjs dev`; `compress` extracts CSS)" },
+    "keep": { "entry": "@qatjs/core/keep", "modules": ["keep.ts"], "syntax": "`keepBranch()` (tabs, kept pages)" },
+    "schedule": { "entry": "@qatjs/core/schedule", "modules": ["schedule.ts"], "syntax": "`defer()` / `transition()` / `chunked()` / `watch(…, { debounce })`" }
   }
 }

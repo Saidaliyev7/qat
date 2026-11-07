@@ -13,7 +13,7 @@ afterEach(() => {
 })
 
 const ROUTES = (opts: string) => `
-import { page, router } from '@qat/router'
+import { page, router } from '@qatjs/router'
 export default router({ '/': page('./page.qx', ${opts}) })
 `
 const PAGE = `

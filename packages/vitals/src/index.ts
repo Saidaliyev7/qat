@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/vitals` (additions §6.2): LCP, INP, CLS and TTFB from the field, per route pattern, sent to
+ * `@qatjs/vitals` (additions §6.2): LCP, INP, CLS and TTFB from the field, per route pattern, sent to
  * the app's own endpoint. Nothing runs until the app calls `vitals()`.
  *
  *   import routes from './routes.js'
@@ -11,11 +11,11 @@
  * one's when the page is hidden (what follows a return to the page is a new entry). Nothing else is
  * sent: no ids, no URLs.
  */
-import { watch } from '@qat/core'
+import { watch } from '@qatjs/core'
 
 /** what `vitals()` measures: milliseconds, except CLS (a unitless score) */
 export type Metric = 'TTFB' | 'LCP' | 'CLS' | 'INP'
-/** a beacon's body (JSON, sent as text/plain): one route visit; the data source of `qat budget` */
+/** a beacon's body (JSON, sent as text/plain): one route visit; the data source of `qatjs budget` */
 export type VitalsPayload = { $schema: 'https://qat.dev/schema/vitals/v1.json'; version: 1; route: string } & Partial<Record<Metric, number>>
 export interface VitalsOptions {
   /** where the beacons go: a relative path (`'/vitals'`) or a URL on the page's own origin */
@@ -33,7 +33,7 @@ export interface VitalsOptions {
  * @example vitals({ endpoint: '/vitals', router: routes })
  */
 export function vitals({ endpoint, router }: VitalsOptions): void {
-  if (new URL(endpoint, location as any).origin != location.origin) throw Error('@qat/vitals: the endpoint must be same-origin: ' + endpoint)
+  if (new URL(endpoint, location as any).origin != location.origin) throw Error('@qatjs/vitals: the endpoint must be same-origin: ' + endpoint)
   let visit = {} as VitalsPayload
   /** send the current visit (if it measured anything) and start one for `route` */
   const next = (route: string) => {

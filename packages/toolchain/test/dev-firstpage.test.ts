@@ -1,11 +1,11 @@
-// The first page in `qat dev` (D119): modulepreload hints for the route's module set, compiles in a
+// The first page in `qatjs dev` (D119): modulepreload hints for the route's module set, compiles in a
 // worker pool for large projects, compiled components kept across restarts, HTTP/2 with --https.
 import { readFileSync, mkdirSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { connect } from 'node:http2'
 import { dirname, join, relative, resolve } from 'node:path'
 import { WebSocket } from 'ws'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { createCompilePool } from '../src/compile-pool.js'
 import { dev } from '../src/dev.js'
 import { matchRoute } from '../src/preload.js'
@@ -16,10 +16,10 @@ const cacheDir = join(root, 'node_modules/.qat/transform')
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'firstpage-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' } }))
+  write('package.json', JSON.stringify({ name: 'firstpage-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*' } }))
   write('index.html', '<!doctype html><html><head><title>x</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-  write('src/main.js', "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
-  write('src/routes.js', "import { layout, page, router } from '@qat/router'\n\nexport default router({\n  '/': layout('./layouts/shell.qx', {\n    '/': page('./pages/home.qx'),\n    '/users/:id': page('./pages/user.qx'),\n  }),\n  '*': page('./pages/404.qx'),\n})\n")
+  write('src/main.js', "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
+  write('src/routes.js', "import { layout, page, router } from '@qatjs/router'\n\nexport default router({\n  '/': layout('./layouts/shell.qx', {\n    '/': page('./pages/home.qx'),\n    '/users/:id': page('./pages/user.qx'),\n  }),\n  '*': page('./pages/404.qx'),\n})\n")
   write('src/layouts/shell.qx', "import Nav from '../components/nav.qx'\nexport default function Shell() {\n  return <div><Nav /><qat-outlet /></div>\n}\n")
   write('src/components/nav.qx', 'export default function Nav() {\n  return <nav>nav</nav>\n}\n')
   write('src/components/avatar.qx', 'export default function Avatar() {\n  return <img alt="" src="/a.png" />\n}\n')
@@ -53,8 +53,8 @@ describe('modulepreload for the first page', () => {
       const html = await (await fetch(s.url + '/users/7')).text()
       const urls = hints(html)
       expect(urls).toEqual(expect.arrayContaining(['/src/main.js', '/src/routes.js', '/src/layouts/shell.qx', '/src/components/nav.qx', '/src/pages/user.qx', '/src/components/avatar.qx']))
-      expect(urls.some((u) => u.startsWith('/@modules/@qat/core/'))).toBe(true) // the runtime the compiled components import
-      expect(urls.some((u) => u.startsWith('/@modules/@qat/router/'))).toBe(true)
+      expect(urls.some((u) => u.startsWith('/@modules/@qatjs/core/'))).toBe(true) // the runtime the compiled components import
+      expect(urls.some((u) => u.startsWith('/@modules/@qatjs/router/'))).toBe(true)
       expect(urls).not.toContain('/src/pages/home.qx')
       expect(urls).not.toContain('/src/pages/404.qx')
       expect(html.indexOf('<script type="importmap">')).toBeLessThan(html.indexOf('rel="modulepreload"'))
@@ -137,7 +137,7 @@ describe('the compile pool', () => {
   })
 })
 
-describe('qat dev --https', () => {
+describe('qatjs dev --https', () => {
   it('serves HTTP/2 over TLS, with the HMR socket on the same port', async () => {
     const s = await dev({ root, port: 0, log: null, https: true })
     try {

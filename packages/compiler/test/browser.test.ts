@@ -9,7 +9,7 @@ import { compile } from '../src/index'
 const file = process.cwd() + '/packages/compiler/dist/browser/qat-compiler.js'
 const wasm = process.cwd() + '/packages/compiler/dist/browser/oxc-parser.wasm'
 
-describe.skipIf(!existsSync(file))('@qat/compiler/browser', () => {
+describe.skipIf(!existsSync(file))('@qatjs/compiler/browser', () => {
   it('imports nothing: no Node built-ins, no packages, no files next to it', () => {
     const text = readFileSync(file, 'utf8')
     const { program } = parseSync('qat-compiler.js', text)

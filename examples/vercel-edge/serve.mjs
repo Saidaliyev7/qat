@@ -1,5 +1,5 @@
 // The edge build in Vercel's Edge Runtime (11b B4, D304). examples/ssr is copied into .out/ with
-// `package.json#qat.adapter: "edge"` (the generic target: no Node API), built by `qat compress`, and
+// `package.json#qat.adapter: "edge"` (the generic target: no Node API), built by `qatjs compress`, and
 // its dist/server/fetch.mjs bundled into one script and run in edge-runtime — the runtime `vercel
 // dev` runs Edge Functions in, with their globals and nothing more (no `process`, no `require`, no
 // Node built-ins). In front of it, dist/'s files are served as they are, as Vercel's CDN serves a
@@ -13,7 +13,7 @@ import { EdgeRuntime, runServer } from 'edge-runtime'
 import { port } from './ports.js'
 
 const here = import.meta.dirname
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 const ssr = join(here, '../ssr')
 const root = join(here, '.out/ssr-edge')
 rmSync(root, { recursive: true, force: true })

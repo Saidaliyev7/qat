@@ -1,4 +1,4 @@
-import { query } from '@qat/router'
+import { query } from '@qatjs/router'
 
 const tabs = [
   { id: 'overview', name: 'Overview' },

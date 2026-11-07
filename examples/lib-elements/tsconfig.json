@@ -3,7 +3,7 @@
     "strict": true,
     "noEmit": true,
     "jsx": "preserve",
-    "jsxImportSource": "@qat/core",
+    "jsxImportSource": "@qatjs/core",
     "module": "esnext",
     "moduleResolution": "bundler",
     "target": "es2022",

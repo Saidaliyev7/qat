@@ -24,7 +24,7 @@ for (const item of ITEMS)
         // (the harness compiles with the built compiler: a stale build would compare two equal outputs)
         const src = readFileSync(path, 'utf8')
         // (on is asked for: a never-written state stays a signal in a recording build by default, D279)
-        // ((f)'s whole-program input, plan.json: what `qat compress` passes this file)
+        // ((f)'s whole-program input, plan.json: what `qatjs compress` passes this file)
         const plan = join(dir, item, 'plan.json')
         const deferredOf = join(dir, item, 'deferred.json')
         const staticsOf = join(dir, item, 'statics.json')
@@ -32,7 +32,7 @@ for (const item of ITEMS)
         // (10b B1: a deferred component's module loaded with the rest — the gate compares what is shown,
         // not when: a render one tick later is the same model, D286)
         const parts = existsSync(join(dir, item, 'parts')) ? readdirSync(join(dir, item, 'parts')).filter((f) => f.endsWith('.qx')).map((f) => join(dir, item, 'parts', f)) : []
-        const compiled = (options = {}) => compileForTest(src, path, file, '@qat/test/counter', { ...whole, ...options }).code
+        const compiled = (options = {}) => compileForTest(src, path, file, '@qatjs/test/counter', { ...whole, ...options }).code
         expect(compiled({ optimize: { [item]: true } }), 'the optimization changes this file (is packages/compiler built?)').not.toBe(compiled({ optimize: { [item]: false } }))
         const [on] = await loadAll([path, ...parts], dir, { ...whole, optimize: { [item]: true } })
         const [off] = await loadAll([path, ...parts], dir, { ...whole, optimize: { [item]: false } })

@@ -1,4 +1,4 @@
-// What Qat's toolchain serves for a non-JS import (qat dev and qat compress alike): a stylesheet is
+// What Qat's toolchain serves for a non-JS import (qatjs dev and qatjs compress alike): a stylesheet is
 // its CSS text — and, imported for its effect (`import './badge.css'`), the page has it; an asset is
 // its URL (hashed in a build). TypeScript 6 checks side-effect imports, so each kind is declared.
 declare module '*.css' {

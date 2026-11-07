@@ -1,4 +1,4 @@
-import { query } from '@qat/router'
+import { query } from '@qatjs/router'
 
 type Page = { items: { id: number; name: string }[]; page: number; pages: number }
 

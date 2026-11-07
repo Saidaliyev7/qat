@@ -1,12 +1,12 @@
-// `qat init [dir] [--shell | --remote <name>]` (main spec §9): a new app with no config file —
+// `qatjs init [dir] [--shell | --remote <name>]` (main spec §9): a new app with no config file —
 // package.json, index.html, src/main.js, src/routes.js, two pages, and AGENTS.md + CLAUDE.md for
 // agents (D136). Naming follows D46: you
-// import `@qat/core` and `@qat/*` packages; the compiler imports `qat/*` entry points for you.
-// `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qat dev and qat
-// compress from it, so it always matches the installed @qat/federate).
+// import `@qatjs/core` and `@qatjs/*` packages; the compiler imports `qat/*` entry points for you.
+// `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qatjs dev and qat
+// compress from it, so it always matches the installed @qatjs/federate).
 // `--template admin | shop | docs` (9c A2, D252) starts from a whole app instead: templates/<name>/,
 // its brand a placeholder, its messages in locales/en.json with locales/az.json to translate, its
-// qat/ui components copied in by `qat add`, a CI workflow and a README for the first hour.
+// qat/ui components copied in by `qatjs add`, a CI workflow and a README for the first hour.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,21 +21,21 @@ import { RANGE as VERSION } from './version.js'
  */
 export function init(dir = '.', { shell = false, remote = null, agents = false, template = null, log = console.log } = {}) {
   dir = resolve(dir)
-  // `qat init --agents`: AGENTS.md and CLAUDE.md (again) in an existing project
+  // `qatjs init --agents`: AGENTS.md and CLAUDE.md (again) in an existing project
   if (agents) {
     mkdirSync(dir, { recursive: true })
     writeFileSync(join(dir, 'AGENTS.md'), agentsMarkdown())
     writeFileSync(join(dir, 'CLAUDE.md'), claudeMarkdown())
-    log?.(`qat init --agents → ${dir}: AGENTS.md, CLAUDE.md`)
+    log?.(`qatjs init --agents → ${dir}: AGENTS.md, CLAUDE.md`)
     return ['AGENTS.md', 'CLAUDE.md']
   }
-  if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qat init: ${dir} is not empty`)
+  if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qatjs init: ${dir} is not empty`)
   const name = basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'app'
   if (template) return fromTemplate(dir, name, template, log)
-  const deps = { '@qat/core': VERSION, '@qat/router': VERSION, ...(shell || remote ? { '@qat/federate': VERSION } : {}) }
+  const deps = { '@qatjs/core': VERSION, '@qatjs/router': VERSION, ...(shell || remote ? { '@qatjs/federate': VERSION } : {}) }
   /** @type {Record<string, string>} */
   const files = {
-    'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' }, dependencies: deps, devDependencies: { '@qat/toolchain': VERSION } }, null, 2) + '\n',
+    'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' }, dependencies: deps, devDependencies: { '@qatjs/toolchain': VERSION } }, null, 2) + '\n',
     '.gitignore': 'node_modules\ndist\nenv.d.ts\nglob.d.ts\nremotes.d.ts\nsrc/routes.d.ts\n.env.local\n.env.*.local\n',
     'index.html': `<!doctype html>
 <html lang="en">
@@ -54,16 +54,16 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
 `,
     'AGENTS.md': agentsMarkdown(),
     'CLAUDE.md': claudeMarkdown(),
-    // (the Qat favicon, @qat/brand's — 9b B1; a project replaces it with its own)
+    // (the Qat favicon, @qatjs/brand's — 9b B1; a project replaces it with its own)
     'public/favicon.svg': readFileSync(new URL('../templates/favicon.svg', import.meta.url), 'utf8'),
     'src/global.css': ':root { font-family: system-ui, sans-serif; }\nbody { margin: 0; }\n',
-    'src/main.js': `import { render } from '@qat/core'
+    'src/main.js': `import { render } from '@qatjs/core'
 import routes from './routes.js'
 
 render(routes, document.getElementById('app'))
 `,
     'src/routes.js': `// The route table: each page file is a split point. \`to\` (typed links) is generated from it.
-import { page, router } from '@qat/router'
+import { page, router } from '@qatjs/router'
 
 export default router({
   '/': page('./pages/home.qx'),
@@ -96,7 +96,7 @@ button { font: inherit; padding: 0.5rem 1rem; }
 `,
   }
   if (shell)
-    files['qat.federate.js'] = `// A federation shell: its remotes (each one's qat.json). qat dev and qat compress put the boot
+    files['qat.federate.js'] = `// A federation shell: its remotes (each one's qat.json). qatjs dev and qatjs compress put the boot
 // inline in index.html; mount a remote's routes with remote('name', './routes') in routes.js.
 export default {
   name: ${JSON.stringify(name)},
@@ -106,14 +106,14 @@ export default {
 }
 `
   if (remote) {
-    files['qat.federate.js'] = `// A federation remote: what shells may import (qat federate writes dist/qat.json).
+    files['qat.federate.js'] = `// A federation remote: what shells may import (qatjs federate writes dist/qat.json).
 export default {
   name: ${JSON.stringify(remote)},
   exposes: { './routes': './src/remote-routes.js' },
 }
 `
     files['src/remote-routes.js'] = `// The routes a shell mounts with remote(${JSON.stringify(remote)}, './routes'): a table on its own.
-import { page } from '@qat/router'
+import { page } from '@qatjs/router'
 
 export default {
   '/': page('./pages/home.qx'),
@@ -124,11 +124,11 @@ export default {
     mkdirSync(dirname(join(dir, f)), { recursive: true })
     writeFileSync(join(dir, f), text)
   }
-  log?.(`qat init → ${dir}\n  npm install\n  npx qat dev`)
+  log?.(`qatjs init → ${dir}\n  npm install\n  npx qatjs dev`)
   return Object.keys(files)
 }
 
-/** the templates (`qat init --template <name>`) and the qat/ui components each one copies in */
+/** the templates (`qatjs init --template <name>`) and the qat/ui components each one copies in */
 export const TEMPLATES = /** @type {Record<string, string[]>} */ ({
   admin: ['button', 'shell', 'input', 'select', 'table', 'badge', 'avatar', 'breadcrumb', 'dialog', 'list', 'timeline', 'toggle', 'toast', 'empty'],
   shop: ['shell', 'button', 'card', 'badge', 'input', 'form', 'toast', 'empty'],
@@ -140,15 +140,15 @@ export const TEMPLATES = /** @type {Record<string, string[]>} */ ({
 const walk = (from, rel = '') => readdirSync(join(from, rel)).flatMap((f) => (statSync(join(from, rel, f)).isDirectory() ? walk(from, join(rel, f)) : [join(rel, f)]))
 
 /**
- * `qat init <dir> --template <name>`: the template's files with the app's name in them, its qat/ui
- * components (`qat add`), CI, AGENTS.md and CLAUDE.md
+ * `qatjs init <dir> --template <name>`: the template's files with the app's name in them, its qat/ui
+ * components (`qatjs add`), CI, AGENTS.md and CLAUDE.md
  * @param {string} dir
  * @param {string} name
  * @param {string} template
  * @param {((s: string) => void) | null | undefined} log
  */
 async function fromTemplate(dir, name, template, log) {
-  if (!(template in TEMPLATES)) throw new Error(`qat init: no template ${JSON.stringify(template)} (there are ${Object.keys(TEMPLATES).join(', ')})`)
+  if (!(template in TEMPLATES)) throw new Error(`qatjs init: no template ${JSON.stringify(template)} (there are ${Object.keys(TEMPLATES).join(', ')})`)
   const from = fileURLToPath(new URL(`../templates/${template}`, import.meta.url))
   // (my-orders → "My Orders": the brand until you put yours)
   const title = name.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || 'App'
@@ -172,6 +172,6 @@ async function fromTemplate(dir, name, template, log) {
   }
   // the components: copied, the project's own from here on (src/ui/)
   if (TEMPLATES[template].length) await (await import('./add.js')).add(dir, TEMPLATES[template], { surface: 'qx', log: () => {} })
-  log?.(`qat init --template ${template} → ${dir}\n  npm install\n  npx qat dev\n  (README.md: the first hour)`)
+  log?.(`qatjs init --template ${template} → ${dir}\n  npm install\n  npx qatjs dev\n  (README.md: the first hour)`)
   return written
 }

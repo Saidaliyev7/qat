@@ -3,7 +3,7 @@
 //
 //   node profile.mjs [package|closed|none] [--loop 400] [--page heavy|shop]
 import { chromium } from 'playwright-core'
-import { dev } from '@qat/toolchain/src/dev.js'
+import { dev } from '@qatjs/toolchain/src/dev.js'
 import { join } from 'node:path'
 
 const config = process.argv[2] ?? 'package'
@@ -18,7 +18,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const context = await browser.newContext()
   if (config === 'closed') await context.addInitScript(() => sessionStorage.setItem('qat:devtools', 'closed'))
-  if (config === 'none') await context.route((u) => /@qat\/devtools|packages\/devtools\//.test(u.pathname) && !u.pathname.includes('/replay'), (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export {}\n' }))
+  if (config === 'none') await context.route((u) => /@qatjs\/devtools|packages\/devtools\//.test(u.pathname) && !u.pathname.includes('/replay'), (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export {}\n' }))
   const page = await context.newPage()
   await page.goto(new URL(P.url, server.url).href)
   await page.waitForFunction(P.ready)

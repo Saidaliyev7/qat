@@ -1,5 +1,5 @@
-import { layout, page, router } from '@qat/router'
-import { remote } from '@qat/federate'
+import { layout, page, router } from '@qatjs/router'
+import { remote } from '@qatjs/federate'
 
 export default router({
   '/': layout('./layouts/shell.qx', {

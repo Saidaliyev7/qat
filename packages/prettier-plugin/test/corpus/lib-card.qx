@@ -1,4 +1,4 @@
-import type { QatNode } from "@qat/core/jsx-runtime";
+import type { QatNode } from "@qatjs/core/jsx-runtime";
 export default function Card({
   title,
   count = 0,

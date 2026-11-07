@@ -11,7 +11,7 @@
 // each a module of grid/options/) reorder, pin, hide, group, facet, multi-sort, densify and export.
 //
 //   <DataGrid label="Orders" columns={columns} rows={orders} rowKey={(o) => o.id} height={480} selectable bind:selected={picked} on:activate={open} />
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import '../table/table.css'
 import './grid.css'

@@ -40,7 +40,7 @@ describe('reserved identifiers (B5)', () => {
   })
   it('reserved for later phases: not available yet', () => {
     for (const name of ['visible', 'resize', 'lazy']) expect(codes(`export default function A() { ${name}(() => 1); return <p/> }`)).toContain('QX-NOT-AVAILABLE')
-    // defer and transition arrived in Phase 3 (@qat/core/schedule)
+    // defer and transition arrived in Phase 3 (@qatjs/core/schedule)
     expect(codes(`export default function A() { defer(() => 1); transition(() => 1); return <p/> }`)).toEqual([])
   })
 })

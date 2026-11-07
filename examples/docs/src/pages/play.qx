@@ -1,11 +1,11 @@
 // The .qx playground: source → compiled output and diagnostics, compiled in the browser by
-// @qat/compiler/browser in a Web Worker (play/engine.js). The sample's output comes with the page
+// @qatjs/compiler/browser in a Web Worker (play/engine.js). The sample's output comes with the page
 // (compiled at build time); the compiler and its parser .wasm load on the first focus or edit.
 // A docs example opens here with its source in the URL: /play#src=<base64url>.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 import samples from '~docs/samples'
 import Editor from '../components/editor.qx'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 import { applyFix, createEngine, latest, metrics, sourceFromHash } from '../play/engine.js'
 import './play.css'
 

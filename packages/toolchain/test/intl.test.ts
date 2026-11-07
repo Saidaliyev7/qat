@@ -1,4 +1,4 @@
-// qat/ui's language modules (D241): @qat/ui/intl-<lang> is imported by a module that reads the
+// qat/ui's language modules (D241): @qatjs/ui/intl-<lang> is imported by a module that reads the
 // registry, only when the app is configured for that language (locales/<l>.json, <html lang>).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -26,15 +26,15 @@ describe('qat/ui language modules', () => {
     expect(intlLocales(project('catalog', { 'index.html': '<html lang="en">', 'locales/en.json': '{}', 'locales/az.json': '{}' }))).toEqual(['az'])
   })
   it('the import goes to a module that reads the registry, at its end; no other module, and no app without the language, gets it', () => {
-    expect(intlImports('const x = globalThis.__qat_intl', ['az'])).toBe(`const x = globalThis.__qat_intl\nimport '@qat/ui/intl-load-az';\n`)
+    expect(intlImports('const x = globalThis.__qat_intl', ['az'])).toBe(`const x = globalThis.__qat_intl\nimport '@qatjs/ui/intl-load-az';\n`)
     expect(intlImports('const x = 1', ['az'])).toBe('const x = 1')
     expect(intlImports('const x = globalThis.__qat_intl', [])).toBe('const x = globalThis.__qat_intl')
   })
-  it('qat dev: a .qx that reads it, in an app configured for az, imports @qat/ui/intl-az; in an English app it does not', async () => {
+  it('qatjs dev: a .qx that reads it, in an app configured for az, imports @qatjs/ui/intl-az; in an English app it does not', async () => {
     const az = project('dev-az', { 'index.html': '<html lang="az">', 'src/d.qx': reader })
     const en = project('dev-en', { 'index.html': '<html lang="en">', 'src/d.qx': reader })
     const a = await createTransformer({ root: az, env }).transform(join(az, 'src/d.qx'))
     const e = await createTransformer({ root: en, env }).transform(join(en, 'src/d.qx'))
-    expect([a.code.includes(`import '@qat/ui/intl-load-az'`), e.code.includes('@qat/ui/intl-load-az')]).toEqual([true, false])
+    expect([a.code.includes(`import '@qatjs/ui/intl-load-az'`), e.code.includes('@qatjs/ui/intl-load-az')]).toEqual([true, false])
   })
 })

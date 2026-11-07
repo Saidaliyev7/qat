@@ -12,13 +12,13 @@ const entries = Object.values(pkg.exports)
   .filter((e) => e.default.startsWith('./dist/')) // types-only entries (jsx-runtime) are not built
   .map((e) => dir + 'src/' + e.default.replace('./dist/', '').replace(/\.js$/, '.ts'))
 // (an entry that imports the package's own name is built on its own: it is over the package, not
-// a part of it, and joining the split would move the other entries' bytes — `@qat/core/i18n`,
-// `@qat/form/contract`)
-// (an import statement, not a comment's example: `@qat/server`'s docs mention its own name)
+// a part of it, and joining the split would move the other entries' bytes — `@qatjs/core/i18n`,
+// `@qatjs/form/contract`)
+// (an import statement, not a comment's example: `@qatjs/server`'s docs mention its own name)
 const own = (f) => new RegExp(`^import [^\\n]* from '${pkg.name.replace(/[/@]/g, '\\$&')}'`, 'm').test(readFileSync(f, 'utf8'))
 // (and an entry that says so on a line of its own — `// (built apart: …)` — is built alone: it shares
 // no code, and in the split build its text would still change how the shared chunks are minified —
-// a byte of the core for a name in `@qat/core/invariant`, Phase 10 A2)
+// a byte of the core for a name in `@qatjs/core/invariant`, Phase 10 A2)
 const leaf = (f) => /^\/\/ \(built apart: /m.test(readFileSync(f, 'utf8'))
 const apart = entries.filter((f) => own(f) || leaf(f))
 const common = {
@@ -29,13 +29,13 @@ const common = {
   target: 'es2022',
   platform: 'neutral',
   mangleProps: /^_[a-z]/,
-  // (an entry importing the package's own name keeps it external: `@qat/form/contract` adds no byte to `@qat/form`)
-  // (and its dependencies: a server package's — `ws` for @qat/sync-server — are installed with it)
+  // (an entry importing the package's own name keeps it external: `@qatjs/form/contract` adds no byte to `@qatjs/form`)
+  // (and its dependencies: a server package's — `ws` for @qatjs/sync-server — are installed with it)
   external: [...Object.keys({ ...pkg.peerDependencies, ...pkg.dependencies }).flatMap((d) => [d, d + '/*']), pkg.name, 'node:*'],
   logLevel: 'warning',
 }
 // core trimming (packages/qat/units.json): dist/ and dist/min/ are the full core (every unit flag
-// at its full value, folded away); dist/units/ keeps the flags free for `qat compress` to define
+// at its full value, folded away); dist/units/ keeps the flags free for `qatjs compress` to define
 const flags = existsSync(dir + 'units.json') ? JSON.parse(readFileSync(dir + 'units.json', 'utf8')).flags : null
 const full = Object.fromEntries(Object.entries(flags ?? {}).map(([k, v]) => [k, JSON.stringify(v)]))
 rmSync(dir + 'dist', { recursive: true, force: true })

@@ -1,16 +1,16 @@
-// Builds the apps (qat federate): the remotes' qat.json and assets, the shell's dist/.
+// Builds the apps (qatjs federate): the remotes' qat.json and assets, the shell's dist/.
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
-const qat = join(import.meta.dirname, '../../packages/toolchain/bin/qat.js') // (URL.pathname is /C:/… on Windows)
-// the Angular remote is built by the Angular CLI first; qat federate only writes its qat.json
+const qat = join(import.meta.dirname, '../../packages/toolchain/bin/qatjs.js') // (URL.pathname is /C:/… on Windows)
+// the Angular remote is built by the Angular CLI first; qatjs federate only writes its qat.json
 execFileSync(process.execPath, [join(import.meta.dirname, 'angular-widgets/node_modules/@angular/cli/bin/ng.js'), 'build'], { cwd: join(import.meta.dirname, 'angular-widgets'), stdio: 'inherit', env: { ...process.env, NG_CLI_ANALYTICS: 'false' } })
 for (const app of ['payments', 'account', 'widgets', 'angular-widgets', 'vue-widgets', 'vue-dates', 'ng-orders']) execFileSync(process.execPath, [qat, 'federate', app], { cwd: import.meta.dirname, stdio: 'inherit' })
 
 // The shell's core is trimmed to the union of its own units and every remote's qat.json `uses`, so
-// `qat federate shell` reads the remotes' manifests at their URLs (as a deployed shell would): here,
+// `qatjs federate shell` reads the remotes' manifests at their URLs (as a deployed shell would): here,
 // while the shell builds, each remote's qat.json is served on its port (unless its preview server
 // already is).
 // (the federation tests pick each remote's port: QAT_TEST_PORT_FED_<APP>, ports.js)

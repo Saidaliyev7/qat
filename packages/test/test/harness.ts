@@ -1,10 +1,10 @@
 // qat/test's own test harness: a component and the local files it imports, compiled for a test
 // (compileForTest: recording, effects counted) into test/.out, their bare imports left as they are —
-// so the component, qat/test and @qat/devtools share one runtime (qat's dist).
+// so the component, qat/test and @qatjs/devtools share one runtime (qat's dist).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { transformSync } from 'esbuild'
-import { compileRoutes } from '@qat/compiler'
+import { compileRoutes } from '@qatjs/compiler'
 import { compileForTest, countable } from '../src/transform.js'
 
 const out = join(process.cwd(), 'packages/test/test/.out')
@@ -41,7 +41,7 @@ export async function loadAll(files: string[], root: string, options: Record<str
     code = code
       .replace(/^import ['"][^'"]+\.css['"](?: with \{[^}]*\})?;?\n?/gm, '')
       .replace(/(from |import |import\()(['"])([^'"]+)\2/g, (m, kw, _q, spec) => {
-        if (spec === '@qat/test/counter') return kw + JSON.stringify(counter)
+        if (spec === '@qatjs/test/counter') return kw + JSON.stringify(counter)
         if (spec.startsWith('.')) return kw + JSON.stringify(emit(resolve(dirname(abs), spec)))
         return m
       })

@@ -10,9 +10,9 @@ node measure.js --label x   # dev cold start, HMR leaf/shared, compress, check â
 node vscode.mjs             # LSP completion latency in a real VS Code on a 2,000-line .qx
 node compress.mjs --label x # compress (Phase 7b): re-download after an edit (leaf, shared, store),
                             # incremental timings (clean, no change, one file) â†’ results/x.json
-                            # (--qat <bin/qat.js>: another toolchain, for "before" numbers)
-node route-sets.mjs         # after `qat compress app`: sampled routes against the network in Chrome
-node graph.mjs --base <bin/qat.js> --label x
+                            # (--qat <bin/qatjs.js>: another toolchain, for "before" numbers)
+node route-sets.mjs         # after `qatjs compress app`: sampled routes against the network in Chrome
+node graph.mjs --base <bin/qatjs.js> --label x
                             # the program graph's cost (Phase 8 B1): compress against a toolchain
                             # without it (clean, no change, one file: leaf, shared, store), dev's
                             # per-transform cost, graph.json's size and the route slices'

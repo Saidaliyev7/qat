@@ -4,12 +4,12 @@
 //   git worktree add <dir> phase-9 && (cd <dir> && pnpm install --ignore-scripts && pnpm build)
 //   node scripts/upgrade/fixture.mjs <dir>
 //
-// - phase-9-shop: `qat init --template shop`, as it is;
-// - phase-9-moves: `qat init`, then `qat add date select toggle badge`, a page that imports
+// - phase-9-shop: `qatjs init --template shop`, as it is;
+// - phase-9-moves: `qatjs init`, then `qatjs add date select toggle badge`, a page that imports
 //   Calendar from date and Combobox from select (both moved since), badge's CSS changed by the
 //   project, and toggle copied but imported by nothing (examples/admin's stale copy, D297).
 // The fonts are left out (binaries.json keeps each one's sha256); the test copies them from the
-// current @qat/ui, after checking they are the same bytes.
+// current @qatjs/ui, after checking they are the same bytes.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ import { join, relative } from 'node:path'
 
 const checkout = process.argv[2]
 if (!checkout) throw new Error('usage: node scripts/upgrade/fixture.mjs <a built checkout of phase-9>')
-const qat = (/** @type {string[]} */ args, /** @type {string} */ cwd) => execFileSync(process.execPath, [join(checkout, 'packages/toolchain/bin/qat.js'), ...args], { cwd, stdio: 'pipe' })
+const qat = (/** @type {string[]} */ args, /** @type {string} */ cwd) => execFileSync(process.execPath, [join(checkout, 'packages/toolchain/bin/qatjs.js'), ...args], { cwd, stdio: 'pipe' })
 const out = join(import.meta.dirname, '../../packages/toolchain/test/fixtures/upgrade')
 const work = join(tmpdir(), `qat-upgrade-fixture-${process.pid}`)
 rmSync(work, { recursive: true, force: true })

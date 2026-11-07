@@ -12,7 +12,7 @@
 //              route set (a requester with another set would make some route load code it does
 //              not need)
 //   route-set  under 3 kB with no requester of its set: one chunk per route set
-//   package    a package's modules (qat and @qat/* count as one package) per route set: one unit,
+//   package    a package's modules (qat and @qatjs/* count as one package) per route set: one unit,
 //              placed by the rules above as a whole
 //
 // A module statically reached from an entry is loaded with it, so a split point that only that
@@ -20,7 +20,7 @@
 // Modules of one static import cycle stay together, and no merge creates a cycle between chunks
 // (its execution order would depend on which chunk loads first).
 //
-// The same function runs in `qat compress` (over Rolldown's graph) and in `qat dev` (over the
+// The same function runs in `qatjs compress` (over Rolldown's graph) and in `qatjs dev` (over the
 // compiler's, for the production view of the current route).
 
 /** "modules smaller than 3 kB (minified)" */

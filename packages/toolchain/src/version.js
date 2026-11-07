@@ -1,4 +1,4 @@
-// The toolchain's own version (its package.json). `qat init` and `qat migrate --write-package`
+// The toolchain's own version (its package.json). `qatjs init` and `qatjs migrate --write-package`
 // write `^<version>` as the range of the Qat packages: every Qat package is released with the
 // same version.
 import { readFileSync } from 'node:fs'

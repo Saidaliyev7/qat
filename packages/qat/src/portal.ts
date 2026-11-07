@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `@qat/core/portal`: <Portal> (imported by compiled `<Portal>`; fix prompt A4).
+// `@qatjs/core/portal`: <Portal> (imported by compiled `<Portal>`; fix prompt A4).
 import { type Content, dynamic, removeNodes } from './dom'
 import { onCleanup } from './reactive'
 import { R } from './renderer'

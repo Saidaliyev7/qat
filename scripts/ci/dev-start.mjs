@@ -1,4 +1,4 @@
-// `qat dev`'s start, alone, in a process of its own (D235): the dev server on the app at argv[2],
+// `qatjs dev`'s start, alone, in a process of its own (D235): the dev server on the app at argv[2],
 // started, ready, closed. With `--profile <file>`, a CPU profile of exactly what `ready` measures —
 // dev() from its call to ready, the inspector's profiler started just before it — for
 // .github/workflows/profile.yml (read by profile-shares.mjs).

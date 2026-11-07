@@ -77,12 +77,12 @@ describe('state(null) is deep-capable (D13 revised)', () => {
     t.q('p').click()
     expect(t.q('p').textContent).toBe('2-2')
   })
-  it('a Map assigned to state(null) is deep and imports @qat/core/deep/collections', async () => {
+  it('a Map assigned to state(null) is deep and imports @qatjs/core/deep/collections', async () => {
     const src = `export default function A() {
       let m = state(null)
       return <p on:click={() => (m ? m.set('k', (m.get('k') ?? 0) + 1) : (m = new Map()))}>{m ? m.get('k') ?? 0 : '-'}</p>
     }`
-    expect(qx(src).code).toContain("import '@qat/core/deep/collections'")
+    expect(qx(src).code).toContain("import '@qatjs/core/deep/collections'")
     const t = await app(src)
     t.q('p').click()
     t.q('p').click()
@@ -92,7 +92,7 @@ describe('state(null) is deep-capable (D13 revised)', () => {
     const out = qx(`export default function A() { let u = state(null); return <p on:click={() => (u = { a: 1 })}>{u?.a}</p> }`).code
     expect(out).toContain('const u = signal(null)')
     expect(out).toContain('u.set(deep({ a: 1 }))')
-    expect(out).toContain("import { deep } from '@qat/core/deep'")
+    expect(out).toContain("import { deep } from '@qatjs/core/deep'")
   })
   it('a primitive-only type argument is a plain signal: state<number | null>(null)', () => {
     for (const t of ['number | null', "'a' | 'b' | undefined", 'string', '(boolean | null)'])
@@ -201,16 +201,16 @@ describe('load', () => {
     }`)
     await vi.waitFor(() => expect(t.text()).toBe('failed: x'))
   })
-  it('error: load must initialize a variable; compiles to createLoad from @qat/load', () => {
+  it('error: load must initialize a variable; compiles to createLoad from @qatjs/load', () => {
     expect(codes(`export default function A() { load(() => 1); return <p/> }`)).toContain('QX-MACRO-DECL')
-    expect(qx(`export default function A() { let r = load(() => 1); return <p>{r.data}</p> }`).code).toContain("import { createLoad } from '@qat/load'")
+    expect(qx(`export default function A() { let r = load(() => 1); return <p>{r.data}</p> }`).code).toContain("import { createLoad } from '@qatjs/load'")
   })
 })
 
 describe('a load by another name: query() and pages() read as load does (11b, D298)', () => {
   const out = (src: string, filename?: string) => qx(src, filename ? { filename } : {}).code
   it('basic: query()’s loading, data, error are read as calls — in markup, setup and handlers', () => {
-    const code = out(`import { query } from '@qat/tanstack-query'
+    const code = out(`import { query } from '@qatjs/tanstack-query'
 export default function A() {
   const q = query(() => fetch('/x'), { key: ['x'] })
   const n = () => q.data?.length
@@ -225,7 +225,7 @@ export default function A() {
     expect(code).not.toContain('createLoad')
   })
   it('pages(): loading, data, error as calls; items (a deep store), next() and hasNext() as written', () => {
-    const code = out(`import { pages } from '@qat/load/pages'
+    const code = out(`import { pages } from '@qatjs/load/pages'
 export default function A() {
   let list = pages(['o'], (c) => fetch('/o?c=' + c))
   return <ul on:click={() => list.next()}>{list.loading ? '…' : list.items.length}{list.hasNext() ? '+' : ''}</ul>
@@ -236,12 +236,12 @@ export default function A() {
     expect(code).toContain('list.hasNext()')
   })
   it('closure and already called: `q.data()` stays one call (a load’s too)', () => {
-    expect(out(`import { query } from '@qat/tanstack-query'
+    expect(out(`import { query } from '@qatjs/tanstack-query'
 export default function A() { const q = query(() => 1, { key: 'k' }); return <p>{q.data()}</p> }`)).not.toContain('q.data()()')
     expect(out(`export default function A() { let r = load(() => 1); return <p>{r.data()}</p> }`)).not.toContain('r.data()()')
   })
   it('nested: a query in a block and a list reads as calls', () => {
-    const code = out(`import { query } from '@qat/tanstack-query'
+    const code = out(`import { query } from '@qatjs/tanstack-query'
 export default function A() {
   const q = query(() => [1], { key: 'k' })
   return <div>{if (q.loading)}<i>…</i>{else}{for (const x of q.data ?? [])}<b>{x}</b>{/for}{/if}</div>
@@ -253,7 +253,7 @@ export default function A() {
     expect(out(`import { query } from './my-query'
 export default function A() { const q = query(); return <p>{q.data}</p> }`)).not.toContain('q.data()')
     expect(out(`export default function A() { const query = (x: any) => x; const q = query({ data: 1 }); return <p>{q.data}</p> }`)).not.toContain('q.data()')
-    expect(out(`import { query } from '@qat/tanstack-query'
+    expect(out(`import { query } from '@qatjs/tanstack-query'
 export default function A() { const q = query(() => 1, { key: 'k' }); return <p>{q.data()}</p> }`, 'a.tsx')).toMatch(/q\.data\(\)(?!\()/)
   })
 })
@@ -280,8 +280,8 @@ export default function A() {
   const got = kinds({ initial: { email: draft.email }, tags: [draft.email] })
   return <p>{got}</p>
 }`,
-      // (a store as @qat/store makes one: a function of its view, marked SIG, its fields signals)
-      'd.js': "import { SIG, signal } from '@qat/core'\nexport const draft = Object.assign(() => ({ email: 'ann@x.az' }), { email: signal('ann@x.az'), [SIG]: true })\n",
+      // (a store as @qatjs/store makes one: a function of its view, marked SIG, its fields signals)
+      'd.js': "import { SIG, signal } from '@qatjs/core'\nexport const draft = Object.assign(() => ({ email: 'ann@x.az' }), { email: signal('ann@x.az'), [SIG]: true })\n",
       'k.js': 'export const kinds = (o) => `${typeof o.initial.email} ${typeof o.tags[0]}`\n',
     })
     const host = document.createElement('div')
@@ -293,7 +293,7 @@ export default function A() {
 })
 
 describe('load: signals in the function read as values (B1, as in derived/effect)', () => {
-  const STORE = `import { signal } from '@qat/core'\nexport const page = signal(3)\n`
+  const STORE = `import { signal } from '@qatjs/core'\nexport const page = signal(3)\n`
   it('local state reads as x()', async () => {
     const src = `export default function A() {
       let n = state(2)
@@ -354,7 +354,7 @@ describe('load: signals in the function read as values (B1, as in derived/effect
 })
 
 describe('load: the key is reactive, in an array and as a function (D161)', () => {
-  const STORE = `import { signal } from '@qat/core'\nexport const page = signal(1)\n`
+  const STORE = `import { signal } from '@qatjs/core'\nexport const page = signal(1)\n`
   const settle = () => new Promise((r) => setTimeout(r, 10))
   /** requests stay open until the test resolves them; the loader reads nothing reactive, so a refetch comes from the key */
   const api = () => {
@@ -462,7 +462,7 @@ describe('arrow-wrapped sources are never silent (D162)', () => {
     expect(codes(`export default function A() { const C = lazy(() => import('./c.qx'), { on: 'visible' }); return <p/> }`)).toContain('QX-NOT-AVAILABLE')
   })
   it('.tsx keeps its getters: watch(() => x(), fn) and derived(() => …) are the .tsx forms', () => {
-    const r = qx(`import { state, watch, derived } from '@qat/core'\nexport default function C() { const n = state(0); const d = derived(() => n() * 2); watch(() => n(), (v) => v); return <p>{d()}</p> }`, { filename: 'case.tsx' })
+    const r = qx(`import { state, watch, derived } from '@qatjs/core'\nexport default function C() { const n = state(0); const d = derived(() => n() * 2); watch(() => n(), (v) => v); return <p>{d()}</p> }`, { filename: 'case.tsx' })
     expect(r.errors).toEqual([])
     expect(r.code).toContain('watch(() => n(), (v) => v)')
   })
@@ -474,7 +474,7 @@ describe('watch: an imported signal as the source reads through u() (B1)', () =>
     const t = await app({
       'main.qx': `import { page } from './store.js'
         export default function A() { watch(page, (now, before) => __log.push(before + '>' + now)); return <p on:click={() => page.set(5)}>x</p> }`,
-      'store.js': `import { signal } from '@qat/core'\nexport const page = signal(3)\n`,
+      'store.js': `import { signal } from '@qatjs/core'\nexport const page = signal(3)\n`,
     })
     t.q('p').click()
     expect(g.__log).toEqual(['3>5'])
@@ -872,10 +872,10 @@ describe('shallow', () => {
     void t
     expect(g.__got).toBe(g.__raw)
   })
-  it('nested: compiles to a plain signal without @qat/core/deep', () => {
+  it('nested: compiles to a plain signal without @qatjs/core/deep', () => {
     const out = qx(`export default function A() { let xs = shallow([1]); return <p>{xs.length}</p> }`).code
     expect(out).toContain('const xs = signal([1])')
-    expect(out).not.toContain('@qat/core/deep')
+    expect(out).not.toContain('@qatjs/core/deep')
   })
   it('error: shallow must initialize a variable', () => {
     expect(codes(`export default function A() { use(shallow([])); return <p/> }`)).toContain('QX-MACRO-DECL')
@@ -992,7 +992,7 @@ describe('batch', () => {
     expect(g.__log).toEqual([0, 2])
   })
   it('error: batch cannot be imported', () => {
-    expect(codes(`import { batch } from '@qat/core'`)).toContain('QX-RESERVED')
+    expect(codes(`import { batch } from '@qatjs/core'`)).toContain('QX-RESERVED')
   })
 })
 
@@ -1009,7 +1009,7 @@ describe('a live load: `load(fn, { live: true, key })` (Phase 12 B2, D313)', () 
   it('compiles to live(createLoad, fn, options), its key a getter', () => {
     const { code, diagnostics } = qx(`export default function S({ id }) {\n  let stock = load(() => fetch('/s/' + id).then((r) => r.json()), { live: true, key: ['stock', id] })\n  return <p>{stock.data}</p>\n}`)
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([])
-    expect(code).toContain("import { live } from '@qat/core/live'")
+    expect(code).toContain("import { live } from '@qatjs/core/live'")
     expect(code).toMatch(/live\(createLoad, \(\) => fetch\('\/s\/' \+ props\.id\)\.then\(\(r\) => r\.json\(\)\), \{ live: true, key: \(\) => \['stock', props\.id\] \}\)/)
   })
   it('QX-LIVE-KEY: a live load with no key, unless an api operation keys it', () => {
@@ -1044,15 +1044,15 @@ describe('a live load: `load(fn, { live: true, key })` (Phase 12 B2, D313)', () 
   })
 })
 
-describe('@qat/core/scenario in a file (Phase 12 B3, D314)', () => {
-  const SRC = (body: string) => `import { scenario } from '@qat/core/scenario'\nimport { setStatus } from './api.js'\n${body}`
+describe('@qatjs/core/scenario in a file (Phase 12 B3, D314)', () => {
+  const SRC = (body: string) => `import { scenario } from '@qatjs/core/scenario'\nimport { setStatus } from './api.js'\n${body}`
   it('`<App scope={s} />` is the component within the scenario; with loads in the file, their cache the scenario’s', () => {
     const { code } = qx(SRC(`import Page from './page.qx'\nexport default function App() {\n  let r = load(() => fetch('/x'))\n  const s = scenario({ name: 'Try' })\n  return <main><Page scope={s} title="t" /></main>\n}`))
-    expect(code).toContain("import { scenario, within } from '@qat/core/scenario'")
+    expect(code).toContain("import { scenario, within } from '@qatjs/core/scenario'")
     expect(code).toMatch(/within\((u\()?s\)?, \(\) => component\(Page, \{ title: 't' \}\), LoadCache\)/)
-    // (@qat/core/scenario's own <Compare scope={s}> takes it as a prop)
-    expect(qx(SRC(`import { Compare } from '@qat/core/scenario'\nexport default function A() { const s = scenario({ name: 'x' }); return <Compare scope={s}>{() => 1}</Compare> }`)).code).toMatch(/component\(Compare, \{ get scope\(\) \{ return u\(s\) \}/)
-    // (without @qat/core/scenario, `scope` is a prop as any other)
+    // (@qatjs/core/scenario's own <Compare scope={s}> takes it as a prop)
+    expect(qx(SRC(`import { Compare } from '@qatjs/core/scenario'\nexport default function A() { const s = scenario({ name: 'x' }); return <Compare scope={s}>{() => 1}</Compare> }`)).code).toMatch(/component\(Compare, \{ get scope\(\) \{ return u\(s\) \}/)
+    // (without @qatjs/core/scenario, `scope` is a prop as any other)
     expect(qx(`import Page from './page.qx'\nexport default function App() { return <Page scope={1} /> }`).code).toContain('scope: 1')
   })
   it('QX-SCENARIO-UNTRACKED: a request, storage, a socket in run() or a mutate’s apply — through this file’s functions too; a commit may', () => {

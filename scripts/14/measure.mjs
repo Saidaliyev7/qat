@@ -22,7 +22,7 @@ const LABEL = smoke ? 'phase-14-smoke' : 'phase-14'
 const outDir = join(repo, 'benchmarks/14')
 const outFile = join(outDir, smoke ? 'results-smoke.json' : 'results.json')
 const node = process.execPath
-const qat = join(repo, 'packages/toolchain/bin/qat.js')
+const qat = join(repo, 'packages/toolchain/bin/qatjs.js')
 const load = () => loadavg().map((l) => Math.round(l * 100) / 100)
 const newest = (dir, re) => (existsSync(dir) ? readdirSync(dir).filter((f) => re.test(f)).map((f) => join(dir, f)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0] ?? null : null)
 const json = (f) => {

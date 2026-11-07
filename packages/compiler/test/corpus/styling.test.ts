@@ -77,7 +77,7 @@ describe('QX-VARIANT-UNSTYLED', () => {
     expect(diags(one(`<p class:size={'xl'}>x</p>`, css))).toEqual(['QX-VARIANT-UNSTYLED 2:13'])
   })
   it('in .tsx too', () => {
-    const r = qx(`import { state } from '@qat/core'\nimport './a.css' with { scope: 'component' }\nexport default function A() {\n  const size = state<'s' | 'xl'>('s')\n  return <p class:size={size()}>x</p>\n}\n`, { filename: '/x/a.tsx', readFile: () => '.size-s { }' })
+    const r = qx(`import { state } from '@qatjs/core'\nimport './a.css' with { scope: 'component' }\nexport default function A() {\n  const size = state<'s' | 'xl'>('s')\n  return <p class:size={size()}>x</p>\n}\n`, { filename: '/x/a.tsx', readFile: () => '.size-s { }' })
     expect(r.diagnostics.map((d) => d.code)).toEqual([])
     // (a call is not a typed identifier: the union check needs the variable itself in .tsx)
   })

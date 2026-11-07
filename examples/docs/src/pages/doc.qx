@@ -2,8 +2,8 @@
 // the repository's own Markdown, so innerHTML is the right tool here (QX-HTML: content we wrote).
 // At /v/<minor>/<page> (B3, D303): a page of the previous minor, under a note linking the current
 // one; or the current page under its version. Every page names its current address as canonical.
-import { t } from '@qat/core/i18n'
-import { Head } from '@qat/head'
+import { t } from '@qatjs/core/i18n'
+import { Head } from '@qatjs/head'
 
 export default function Doc({ data }) {
   return (

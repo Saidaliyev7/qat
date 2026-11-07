@@ -3,9 +3,9 @@
 // the qat/ui layout, which shows its props, events and keys), the two playgrounds, the benchmark
 // pages and 404. The site layout holds the top bar and the sidebar; the docs layout inside it
 // (keyed '': it adds no path) holds the table of contents and the previous/next links. Every page
-// is 'static': `qat compress --static` renders it at build (each docs page through `paths`), and
+// is 'static': `qatjs compress --static` renders it at build (each docs page through `paths`), and
 // the browser resumes it.
-import { layout, notFound, page, redirect, router } from '@qat/router'
+import { layout, notFound, page, redirect, router } from '@qatjs/router'
 import { doc, pages } from '~docs'
 import { archived, paths as versioned } from '~docs/archive'
 

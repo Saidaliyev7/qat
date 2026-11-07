@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { branch, component, insert, render, signal, template } from '@qat/core'
+import { branch, component, insert, render, signal, template } from '@qatjs/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Head, head } from '../src'
 

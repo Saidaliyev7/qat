@@ -1,4 +1,4 @@
-// Verifies the prerendered dist/ (`qat compress --static`: node prerender.mjs first): for every route,
+// Verifies the prerendered dist/ (`qatjs compress --static`: node prerender.mjs first): for every route,
 //   - the file exists, with the page's own <title>, meta description, h1 and the app's module script,
 //     and no URL of the server it was rendered on
 //   - without JavaScript it is the page: its h1, its content, the sidebar's links

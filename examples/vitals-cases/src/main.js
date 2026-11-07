@@ -1,5 +1,5 @@
-import { render } from '@qat/core'
-import { vitals } from '@qat/vitals'
+import { render } from '@qatjs/core'
+import { vitals } from '@qatjs/vitals'
 import routes from './routes.js'
 
 vitals({ endpoint: '/vitals', router: routes })

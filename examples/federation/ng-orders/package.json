@@ -4,7 +4,7 @@
   "type": "module",
   "description": "An Angular remote qat builds (Phase 10 B3): a standalone component on Angular Material, Angular shared with every Angular remote qat builds.",
   "dependencies": {
-    "@qat/bridge-angular": "workspace:*",
+    "@qatjs/bridge-angular": "workspace:*",
     "@angular/cdk": "22.2.3",
     "@angular/common": "22.2.3",
     "@angular/compiler": "22.2.3",
@@ -16,6 +16,6 @@
   },
   "devDependencies": {
     "@angular/compiler-cli": "22.2.3",
-    "@qat/toolchain": "workspace:*"
+    "@qatjs/toolchain": "workspace:*"
   }
 }

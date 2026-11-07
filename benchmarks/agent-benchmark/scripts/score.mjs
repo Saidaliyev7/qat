@@ -10,7 +10,7 @@ import { join, relative } from 'node:path'
 import { startAPI } from '../api/server.mjs'
 import { BENCH } from './prepare.mjs'
 
-const QAT = join(BENCH, '../../packages/toolchain/bin/qat.js')
+const QAT = join(BENCH, '../../packages/toolchain/bin/qatjs.js')
 /** a child process, awaited without blocking this one (the API answers from here meanwhile) */
 const run = (/** @type {string[]} */ args, /** @type {any} */ opts) =>
   new Promise((ok) => {

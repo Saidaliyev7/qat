@@ -1,11 +1,11 @@
-// Corpus: Phase 11a A1, D293 — `virtual()` (@qat/ui/virtual) as the compiler knows it: a `{for}` over
+// Corpus: Phase 11a A1, D293 — `virtual()` (@qatjs/ui/virtual) as the compiler knows it: a `{for}` over
 // a virtual is its recycler (`v.list((row, i) => …)`, the row an accessor, 10a's selector applied),
 // its items passed as a function in .qx, the virtual never read as a signal nor a snapshot. And the
 // literal form of a style directive, `style:position="relative"`, which compiled to nothing before.
 import { describe, expect, it } from 'vitest'
 import { compile } from '../../src/index'
 
-const qx = (body: string, imp = "import { virtual } from '@qat/ui/virtual'") => compile(`${imp}\nexport default function L({ rows }) {\n  let sel = state(-1)\n${body}\n}`, { filename: 'src/l.qx' })
+const qx = (body: string, imp = "import { virtual } from '@qatjs/ui/virtual'") => compile(`${imp}\nexport default function L({ rows }) {\n  let sel = state(-1)\n${body}\n}`, { filename: 'src/l.qx' })
 const LIST = `  const v = virtual(rows, { size: 32 })
   let el
   mount(() => v.attach(el))

@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/policy/v1.json",
-  "title": "qat check --policy --json (the permissions audit)",
-  "description": "The permissions audit of @qat/policy (Phase 9a B3): from the program graph, per route the permissions its guards and loads ask for (`required`; none: `open`, reachable without any) and what the components it renders ask for (`used`), the roles of policy.json that reach it; per component its `can()` permissions; the declared permissions nothing uses.",
+  "title": "qatjs check --policy --json (the permissions audit)",
+  "description": "The permissions audit of @qatjs/policy (Phase 9a B3): from the program graph, per route the permissions its guards and loads ask for (`required`; none: `open`, reachable without any) and what the components it renders ask for (`used`), the roles of policy.json that reach it; per component its `can()` permissions; the declared permissions nothing uses.",
   "type": "object",
   "required": ["$schema", "version", "source", "declared", "roles", "routes", "components", "unused", "open"],
   "properties": {

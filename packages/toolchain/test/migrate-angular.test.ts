@@ -1,7 +1,7 @@
-// `qat migrate` for Angular (Phase 10 B2): the template parser, expressions and pipes, the RxJS
+// `qatjs migrate` for Angular (Phase 10 B2): the template parser, expressions and pipes, the RxJS
 // streams by what they are, the fixture app converted (each mapping, the honest unconverted list,
 // every output compiling), --keep-unconverted, the DI map, the audit, package.json, and the
-// converted fixture built with `qat compress`.
+// converted fixture built with `qatjs compress`.
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -14,7 +14,7 @@ import { auditAngular, isAngular, writeAngularPackage } from '../src/migrate-ang
 
 const repo = process.cwd()
 const fixture = join(repo, 'packages/toolchain/test/fixtures/angular-app')
-const qat = join(repo, 'packages/toolchain/bin/qat.js')
+const qat = join(repo, 'packages/toolchain/bin/qatjs.js')
 
 describe('the template parser', () => {
   it('control flow blocks, structural directives and every binding kind', () => {
@@ -65,7 +65,7 @@ describe('RxJS by what the stream is', () => {
 })
 
 describe('code rewriting', () => {
-  it('a reactive form’s API on @qat/form (an error by validator through the field’s validity)', () => {
+  it('a reactive form’s API on @qatjs/form (an error by validator through the field’s validity)', () => {
     const kinds: string[] = []
     const used = new Set<string>()
     expect(rewriteForms(`if (f.invalid) return; save(f.value); f.patchValue({ a: 1 }); x = f.get('email')?.errors?.required`, ['f'], (k: string) => kinds.push(k), () => {}, used)).toBe(`if (!f.valid) return; save(f.values); Object.assign(f.values, { a: 1 }); x = invalidBy(f, 'email', 'required')`)
@@ -131,7 +131,7 @@ describe('the fixture app, converted', () => {
   it('forms: a FormGroup as form(), its validators as the schema, an error by validator, a lone control as state', () => {
     const s = out('src/app/orders/settings.qx')
     for (const x of [
-      `import { form as createForm } from '@qat/form'`,
+      `import { form as createForm } from '@qatjs/form'`,
       `let form = createForm({ email: { required: true, type: 'email' }, name: { value: sessionService.current()?.name ?? '', minLength: 2 } })`,
       'if (!form.valid) return;',
       'saved = `${form.values.email} ${note}`;',
@@ -176,8 +176,8 @@ describe('--keep-unconverted, the map, the audit, package.json', () => {
     expect(rows).toMatchObject({ '@angular/core': 'replaced by', rxjs: 'replaced by', 'ngx-charts-thing': 'keep via bridge-angular', dayjs: 'works as is', typescript: 'works as is' })
     const { changes, pkg } = writeAngularPackage(fixture, { write: false })
     expect(changes.removed).toContain('@angular/core')
-    expect(changes.added).toEqual(expect.arrayContaining(['@qat/router', '@qat/form', '@qat/core', '@qat/toolchain']))
-    expect(pkg.scripts).toEqual({ start: 'qat dev', build: 'qat compress' })
+    expect(changes.added).toEqual(expect.arrayContaining(['@qatjs/router', '@qatjs/form', '@qatjs/core', '@qatjs/toolchain']))
+    expect(pkg.scripts).toEqual({ start: 'qatjs dev', build: 'qatjs compress' })
   })
   it('package.json for what the migrated app still needs: Sass for its SCSS, the packages its SCSS uses, Angular for a library it imports; the builders go (14 D, ng-matero)', () => {
     const { changes, pkg } = writeAngularPackage(fixture, { write: false, scss: true, styles: ['@angular/material'] })
@@ -189,7 +189,7 @@ describe('--keep-unconverted, the map, the audit, package.json', () => {
     expect(held.pkg.dependencies['@ngx-translate/core']).toBe('^17.0.0')
     expect(held.changes.held).toEqual(['@ngx-translate/core'])
     const bridged = writeAngularPackage(fixture, { write: false, keepAngular: true }).pkg
-    expect(bridged.dependencies).toMatchObject({ '@angular/core': '^22.0.0', rxjs: '^7.8.0', '@qat/bridge-angular': expect.any(String) })
+    expect(bridged.dependencies).toMatchObject({ '@angular/core': '^22.0.0', rxjs: '^7.8.0', '@qatjs/bridge-angular': expect.any(String) })
     expect(Object.fromEntries(auditAngular(fixture).map((r) => [r.name, r.verdict]))['@angular/cli']).toBe('replaced by')
   })
   it('the qat/ui table names each component as qat/ui exports it (a default export imported in braces was undefined, 14 D)', async () => {
@@ -243,13 +243,13 @@ describe('what large apps had that the fixture did not (14 D: ng-matero, jhipste
     const service = read('src/app/service/item.service.ts')
     expect(service).toMatch(/^import \{ Subject \} from "rxjs"$/m)
     expect(service).toContain('readonly list = computed(() => this.items())')
-    expect(service).toMatch(/import \{[^}]*\bcomputed\b[^}]*\} from '@qat\/core'/)
+    expect(service).toMatch(/import \{[^}]*\bcomputed\b[^}]*\} from '@qatjs\/core'/)
     // (a default import stays one)
     expect(read('src/app/routes.js')).toContain('import ItemResolve from "./route/item-resolve.ts"')
   })
 })
 
-describe('the converted fixture builds (qat migrate, qat add, qat compress)', () => {
+describe('the converted fixture builds (qatjs migrate, qatjs add, qatjs compress)', () => {
   it('migrate --write-package writes it; the qat/ui components it names added; compress builds it', () => {
     const copy = join(repo, 'packages/toolchain/test/.out/angular-fixture')
     rmSync(copy, { recursive: true, force: true })
@@ -259,12 +259,12 @@ describe('the converted fixture builds (qat migrate, qat add, qat compress)', ()
     expect(m.status).toBe(0)
     expect(m.stdout).toContain('Angular constructs converted automatically')
     expect(existsSync(join(copy, 'src/app/orders/orders.component.ts'))).toBe(false) // (the Angular files replaced go)
-    mkdirSync(join(copy, 'node_modules/@qat'), { recursive: true })
-    for (const [name, dir] of [['qat', 'qat'], ['@qat/router', 'router'], ['@qat/form', 'form'], ['@qat/load', 'load'], ['@qat/toolchain', 'toolchain'], ['@qat/ui', 'ui']]) symlinkSync(join(repo, 'packages', dir), join(copy, 'node_modules', name), 'dir')
+    mkdirSync(join(copy, 'node_modules/@qatjs'), { recursive: true })
+    for (const [name, dir] of [['qat', 'qat'], ['@qatjs/router', 'router'], ['@qatjs/form', 'form'], ['@qatjs/load', 'load'], ['@qatjs/toolchain', 'toolchain'], ['@qatjs/ui', 'ui']]) symlinkSync(join(repo, 'packages', dir), join(copy, 'node_modules', name), 'dir')
     // (rxjs stays: the timer() the converter leaves to a person still runs on it, 14 D)
     expect(m.stdout).toMatch(/kept [^;]*\brxjs\b[^;]*still imports/)
     symlinkSync(join(repo, 'node_modules/.pnpm/rxjs@7.8.2/node_modules/rxjs'), join(copy, 'node_modules/rxjs'), 'dir')
-    // (migrate copied the qat/ui components the templates import, as `qat add` does, 14 D)
+    // (migrate copied the qat/ui components the templates import, as `qatjs add` does, 14 D)
     expect(m.stdout).toMatch(/qat\/ui: checkbox, menu copied into src\/ui/)
     expect(existsSync(join(copy, 'src/ui/menu/menu.qx')) && existsSync(join(copy, 'src/ui/checkbox/checkbox.qx'))).toBe(true)
     const c = spawnSync(process.execPath, [qat, 'compress'], { encoding: 'utf8', cwd: copy })

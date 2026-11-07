@@ -13,7 +13,7 @@ afterEach(() => {
 })
 
 const ROUTES = `
-import { layout, page, router } from '@qat/router'
+import { layout, page, router } from '@qatjs/router'
 import { team, user, users } from './data.js'
 export default router({
   '/users': layout('./users.qx', {

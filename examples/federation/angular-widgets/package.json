@@ -2,9 +2,9 @@
   "name": "federation-angular-widgets",
   "private": true,
   "type": "module",
-  "description": "An Angular remote (Angular CLI build, @angular/elements) through @qat/bridge-angular.",
+  "description": "An Angular remote (Angular CLI build, @angular/elements) through @qatjs/bridge-angular.",
   "scripts": {
-    "build": "ng build && qat federate ."
+    "build": "ng build && qatjs federate ."
   },
   "dependencies": {
     "@angular/common": "22.2.3",
@@ -12,7 +12,7 @@
     "@angular/core": "22.2.3",
     "@angular/elements": "22.2.3",
     "@angular/platform-browser": "22.2.3",
-    "@qat/bridge-angular": "workspace:*",
+    "@qatjs/bridge-angular": "workspace:*",
     "rxjs": "7.8.2",
     "tslib": "2.8.1"
   },
@@ -20,7 +20,7 @@
     "@angular/build": "22.2.3",
     "@angular/cli": "22.2.3",
     "@angular/compiler-cli": "22.2.3",
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "typescript": "6.0.3"
   }
 }

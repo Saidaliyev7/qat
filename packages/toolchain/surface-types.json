@@ -1,51 +1,51 @@
 {
  "$comment": "Written by scripts/upgrade/surface.mjs --update: each public entry point's names and their types, as TypeScript's checker writes them. A name whose type changes needs an upgrade-ledger.json entry listing it (exports): kind addition when old code still compiles.",
  "signatures": {
-  "@qat/bridge-angular": {
+  "@qatjs/bridge-angular": {
    "define": "{ (remote: Remote, load?: (spec: string) => Promise<{ default: RemoteModule; }>) => void }",
    "tagOf": "{ (remote: string, path: string) => string }"
   },
-  "@qat/bridge-angular/island": {
+  "@qatjs/bridge-angular/island": {
    "angular": "{ (Component: Type<unknown>, providers?: (Provider | EnvironmentProviders)[] | undefined) => (props?: Props) => HTMLElement }"
   },
-  "@qat/bridge-angular/mount": {
+  "@qatjs/bridge-angular/mount": {
    "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
    "adapter": "{ (Component: Type<unknown>) => { mount(host: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void): Mounted; } }"
   },
-  "@qat/bridge-angular/remote": {
+  "@qatjs/bridge-angular/remote": {
    "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
    "adapter": "{ (element: CustomElementConstructor, tag: string) => { mount(host: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void, events: string[]): Mounted; } }"
   },
-  "@qat/bridge-angular/server": {
+  "@qatjs/bridge-angular/server": {
    "angular": "{ (Component: Type<unknown>) => (props?: Record<string, any>) => any }"
   },
-  "@qat/bridge-react": {
+  "@qatjs/bridge-react": {
    "define": "{ (remote: Remote, load?: (spec: string) => Promise<{ default: RemoteModule; }>) => void }",
    "tagOf": "{ (remote: string, path: string) => string }"
   },
-  "@qat/bridge-react/island": {
+  "@qatjs/bridge-react/island": {
    "island": "{ (Component: unknown, react: ReactDOMLike) => (props?: Record<string, unknown>) => HTMLElement }"
   },
-  "@qat/bridge-react/remote": {
+  "@qatjs/bridge-react/remote": {
    "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
    "RemoteModule": "interface { mount: (el: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void, events: string[]) => Mounted }",
    "adapter": "{ (Component: unknown, react: ReactLike) => RemoteModule }"
   },
-  "@qat/bridge-vue": {
+  "@qatjs/bridge-vue": {
    "define": "{ (remote: Remote, load?: (spec: string) => Promise<{ default: RemoteModule; }>) => void }",
    "tagOf": "{ (remote: string, path: string) => string }"
   },
-  "@qat/bridge-vue/island": {
+  "@qatjs/bridge-vue/island": {
    "vue": "{ (Component: unknown) => (props?: Props) => HTMLElement }"
   },
-  "@qat/bridge-vue/remote": {
+  "@qatjs/bridge-vue/remote": {
    "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
    "adapter": "{ (Component: unknown) => { mount(host: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void, events: string[]): Mounted; } }"
   },
-  "@qat/bridge-vue/server": {
+  "@qatjs/bridge-vue/server": {
    "vue": "{ (Component: unknown) => (props?: Record<string, any>) => Node }"
   },
-  "@qat/compiler": {
+  "@qatjs/compiler": {
    "AudienceInput": "interface { sources: Record<string, string>; modules: Map<string, { imports: string[]; facts: BundleFacts | null; }>; entries: string[]; lint?: Record<string, string> | undefined }",
    "AudiencePage": "interface { path: string; file: string | null; layouts: string[]; audience: string[] | null; name: string[] | null; prop: { start: number; end: number; }; above: { start: number; end: number; }[]; option: { start: number; end: number; } | null }",
    "AudienceTable": "interface { file: string; pages: AudiencePage[]; audiences: string[]; invalid: { start: number; end: number; why: Phrase; }[] }",
@@ -67,7 +67,7 @@
    "Diagnostic": "interface { file: string; line: number; col: number; endLine: number; endCol: number; code: string; severity: Severity; message: string; fix?: Fix | undefined; fixes?: Fix[] | undefined; args?: Record<string, string> | undefined; phrases?: Record<string, [string, Record<string, string>]> | undefined; related?: { file: string; line: number; col: number; message: string; }[] | undefined; start: number; end: number }",
    "DomUse": "interface { name: string; start: number; end: number; place: ServerPlace; component: string | null; user?: true | undefined; run?: number | undefined; fix?: { start: number; end: number; text: string; } | undefined }",
    "Domain": "type = string[] | \"opaque\"",
-   "ENTRY": "{ core: \"@qat/core\"; deep: \"@qat/core/deep\"; collections: \"@qat/core/deep/collections\"; boundary: \"@qat/core/boundary\"; transition: \"@qat/core/transition\"; element: \"@qat/core/element\"; props: \"@qat/core/props\"; portal: \"@qat/core/portal\"; dynamic: \"@qat/core/dynamic\"; style: \"@qat/core/style\"; schedule: \"@qat/core/schedule\"; load: \"@qat/load\"; events: \"@qat/core/events\"; delta: \"@qat/core/collections/delta\" }",
+   "ENTRY": "{ core: \"@qatjs/core\"; deep: \"@qatjs/core/deep\"; collections: \"@qatjs/core/deep/collections\"; boundary: \"@qatjs/core/boundary\"; transition: \"@qatjs/core/transition\"; element: \"@qatjs/core/element\"; props: \"@qatjs/core/props\"; portal: \"@qatjs/core/portal\"; dynamic: \"@qatjs/core/dynamic\"; style: \"@qatjs/core/style\"; schedule: \"@qatjs/core/schedule\"; load: \"@qatjs/load\"; events: \"@qatjs/core/events\"; delta: \"@qatjs/core/collections/delta\" }",
    "EdgeKind": "type = \"calls\" | \"catches\" | \"chunk\" | \"emits\" | \"imports\" | \"provides\" | \"reads\" | \"renders\" | \"writes\"",
    "Endpoint": "type = string | Ref",
    "EnvNames": "interface { public: string[]; private: string[] }",
@@ -157,14 +157,14 @@
    "vaultStores": "{ (code: string, filename: string) => string | null }",
    "versionStores": "{ (code: string, filename: string) => string | null }"
   },
-  "@qat/compiler/qx-env.d.ts": {
+  "@qatjs/compiler/qx-env.d.ts": {
    "AnyEvents": "type = WindowEventMap & DocumentEventMap & HTMLElementEventMap",
    "EventSignal": "type<E> = <T>(target: EventTarget, map: (event: E) => T, into?: T | undefined) => T | undefined",
    "Load": "interface<T> { readonly loading: boolean; readonly data: T | undefined; readonly error: unknown; reload: () => void; mutate: (fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined) => Promise<unknown> | undefined }",
    "LoadOptions": "interface { key?: unknown; live?: boolean | undefined; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; dedupe?: boolean | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined; cache?: \"static\" | \"user\" | `${number}s` | `${number}ms` | `${number}m` | `${number}h` | `${number}d` | undefined; then?: \"user\" | undefined; stream?: \"critical\" | \"deferred\" | undefined }",
    "Unwrap": "type<T> = T extends { readonly [SIG]: unknown; } & (() => infer V) ? V : T"
   },
-  "@qat/core": {
+  "@qatjs/core": {
    "Accessor": "type<T> = () => T",
    "Computed": "type<T> = (() => T) & { readonly [SIG]: unknown; }",
    "Content": "type = string | number | boolean | Node | Content[] | (() => Content) | null | undefined",
@@ -205,14 +205,14 @@
    "untrack": "{ <T>(fn: () => T) => T }",
    "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void) => Dispose }"
   },
-  "@qat/core/boundary": {
+  "@qatjs/core/boundary": {
    "tryCatch": "{ (tryFn: () => Content, catchFn: (err: () => any, retry: () => void) => Content) => Node }"
   },
-  "@qat/core/cold": {
+  "@qatjs/core/cold": {
    "coldStore": "{ (def: any) => any; scoped: (def: any) => any }",
    "pending": "{ (s: any) => boolean }"
   },
-  "@qat/core/collections": {
+  "@qatjs/core/collections": {
    "avg": "{ (a: number, x: number, _i: number, xs: readonly unknown[]) => number }",
    "cmp": "{ (a: any, b: any) => 1 | 0 | -1 }",
    "count": "{ (a: number) => number }",
@@ -220,24 +220,24 @@
    "sortBy": "{ <T>(xs: readonly T[], key: (x: T) => unknown) => T[] }",
    "sum": "{ (a: number, b: number) => number }"
   },
-  "@qat/core/collections/delta": {
+  "@qatjs/core/collections/delta": {
    "End": "type = [number, (((...a: any[]) => any) | undefined)?, unknown?, (number | undefined)?]",
    "Stage": "type = [0 | 1 | 2, (x: any) => any]",
    "incremental": "{ <T>(src: () => any, stages: Stage[], end: End | null, where?: string | undefined) => Computed<T> }"
   },
-  "@qat/core/deep": {
+  "@qatjs/core/deep": {
    "deep": "{ <T>(value: T) => T }",
    "raw": "{ <T>(value: T) => T }"
   },
-  "@qat/core/deep/collections": {},
-  "@qat/core/dynamic": {
+  "@qatjs/core/deep/collections": {},
+  "@qatjs/core/dynamic": {
    "Dynamic": "{ (props: { component?: string | ((p: any) => Content) | null | undefined; tag?: string | undefined; children?: (() => Content) | undefined; }) => Node }"
   },
-  "@qat/core/element": {
+  "@qatjs/core/element": {
    "DefineOptions": "interface { shadow?: boolean | undefined; props?: string[] | undefined }",
    "define": "{ (tag: string, Comp: ((props: any) => unknown) & { props?: string[] | undefined; }, opts?: DefineOptions) => typeof QatElement }"
   },
-  "@qat/core/events": {
+  "@qatjs/core/events": {
    "debounce": "{ (f: F, ms: number, lead?: 1 | undefined) => F }",
    "drag": "{ (el: Element, f: F) => void }",
    "listen": "{ <T>(target: EventTarget, name: string, map: (e: any) => T, into?: Signal<T | undefined>, wrap?: ((h: F) => F) | undefined) => Signal<T | undefined> }",
@@ -245,34 +245,34 @@
    "outside": "{ (el: Element, f: F) => void }",
    "pointer": "{ (el: Element, g: (phase: number, e: PointerEvent, dx: number, dy: number) => unknown) => void }"
   },
-  "@qat/core/i18n": {
+  "@qatjs/core/i18n": {
    "Messages": "interface {  }",
    "locale": "Signal<string>",
    "ready": "Promise<unknown>",
    "setLocale": "{ (l: string) => Promise<void> }",
    "t": "{ <K extends Key>(key: K, ...args: Args<K>) => string; <K extends Key>(key: K, fallback: string, ...args: Args<K>) => string }"
   },
-  "@qat/core/invariant": {
+  "@qatjs/core/invariant": {
    "invariant": "{ (rule: unknown, message: string, where?: string | undefined) => void }"
   },
-  "@qat/core/jsx-dev-runtime": {},
-  "@qat/core/jsx-runtime": {},
-  "@qat/core/keep": {
+  "@qatjs/core/jsx-dev-runtime": {},
+  "@qatjs/core/jsx-runtime": {},
+  "@qatjs/core/keep": {
    "keepBranch": "{ (select: () => number, branches: (() => Content)[]) => Node }"
   },
-  "@qat/core/live": {
+  "@qatjs/core/live": {
    "live": "{ <L extends Live>(create: (fn: any, o: any) => L, fn: unknown, o: { key?: unknown; }) => L }",
    "stale": "Signal<boolean>"
   },
-  "@qat/core/live/ws": {},
-  "@qat/core/portal": {
+  "@qatjs/core/live/ws": {},
+  "@qatjs/core/portal": {
    "Portal": "{ (props: { to?: string | Node | undefined; children?: (() => Content) | undefined; }) => null }"
   },
-  "@qat/core/props": {
+  "@qatjs/core/props": {
    "mergeProps": "{ (...sources: (Props | null | undefined)[]) => Props }",
    "splitProps": "{ (props: Props, picked: PropertyKey[]) => [Props, Props] }"
   },
-  "@qat/core/scenario": {
+  "@qatjs/core/scenario": {
    "Change": "interface { path: string; before: unknown; after: unknown }",
    "CommitReport": "interface { ok: boolean; done: number; code?: \"QX-SCENARIO-CONFLICT\" | undefined; fields?: string[] | undefined; failed?: { step: number; error: unknown; } | undefined; left?: number | undefined }",
    "Compare": "{ (p: { scope?: Scenario | null | undefined; children: (side: \"main\" | \"scenario\") => unknown; }) => Node[] }",
@@ -281,22 +281,22 @@
    "scoped": "{ <T>(x: T) => T }",
    "within": "{ <T>(s: Scenario | null | undefined, render: () => T, cache?: symbol | undefined) => T }"
   },
-  "@qat/core/schedule": {
+  "@qatjs/core/schedule": {
    "chunked": "{ <T>(list: readonly T[], size: number) => readonly T[] }",
    "defer": "{ (fn: () => void) => Promise<void> }",
    "hold": "{ <T>(fn: () => T) => [T, () => void] }",
    "transition": "((fn: () => void) => Promise<void>) & { pending: Signal<boolean>; }",
    "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void, o: { debounce?: number | undefined; throttle?: number | undefined; }) => Dispose }"
   },
-  "@qat/core/secret": {
+  "@qatjs/core/secret": {
    "Secret": "type<T> = { readonly [brand]: T; } & (T extends object ? { readonly [K in keyof T]: Secret<T[K]>; } : unknown)",
    "reveal": "{ <T>(s: T | Secret<T>) => T }",
    "secret": "{ <T>(value: T) => Secret<T> }"
   },
-  "@qat/core/style": {
+  "@qatjs/core/style": {
    "css": "{ (id: string, text: string) => void }"
   },
-  "@qat/core/sync": {
+  "@qatjs/core/sync": {
    "Op": "type = [string, 0 | 1 | 2 | 3 | 4, string, unknown?, unknown?]",
    "Room": "interface { status: Signal<\"connecting\" | \"denied\" | \"offline\" | \"open\" | \"outdated\">; pending: Signal<number>; others: Signal<Record<string, unknown>>; present: (state: unknown) => void; me: string }",
    "Secret": "type<T> = T & { readonly __secret?: undefined; }",
@@ -305,24 +305,24 @@
    "room": "{ (doc: object) => Room }",
    "shared": "{ <T extends object>(initial: T, o: SharedOptions) => T }"
   },
-  "@qat/core/transition": {
+  "@qatjs/core/transition": {
    "TransitionConfig": "interface { keyframes: Keyframe[]; duration?: number | undefined; easing?: string | undefined; delay?: number | undefined }",
    "TransitionFn": "type<P = any> = (el: Element, params: P) => TransitionConfig",
    "fade": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
    "slide": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
    "transition": "{ <P>(el: Element, fn: TransitionFn<P>, params?: P | undefined) => void }"
   },
-  "@qat/core/version": {
+  "@qatjs/core/version": {
    "check": "{ () => Promise<any> }",
    "outdated": "Signal<any>"
   },
-  "@qat/core/version/live": {
+  "@qatjs/core/version/live": {
    "hot": "{ c: (file: string, name: string, impl: (p: any) => any) => any; s: <T>(name: string, tag: string, make: () => T) => T; m: <T>(file: string, name: string, tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (_f: string, _n: string, fn: (def: any) => any, def: any) => any; l: (name: string, create: (fn: any, o?: any) => any, fn: any, o?: any) => any; n: <T>(_n: string, _k: string, v: T) => T; h: (_f: string, _i: string, fn: any) => any; d: () => void; r: <R>(_f: string, router: R) => R; rl: <F>(_f: string, _i: string, fn: F) => F; k: () => null; w: <T>(_a: unknown, v: T) => T }",
    "into": "{ (v: any, base: string, running: string, wait?: (why: string | null) => void) => Promise<string | null> }",
    "refusal": "{ (v: any, running?: string | undefined) => string | null }",
    "status": "{ running: string | undefined; newest: string | null; state: \"kept\" | \"running\" | \"switched\" | \"waiting\"; reason: string | null }"
   },
-  "@qat/devtools": {
+  "@qatjs/devtools": {
    "Act": "interface { c: Ctx; h: string | null }",
    "Entry": "interface { t: number; signal: string; handler: string | null; from: string; target: string; value?: unknown; seq: number; input?: unknown; key?: string | undefined; cause?: string | undefined; redacted?: true | undefined; async?: true | undefined; after?: number | undefined }",
    "ErrorEntry": "interface { t: number; message: string; stack?: string | undefined; seq?: number | undefined }",
@@ -366,20 +366,20 @@
    "summary": "{ (v: unknown, depth?: number) => unknown }",
    "useRouter": "{ (file: string, r: any) => any }"
   },
-  "@qat/devtools-panel": {
+  "@qatjs/devtools-panel": {
    "Bridge": "type = { kind: \"extension\" | \"page\"; call: (method: string, ...args: any[]) => Promise<any>; explain: (target?: any) => Promise<any>; get: (path: string) => Promise<any>; pick?: (() => Promise<Element | null>) | undefined; }",
    "STYLE": "\"\\n.qd { all: initial; }\\n.qd {\\n  --bg: #15161c; --surface: #1c1e26; --raise: #232632; --line: #2a2d3a; --fg: #d8dbe3; --muted: #8a90a2; --dim: #5d6273;\\n  --accent: #7aa2f7; --ok: #9ece6a; --warn: #e0af68; --bad: #f7768e; --link: #7dcfff; --mark: #33406b;\\n  --ui: system-ui, -apple-system, \\\"Segoe UI\\\", sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\\n  display: flex; flex-direction: column; height: 100%; font: 12px/1.5 var(--mono); color: var(--fg); background: var(--bg); color-scheme: dark;\\n}\\n.qd nav { display: flex; gap: 2px; padding: 0 8px; flex: none; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--line); font-family: var(--ui); overflow-x: auto; }\\n.qd nav button { all: unset; cursor: pointer; padding: 8px 11px; color: var(--muted); border-bottom: 2px solid transparent; font: 500 12px var(--ui); white-space: nowrap; }\\n.qd nav button:hover { color: var(--fg); }\\n.qd nav button[aria-selected=true] { color: var(--fg); border-color: var(--accent); }\\n.qd nav button:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }\\n.qd nav .info { margin-left: auto; align-self: center; color: var(--dim); font: 11px var(--ui); white-space: nowrap; padding-left: 12px; }\\n.qd main { overflow: auto; padding: 10px 14px 16px; flex: 1; }\\n.qd table { border-collapse: collapse; width: 100%; margin: 4px 0 12px; }\\n.qd th { position: sticky; top: -10px; z-index: 1; background: var(--bg); text-align: left; color: var(--dim); font: 500 10.5px var(--ui); letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--line); padding: 4px 8px; }\\n.qd td { border-bottom: 1px solid var(--line); padding: 3px 8px; vertical-align: top; word-break: break-word; }\\n.qd tbody tr:hover td { background: var(--surface); }\\n.qd h3 { font: 600 12px var(--ui); color: var(--fg); margin: 12px 0 6px; }\\n.qd h3:first-child { margin-top: 2px; }\\n.qd .note { color: var(--muted); margin: 4px 0; font-family: var(--ui); }\\n.qd .muted { color: var(--dim); }\\n.qd .pad { padding: 0 10px 6px; }\\n.qd .warn { color: var(--warn); }\\n.qd .bad { color: var(--bad); }\\n.qd .ok { color: var(--ok); }\\n.qd .changed { background: var(--mark); color: #fff; padding: 0 3px; border-radius: 2px; }\\n.qd .tag { display: inline-block; padding: 0 5px; border-radius: 8px; background: var(--raise); color: var(--muted); margin-left: 6px; font: 10.5px/16px var(--ui); }\\n.qd .tag.cold { color: #8fb8de; background: #1f3044; } .qd .tag.large { color: #e0b48a; background: #3d2b1c; }\\n.qd .tag.loading { color: var(--warn); background: #3a3020; } .qd .tag.error { color: var(--bad); background: #3d2028; } .qd .tag.data { color: var(--ok); background: #25331e; }\\n.qd .span { color: var(--link); }\\n.qd button.act, .qd input, .qd textarea { font: inherit; background: var(--raise); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; }\\n.qd button.act { cursor: pointer; font-family: var(--ui); } .qd button.act:hover { border-color: var(--accent); }\\n.qd input:focus, .qd textarea:focus { outline: none; border-color: var(--accent); }\\n.qd .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 8px; font-family: var(--ui); color: var(--muted); }\\n.qd .tools label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }\\n.qd details.group { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; background: var(--surface); }\\n.qd details.group > summary { cursor: pointer; list-style: none; padding: 6px 10px; display: flex; gap: 8px; align-items: baseline; font: 600 12px var(--ui); }\\n.qd details.group > summary::-webkit-details-marker { display: none; }\\n.qd details.group > summary::before { content: '▸'; color: var(--dim); width: 10px; }\\n.qd details.group[open] > summary::before { content: '▾'; }\\n.qd details.group > summary .count { color: var(--dim); font-weight: 400; }\\n.qd details.group > summary .span { font: 11px var(--mono); margin-left: auto; }\\n.qd details.group > table { margin: 0; } .qd details.group th { top: -10px; background: var(--surface); }\\n/* (the action log: a time of day fits its column) */\\n.qd table[data-table=actions] { table-layout: fixed; }\\n.qd table[data-table=actions] th:nth-child(1) { width: 92px; } .qd table[data-table=actions] th:nth-child(2) { width: 19%; }\\n.qd table[data-table=actions] th:nth-child(3) { width: 27%; } .qd table[data-table=actions] th:nth-child(4) { width: 72px; }\\n.qd table[data-table=actions] th:nth-child(5) { width: 14%; } .qd table[data-table=actions] td:first-child { white-space: nowrap; color: var(--muted); }\\n/* (the signal tables of every group share their columns) */\\n.qd table[data-table=signals] { table-layout: fixed; }\\n.qd .stored { color: #6b7088; font-style: italic; }\\n.qd table[data-table=signals] th:nth-child(1) { width: 17%; } .qd table[data-table=signals] th:nth-child(2) { width: 9%; }\\n.qd table[data-table=signals] th:nth-child(3) { width: 24%; } .qd table[data-table=signals] th:nth-child(4) { width: 9%; }\\n.qd table[data-table=signals] th:nth-child(5) { width: 23%; } .qd table[data-table=signals] th:nth-child(6) { width: 18%; }\\n.qd ul.tree { list-style: none; padding-left: 14px; margin: 2px 0; border-left: 1px solid var(--line); }\\n.qd ul.tree > li { margin: 2px 0; }\\n.qd .why { padding: 6px 8px; background: #2a2330; border-left: 3px solid var(--bad); margin: 6px 0; }\\n.qd .graph { padding: 4px 10px 10px; }\\n.qd .legend { display: flex; flex-wrap: wrap; gap: 14px; font: 11px var(--ui); color: var(--muted); margin: 2px 0 6px; }\\n.qd .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }\\n.qd svg.sg { width: 100%; height: auto; display: block; }\\n.qd svg.sg text { fill: var(--fg); font: 11.5px var(--mono); }\\n.qd svg.sg text.head { fill: var(--dim); font: 600 10.5px var(--ui); letter-spacing: .06em; }\\n.qd svg.sg .node rect { fill: var(--raise); stroke: var(--line); }\\n.qd svg.sg .node rect.bar { fill: var(--k); stroke: none; }\\n.qd svg.sg .node .kind { fill: var(--k); }\\n.qd svg.sg .node .badge { fill: var(--dim); font-size: 10.5px; }\\n.qd svg.sg .node.cold text { fill: var(--muted); } .qd svg.sg .node.cold .badge { fill: #8fb8de; }\\n.qd svg.sg .node { cursor: default; transition: opacity .12s; }\\n.qd svg.sg .node:hover rect:not(.bar) { stroke: var(--k); }\\n.qd svg.sg .edge { fill: none; stroke: #3a3f52; stroke-width: 1.3; transition: opacity .12s; }\\n.qd svg.sg.hot .node:not(.on), .qd svg.sg.hot .edge:not(.on) { opacity: .18; }\\n.qd svg.sg.hot .edge.on { stroke: var(--accent); stroke-width: 1.8; }\\n.qd svg.sg.hot .node.on rect:not(.bar) { stroke: var(--k); }\\n\"",
    "TABS": "readonly [\"signals\", \"explain\", \"resources\", \"stores\", \"loads\", \"sync\", \"federation\", \"routes\"]",
    "mountPanel": "{ (host: HTMLElement | ShadowRoot, bridge: Bridge, { tab, interval }?: { tab?: string | undefined; interval?: number | undefined; } | undefined) => { root: HTMLElement; show: (t: string) => void; refresh: () => Promise<void>; explain(target: any): void; destroy(): void; } }",
    "setBudgetSource": "{ (fn: (() => Promise<any[] | null>) | null) => void }"
   },
-  "@qat/devtools-panel/agent": {},
-  "@qat/devtools-panel/bridge": {
+  "@qatjs/devtools-panel/agent": {},
+  "@qatjs/devtools-panel/bridge": {
    "Bridge": "type = { kind: \"extension\" | \"page\"; call: (method: string, ...args: any[]) => Promise<any>; explain: (target?: any) => Promise<any>; get: (path: string) => Promise<any>; pick?: (() => Promise<Element | null>) | undefined; }",
    "extensionBridge": "{ (chrome: any) => Bridge }",
    "pageBridge": "{ (agent: any, { pick, base }?: { pick?: (() => Promise<Element | null>) | undefined; base?: string | undefined; } | undefined) => Bridge }"
   },
-  "@qat/devtools-panel/model": {
+  "@qatjs/devtools-panel/model": {
    "Graph": "type = Graph",
    "GraphNode": "type = GraphNode",
    "INDEX_FILE": "\"graph/index.json\"",
@@ -397,17 +397,17 @@
    "signalGraph": "{ (signals: any[]) => { nodes: any[]; edges: [string, string][]; } }",
    "spanOf": "{ (g: Graph | null, id: string | null | undefined) => string | null }"
   },
-  "@qat/devtools/hot": {
+  "@qatjs/devtools/hot": {
    "hot": "{ c: <P, R>(file: string, name: string, impl: (props: P) => R) => (props: P) => R; s: <T>(name: string, _tag: string, make: () => T) => T; m: <T>(file: string, name: string, _tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (file: string, name: string, fn: (def: any) => any, def: any) => any; l: (name: string, create: (fn: any, o?: any) => any, fn: any, options?: any) => any; rl: <F>(file: string, id: string, fn: F) => F; k: () => Act | null; w: <T>(a: Act | null, v: T) => T; n: <T>(name: string, kind: \"form\", v: T) => T; h: (file: string, id: string, fn: any) => any; d: (file: string, id: string, el: Element) => void; r: <R>(file: string, router: R) => R }"
   },
-  "@qat/devtools/replay": {
+  "@qatjs/devtools/replay": {
    "ReplayOptions": "interface { timing?: \"fast\" | \"recorded\" | undefined; maxWait?: number | undefined; onStep?: ((step: Step, index: number) => void) | undefined; continueOnError?: boolean | undefined; noRestore?: boolean | undefined }",
    "ReplayResult": "interface { done: number; paused?: { step: number; error: string; } | undefined; missing?: { step: number; target: string; } | undefined }",
    "replay": "{ (seq: Sequence, o?: ReplayOptions) => Promise<ReplayResult> }",
    "replayInPage": "{ (seq: Sequence) => Promise<ReplayResult> }",
    "resume": "{ () => void | undefined }"
   },
-  "@qat/eslint-plugin": {
+  "@qatjs/eslint-plugin": {
    "QatPlugin": "interface { meta: { name: string; version: string; }; rules: { check: RuleModule; }; processors: { qat: Processor<string | ProcessorFile>; }; configs: { recommended: Config<RulesConfig>[]; }; environments?: Record<string, EnvironmentConfig> | undefined; languages?: Record<string, Language<{ LangOptions: LanguageOptions; Code: SourceCode<{ LangOptions: LanguageOptions; RootNode: unknown; SyntaxElementWithLoc: unknown; ConfigNode: unknown; }>; RootNode: unknown; Node: unknown; }>> | undefined; name?: string | undefined; version?: string | undefined }",
    "configs": "{ recommended: Config<RulesConfig>[] }",
    "default": "QatPlugin",
@@ -418,7 +418,7 @@
    "processor": "Processor<string | ProcessorFile>",
    "rules": "{ check: RuleModule }"
   },
-  "@qat/federate": {
+  "@qatjs/federate": {
    "Expose": "interface { file?: string | undefined; client?: string | undefined; server?: string | undefined; fragment?: string | undefined; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined; props?: string[] | undefined; events?: string[] | undefined }",
    "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined; pin?: string[] | undefined }",
    "ImportMap": "interface { imports: Record<string, string>; scopes: Record<string, Record<string, string>> }",
@@ -434,7 +434,7 @@
    "plan": "{ (shell: { name: string; shared: Record<string, Shared>; url?: string | undefined; }, remotes: Record<string, Remote>) => ImportMap }",
    "remote": "{ (name: string, path?: string, _options?: RemoteOptions | undefined, wrap?: (_n: number, f: () => Promise<any>) => () => Promise<any>) => Def }"
   },
-  "@qat/federate/boot": {
+  "@qatjs/federate/boot": {
    "DevManifest": "interface { dev: true; hmr: string; imports?: Record<string, string> | undefined; $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
    "Expose": "interface { file?: string | undefined; client?: string | undefined; server?: string | undefined; fragment?: string | undefined; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined; props?: string[] | undefined; events?: string[] | undefined }",
    "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined; pin?: string[] | undefined }",
@@ -447,11 +447,11 @@
    "federate": "{ (options: FederateOptions) => Promise<{ remotes: Record<string, Remote>; importMap: ImportMap; }> }",
    "plan": "{ (shell: { name: string; shared: Record<string, Shared>; url?: string | undefined; }, remotes: Record<string, Remote>) => ImportMap }"
   },
-  "@qat/federate/live": {
+  "@qatjs/federate/live": {
    "check": "{ () => Promise<unknown> }",
    "remotes": "{ [key: string]: Status }"
   },
-  "@qat/form": {
+  "@qatjs/form": {
    "FieldRule": "interface<T = unknown> { type?: \"checkbox\" | \"date\" | \"email\" | \"number\" | \"password\" | \"search\" | \"tel\" | \"text\" | \"url\" | undefined; value?: T | undefined; required?: boolean | undefined; min?: string | number | undefined; max?: string | number | undefined; step?: string | number | undefined; minLength?: number | undefined; maxLength?: number | undefined; pattern?: string | RegExp | undefined; message?: Messages | undefined; validate?: ((value: T, values: Record<string, unknown>) => string | boolean | void | null | undefined) | undefined }",
    "Form": "interface<S extends Schema> { readonly values: Values<S>; readonly errors: { [K in keyof S]: string; }; readonly touched: { [K in keyof S]: boolean; }; readonly valid: boolean; readonly submitting: boolean; field: (name: keyof S & string) => (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void; submit: (handler: (values: Values<S>) => unknown) => (event?: Event | undefined) => Promise<void>; setError: (name: keyof S & string, message: string) => void; reset: () => void }",
    "Schema": "type = { [x: string]: FieldRule<any>; }",
@@ -459,7 +459,7 @@
    "form": "{ <P>(op: (params: P, init?: any) => Promise<unknown>, options?: ContractOptions | undefined) => ContractForm<P extends { body?: infer B | undefined; } ? NonNullable<B> : Record<string, unknown>>; <S extends StandardSchema>(options: ContractOptions & { schema: S; }) => ContractForm<OutputOf<S>>; <S extends Schema>(schema: S, options?: { initial?: Partial<Values<S>> | undefined; } | undefined) => Form<S> }",
    "serverForms": "{ (fn: ((...a: any[]) => void) | undefined) => undefined }"
   },
-  "@qat/form/contract": {
+  "@qatjs/form/contract": {
    "Contract": "interface { readonly op: string; readonly body: string; readonly fields: Readonly<Record<string, ContractField>>; readonly skipped: readonly string[] }",
    "ContractField": "interface { type?: \"checkbox\" | \"date\" | \"email\" | \"number\" | \"password\" | \"search\" | \"tel\" | \"text\" | \"url\" | undefined; required?: boolean | undefined; minLength?: number | undefined; maxLength?: number | undefined; min?: number | undefined; max?: number | undefined; step?: number | undefined; pattern?: string | undefined; enum?: readonly (string | number | boolean)[] | undefined }",
    "ContractForm": "interface<B> { readonly errors: Record<Paths<B> & string, string>; readonly touched: Record<Paths<B> & string, boolean>; field: (name: Paths<B> & string) => (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void; setError: (name: Paths<B> & string, message: string) => void; submit: (handler?: ((body: B) => unknown) | undefined) => (event?: Event | undefined) => Promise<void>; readonly values: Values<Rules>; readonly valid: boolean; readonly submitting: boolean; reset: () => void }",
@@ -470,7 +470,7 @@
    "formFor": "{ (op: Op, contract: Contract | null, options?: ContractOptions) => ContractForm<any> }",
    "problems": "{ (body: any) => [string, string][] }"
   },
-  "@qat/form/offline": {
+  "@qatjs/form/offline": {
    "OfflineForm": "interface<S extends Schema> { readonly queued: number; readonly error: string; submit: (handler?: ((values: Values<S>) => unknown) | undefined) => (event?: Event | undefined) => Promise<void>; readonly values: Values<S>; readonly errors: { [K in keyof S]: string; }; readonly touched: { [K in keyof S]: boolean; }; readonly valid: boolean; readonly submitting: boolean; field: (name: keyof S & string) => (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void; setError: (name: keyof S & string, message: string) => void; reset: () => void }",
    "OfflineOptions": "interface<S extends Schema> { initial?: Partial<Values<S>> | undefined; action: string; method?: string | undefined; headers?: Record<string, string> | undefined; offline?: boolean | undefined; name?: string | undefined; onSubmitted?: ((result: any, values: Values<S>) => void) | undefined; onFailed?: ((error: SubmitError, values: Values<S>) => void) | undefined; queue?: QueueAdapter | undefined }",
    "QueueAdapter": "interface { add: (item: Queued) => Promise<unknown>; all: () => Promise<Queued[]>; delete: (id: number) => Promise<unknown> }",
@@ -479,7 +479,7 @@
    "form": "{ <S extends Schema>(schema: S, options: OfflineOptions<S>) => OfflineForm<S> }",
    "idbQueue": "QueueAdapter"
   },
-  "@qat/graph": {
+  "@qatjs/graph": {
    "EdgeKind": "type = \"calls\" | \"catches\" | \"chunk\" | \"emits\" | \"imports\" | \"provides\" | \"reads\" | \"renders\" | \"writes\"",
    "Graph": "class { new (data: { name?: string | undefined; slice?: string | undefined; counts?: { nodes: number; edges: number; } | undefined; modules?: string[] | undefined; nodes: GraphNode[]; edges: GraphEdge[]; }) => Graph; name: string | undefined; slice: string | undefined; counts: { nodes: number; edges: number; } | undefined; modules: string[] | undefined; nodes: GraphNode[]; edges: GraphEdge[]; byId: Map<string, GraphNode>; outs: Map<string, GraphEdge[]>; ins: Map<string, GraphEdge[]>; kids: Map<string, GraphNode[]>; node: (id: string) => GraphNode | undefined; find: (q: string, kind?: string | undefined) => GraphNode[]; children: (id: string) => GraphNode[]; within: (id: string) => string[]; out: (id: string, kind?: EdgeKind | undefined) => GraphEdge[]; in: (id: string, kind?: EdgeKind | undefined) => GraphEdge[]; readers: (id: string) => string[]; writers: (id: string) => string[]; reach: (id: string, { kinds, direction, depth }?: { kinds?: EdgeKind[] | undefined; direction?: \"in\" | \"out\" | undefined; depth?: number | undefined; } | undefined) => Set<string>; toJSON: () => { modules?: string[] | undefined; nodes: GraphNode[]; edges: GraphEdge[]; counts?: { nodes: number; edges: number; } | undefined; slice?: string | undefined; name?: string | undefined; $schema: string; version: number; } }",
    "GraphEdge": "type = [string, EdgeKind, string]",
@@ -488,7 +488,7 @@
    "merge": "{ (...graphs: Graph[]) => Graph }",
    "readGraph": "{ (json: string | object, { validate }?: { validate?: boolean | undefined; } | undefined) => Graph }"
   },
-  "@qat/graph/budget": {
+  "@qatjs/graph/budget": {
    "BudgetRow": "type = { route: string; path: string; build: { gzip: number | null; limit: number | null; chunks: number; }; field: { samples: number; LCP: number | null; INP: number | null; CLS: number | null; }; status: { build: \"ok\" | \"over\" | null; field: \"ok\" | \"over\" | null; over: string[]; }; }",
    "BudgetTable": "type = { $schema: string; version: 1; window: { from: number; to: number; }; source: string | null; field: \"missing\" | \"ok\"; targets: { LCP: number; INP: number; CLS: number; }; routes: BudgetRow[]; unmatched: { route: string; samples: number; }[]; skipped: number; failed: (\"build\" | \"field\")[]; }",
    "DAY": "86400000",
@@ -502,11 +502,11 @@
    "p75": "{ (values: number[]) => number | null }",
    "parseRows": "{ (text: string) => VitalsRow[] }"
   },
-  "@qat/head": {
+  "@qatjs/head": {
    "Head": "{ (props: { children?: (() => unknown) | undefined; }) => Node }",
    "head": "[Node, Element[]][]"
   },
-  "@qat/language": {
+  "@qatjs/language": {
    "DEFAULT_OPTIONS": "CompilerOptions",
    "Project": "interface { rootNames: string[]; options: CompilerOptions }",
    "QxVirtualCode": "interface { readonly qatDiagnostics: Diagnostic[]; readonly qatGraph: ComponentGraph[]; id: string; languageId: string; snapshot: IScriptSnapshot; mappings: CodeMapping[]; associatedScriptMappings?: Map<unknown, CodeMapping[]> | undefined; embeddedCodes?: VirtualCode[] | undefined; linkedCodeMappings?: Mapping<unknown>[] | undefined }",
@@ -523,8 +523,8 @@
    "tCalls": "{ (text: string) => { key: string; start: number; end: number; }[] }",
    "typeDiagnostics": "{ (project: Project, root: string, shard?: { only?: string[] | undefined; global?: boolean | undefined; }) => Diagnostic[] }"
   },
-  "@qat/language/server": {},
-  "@qat/load": {
+  "@qatjs/language/server": {},
+  "@qatjs/load": {
    "Load": "interface<T> { loading: () => boolean; data: () => T | undefined; error: () => unknown; reload: (options?: { clear?: boolean | undefined; } | undefined) => void; mutate: (fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined) => Promise<unknown> | undefined }",
    "LoadCache": "type = Map<string, Entry>\ntypeof LoadCache",
    "LoadContext": "interface { signal: AbortSignal }",
@@ -538,25 +538,25 @@
    "prefetch": "{ <T>(key: unknown, fn: (ctx: LoadContext) => T | Promise<T>, options?: { stale?: number | undefined; cache?: LoadCache | undefined; }) => Promise<T> }",
    "resumeLoads": "{ (source: ((fn: (ctx: LoadContext) => unknown, options: LoadOptions) => Seed | undefined) | undefined) => ((fn: (ctx: LoadContext) => unknown, options: LoadOptions) => Seed | undefined) | undefined }"
   },
-  "@qat/load/optimistic": {
+  "@qatjs/load/optimistic": {
    "optimistic": "{ <T extends object, R>(target: T, draft: (d: T) => void, commit: () => Promise<R>) => Promise<R> }"
   },
-  "@qat/load/pages": {
+  "@qatjs/load/pages": {
    "Page": "interface<T, C> { items: T[]; next?: C | null | undefined; prev?: C | null | undefined }",
    "pages": "{ <T, C = unknown>(key: unknown, fetch: (cursor: C | undefined, ctx: { signal?: AbortSignal | undefined; }) => Promise<Page<T, C>>, from?: C | undefined) => { items: T[]; loading: () => boolean; hasNext: () => boolean; next: () => Promise<void>; prev: () => Promise<void>; data(): Page<T, C> | undefined; error(): unknown; reload(options?: { clear?: boolean | undefined; } | undefined): void; mutate(fn: (data: Page<T, C> | undefined) => Page<T, C>, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined): Promise<unknown> | undefined; } }"
   },
-  "@qat/load/retry": {
+  "@qatjs/load/retry": {
    "RetryOptions": "interface { count?: number | undefined; backoff?: number | \"exponential\" | undefined; delay?: number | undefined; when?: ((err: unknown, attempt: number) => boolean) | undefined; idempotent?: boolean | undefined; write?: boolean | undefined }",
    "retry": "{ <A extends { signal?: AbortSignal; } | undefined, T>(fn: ((ctx: A) => T | Promise<T>) & { idempotent?: boolean | undefined; }, o?: RetryOptions) => (ctx: A) => Promise<T> }"
   },
-  "@qat/policy": {
+  "@qatjs/policy": {
    "Permission": "type = string",
    "Permissions": "interface {  }",
    "Resolver": "type = (permission: string) => boolean",
    "can": "{ (permission: string) => boolean }",
    "providePolicy": "{ (resolver: Resolver) => Resolver }"
   },
-  "@qat/prettier-plugin": {
+  "@qatjs/prettier-plugin": {
    "FormatOptions": "type = Options",
    "default": "Plugin<QxRoot>",
    "formatQx": "{ (source: string, options?: Options) => Promise<string> }",
@@ -564,7 +564,7 @@
    "parsers": "{ [key: string]: Parser<QxRoot> }",
    "printers": "{ [key: string]: Printer<QxRoot> }"
   },
-  "@qat/report-otel": {
+  "@qatjs/report-otel": {
    "OtelOptions": "interface { endpoint?: string | undefined; tracer?: Tracer | undefined; service?: string | undefined; headers?: Record<string, string> | undefined; report?: boolean | undefined }",
    "Tracer": "interface { startSpan: (name: string, options?: { attributes?: Record<string, string> | undefined; } | undefined) => { addEvent(name: string, attributes?: Record<string, string> | undefined): unknown; setStatus(status: { code: number; message?: string | undefined; }): unknown; end(): void; } }",
    "attributes": "{ (r: Resolved, report: Record<string, unknown> | null) => Record<string, string> }",
@@ -572,7 +572,7 @@
    "logs": "{ (attrs: Record<string, string>, service?: string) => object }",
    "otel": "{ (o: OtelOptions) => (error: unknown) => void }"
   },
-  "@qat/report-sentry": {
+  "@qatjs/report-sentry": {
    "SentryEvent": "interface { event_id: string; timestamp: number; platform: \"javascript\"; level: \"error\"; release?: string | undefined; environment?: string | undefined; sdk: { name: string; version: string; }; request?: { url: string; headers: Record<string, string>; } | undefined; exception: { values: { type: string; value: string; stacktrace: { frames: SentryFrame[]; }; mechanism: { type: string; handled: boolean; }; }[]; }; tags?: Record<string, string> | undefined }",
    "SentryFrame": "interface { filename: string; function: string; lineno: number; colno: number; in_app: boolean }",
    "SentryOptions": "interface { dsn: string; release?: string | undefined; environment?: string | undefined; report?: boolean | undefined; beforeSend?: ((event: SentryEvent) => SentryEvent | null) | undefined }",
@@ -583,20 +583,20 @@
    "exception": "{ (r: Resolved) => { values: { type: string; value: string; stacktrace: { frames: SentryFrame[]; }; mechanism: { type: string; handled: boolean; }; }[]; } }",
    "sentry": "{ (o: SentryOptions) => (error: unknown) => void }"
   },
-  "@qat/resume": {
+  "@qatjs/resume": {
    "route": "{ <T extends () => unknown>(_n: number, loader: T) => T }",
    "routeLoad": "{ <A, T>(n: number, load: (args: A) => T) => (args: A) => unknown }"
   },
-  "@qat/resume/delta": {
+  "@qatjs/resume/delta": {
    "app": "{ <T>(r: T) => T }",
    "route": "{ <T extends () => unknown>(_n: number, loader: T) => T }",
    "routeLoad": "{ <A, T>(n: number, load?: ((args: A) => T) | undefined, to?: string | 0 | undefined) => (a: any) => unknown }"
   },
-  "@qat/resume/element": {},
-  "@qat/resume/later": {
+  "@qatjs/resume/element": {},
+  "@qatjs/resume/later": {
    "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }"
   },
-  "@qat/router": {
+  "@qatjs/router": {
    "Def": "interface { _c: Loader; _o: PageOptions; _k?: Table | (() => Promise<{ default: Table; }>) | undefined; _g?: [() => unknown, string] | undefined }",
    "LoadArgs": "interface { params: Record<string, string>; query: URLSearchParams; signal: AbortSignal; parent: () => Promise<unknown> }",
    "PageOptions": "interface { load?: ((args: LoadArgs) => unknown) | undefined; catch?: Loader | undefined; keep?: boolean | { max?: number | undefined; key?: ((params: Record<string, string>) => string) | undefined; } | undefined; prefetch?: boolean | undefined; defer?: boolean | undefined; budget?: string | number | undefined; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; resume?: string[] | undefined; audience?: string[] | undefined; speculate?: boolean | undefined; paths?: PathParams[] | (() => PathParams[] | Promise<PathParams[]>) | undefined }",
@@ -614,7 +614,7 @@
    "redirect": "{ (to: string) => { [TO]: string; } }",
    "router": "{ (table: Table, options?: { catch?: Loader | undefined; }) => Router }"
   },
-  "@qat/router/server": {
+  "@qatjs/router/server": {
    "Def": "interface { _c: Loader; _o: PageOptions; _k?: Table | (() => Promise<{ default: Table; }>) | undefined; _g?: [() => unknown, string] | undefined }",
    "Entry": "interface { pattern: string; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; guarded: boolean; paths: string[] }",
    "Level": "interface { def: Def; comp: Comp; data: unknown; err?: { error: unknown; retry: () => void; } | undefined; n?: string | number | undefined }",
@@ -643,10 +643,10 @@
    "router": "{ (table: Table, options?: { catch?: Loader | undefined; }) => Router }",
    "serve": "{ <T>(res: Resolution, fn: () => T) => T }"
   },
-  "@qat/router/speculate": {
+  "@qatjs/router/speculate": {
    "speculate": "{ (router: (table: Table, options?: any) => Router, table: Table, options?: any) => Router }"
   },
-  "@qat/schemas": {
+  "@qatjs/schemas": {
    "BASE": "\"https://qat.dev/schema/\"",
    "CURRENT": "{ [key: string]: number }",
    "Name": "type = string",
@@ -661,7 +661,7 @@
    "validate": "{ (json: unknown, name?: string | undefined) => SchemaError[] }",
    "validateSchema": "{ (schema: any, value: unknown) => SchemaError[] }"
   },
-  "@qat/server": {
+  "@qatjs/server": {
    "BOOT": "\"(()=>{const q=[];self.__qatq=q;const h=e=>{const r=self.__qatr;if(!r||r(e.target)){q.push(e);e.stopImmediatePropagation();(e.type==\\\"click\\\"||e.type==\\\"submit\\\")&&e.preventDefault()}};for(const t of[\\\"click\\\",\\\"input\\\",\\\"change\\\",\\\"keydown\\\",\\\"submit\\\"])addEventListener(t,h,true)})()\"",
    "Context": "interface { url: URL; request?: Request | undefined; route: Resolution | null; mode?: string | undefined; n: number; loads: LoadRecord[]; head: SNode[][]; instances: Instance[]; stack: Instance[]; css: Map<string, string>; errors: unknown[]; settled?: ((id: number) => void) | undefined; dispose?: (() => void) | undefined; forms?: any[] | undefined; remotes?: { at: number; node: SNode; job?: Promise<unknown> | undefined; }[] | undefined; ids?: ((id: number) => number | null) | undefined; sub?: { id: number; data: FormData; errors: Record<string, string>; messages?: Record<string, string> | undefined; values?: Record<string, unknown> | undefined; } | undefined }",
    "Handler": "type = (request: Request) => Promise<Response>",
@@ -691,7 +691,7 @@
    "stateOf": "{ (ctx: Context, modules: [string | number, string][], res: Resolution | null) => { l: Record<number, unknown>; p: number[]; d: Record<string | number, unknown>; dp: (string | number)[]; m: [string | number, string][]; } }",
    "string": "Renderer"
   },
-  "@qat/server/delta": {
+  "@qatjs/server/delta": {
    "DELTA_WAIT": "2000",
    "HTML_MAX": "24000",
    "deltaResponse": "{ (o: Options, request: Request, url: URL) => Promise<Response> }",
@@ -699,11 +699,11 @@
    "levelNodes": "{ (root: SNode, k: number) => SNode[] | null }",
    "withDelta": "{ (handler: (request: Request) => Promise<Response>, o: Options) => (request: Request) => Promise<Response> }"
   },
-  "@qat/server/element": {
+  "@qatjs/server/element": {
    "DefineOptions": "interface { shadow?: boolean | undefined; props?: string[] | undefined }",
    "define": "{ (tag: string, Comp: ((props: any) => unknown) & { props?: string[] | undefined; }, opts?: DefineOptions) => typeof (Anonymous class) }"
   },
-  "@qat/server/federate": {
+  "@qatjs/server/federate": {
    "FederationConfig": "interface { remotes: Record<string, string>; env?: Record<string, unknown> | undefined; ttl?: number | undefined }",
    "FragmentOptions": "interface { routes: Record<string, Table>; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined }",
    "RemoteOptions": "interface { ssr?: \"fragment\" | \"import\" | undefined; timeout?: number | undefined }",
@@ -716,7 +716,7 @@
    "remote": "{ (name: string, path?: string, o?: RemoteOptions) => Def }",
    "share": "{ (spec: string, ns: object) => undefined }"
   },
-  "@qat/server/form": {
+  "@qatjs/server/form": {
    "Constraints": "interface { type: string; required?: boolean | undefined; min?: string | null | undefined; max?: string | null | undefined; step?: string | null | undefined; minlength?: string | null | undefined; maxlength?: string | null | undefined; pattern?: string | null | undefined }",
    "FLAGS": "readonly [\"valueMissing\", \"typeMismatch\", \"patternMismatch\", \"tooLong\", \"tooShort\", \"rangeUnderflow\", \"rangeOverflow\", \"stepMismatch\", \"badInput\", \"customError\"]",
    "Flag": "type = \"badInput\" | \"customError\" | \"patternMismatch\" | \"rangeOverflow\" | \"rangeUnderflow\" | \"stepMismatch\" | \"tooLong\" | \"tooShort\" | \"typeMismatch\" | \"valueMissing\"",
@@ -725,14 +725,14 @@
    "sanitize": "{ (type: string, raw: string | boolean) => { text: string; value: unknown; } }",
    "validity": "{ (c: Constraints, raw: string | boolean) => Set<\"badInput\" | \"customError\" | \"patternMismatch\" | \"rangeOverflow\" | \"rangeUnderflow\" | \"stepMismatch\" | \"tooLong\" | \"tooShort\" | \"typeMismatch\" | \"valueMissing\"> }"
   },
-  "@qat/server/head": {
+  "@qatjs/server/head": {
    "Head": "{ (props: { children?: (() => unknown) | undefined; }) => null }",
    "head": "unknown[]",
    "headHTML": "{ (els: SNode[]) => string }",
    "headKey": "{ (e: { localName: string; getAttribute(k: string): string | null; }) => string | null | undefined }",
    "winners": "{ (entries: SNode[][]) => SNode[] }"
   },
-  "@qat/server/live": {
+  "@qatjs/server/live": {
    "Hub": "type = { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }",
    "LiveOptions": "interface { resolve: Record<string, Resolver>; cap?: number | undefined; every?: number | undefined }",
    "PgListener": "interface { query: (text: string) => Promise<unknown>; on: (event: \"notification\", fn: (m: { channel: string; payload?: string | undefined; }) => void) => unknown }",
@@ -743,33 +743,33 @@
    "sqlite": "{ (hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }, db: SqliteDb, { every }?: { every?: number | undefined; }) => () => void }",
    "withLive": "{ <H extends (req: Request, ...a: any[]) => Response | Promise<Response>>(handler: H, hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }) => (req: Request, ...a: any[]) => Promise<Response> }"
   },
-  "@qat/server/node": {
+  "@qatjs/server/node": {
    "listen": "{ (handler: Handler, port?: number) => Promise<{ server: Server<typeof IncomingMessage, typeof ServerResponse>; url: string; close: () => Promise<void>; }> }",
    "serveStatic": "{ (dir: string, exclude?: (path: string) => boolean) => (request: Request) => Promise<Response | null> }"
   },
-  "@qat/server/resume": {
+  "@qatjs/server/resume": {
    "app": "{ <T>(r: T) => T }",
    "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }",
    "route": "{ <T extends () => unknown>(n: number, loader: T) => T }",
    "routeLoad": "{ <T>(_n: number, load: T) => T }"
   },
-  "@qat/server/seeds": {
+  "@qatjs/server/seeds": {
    "LIMIT": "\". A load that is already resolved at render time is seeded, not streamed, even with `stream: 'deferred'`: only data still pending when the page is written streams (a database or network call, not a value in memory)\"",
    "SEED_MAX": "50000",
    "SeedWarning": "interface { $schema: string; version: 1; code: \"QX-RESUME-LARGE-SEED\"; severity: \"warning\"; route: string; size: number; max: number; top: { what: string; size: number; }[]; message: string }",
    "seedWarning": "{ (route: string, state: string, max?: number) => SeedWarning | null }",
    "withSeedCheck": "{ (handler: (request: Request) => Promise<Response>, o?: { max?: number | undefined; onWarn?: ((w: SeedWarning) => void) | undefined; }) => (request: Request) => Promise<Response> }"
   },
-  "@qat/server/stubs": {
+  "@qatjs/server/stubs": {
    "Portal": "{ () => null }",
    "css": "{ (id: string, text: string) => void }"
   },
-  "@qat/server/styles": {
+  "@qatjs/server/styles": {
    "NONCE": "\"__QAT_CSP_NONCE__\"",
    "collect": "{ (ctx: Context) => string }",
    "withStyles": "{ (handler: (request: Request) => Promise<Response>, o?: { base?: string | undefined; }) => (request: Request) => Promise<Response> }"
   },
-  "@qat/server/vault": {
+  "@qatjs/server/vault": {
    "VaultOptions": "interface { owner: (req: Request) => string | Promise<string | null> | null; store?: VaultStore | undefined; release?: ((req: Request, owner: string) => boolean | Promise<boolean>) | undefined; cap?: number | undefined }",
    "VaultRecord": "interface { id: string; blob: string; version: number; updatedAt: string }",
    "VaultStore": "interface { get: (owner: string, id: string) => Promise<VaultRecord | null>; put: (owner: string, record: VaultRecord) => Promise<void> }",
@@ -777,7 +777,7 @@
    "memory": "{ () => VaultStore }",
    "vault": "{ (o: VaultOptions) => { store: VaultStore; handle(req: Request): Promise<Response | null>; } }"
   },
-  "@qat/stack": {
+  "@qatjs/stack": {
    "Frame": "interface { fn: string; file: string; line: number; col: number; mapped: boolean; app: boolean }",
    "Resolved": "interface { type: string; message: string; frames: Frame[]; cause?: Resolved | undefined }",
    "context": "{ () => Record<string, unknown> | null }",
@@ -786,18 +786,18 @@
    "resolve": "{ (e: unknown, depth?: number) => Promise<Resolved> }",
    "text": "{ (r: Resolved) => string }"
   },
-  "@qat/store": {
+  "@qatjs/store": {
    "Adapter": "interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }",
    "Store": "type<S, D = object, A = object> = (() => StoreView<S, D, A>) & { set(value: StoreView<S, D, A>): void; update(fn: (value: StoreView<S, D, A>) => StoreView<S, D, A>): void; readonly [SIG]: unknown; } & { [K in keyof S]: Signal<S[K]>; } & { [K in keyof D]: Computed<Values<D>[K]>; } & Actions<A>",
    "StoreDef": "interface<S, D, A> { name?: string | undefined; state: S; derived?: (D & { [K in keyof D]: (state: S) => unknown; }) | undefined; actions?: (A & { [K in keyof A]: (state: S & Values<D>, ...args: any[]) => unknown; }) | undefined; persist?: \"local\" | Adapter | \"session\" | \"vault\" | undefined; sync?: boolean | undefined; devtools?: boolean | undefined; cold?: boolean | { after?: number | undefined; } | undefined; version?: number | undefined; migrate?: Record<number, (state: any) => any> | undefined; redact?: (keyof S & string)[] | undefined }",
    "StoreView": "type<S, D, A> = S & Values<D> & Actions<A>",
    "store": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A>; scoped: <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A> }"
   },
-  "@qat/store/version": {
+  "@qatjs/store/version": {
    "migrate": "{ (def: StoreDef<any, any, any>, s: any, from: number) => any }",
    "versionStore": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => any; scoped: typeof versionStore }"
   },
-  "@qat/sync-server": {
+  "@qatjs/sync-server": {
    "LiveHub": "interface { connect: (req: Request, push: (data: string) => void) => { keys(list: unknown): void; close(): void; } }",
    "Op": "type = [string, ...unknown[]]",
    "PgClient": "interface { query: (text: string, values?: unknown[] | undefined) => Promise<{ rows: any[]; }> }",
@@ -813,18 +813,18 @@
    "relay": "{ (o?: RelayOptions) => { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; } }",
    "withSync": "{ (handler: (req: Request, ...a: any[]) => Response | Promise<Response>, r: { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; }) => (req: Request, ...a: any[]) => Promise<Response> }"
   },
-  "@qat/sync-yjs": {
+  "@qatjs/sync-yjs": {
    "YjsRoom": "interface { doc: Doc; status: Signal<\"connecting\" | \"denied\" | \"offline\" | \"open\">; text: (name: string) => { y: YText; value: Signal<string>; }; map: (name: string) => { y: YMap<unknown>; value: Signal<Record<string, unknown>>; }; close: () => void }",
    "yjs": "{ (room: string, o?: { url?: string | undefined; doc?: Doc | undefined; }) => YjsRoom }"
   },
-  "@qat/tanstack-query": {
+  "@qatjs/tanstack-query": {
    "QueryOptions": "interface { client?: QueryClient | undefined; key?: unknown; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined }",
    "invalidate": "{ (key: unknown, client?: QueryClient | undefined) => Promise<void> }",
    "query": "{ <T>(fn: (ctx: LoadContext) => T | Promise<T>, options?: QueryOptions) => Load<Awaited<T>> }",
    "queryClient": "{ (client: QueryClient) => QueryClient }",
    "toKey": "{ (key: unknown) => readonly unknown[] }"
   },
-  "@qat/test": {
+  "@qatjs/test": {
    "Update": "type = { updated: Element[]; effects: number; step: any; describe(): string; }",
    "golden": "{ (Comp: any, o?: { props?: Record<string, unknown> | undefined; states?: \"auto\" | Record<string, unknown>[] | undefined; extra?: Record<string, unknown>[] | undefined; limit?: number | undefined; mock?: Record<string, object> | undefined; answers?: Record<string, unknown> | undefined; name?: string | undefined; } | undefined) => Promise<{ states: Record<string, unknown>[]; count: number; dimensions: string[]; }> }",
    "messages": "{ (catalogs: Record<string, Record<string, unknown>>) => void }",
@@ -833,7 +833,7 @@
    "resolveTarget": "{ (t: string | Element) => Element[] }",
    "selectorOf": "{ (el: Element) => string }"
   },
-  "@qat/test/counter": {
+  "@qatjs/test/counter": {
    "effect": "{ (fn: () => any) => Dispose }",
    "graph": "{ (file: string, nodes: { id: string; kind: string; domain?: unknown; }[]) => void }",
    "graphs": "Map<any, any>",
@@ -841,7 +841,7 @@
    "runs": "{ n: number }",
    "watch": "{ (src: () => any, fn: (now: any, before: any) => any) => () => void }"
   },
-  "@qat/test/explore": {
+  "@qatjs/test/explore": {
    "Call": "type = { n: number; name: string; args: unknown[]; status: \"aborted\" | \"done\" | \"pending\"; resolve: (v: unknown) => void; reject: (e: unknown) => void; origin?: Element | null | undefined; real?: ((...a: unknown[]) => unknown) | undefined; }",
    "Finding": "type = { rule: string; message: string; where: string; sequence: Step[]; step: number; threw: string | null; reason: string; fix: { pattern: string; message: string; } | null; found: \"search\" | \"walk\"; depth: number; }",
    "Step": "type = { kind: string; event?: string | undefined; target?: string | undefined; value?: unknown; key?: string | undefined; load?: string | undefined; outcome?: string | undefined; nth?: number | undefined; ms?: number | undefined; handler?: string | undefined; }",
@@ -853,27 +853,27 @@
    "toSequence": "{ (f: Finding, url?: string) => { $schema: string; version: number; start: null; url: string; steps: { kind: string; event?: string | undefined; target?: string | undefined; value?: unknown; key?: string | undefined; load?: string | undefined; outcome?: string | undefined; nth?: number | undefined; ms?: number | undefined; handler?: string | undefined; at: number; }[]; expect: { invariant: { message: string; where: string; }; }; } }",
    "untrack": "{ <T>(fn: () => T) => T }"
   },
-  "@qat/test/transform": {
+  "@qatjs/test/transform": {
    "compileForTest": "{ (source: string, filename: string, record: string, counter?: string, options?: Record<string, unknown>) => { code: string; map: SourceMap | null; } }",
    "countable": "{ (code: string, counter?: string | undefined) => string }"
   },
-  "@qat/test/vitest": {
+  "@qatjs/test/vitest": {
    "qat": "{ () => any }"
   },
-  "@qat/ui/intl-az": {
+  "@qatjs/ui/intl-az": {
    "default": "IntlNames"
   },
-  "@qat/ui/intl-en": {
+  "@qatjs/ui/intl-en": {
    "default": "",
    "words": "{ [key: string]: string }"
   },
-  "@qat/ui/intl-load-az": {},
-  "@qat/ui/virtual": {
+  "@qatjs/ui/intl-load-az": {},
+  "@qatjs/ui/virtual": {
    "Virtual": "interface<T> { readonly total: number; readonly first: number; readonly last: number; attach: (el: HTMLElement) => () => void; offset: (i: number) => number; scrollTo: (i: number) => void; list: (map: (item: () => T, index: () => number) => Node) => Node; __@iterator@82: () => Iterator<T, any, any> }",
    "VirtualOptions": "interface { size: number | (() => number); overscan?: number | undefined; axis?: \"x\" | \"y\" | undefined; measure?: boolean | undefined; view?: number | undefined }",
    "virtual": "{ <T>(items: T[] | (() => T[]), o: VirtualOptions) => Virtual<T> }"
   },
-  "@qat/vault": {
+  "@qatjs/vault": {
    "Blob": "interface { id?: string | undefined; blob: string; version: number; updatedAt?: string | undefined }",
    "Code": "type = \"no-prf\" | \"no-vault\" | \"rolled-back\" | \"wrong-key\"",
    "K": "{ keys: Keys | null }",
@@ -907,20 +907,20 @@
    "vaultStore": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A>; scoped: typeof vaultStore }",
    "wrap": "{ (kek: CryptoKey, entropy: Uint8Array<ArrayBufferLike>) => Promise<Uint8Array<ArrayBufferLike>> }"
   },
-  "@qat/vault/escrow": {
+  "@qatjs/vault/escrow": {
    "deposit": "{ (entropy: Uint8Array<ArrayBufferLike>) => Promise<void> }",
    "release": "{ (options?: { passkey?: boolean | undefined; passphrase?: string | undefined; name?: string | undefined; }) => Promise<void> }"
   },
-  "@qat/vault/sync": {
+  "@qatjs/vault/sync": {
    "sealed": "{ (key: CryptoKey, room: string, live?: () => boolean) => ((url: URL) => WebSocket) & { end(): void; } }",
    "syncStore": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A>; scoped: typeof syncStore }"
   },
-  "@qat/vault/words": {
+  "@qatjs/vault/words": {
    "fromWords": "{ (code: string | string[]) => Promise<Uint8Array<ArrayBufferLike>> }",
    "isWord": "{ (word: string) => boolean }",
    "toWords": "{ (entropy: Uint8Array<ArrayBufferLike>) => Promise<string[]> }"
   },
-  "@qat/vitals": {
+  "@qatjs/vitals": {
    "Metric": "type = \"CLS\" | \"INP\" | \"LCP\" | \"TTFB\"",
    "VitalsOptions": "interface { endpoint: string; router?: { route: () => { path: string; }; } | undefined }",
    "VitalsPayload": "type = { $schema: \"https://qat.dev/schema/vitals/v1.json\"; version: 1; route: string; } & Partial<Record<Metric, number>>",

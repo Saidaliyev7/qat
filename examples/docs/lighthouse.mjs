@@ -1,4 +1,4 @@
-// Lighthouse on every page of the prerendered site, locally (D116): `qat preview` of dist/, the
+// Lighthouse on every page of the prerendered site, locally (D116): `qatjs preview` of dist/, the
 // local Chrome through Playwright, Lighthouse's default profile — mobile (Moto G Power), simulated
 // throttling (slow 4G, 4× CPU) — all four categories, in the light and the dark color scheme.
 // Writes results/lighthouse.json and fails when a page scores under 95 in any of them.
@@ -65,7 +65,7 @@ export async function run(only = []) {
     lighthouse: env.lighthouse,
     chrome: /Chrome\/[\d.]+/.exec(env.userAgent ?? '')?.[0] ?? null,
     profile: 'Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)',
-    served: 'qat preview of the prerendered dist/ (gzip), localhost',
+    served: 'qatjs preview of the prerendered dist/ (gzip), localhost',
     minimum: MIN,
     schemes: SCHEMES,
     pages: pages.map(({ route, scheme, metrics, misses, ...s }) => ({ route, scheme, ...Object.fromEntries(CATEGORIES.map((c) => [c, s[c]])), metrics, misses })),

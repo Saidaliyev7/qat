@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Build-time unit flags (core trimming, ../units.json). The package builds (`dist/`, `dist/min/`)
 // and Vitest define every flag at its full value (`true`; `__QAT_EVENTS__` ''): the full core.
-// `dist/units/` leaves them free, and `qat compress` defines them from what the app uses.
+// `dist/units/` leaves them free, and `qatjs compress` defines them from what the app uses.
 // (Types only: imported with `import type`, so nothing of it reaches the build.)
 
 declare global {

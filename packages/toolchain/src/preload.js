@@ -1,4 +1,4 @@
-// `qat dev`: <link rel="modulepreload"> for the first page's module set (D119). Without it the
+// `qatjs dev`: <link rel="modulepreload"> for the first page's module set (D119). Without it the
 // browser discovers the graph one level at a time: the entry, then what it imports, then the
 // route's page once the router runs, then its components… — a waterfall as deep as the component
 // tree. The set comes from the route table (which page and layouts render at this URL) and each
@@ -53,9 +53,9 @@ export function moduleSet(root, files, map, moduleFile, code = () => null) {
     }
     const specs = [...text.matchAll(STATIC)].map((m) => m[2])
     // a component's compiled output imports the runtime, which its source does not mention
-    if (/\.(qx|tsx|jsx)$/.test(file) && !code(file)) specs.push('@qat/core')
+    if (/\.(qx|tsx|jsx)$/.test(file) && !code(file)) specs.push('@qatjs/core')
     for (const spec of specs) {
-      if (/\.(css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt)$/.test(spec) || spec.startsWith('/@qat/')) continue
+      if (/\.(css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt)$/.test(spec) || spec.startsWith('/@qatjs/')) continue
       if (spec.startsWith('.') || spec.startsWith('/')) {
         const target = spec.startsWith('/') && !spec.startsWith('/@modules/') ? join(root, spec) : spec.startsWith('/@modules/') ? moduleFile(spec) : resolve(dirname(file), spec)
         if (!target || !existsSync(target) || !statSync(target).isFile()) continue

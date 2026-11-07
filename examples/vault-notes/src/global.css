@@ -1,4 +1,4 @@
-@import '@qat/ui/theme/tokens.css';
+@import '@qatjs/ui/theme/tokens.css';
 
 :root { font: 400 15px/1.55 system-ui, sans-serif; color: var(--text); background: var(--bg); }
 body { margin: 0; }

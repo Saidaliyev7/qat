@@ -8,7 +8,7 @@ Show the code once, and ask the user to write it down.
 
 ```js
 // src/notes.js
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 /** @type {{ id: string, text: string }[]} */
 const items = []
@@ -27,7 +27,7 @@ export const notes = store({
 
 ```jsx
 // src/app.qx
-import { vault } from '@qat/vault'
+import { vault } from '@qatjs/vault'
 import { VaultUnlock } from './ui/vault/vault.qx'
 import { notes } from './notes.js'
 
@@ -48,9 +48,9 @@ export default function App() {
 ```
 
 That is `examples/vault-notes`, which runs this with a passkey in Chromium (`examples/vault-notes/e2e/vault.spec.js`).
-`persist: 'vault'` compiles to `vaultStore` from `@qat/vault` (the store from `@qat/store` is unchanged).
-Add `sync: true` and it compiles to `syncStore` from `@qat/vault/sync`, shared by the user's devices.
-`<VaultUnlock>` and `<RecoveryCode>` are qat/ui components (`qat add VaultUnlock`).
+`persist: 'vault'` compiles to `vaultStore` from `@qatjs/vault` (the store from `@qatjs/store` is unchanged).
+Add `sync: true` and it compiles to `syncStore` from `@qatjs/vault/sync`, shared by the user's devices.
+`<VaultUnlock>` and `<RecoveryCode>` are qat/ui components (`qatjs add VaultUnlock`).
 
 ## The keys
 
@@ -76,7 +76,7 @@ has no cryptographic primitive of its own.
   Any two of three open the vault: this device, the recovery code, the app's operator. The code
   alone already holds the root; escrow adds the pair that does not, this device and the operator.
   The root is sealed under the device's share, then under the operator's share, so either share
-  alone opens nothing. `release()` from `@qat/vault/escrow` opens the vault once the operator's
+  alone opens nothing. `release()` from `@qatjs/vault/escrow` opens the vault once the operator's
   `release` allows it. Escrow is AES-GCM sealing twice, not Shamir's polynomial sharing: WebCrypto
   has no field arithmetic, and Qat writes none.
 
@@ -90,7 +90,7 @@ it fails closed.
 
 ## The API
 
-| `@qat/vault` | |
+| `@qatjs/vault` | |
 |---|---|
 | `vault.status` | `'opening'`, `'new'`, `'locked'` or `'unlocked'` (a signal) |
 | `vault.weak` | opened with a passphrase (a signal) |
@@ -103,20 +103,20 @@ it fails closed.
 | `configure({ url?, session? })` | the server copy's endpoint (`/__qat/vault`), the session's length (ms) |
 | `vaultStore(def)` | what `persist: 'vault'` compiles to |
 
-`@qat/vault/sync` has `syncStore(def)`, which `sync: true` compiles to, and `sealed(key, room)`, the
-connection that seals each operation. `@qat/vault/escrow` has `release()`. `@qat/vault/words` has
+`@qatjs/vault/sync` has `syncStore(def)`, which `sync: true` compiles to, and `sealed(key, room)`, the
+connection that seals each operation. `@qatjs/vault/escrow` has `release()`. `@qatjs/vault/words` has
 `toWords`, `fromWords` and `isWord`: the recovery code's encoding, loaded only when a code is shown or
 typed. The crypto helpers the entries share are exported too, for tests and audits: `seal`, `open`,
 `nonce`, `hkdf`, `derive`, `wrap`, `b64`, `bytes` and `ROUNDS`.
 
 ## The server's copy
 
-`qat dev` keeps one developer's records in `node_modules/.qat/vault`. A deployed app serves its own
-records from `server/vault.js`, which `qat dev` and `qat preview` serve at `/__qat/vault/`:
+`qatjs dev` keeps one developer's records in `node_modules/.qat/vault`. A deployed app serves its own
+records from `server/vault.js`, which `qatjs dev` and `qatjs preview` serve at `/__qat/vault/`:
 
 ```js
 // server/vault.js
-import { file, vault } from '@qat/server/vault'
+import { file, vault } from '@qatjs/server/vault'
 
 export default vault({
   store: file('./vaults'),
@@ -135,9 +135,9 @@ user consented to escrow.
 
 ## Sync
 
-With `sync: true`, the store's state is a `@qat/core/sync` document (lists and maps merge, as in
+With `sync: true`, the store's state is a `@qatjs/core/sync` document (lists and maps merge, as in
 [Collaboration](collaboration.md)). Each operation is sealed before it leaves the device, and the
-relay (`qat dev`, `@qat/sync-server`) keeps and passes ciphertext. The merge runs on each device, on
+relay (`qatjs dev`, `@qatjs/sync-server`) keeps and passes ciphertext. The merge runs on each device, on
 the operations it opened. Offline, writes queue, sealed in IndexedDB, and merge on reconnect. What
 the relay still sees: the room's name (`vault:` and the store's name), how many operations there
 are, their sizes and their times.
@@ -155,7 +155,7 @@ are, their sizes and their times.
 
 ```jsx
 // src/pages/notes.qx
-import { vault } from '@qat/vault'
+import { vault } from '@qatjs/vault'
 import { notes } from '../notes.js'
 
 export default function Notes() {
@@ -172,7 +172,7 @@ export default function Notes() {
 ```
 
 - **`QX-VAULT-NO-CSP`.** A vault is only as safe as the page that opens it: a script injected there
-  reads what the vault decrypts. So for an app with a vault store, `qat check` and `qat compress`
+  reads what the vault decrypts. So for an app with a vault store, `qatjs check` and `qatjs compress`
   refuse an index.html that weakens the policy. That covers `'unsafe-inline'`, `'unsafe-eval'`, a
   wildcard or a scheme in `script-src`; inline handlers; `javascript:` URLs; and a script from
   another origin without `integrity`. The build writes its strict policy into the page as a

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/server/federate` — federation in server rendering (additions §6.2.0). A server build
- * resolves `@qat/federate` here: the shell's route table is the same, and `remote(name, path,
+ * `@qatjs/server/federate` — federation in server rendering (additions §6.2.0). A server build
+ * resolves `@qatjs/federate` here: the shell's route table is the same, and `remote(name, path,
  * { ssr })` decides how the shell's server renders the remote's routes.
  *
  * - **`ssr: 'import'`** (same process): the remote's qat.json names a server entry
- *   (`exposes['./routes'].server`), an ES module whose `qat`/`@qat/*` imports are bare. The shell's
+ *   (`exposes['./routes'].server`), an ES module whose `qat`/`@qatjs/*` imports are bare. The shell's
  *   server fetches it, binds those imports to its own instances (one runtime, one pass) and renders
  *   the remote's routes in its own pass, as if they were its own.
  * - **`ssr: 'fragment'`** (ESI-style): the shell's pass writes `<!--qat:remote:<name>-->` where
@@ -20,12 +20,12 @@
  * component loads are positions in the one pass, and positions the browser will count differently
  * (a remote it renders itself) are shifted or left to it.
  */
-import * as qat from '@qat/core'
-import { inject, insert, provide, template } from '@qat/core'
-import * as deep from '@qat/core/deep'
-import * as load from '@qat/load'
-import * as routerServer from '@qat/router/server'
-import { type Resolution, type Table, layout, page, resolve, router } from '@qat/router/server'
+import * as qat from '@qatjs/core'
+import { inject, insert, provide, template } from '@qatjs/core'
+import * as deep from '@qatjs/core/deep'
+import * as load from '@qatjs/load'
+import * as routerServer from '@qatjs/router/server'
+import { type Resolution, type Table, layout, page, resolve, router } from '@qatjs/router/server'
 import { type Context, context, current, ext } from './context'
 import { COMMENT, ELEMENT, SNode, serialize } from './dom'
 import { pass, renderApp, stateOf } from './render'
@@ -34,7 +34,7 @@ import * as head from './head'
 import * as element from './element'
 import * as stubs from './stubs'
 
-/** what the shell gives its remotes (as `@qat/federate`'s: a global symbol) */
+/** what the shell gives its remotes (as `@qatjs/federate`'s: a global symbol) */
 export const ShellEnv = Symbol.for('qat.shell-env')
 export type ShellEnvValues = Readonly<Record<string, string | boolean | undefined>>
 
@@ -66,21 +66,21 @@ export function configure(c: FederationConfig) {
 /**
  * The modules a remote's server entry may import by bare name, as this server's own instances:
  * its components then run on this runtime, in this pass. A server build adds the shell's other
- * `@qat/*` packages with `share()`.
+ * `@qatjs/*` packages with `share()`.
  */
 const SHARED: Record<string, object> = {
-  '@qat/core': qat,
-  '@qat/core/deep': deep,
-  '@qat/load': load,
-  '@qat/router': routerServer,
-  '@qat/resume': resume,
-  '@qat/resume/later': resume,
-  '@qat/resume/delta': resume,
-  '@qat/resume/element': stubs,
-  '@qat/head': head,
-  '@qat/core/element': element,
-  '@qat/core/style': stubs,
-  '@qat/core/portal': stubs,
+  '@qatjs/core': qat,
+  '@qatjs/core/deep': deep,
+  '@qatjs/load': load,
+  '@qatjs/router': routerServer,
+  '@qatjs/resume': resume,
+  '@qatjs/resume/later': resume,
+  '@qatjs/resume/delta': resume,
+  '@qatjs/resume/element': stubs,
+  '@qatjs/head': head,
+  '@qatjs/core/element': element,
+  '@qatjs/core/style': stubs,
+  '@qatjs/core/portal': stubs,
 }
 const KEY = Symbol.for('qat.server-shared')
 const ID = Math.random().toString(36).slice(2)
@@ -98,14 +98,14 @@ function bound(spec: string) {
 }
 
 /**
- * Import a remote's server entry: its bare `qat`/`@qat/*` imports bound to this server's
+ * Import a remote's server entry: its bare `qat`/`@qatjs/*` imports bound to this server's
  * instances. (The entry is one file: its pages are inlined, nothing else is fetched.)
  */
 export async function importRemote(code: string): Promise<any> {
-  const linked = code.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])((?:qat|@qat\/[\w-]+)(?:\/[\w./-]+)?)\2/g, (_, kw: string, _q, spec: string) => kw + JSON.stringify(bound(spec)))
+  const linked = code.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(["'])((?:qat|@qatjs\/[\w-]+)(?:\/[\w./-]+)?)\2/g, (_, kw: string, _q, spec: string) => kw + JSON.stringify(bound(spec)))
   return import(/* @vite-ignore */ 'data:text/javascript,' + encodeURIComponent(linked))
 }
-SHARED['@qat/federate'] = { ShellEnv, remote: (...a: Parameters<typeof remote>) => remote(...a), expose: (...a: Parameters<typeof expose>) => expose(...a) }
+SHARED['@qatjs/federate'] = { ShellEnv, remote: (...a: Parameters<typeof remote>) => remote(...a), expose: (...a: Parameters<typeof expose>) => expose(...a) }
 
 // ---------------------------------------------------------------- manifests and server entries
 
@@ -173,7 +173,7 @@ ext.module = (n) => (typeof n === 'string' ? modules.get(n) : undefined)
 
 const OUTLET = Symbol.for('qat.outlet')
 const T = template('<qat-outlet></qat-outlet>')
-/** as `@qat/federate`'s outlet: the remote's routes render in it, with what the shell passes */
+/** as `@qatjs/federate`'s outlet: the remote's routes render in it, with what the shell passes */
 function Outlet() {
   // (on a remote's own server, rendering a fragment: what the shell sent along)
   provide(ShellEnv, (current() as any)?.shellEnv ?? cfg.env ?? {})
@@ -340,7 +340,7 @@ export interface FragmentOptions {
  * as they will be in the shell's outlet, every load settled, and their state:
  * `{ $schema, version: 1, html, n, l, d, m, css }`. Null for any other request.
  */
-/** the fragment's `$schema` (@qat/schemas `fragment` v1; written as `stamp()` would, without importing the schemas into the server) */
+/** the fragment's `$schema` (@qatjs/schemas `fragment` v1; written as `stamp()` would, without importing the schemas into the server) */
 const FRAGMENT = 'https://qat.dev/schema/fragment/v1.json'
 
 export function fragmentHandler(o: FragmentOptions) {

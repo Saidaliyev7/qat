@@ -1,5 +1,5 @@
 // (10b B6) find, some, every and reduce(avg): the first match moving, none matching, all matching
-import { avg } from '@qat/core/collections'
+import { avg } from '@qatjs/core/collections'
 
 export default function Search() {
   let rows = state(Array.from({ length: 600 }, (_, i) => ({ id: i, price: 10 + (i % 80), sold: i % 5 === 0 })))

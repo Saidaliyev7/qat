@@ -5,7 +5,7 @@
 //
 //   <Banner tone="warning" action={<Button variant="tertiary">Change courier</Button>} dismissible on:dismiss={hide}>Azərpoçt is not collecting today.</Banner>
 //   <Callout>Derived values are lazy.</Callout>
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import '../button/button.css'
 import './banner.css'
 import { say } from '../_core/core.ts'

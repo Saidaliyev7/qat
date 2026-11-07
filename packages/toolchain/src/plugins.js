@@ -9,7 +9,7 @@
 // css, resolve, env, `createResolver`), `configureServer` (a minimal server), `resolveId`, `load`,
 // `transform` (functions or `{ handler, filter, order }` with id/code filters), and
 // `transformIndexHtml`. The context has `addWatchFile`, `resolve`, `emitFile` (build), `warn`,
-// `error`, `meta`. `qat compress` hands the same plugins to Rolldown as Rollup plugins; stylesheets
+// `error`, `meta`. `qatjs compress` hands the same plugins to Rolldown as Rollup plugins; stylesheets
 // always go through `css()` here, so CSS plugins (Tailwind) see CSS in dev and in compress alike.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -89,7 +89,7 @@ function merge(/** @type {any} */ into, /** @type {any} */ from) {
 }
 
 /**
- * The project's plugins for `command` ('serve' in qat dev, 'build' in qat compress).
+ * The project's plugins for `command` ('serve' in qatjs dev, 'build' in qatjs compress).
  * `onWatch(dep, id)`: a plugin declared that `id`'s output depends on `dep` (addWatchFile).
  */
 export async function createPlugins(/** @type {string} */ root, /** @type {any} */ { command, mode, onWatch = null, env = {} }) {

@@ -1,5 +1,5 @@
 // <Combobox> (qat/ui, 9b B2), the .tsx twin of combobox.qx: the same component, the same output.
-import { For, If, derived, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from '@qat/core'
+import { For, If, derived, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from '@qatjs/core'
 import { step, uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import Listbox, { type SelectOption } from '../listbox/listbox.tsx'

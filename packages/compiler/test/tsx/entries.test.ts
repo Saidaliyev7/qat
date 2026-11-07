@@ -1,24 +1,24 @@
 // Additions §1.3 over the .tsx surface: each secondary entry point is reachable only through its
-// syntax, and a file using none of them imports from `@qat/core` only.
+// syntax, and a file using none of them imports from `@qatjs/core` only.
 import { describe, expect, it } from 'vitest'
 import { compile, ENTRY } from '../../src/index'
 import { LIB, PAIRS } from './pairs'
 
 const TRIGGERS: Record<string, string> = {
-  [ENTRY.deep]: `import { state } from '@qat/core'\nexport default function A() { const o = state({ a: 1 }); return <p>{o().a}</p> }`,
-  [ENTRY.collections]: `import { state } from '@qat/core'\nexport default function A() { const m = state(new Map()); return <p>{m().size}</p> }`,
-  [ENTRY.boundary]: `import { Try } from '@qat/core'\nexport default function A() { return <p><Try fallback={<b>y</b>}>x</Try></p> }`,
+  [ENTRY.deep]: `import { state } from '@qatjs/core'\nexport default function A() { const o = state({ a: 1 }); return <p>{o().a}</p> }`,
+  [ENTRY.collections]: `import { state } from '@qatjs/core'\nexport default function A() { const m = state(new Map()); return <p>{m().size}</p> }`,
+  [ENTRY.boundary]: `import { Try } from '@qatjs/core'\nexport default function A() { return <p><Try fallback={<b>y</b>}>x</Try></p> }`,
   [ENTRY.transition]: `export default function A() { return <p transition:fade>x</p> }`,
-  [ENTRY.element]: `import { define } from '@qat/core'\nexport default function A() { return <p/> }\ndefine('x-a', A)`,
+  [ENTRY.element]: `import { define } from '@qatjs/core'\nexport default function A() { return <p/> }\ndefine('x-a', A)`,
   [ENTRY.props]: `import C from './c'\nexport default function A(p: object) { return <C {...p} /> }`,
-  [ENTRY.portal]: `import { Portal } from '@qat/core'\nexport default function A() { return <div><Portal>x</Portal></div> }`,
-  [ENTRY.dynamic]: `import { Dynamic } from '@qat/core'\nexport default function A() { return <div><Dynamic tag="b">x</Dynamic></div> }`,
+  [ENTRY.portal]: `import { Portal } from '@qatjs/core'\nexport default function A() { return <div><Portal>x</Portal></div> }`,
+  [ENTRY.dynamic]: `import { Dynamic } from '@qatjs/core'\nexport default function A() { return <div><Dynamic tag="b">x</Dynamic></div> }`,
   [ENTRY.style]: `import './a.css' with { scope: 'component' }\nexport default function A() { return <p/> }`,
-  [ENTRY.delta]: `import { state, derived } from '@qat/core'\nexport default function A() { const rows = state([{ n: 1 }]); const k = derived(() => rows().filter((r) => r.n > 0).length, { incremental: true }); return <p>{k()}</p> }`,
+  [ENTRY.delta]: `import { state, derived } from '@qatjs/core'\nexport default function A() { const rows = state([{ n: 1 }]); const k = derived(() => rows().filter((r) => r.n > 0).length, { incremental: true }); return <p>{k()}</p> }`,
 }
 const tsx = (src: string) => compile(src, { filename: '/x/a.tsx', readFile: () => 'p { margin: 0 }' })
 const imports = (code: string) => [...code.matchAll(/^import (?:.* from )?'([^']+)'/gm)].map((m) => m[1])
-const qatOnly = (list: string[]) => list.filter((s) => s === '@qat/core' || s.startsWith('@qat/core/'))
+const qatOnly = (list: string[]) => list.filter((s) => s === '@qatjs/core' || s.startsWith('@qatjs/core/'))
 
 describe('.tsx: secondary entry points are reachable only through syntax', () => {
   for (const [entry, src] of Object.entries(TRIGGERS)) {
@@ -49,20 +49,20 @@ describe('.tsx: secondary entry points are reachable only through syntax', () =>
       if (src.includes("scope: 'component'")) expected.add(ENTRY.style)
       if (src.includes('{ incremental: true }')) expected.add(ENTRY.delta)
       // (an import the file writes itself)
-      if (src.includes("from '@qat/core/collections'")) expected.add('@qat/core/collections')
+      if (src.includes("from '@qatjs/core/collections'")) expected.add('@qatjs/core/collections')
       // (whether the core itself is imported depends on what the file renders)
-      const secondary = (list: Iterable<string>) => new Set([...list].filter((s) => s !== '@qat/core'))
+      const secondary = (list: Iterable<string>) => new Set([...list].filter((s) => s !== '@qatjs/core'))
       expect(secondary(used), name).toEqual(secondary(expected))
     }
   })
   it('a file using none of them imports from qat only', () => {
-    const r = tsx(`import { state, derived, If, For } from '@qat/core'
+    const r = tsx(`import { state, derived, If, For } from '@qatjs/core'
 export default function A() {
   const n = state(0)
   const d = derived(() => n() * 2)
   return <ul><If when={n() > 1}><li>{d()}</li></If><For each={[1, 2]}>{(x) => <li>{x}</li>}</For></ul>
 }`)
-    expect(qatOnly(imports(r.code))).toEqual(['@qat/core'])
+    expect(qatOnly(imports(r.code))).toEqual(['@qatjs/core'])
   })
 })
 

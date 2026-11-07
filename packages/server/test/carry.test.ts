@@ -15,8 +15,8 @@ afterEach(() => {
 describe('carried into SSR', () => {
   it('<Head>: the deepest wins, written into <head>, and the browser takes it over', async () => {
     const f = build({
-      'a.qx': `import { Head } from '@qat/head'\nimport Inner from './inner.qx'\nexport default function A() { return <div><Head><title>Shop</title><meta name="description" content="outer" /></Head><Inner /></div> }`,
-      'inner.qx': `import { Head } from '@qat/head'\nexport default function Inner() { let name = state('Kettle'); return <p><Head><title>{name} · Shop</title></Head>{name}</p> }`,
+      'a.qx': `import { Head } from '@qatjs/head'\nimport Inner from './inner.qx'\nexport default function A() { return <div><Head><title>Shop</title><meta name="description" content="outer" /></Head><Inner /></div> }`,
+      'inner.qx': `import { Head } from '@qatjs/head'\nexport default function Inner() { let name = state('Kettle'); return <p><Head><title>{name} · Shop</title></Head>{name}</p> }`,
     })
     const { html } = await serverRender(f.server)
     const head = /<head>([\s\S]*)<\/head>/.exec(html)![1]
@@ -34,7 +34,7 @@ describe('carried into SSR', () => {
 
   it('<Head> with {if} and {switch} inside: the chosen elements on the server and in the browser (Phase 12 A5, D308)', async () => {
     const f = build({
-      'a.qx': `import { Head } from '@qat/head'
+      'a.qx': `import { Head } from '@qatjs/head'
       export default function A() {
         const slug = globalThis.__slug ?? 'README', kind = globalThis.__kind ?? 'doc'
         return <div><Head>

@@ -1,7 +1,7 @@
 // 10b's definition of done: nothing in this phase sends data anywhere — no network call from any 10b
 // code path outside the app's own configured endpoints. Two checks:
 //   - the sources: no network API in a 10b file, but the dev count client's POST to its own dev
-//     server (`/@qat/count`, same origin);
+//     server (`/@qatjs/count`, same origin);
 //   - running them: the build-time paths (the profile's decisions, `--suggest`, `mode: 'auto'`, the
 //     static() runner) with every network API of the process replaced by one that records a call —
 //     none is made.
@@ -14,7 +14,7 @@ import { decisions, readProfile, suggest } from '../src/profile.js'
 const repo = join(import.meta.dirname, '../../..')
 /** every file 10b added or gave a code path, and the network calls each may make */
 const FILES: [string, RegExp[]][] = [
-  ['packages/toolchain/src/client/count.js', [/fetch\('\/@qat\/count'/]],
+  ['packages/toolchain/src/client/count.js', [/fetch\('\/@qatjs\/count'/]],
   ['packages/toolchain/src/profile.js', []],
   ['packages/toolchain/src/auto-mode.js', []],
   ['packages/toolchain/src/static-eval.js', []],
@@ -66,9 +66,9 @@ describe('10b sends nothing anywhere', () => {
   })
 })
 
-// Phase 12: opt-in, and nothing sent anywhere but the app's own server — its relay (@qat/core/sync, by
-// default this origin's /__qat/sync), its remotes' manifests it configured (@qat/federate/live),
-// its own build's versions.json (@qat/core/version, 11b). The relay itself only listens.
+// Phase 12: opt-in, and nothing sent anywhere but the app's own server — its relay (@qatjs/core/sync, by
+// default this origin's /__qat/sync), its remotes' manifests it configured (@qatjs/federate/live),
+// its own build's versions.json (@qatjs/core/version, 11b). The relay itself only listens.
 const FILES_12: [string, RegExp[]][] = [
   ['packages/qat/src/sync.ts', [/new WebSocket\(url\)/]],
   ['packages/qat/src/version-live.ts', []],
@@ -90,7 +90,7 @@ const FILES_12: [string, RegExp[]][] = [
   ['packages/toolchain/src/secrets.js', []],
   ['packages/language/src/secrets.ts', []],
   // (13.2: the vault — its server copy is the app's own endpoint, `configure({ url })`, default
-  // /__qat/vault; its sync goes through the relay @qat/core/sync names, the app's /__qat/sync)
+  // /__qat/vault; its sync goes through the relay @qatjs/core/sync names, the app's /__qat/sync)
   ['packages/vault/src/index.ts', [/fetch\(o\.url \+/]],
   ['packages/vault/src/setup.ts', []],
   ['packages/vault/src/escrow.ts', []],
@@ -113,7 +113,7 @@ describe('Phase 12 sends nothing but to the app’s own server', () => {
       ).toEqual([])
       for (const a of allowed) expect(src, `${file}: ${a}`).toMatch(a)
     }
-    // (@qat/core/sync's socket: `o.url` or this origin's relay, resolved against the page)
+    // (@qatjs/core/sync's socket: `o.url` or this origin's relay, resolved against the page)
     expect(readFileSync(join(repo, 'packages/qat/src/sync.ts'), 'utf8')).toContain("new URL(o.url ?? '/__qat/sync', location.href)")
     // (the relay's only import of node:http is its types: it attaches to the app's own server)
     expect(readFileSync(join(repo, 'packages/sync-server/src/index.ts'), 'utf8')).toMatch(/import type \{ IncomingMessage, Server \} from 'node:http'/)

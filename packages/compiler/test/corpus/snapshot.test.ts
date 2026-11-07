@@ -35,7 +35,7 @@ describe('QX-SNAPSHOT: negative', () => {
     ['ignored where the snapshot is meant', 'let n = state(1);\n// qat-ignore QX-SNAPSHOT — the first value, on purpose\nconst start = n; return <p>{start}</p>'],
   ])('%s', (_, body) => expect(codes(one(body))).not.toContain('QX-SNAPSHOT'))
   it('not in .tsx (reads are explicit there: `n()`)', () => {
-    expect(codes(`import { state } from '@qat/core'\nexport default function A() { const n = state(1); const t = n() * 2; return <p>{t}</p> }`, { filename: 'case.tsx' })).not.toContain('QX-SNAPSHOT')
+    expect(codes(`import { state } from '@qatjs/core'\nexport default function A() { const n = state(1); const t = n() * 2; return <p>{t}</p> }`, { filename: 'case.tsx' })).not.toContain('QX-SNAPSHOT')
   })
 })
 

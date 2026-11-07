@@ -1,10 +1,10 @@
-// `qat budget` (additions §6.3, Phase 8 B4): one table per route joining the build — the route's
+// `qatjs budget` (additions §6.3, Phase 8 B4): one table per route joining the build — the route's
 // initial chunk set from dist/graph.json's route → chunk edges, the chunks' sizes from
 // dist/report.json, and `page(p, { budget })` — with the field, p75 LCP, INP and CLS from the
-// @qat/vitals rows over a window. The table itself is @qat/graph/budget's (the devtools Routes
+// @qatjs/vitals rows over a window. The table itself is @qatjs/graph/budget's (the devtools Routes
 // panel calls the same function); this file reads the files and the rows, and sets the exit code.
 //
-//   qat budget [dir] [--endpoint <url | file.ndjson>] [--window 28d] [--target LCP=2500,INP=200,CLS=0.1]
+//   qatjs budget [dir] [--endpoint <url | file.ndjson>] [--window 28d] [--target LCP=2500,INP=200,CLS=0.1]
 //              [--fail-on build|field|both] [--json] [--out dist]
 //
 // The rows: the endpoint is a local file of them, a path on the app's own server (`/vitals`), or an
@@ -18,7 +18,7 @@
 // anyone but the app's own server); one given as `--endpoint` is read, as asked, with the warning.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { DAY, budgetCells, budgetTable as table, budgetText, parseRows } from '@qat/graph/budget'
+import { DAY, budgetCells, budgetTable as table, budgetText, parseRows } from '@qatjs/graph/budget'
 
 /** the warning for a vitals endpoint on another origin (D207) */
 export const FOREIGN = 'QX-VITALS-FOREIGN-ENDPOINT'
@@ -87,10 +87,10 @@ const foreignMessage = (/** @type {string} */ endpoint, /** @type {string} */ or
   `the vitals endpoint ${endpoint} is on another origin (${origin}) than the app's${site ? ` (${new URL(site).origin}, package.json#qat.site)` : ''}: Qat reads field data only from the app's own server${fromKey ? ', so it is not read' : ''}. Write it as a path, "/vitals", or a local file${site ? '' : ', or set package.json#qat.site to the app’s URL'}`
 
 /**
- * `qat check`'s part (D207): package.json#qat.vitals, checked; QX-VITALS-FOREIGN-ENDPOINT for an
+ * `qatjs check`'s part (D207): package.json#qat.vitals, checked; QX-VITALS-FOREIGN-ENDPOINT for an
  * endpoint on another origin, an error for a key of the wrong shape.
  * @param {string} root
- * @param {{ origin?: string | null }} [o] `origin`: the server the app runs on now (qat dev's), also its own
+ * @param {{ origin?: string | null }} [o] `origin`: the server the app runs on now (qatjs dev's), also its own
  * @returns {{ file: string, line: number, col: number, endLine: number, endCol: number, start: number, end: number, code: string, severity: 'warning' | 'error', message: string }[]}
  */
 export function checkVitals(root, { origin: running = null } = {}) {
@@ -114,7 +114,7 @@ export function parseWindow(w) {
   if (w === undefined || w === '') return 28 * DAY
   if (typeof w === 'number') return w
   const m = /^(\d+(?:\.\d+)?)\s*(ms|h|d|w)?$/.exec(w.trim())
-  if (!m) throw new Error(`qat budget: --window ${w}: write it as 28d, 12h, 2w or milliseconds`)
+  if (!m) throw new Error(`qatjs budget: --window ${w}: write it as 28d, 12h, 2w or milliseconds`)
   const n = Number(m[1])
   return Math.round(n * { ms: 1, h: 3_600_000, d: DAY, w: 7 * DAY }[/** @type {'ms' | 'h' | 'd' | 'w'} */ (m[2] ?? 'ms')])
 }
@@ -128,7 +128,7 @@ export function parseTargets(s) {
   /** @type {Partial<Record<'LCP' | 'INP' | 'CLS', number>>} */ const out = {}
   for (const part of (s ?? '').split(',').filter(Boolean)) {
     const m = /^(LCP|INP|CLS)=(\d+(?:\.\d+)?)$/.exec(part.trim())
-    if (!m) throw new Error(`qat budget: --target ${part}: write it as LCP=2500,INP=200,CLS=0.1`)
+    if (!m) throw new Error(`qatjs budget: --target ${part}: write it as LCP=2500,INP=200,CLS=0.1`)
     out[/** @type {'LCP' | 'INP' | 'CLS'} */ (m[1])] = Number(m[2])
   }
   return out
@@ -140,7 +140,7 @@ export function parseTargets(s) {
  * the app's server, `base` (the dev server, or `package.json#qat.site`), else an http(s) URL.
  * @param {string | null | undefined} endpoint @param {string} root @param {number} since
  * @param {{ base?: string | null }} [o]
- * @returns {Promise<{ rows: import('@qat/graph/budget').VitalsRow[] | null, error: string | null }>}
+ * @returns {Promise<{ rows: import('@qatjs/graph/budget').VitalsRow[] | null, error: string | null }>}
  */
 export async function readRows(endpoint, root, since, { base = null } = {}) {
   if (!endpoint) return { rows: null, error: null }
@@ -166,21 +166,21 @@ export async function readRows(endpoint, root, since, { base = null } = {}) {
 }
 
 /**
- * The budget table of a built app (`qat compress` first: dist/graph.json and dist/report.json).
+ * The budget table of a built app (`qatjs compress` first: dist/graph.json and dist/report.json).
  * @param {{
  *   root?: string, out?: string, endpoint?: string | null, window?: string | number,
  *   targets?: string | Partial<Record<'LCP' | 'INP' | 'CLS', number>>,
  *   failOn?: 'build' | 'field' | 'both' | null, now?: number, origin?: string | null,
  * }} [o] `endpoint` and `window` override package.json#qat.vitals'; `origin`: the server the app
- *   runs on now (qat dev's), which a path endpoint is read from and which is the app's own origin
- * @returns {Promise<{ table: import('@qat/graph/budget').BudgetTable, error: string | null, warnings: { code: string, message: string }[] }>}
+ *   runs on now (qatjs dev's), which a path endpoint is read from and which is the app's own origin
+ * @returns {Promise<{ table: import('@qatjs/graph/budget').BudgetTable, error: string | null, warnings: { code: string, message: string }[] }>}
  *   `error`: why the field data is missing, when it was asked for; `warnings`: QX-VITALS-FOREIGN-ENDPOINT
  */
 export async function budget(o = {}) {
   const root = resolve(o.root ?? process.cwd())
   const dist = resolve(root, o.out ?? 'dist')
   const graphFile = join(dist, 'graph.json')
-  if (!existsSync(graphFile)) throw new Error(`qat budget: no ${join(o.out ?? 'dist', 'graph.json')}: run qat compress first`)
+  if (!existsSync(graphFile)) throw new Error(`qatjs budget: no ${join(o.out ?? 'dist', 'graph.json')}: run qatjs compress first`)
   const graph = JSON.parse(readFileSync(graphFile, 'utf8'))
   const reportFile = join(dist, 'report.json')
   const report = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null
@@ -201,8 +201,8 @@ export async function budget(o = {}) {
 }
 
 /**
- * The devtools Routes panel's rows (`qat dev --devtools` serves them at `/@qat/budget`): the same
- * table as `qat budget`, one row per route in the panel's shape — sizes in bytes, p75s in ms, the
+ * The devtools Routes panel's rows (`qatjs dev --devtools` serves them at `/@qatjs/budget`): the same
+ * table as `qatjs budget`, one row per route in the panel's shape — sizes in bytes, p75s in ms, the
  * target as printed, status `ok`, `over` or `—`. Null when the app has no build to read yet.
  * @param {Parameters<typeof budget>[0]} [o]
  * @returns {Promise<{ route: string, build: number | null, limit: number | null, lcp: number | null, inp: number | null, cls: number | null, target: string, status: string, over: string[] }[] | null>}
@@ -212,7 +212,7 @@ export async function budgetTable(o = {}) {
 }
 
 /**
- * What `qat dev --devtools` serves at `/@qat/budget` (D207): `budgetTable`'s rows, with the field
+ * What `qatjs dev --devtools` serves at `/@qatjs/budget` (D207): `budgetTable`'s rows, with the field
  * data's source (package.json#qat.vitals or the flags), why it is missing (`error`) and the
  * QX-VITALS-FOREIGN-ENDPOINT warning. `rows` is null when the app has no build to read yet.
  * @param {Parameters<typeof budget>[0]} [o]
@@ -226,7 +226,7 @@ export async function budgetPanel(o = {}) {
 }
 
 /** the table in the panel's shape */
-function panelRows(/** @type {import('@qat/graph/budget').BudgetTable} */ table) {
+function panelRows(/** @type {import('@qatjs/graph/budget').BudgetTable} */ table) {
   const { rows } = budgetCells(table)
   return table.routes.map((r, i) => ({
     route: r.path,
@@ -242,18 +242,18 @@ function panelRows(/** @type {import('@qat/graph/budget').BudgetTable} */ table)
 }
 
 /**
- * `qat budget` itself: prints the table (or `--json`) and returns the exit code — 1 when
+ * `qatjs budget` itself: prints the table (or `--json`) and returns the exit code — 1 when
  * `--fail-on` finds a route over, 2 when the build cannot be read.
  * @param {Parameters<typeof budget>[0] & { json?: boolean, log?: (s: string) => void, warn?: (s: string) => void }} o
  */
 export async function runBudget(o) {
   const log = o.log ?? console.log
   const warn = o.warn ?? console.error
-  if (o.failOn && !['build', 'field', 'both'].includes(o.failOn)) return warn(`qat budget: --fail-on ${o.failOn}: one of build, field, both`), 2
+  if (o.failOn && !['build', 'field', 'both'].includes(o.failOn)) return warn(`qatjs budget: --fail-on ${o.failOn}: one of build, field, both`), 2
   try {
     const { table, error, warnings } = await budget(o)
-    for (const w of warnings) warn(`qat budget: warning ${w.code}: ${w.message}`)
-    if (error) warn(`qat budget: field data unavailable (${error}): p75 columns are —`)
+    for (const w of warnings) warn(`qatjs budget: warning ${w.code}: ${w.message}`)
+    if (error) warn(`qatjs budget: field data unavailable (${error}): p75 columns are —`)
     log(o.json ? JSON.stringify(table, null, 2) : budgetText(table))
     return table.failed.length ? 1 : 0
   } catch (e) {

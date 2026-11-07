@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/upgrade/v1.json",
-  "title": "qat upgrade --json (a project moved from its version to the toolchain's)",
-  "description": "What `qat upgrade` did, codemod by codemod, in the order the ledger gives them: each file it changed (and how), each it left for review (and why: it edits only what it can prove), and what it found unchanged. `additions` are the ledger's `addition` entries between the two versions: nothing to adapt. With `dry`, nothing was written.",
+  "title": "qatjs upgrade --json (a project moved from its version to the toolchain's)",
+  "description": "What `qatjs upgrade` did, codemod by codemod, in the order the ledger gives them: each file it changed (and how), each it left for review (and why: it edits only what it can prove), and what it found unchanged. `additions` are the ledger's `addition` entries between the two versions: nothing to adapt. With `dry`, nothing was written.",
   "type": "object",
   "required": [
     "$schema",

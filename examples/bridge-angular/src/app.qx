@@ -1,6 +1,6 @@
 // An Angular component in a Qat page: a local standalone component built on Angular Material's
 // table, imported and used as a tag. The compiler sees an Angular component and wraps it
-// (@qat/bridge-angular/island): `rows` and `picked` are its inputs, `on:select` its output, the
+// (@qatjs/bridge-angular/island): `rows` and `picked` are its inputs, `on:select` its output, the
 // rest (aria-label, role) attributes of its host, and the children are projected.
 import { OrdersTable } from './orders-table.component.ts'
 import '@angular/material/prebuilt-themes/azure-blue.css'

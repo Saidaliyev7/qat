@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `<Head>` on the server (a server build resolves `@qat/head` here): its elements are collected
+ * `<Head>` on the server (a server build resolves `@qatjs/head` here): its elements are collected
  * for the request instead of moving into `document.head`; `headHTML()` writes the winners — one
  * `title`, `meta` by name/property, `link` by rel + href, the last mounted winning — marked
  * `data-qat-head` so the browser's `<Head>` takes them over on resume.

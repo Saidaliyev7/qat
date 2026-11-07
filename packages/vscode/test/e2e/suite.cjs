@@ -42,7 +42,7 @@ exports.run = async function run() {
     const fixes = await vscode.commands.executeCommand('vscode.executeCodeActionProvider', app, ds.find((d) => d.code === 'QX-REACT-ATTR')?.range ?? new vscode.Range(0, 0, 0, 0))
     out.codeActions = fixes.map((a) => a.title)
 
-    // .tsx → .qx through VS Code's own TypeScript and @qat/typescript-plugin
+    // .tsx → .qx through VS Code's own TypeScript and @qatjs/typescript-plugin
     const main = vscode.Uri.joinPath(root, 'main.tsx')
     const mdoc = await vscode.workspace.openTextDocument(main)
     await vscode.window.showTextDocument(mdoc)

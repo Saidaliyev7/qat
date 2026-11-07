@@ -2,8 +2,8 @@
  * The environment of `.qx` shadow files (fix prompt B2): macros as typed globals, plus helpers only
  * generated code uses (`__qx_*`). Referenced from every shadow file; not for application code.
  */
-import type { Signal } from '@qat/core'
-import type { Emit, EmitOptions, QatComponentResult, QatEvents, QatNode } from '@qat/core/jsx-runtime'
+import type { Signal } from '@qatjs/core'
+import type { Emit, EmitOptions, QatComponentResult, QatEvents, QatNode } from '@qatjs/core/jsx-runtime'
 
 /** the value `load()` gives a component: each field reads its current state */
 export interface Load<T> {
@@ -16,7 +16,7 @@ export interface Load<T> {
 }
 export interface LoadOptions {
   key?: unknown
-  /** the server keeps it current (@qat/core/live): subscribed to its `key` */
+  /** the server keeps it current (@qatjs/core/live): subscribed to its `key` */
   live?: boolean
   stale?: number
   retry?: number | { count: number; delay?: number }
@@ -35,7 +35,7 @@ export interface LoadOptions {
 type AnyEvents = WindowEventMap & DocumentEventMap & HTMLElementEventMap
 type EventSignal<E> = <T>(target: EventTarget, map: (event: E) => T, into?: T | undefined) => T | undefined
 
-type Unwrap<T> = T extends { readonly [K in typeof import('@qat/core').SIG]: unknown } & (() => infer V) ? V : T
+type Unwrap<T> = T extends { readonly [K in typeof import('@qatjs/core').SIG]: unknown } & (() => infer V) ? V : T
 
 declare global {
   /** reactive state: deep for objects, arrays, Maps and Sets */
@@ -56,7 +56,7 @@ declare global {
   function mount(fn: () => unknown): void
   function unmount(fn: () => void): void
   function idle(fn: () => void): void
-  /** a rule that holds in every state (@qat/core/invariant): asserted in qat dev, checked by qat/test and `qat check --explore`, removed by `qat compress` */
+  /** a rule that holds in every state (@qatjs/core/invariant): asserted in qatjs dev, checked by qat/test and `qatjs check --explore`, removed by `qatjs compress` */
   function invariant(cond: unknown, message?: string): void
   /** the time, inside an `invariant()` (the explorer's clock) */
   function now(): number

@@ -1,4 +1,4 @@
-// `qat budget` (Phase 8 B4) with the real CLI on a copy of examples/shop with two page budgets:
+// `qatjs budget` (Phase 8 B4) with the real CLI on a copy of examples/shop with two page budgets:
 // the build numbers are compress's (report.json's route sizes, through graph.json's route → chunk
 // edges), the field comes from a file or a local endpoint (127.0.0.1: nothing leaves the machine),
 // missing field data is — and exits 0, and --fail-on build|field|both set the exit code.
@@ -7,11 +7,11 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { validate } from '@qat/schemas'
+import { validate } from '@qatjs/schemas'
 import { budgetTable, parseTargets, parseWindow } from '../src/budget.js'
 
 const repo = join(import.meta.dirname, '../../..')
-const bin = join(import.meta.dirname, '../bin/qat.js')
+const bin = join(import.meta.dirname, '../bin/qatjs.js')
 const out = join(import.meta.dirname, '.out/budget')
 const shop = join(out, 'shop')
 /** the CLI, without blocking this process (the local endpoint answers from it) */
@@ -67,7 +67,7 @@ const json = async (args: string[]) => {
 }
 const routeOf = (t: any, path: string) => t.routes.find((r: any) => r.path === path)
 
-describe('qat budget', { timeout: 30_000 }, () => {
+describe('qatjs budget', { timeout: 30_000 }, () => {
   it('build only: every route with its initial JS, the same sizes as report.json, its limit; field —', async () => {
     const r = (await run([]))
     expect(r.code).toBe(0)
@@ -102,7 +102,7 @@ describe('qat budget', { timeout: 30_000 }, () => {
     for (const e of [endpoint + '/broken', 'http://127.0.0.1:1/vitals', 'nope.ndjson']) {
       const r = (await run(['--endpoint', e, '--fail-on', 'field']))
       expect(r.code).toBe(0)
-      expect(r.err).toMatch(/qat budget: field data unavailable/)
+      expect(r.err).toMatch(/qatjs budget: field data unavailable/)
       expect(r.out).toMatch(/field: no data from /)
     }
   })
@@ -144,9 +144,9 @@ describe('qat budget', { timeout: 30_000 }, () => {
     expect((await run(['--target', 'FID=1'])).code).toBe(2)
     const r = spawnSync(process.execPath, [bin, 'budget', join(out, 'nowhere')], { encoding: 'utf8' })
     expect(r.status).toBe(2)
-    expect(r.stderr).toMatch(/run qat compress first/)
+    expect(r.stderr).toMatch(/run qatjs compress first/)
   })
-  it("the devtools seam: budgetTable({ root }) gives the Routes panel the same rows (qat dev's /@qat/budget)", async () => {
+  it("the devtools seam: budgetTable({ root }) gives the Routes panel the same rows (qatjs dev's /@qatjs/budget)", async () => {
     const rows = await budgetTable({ root: shop, endpoint: 'vitals.ndjson' })
     const cart = rows!.find((r) => r.route === '/cart')!
     expect(cart).toMatchObject({ build: expect.any(Number), limit: 30000, lcp: 4100, inp: 90, cls: null, target: '2.50 s · 200 ms · 0.1', status: 'over', over: ['LCP'] })
@@ -162,8 +162,8 @@ describe('qat budget', { timeout: 30_000 }, () => {
   })
 })
 
-// package.json#qat.vitals = { endpoint, window } (D207): read by qat budget and qat dev's
-// /@qat/budget; the endpoint is the app's own (a file, a path on the app's server, or a URL on
+// package.json#qat.vitals = { endpoint, window } (D207): read by qatjs budget and qatjs dev's
+// /@qatjs/budget; the endpoint is the app's own (a file, a path on the app's server, or a URL on
 // qat.site's origin); another origin is QX-VITALS-FOREIGN-ENDPOINT in check, budget and dev, and
 // one from package.json is never contacted. (Every server here is 127.0.0.1.)
 describe('package.json#qat.vitals', { timeout: 60_000 }, () => {
@@ -222,13 +222,13 @@ describe('package.json#qat.vitals', { timeout: 60_000 }, () => {
     })
   })
 
-  it('foreign: QX-VITALS-FOREIGN-ENDPOINT in qat check and qat budget, and the endpoint is never contacted', async () => {
+  it('foreign: QX-VITALS-FOREIGN-ENDPOINT in qatjs check and qatjs budget, and the endpoint is never contacted', async () => {
     // (the "foreign" server is this test's own, on 127.0.0.1, under another origin than the site's)
     await withKey({ site: 'https://shop.example/', vitals: { endpoint: endpoint + '/vitals', window: '7d' } }, async () => {
       asked.length = 0
       const r = await run(['--fail-on', 'field'])
       expect(r.code).toBe(0)
-      expect(r.err).toMatch(/qat budget: warning QX-VITALS-FOREIGN-ENDPOINT: the vitals endpoint http:\/\/127\.0\.0\.1:\d+\/vitals is on another origin \(http:\/\/127\.0\.0\.1:\d+\) than the app's \(https:\/\/shop\.example/)
+      expect(r.err).toMatch(/qatjs budget: warning QX-VITALS-FOREIGN-ENDPOINT: the vitals endpoint http:\/\/127\.0\.0\.1:\d+\/vitals is on another origin \(http:\/\/127\.0\.0\.1:\d+\) than the app's \(https:\/\/shop\.example/)
       expect(r.out).toMatch(/field: no data from /)
       expect(asked).toEqual([])
       const [d] = check()
@@ -265,12 +265,12 @@ describe('package.json#qat.vitals', { timeout: 60_000 }, () => {
     })
   })
 
-  it('qat dev: /@qat/budget serves the panel field data from the key — a local NDJSON fixture, and a path through --proxy', async () => {
+  it('qatjs dev: /@qatjs/budget serves the panel field data from the key — a local NDJSON fixture, and a path through --proxy', async () => {
     const { dev } = await import('../src/dev.js')
     await withKey({ vitals: { endpoint: 'vitals.ndjson', window: '7d' } }, async () => {
       const s = await dev({ root: shop, port: 0, devtools: true, log: null })
       try {
-        const r = await (await fetch(s.url + '/@qat/budget')).json()
+        const r = await (await fetch(s.url + '/@qatjs/budget')).json()
         expect(r).toMatchObject({ source: 'vitals.ndjson', samples: 4, error: null, warnings: [] })
         expect(r.rows.find((x: any) => x.route === '/cart')).toMatchObject({ lcp: 4100, inp: 90, status: 'over', over: ['LCP'] })
         expect(r.rows.find((x: any) => x.route === '/')).toMatchObject({ lcp: 1400, inp: 80, cls: 0.02 })
@@ -282,7 +282,7 @@ describe('package.json#qat.vitals', { timeout: 60_000 }, () => {
       asked.length = 0
       const s = await dev({ root: shop, port: 0, devtools: true, log: null, proxy: [`/vitals=${endpoint}`] })
       try {
-        const r = await (await fetch(s.url + '/@qat/budget')).json()
+        const r = await (await fetch(s.url + '/@qatjs/budget')).json()
         expect(r).toMatchObject({ source: '/vitals', samples: 4, error: null, warnings: [] })
         expect(asked).toHaveLength(1)
       } finally {
@@ -295,7 +295,7 @@ describe('package.json#qat.vitals', { timeout: 60_000 }, () => {
       const logs: string[] = []
       const s = await dev({ root: shop, port: 0, devtools: true, log: (l: string) => logs.push(l) })
       try {
-        const r = await (await fetch(s.url + '/@qat/budget')).json()
+        const r = await (await fetch(s.url + '/@qatjs/budget')).json()
         expect(r.warnings.map((w: any) => w.code)).toEqual(['QX-VITALS-FOREIGN-ENDPOINT'])
         expect(r.samples).toBe(0)
         expect(asked).toEqual([])

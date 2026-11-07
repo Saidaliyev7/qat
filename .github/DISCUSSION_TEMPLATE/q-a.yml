@@ -5,11 +5,11 @@ body:
     id: question
     attributes:
       label: The question
-      description: What you are trying to do, what you wrote, and what happened. `qat check --json` output helps.
+      description: What you are trying to do, what you wrote, and what happened. `qatjs check --json` output helps.
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Version
-      description: '`npm ls qat @qat/toolchain`'
+      description: '`npm ls qat @qatjs/toolchain`'

@@ -1,4 +1,4 @@
-import { on, prop, signal, template, watch } from '@qat/core'
+import { on, prop, signal, template, watch } from '@qatjs/core'
 const _tpl$1 = /*#__PURE__*/ template('<input>')
 export default function Search() {
   const query = signal('')

@@ -20,10 +20,10 @@ describe('auditImports', () => {
   it('uses the dictionary tables and the keep-via-bridge-react rule', () => {
     const rows = Object.fromEntries(auditImports(['react', 'react-router-dom', '@tanstack/react-query', 'redux', 'next/link', '@mui/material/Button', 'recharts', 'date-fns/format', '@types/react', 'some-react', 'lodash']).map((r) => [r.name, [r.verdict, r.detail]]))
     expect(rows.react).toEqual(['replaced by', 'qat'])
-    expect(rows['react-router-dom']).toEqual(['replaced by', '@qat/router'])
-    expect(rows['@tanstack/react-query']).toEqual(['replaced by', '@qat/load'])
+    expect(rows['react-router-dom']).toEqual(['replaced by', '@qatjs/router'])
+    expect(rows['@tanstack/react-query']).toEqual(['replaced by', '@qatjs/load'])
     expect(rows.redux[0]).toBe('works as is')
-    expect(rows.redux[1]).toContain('@qat/store')
+    expect(rows.redux[1]).toContain('@qatjs/store')
     expect(rows.next[0]).toBe('no equivalent')
     expect(rows['@mui/material'][0]).toBe('keep via bridge-react')
     expect(rows.recharts[0]).toBe('keep via bridge-react')

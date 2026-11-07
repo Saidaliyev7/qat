@@ -10,10 +10,10 @@ export const FILES = {
   'index.html': `<link rel="stylesheet" href="/global.css"><script type="module" src="/main.js"></script>`,
   'global.css': `:root { --brand: red; }\n.btn { padding: 4px; }\n.btn-primary { color: var(--brand); }\n`,
   'styled.qx': `export default function S() {\n  return <p class="btn ">x</p>\n}\n<style>\n.note { color: var(--b) }\n</style>\n`,
-  'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
+  'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qatjs/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 
-/** the workspace in `dir` (emptied first), with `qat` (its jsxImportSource) linked from `@qat/core` */
+/** the workspace in `dir` (emptied first), with `qat` (its jsxImportSource) linked from `@qatjs/core` */
 export function writeWorkspace(dir, qat) {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(join(dir, 'node_modules'), { recursive: true })

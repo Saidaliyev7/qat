@@ -1,5 +1,5 @@
 {
-  "name": "@qat/policy",
+  "name": "@qatjs/policy",
   "version": "0.9.0-rc.2",
   "description": "Compile-time permissions for Qat: can('orders.cancel') typed against policy.json, any auth backend behind a provided resolver.",
   "type": "module",
@@ -22,9 +22,9 @@
     "build": "node ../../scripts/build.js policy && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   }
 }

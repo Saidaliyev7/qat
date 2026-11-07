@@ -1,4 +1,4 @@
-// `qat add` (9b B2): qat/ui is installed by copy. A component's folder goes into the project
+// `qatjs add` (9b B2): qat/ui is installed by copy. A component's folder goes into the project
 // (src/ui/<name>/), in the project's surface — its .qx, or its .tsx twin — with its theme CSS and
 // every folder its imports reach (the shared _core, the components it builds on); the theme
 // (tokens, fonts) once, into src/ui/theme/. From then on the code is the project's: a file you
@@ -7,24 +7,24 @@
 // it adds once the app has what it builds on, the number `pnpm size` gates — and as the first
 // component, everything it copies; the gap is the sharing.
 //
-//   qat add select menu [--qx | --tsx] [--to src/ui] [--update | --force]
-//   qat add --list
+//   qatjs add select menu [--qx | --tsx] [--to src/ui] [--update | --force]
+//   qatjs add --list
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 /**
- * where @qat/ui is: the project's own, else the one beside the toolchain
+ * where @qatjs/ui is: the project's own, else the one beside the toolchain
  * @param {string} root
  */
 export function uiRoot(root) {
   for (const from of [join(root, 'package.json'), import.meta.filename]) {
     try {
-      return dirname(createRequire(from).resolve('@qat/ui/package.json'))
+      return dirname(createRequire(from).resolve('@qatjs/ui/package.json'))
     } catch {}
   }
-  throw new Error('qat add: @qat/ui is not installed (it carries the components)')
+  throw new Error('qatjs add: @qatjs/ui is not installed (it carries the components)')
 }
 
 /** the components there: folder names, without the shared ones (`_core`) */
@@ -124,13 +124,13 @@ const exportsIn = (/** @type {string} */ src) => [
  */
 export async function measure(file) {
   const { build } = await import('esbuild')
-  const { compile } = await import('@qat/compiler')
+  const { compile } = await import('@qatjs/compiler')
   const dir = resolve(dirname(file), '..')
   /** @type {import('esbuild').Plugin} */
   const plugin = {
     name: 'qat',
     setup(b) {
-      b.onResolve({ filter: /^@qat\/core(\/|$)/ }, (a) => ({ path: a.path, external: true }))
+      b.onResolve({ filter: /^@qatjs\/core(\/|$)/ }, (a) => ({ path: a.path, external: true }))
       b.onResolve({ filter: /\.css$/ }, () => ({ path: 'css', namespace: 'empty' }))
       b.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: '', loader: 'js' }))
       b.onLoad({ filter: /\.(qx|tsx)$/ }, (a) => ({ contents: compile(readFileSync(a.path, 'utf8'), { filename: a.path }).code, loader: 'js', resolveDir: dirname(a.path) }))
@@ -171,7 +171,7 @@ export async function add(root, names, o = {}) {
   const ui = uiRoot(root)
   const known = available(ui)
   const unknown = names.filter((n) => !known.includes(n))
-  if (unknown.length) throw new Error(`qat add: no component ${unknown.join(', ')} (there are ${known.join(', ')})`)
+  if (unknown.length) throw new Error(`qatjs add: no component ${unknown.join(', ')} (there are ${known.join(', ')})`)
   const surface = o.surface ?? surfaceOf(root)
   const to = join(root, o.to ?? 'src/ui')
   const files = closure(ui, names, surface)
@@ -187,7 +187,7 @@ export async function add(root, names, o = {}) {
       if (mine.equals(now)) return r.unchanged.push(rel)
       if (o.update) return r.diffs.push(diff(mine.toString('utf8'), now.toString('utf8'), rel))
       if (!o.force) return r.kept.push(rel)
-    } else if (o.update) return r.diffs.push(`${rel}: new in qat/ui (qat add ${names.join(' ')} copies it)`)
+    } else if (o.update) return r.diffs.push(`${rel}: new in qat/ui (qatjs add ${names.join(' ')} copies it)`)
     mkdirSync(dirname(dest), { recursive: true })
     copyFileSync(from, dest)
     r.copied.push(rel)
@@ -216,24 +216,24 @@ export async function add(root, names, o = {}) {
   for (const f of walk(theme).filter((f) => !f.endsWith('.js'))) put(f, join(to, 'theme', relative(theme, f)))
   if (o.update) {
     moved.sort()
-    log(r.diffs.length ? [...moved, ...r.diffs].join('\n\n') : `qat add --update: ${names.join(', ')} as in qat/ui`)
+    log(r.diffs.length ? [...moved, ...r.diffs].join('\n\n') : `qatjs add --update: ${names.join(', ')} as in qat/ui`)
     return { ...r, moved }
   }
   // (both numbers: what each adds once an app has what it builds on, and what it costs as the first)
   for (const n of names) {
     const file = join(ui, 'components', n, `${n}.${surface}`)
-    log(`qat add ${n}${folders.filter((f) => f !== n).length ? `: with ${folders.filter((f) => f !== n).join(', ')}` : ''} (gzip, qat not counted)`)
+    log(`qatjs add ${n}${folders.filter((f) => f !== n).length ? `: with ${folders.filter((f) => f !== n).join(', ')}` : ''} (gzip, qat not counted)`)
     if (existsSync(file)) for (const m of await measure(file)) log(`  ${m.name.padEnd(16)} ${kB(m.own)} own, ${kB(m.alone)} as the first component`)
   }
   log(`  ${r.copied.length} copied into ${relative(root, to) || '.'}${r.unchanged.length ? `, ${r.unchanged.length} already there` : ''}${surface === 'tsx' ? ' (.tsx)' : ''}`)
-  if (r.kept.length) log(`  kept as you changed them (qat add --update ${names.join(' ')} shows how; --force replaces): ${r.kept.join(', ')}`)
+  if (r.kept.length) log(`  kept as you changed them (qatjs add --update ${names.join(' ')} shows how; --force replaces): ${r.kept.join(', ')}`)
   if (r.copied.some((f) => f.includes(`${join('theme', 'tokens.css')}`)))
     log(`  the theme: import '${relative(join(root, 'src'), join(to, 'theme/fonts.css')).replaceAll('\\', '/')}' and '${relative(join(root, 'src'), join(to, 'theme/tokens.css')).replaceAll('\\', '/')}' once, from your global CSS or main module`)
   return r
 }
 
 /**
- * `qat add --list`: the components and their sizes, own and as the first
+ * `qatjs add --list`: the components and their sizes, own and as the first
  * @param {string} root
  * @param {{ surface?: 'qx' | 'tsx', log?: (s: string) => void }} [o]
  */

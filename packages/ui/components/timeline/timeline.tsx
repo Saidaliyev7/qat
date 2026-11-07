@@ -1,5 +1,5 @@
 // <Timeline> (qat/ui, 9b B2 wave 2), the .tsx twin of timeline.qx: the same component, the same output.
-import { For, If, type QatNode } from '@qat/core'
+import { For, If, type QatNode } from '@qatjs/core'
 import './timeline.css'
 
 export interface TimelineItem {

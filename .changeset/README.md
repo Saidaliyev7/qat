@@ -1,7 +1,7 @@
 Run `pnpm changeset` to describe a change to a published package; `pnpm changeset version` bumps
 versions and writes changelogs.
 
-- **One version for all.** `qat`, every `@qat/*` package and `create-qat` are one `fixed` group:
+- **One version for all.** `qat`, every `@qatjs/*` package and `create-qatjs` are one `fixed` group:
   a changeset on any of them moves all of them. Private packages (examples, benchmarks) are not
   versioned.
 - **Two channels.** `next`: prereleases, `0.9.0-rc.N`, published under the npm dist-tag `next`.
@@ -12,7 +12,7 @@ versions and writes changelogs.
   next prerelease line.
 - **A minor starts:** `node scripts/docs/archive-docs.mjs <the minor that ends>` keeps its docs
   (the site serves them at `/v/<minor>/…`, beside the current ones); a breaking change has its
-  `qat upgrade` codemod and ledger entry (GOVERNANCE.md).
+  `qatjs upgrade` codemod and ledger entry (GOVERNANCE.md).
 - **Never `changeset publish`.** Publishing is the owner's step: `.github/workflows/release.yml`
   run by hand with `publish` (it packs with `scripts/release-pack.mjs`, checks the tarballs with
   `scripts/release-verify.mjs`, then `npm publish --provenance --tag next`). Nothing here

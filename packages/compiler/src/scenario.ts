@@ -2,7 +2,7 @@
  * QX-SCENARIO-UNTRACKED (Phase 12 B3, D314): a scenario records the writes made to its branch —
  * `s.of(x)`'s views, `s.mutate`'s `apply` — and nothing else. What `s.run(fn)` and a mutate's
  * `apply` call that acts on the world (a request, storage, a cookie, a socket) runs for real, at
- * once, whatever the scenario becomes: a warning at the call (an error with `qat check --strict`),
+ * once, whatever the scenario becomes: a warning at the call (an error with `qatjs check --strict`),
  * followed through the functions of this file they call (their call sets). A mutate's third
  * argument, its `commit`, is where a request belongs: it runs when the scenario is committed.
  */
@@ -18,7 +18,7 @@ const nameOf = (n: Node | null | undefined): string | null =>
 
 export function checkScenarios(ctx: Ctx) {
   const body = ctx.program.body as Node[]
-  const imp = body.find((x) => x.type === 'ImportDeclaration' && x.source.value === '@qat/core/scenario')
+  const imp = body.find((x) => x.type === 'ImportDeclaration' && x.source.value === '@qatjs/core/scenario')
   const local = (imp?.specifiers as Node[] | undefined)?.find((x) => x.type === 'ImportSpecifier' && (x.imported.name ?? x.imported.value) === 'scenario')?.local.name
   if (!local) return
   // the scenarios of this file: what `scenario(…)` is given to, by name

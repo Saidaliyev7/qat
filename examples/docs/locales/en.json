@@ -115,7 +115,7 @@
     "category": "Category",
     "perCategory": "By task category",
     "ablation": "Ablation: AGENTS.md",
-    "ablationIntro": "The same model on {n} tasks, with and without the AGENTS.md that qat init writes.",
+    "ablationIntro": "The same model on {n} tasks, with and without the AGENTS.md that qatjs init writes.",
     "withAgents": "With AGENTS.md",
     "withoutAgents": "Without",
     "tasks": "{n} tasks"
@@ -137,7 +137,7 @@
   },
   "migratePlay": {
     "title": "Migrate playground",
-    "intro": "Paste a React component: qat migrate converts it to .tsx and to .qx, and audits what it imports. It runs in your browser, in a worker.",
+    "intro": "Paste a React component: qatjs migrate converts it to .tsx and to .qx, and audits what it imports. It runs in your browser, in a worker.",
     "source": "React source",
     "tsx": ".tsx output",
     "qx": ".qx output",
@@ -200,7 +200,7 @@
     },
     "shipsNote": "What the browser loads for Bill.qx, gzip: the runtime and resume sizes the build gates, plus Bill.qx compiled ({bill}). Nothing in the file changes.",
     "findsTitle": "The compiler finds what you’d have shipped.",
-    "findsText": "A search box that starts a request on every keystroke: qat check names the line and the fix, before a user finds it.",
+    "findsText": "A search box that starts a request on every keystroke: qatjs check names the line and the fix, before a user finds it.",
     "speaksTitle": "It already speaks your language.",
     "speaksText": "Write .qx with blocks, or the .tsx you already know. The compiler does not care.",
     "same": "Same compiler, same output: both compile to {bytes} gzip, measured at build.",
@@ -208,15 +208,15 @@
     "reactTitle": "Comes from React.",
     "reactText": "converted {percent} % of a real checkout ({converted} of {constructs} constructs); the rest is listed, not guessed.",
     "before": "Before",
-    "after": "After, from qat migrate",
+    "after": "After, from qatjs migrate",
     "longTitle": "Built for the long run.",
     "long": {
       "budgets": "Budgets enforced at build",
-      "budgetsText": "Give a route a byte budget. qat compress fails when it is crossed, naming the route, the sizes and the files.",
+      "budgetsText": "Give a route a byte budget. qatjs compress fails when it is crossed, naming the route, the sizes and the files.",
       "servers": "Nothing leaves your servers",
       "serversText": "Field vitals go to an endpoint on your own origin; any other address throws. The framework sends nothing of its own.",
       "own": "Components you own",
-      "ownText": "qat add copies a component into your app, in .qx and .tsx. No library version to chase: the code is yours."
+      "ownText": "qatjs add copies a component into your app, in .qx and .tsx. No library version to chase: the code is yours."
     },
     "mit": "Open source under the MIT licence.",
     "footerNav": "Site"

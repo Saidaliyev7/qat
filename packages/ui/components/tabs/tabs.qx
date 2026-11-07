@@ -5,7 +5,7 @@
 //   <Tabs label="Order" items={[{ id: 'details', label: 'Details' }, { id: 'history', label: 'History', count: 3 }]} bind:value={tab}>
 //     {(id) => (id === 'details' ? <Details /> : <History />)}
 //   </Tabs>
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { step, uid, say } from '../_core/core.ts'
 import { Menu } from '../menu/menu.qx'
 import '../_core/core.css'

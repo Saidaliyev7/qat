@@ -34,7 +34,7 @@ describe('compound components', () => {
   })
   it('.tsx: the same, with the explicit API', async () => {
     const t = await app({
-      'main.tsx': `import { shallow, state, inject, provide, mount, If } from '@qat/core'
+      'main.tsx': `import { shallow, state, inject, provide, mount, If } from '@qatjs/core'
 const Ctx = Symbol('list')
 function Item({ id }: { id: string }) {
   const c = inject<{ add(id: string): () => void }>(Ctx)

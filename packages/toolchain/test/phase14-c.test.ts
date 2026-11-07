@@ -28,21 +28,21 @@ describe('Phase 14 C', () => {
 
   it("a shell shares a package's module entries only: not a stylesheet, not an entry that is not a file", () => {
     const root = tmp()
-    const pkg = join(root, 'node_modules/@qat/kit')
+    const pkg = join(root, 'node_modules/@qatjs/kit')
     mkdirSync(join(pkg, 'theme'), { recursive: true })
-    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@qat/kit', version: '1.0.0', exports: { './theme/tokens.css': './theme/tokens.css', './virtual': './virtual.js' } }))
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ name: '@qatjs/kit', version: '1.0.0', exports: { './theme/tokens.css': './theme/tokens.css', './virtual': './virtual.js' } }))
     writeFileSync(join(pkg, 'theme/tokens.css'), ':root{}')
     writeFileSync(join(pkg, 'virtual.js'), 'export const v = 1')
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@qat/kit': '1.0.0' } }))
-    const kit = sharedPackages(root, {}).find((p: any) => p.name === '@qat/kit')
-    expect(Object.keys(kit!.entries)).toEqual(['@qat/kit/virtual'])
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@qatjs/kit': '1.0.0' } }))
+    const kit = sharedPackages(root, {}).find((p: any) => p.name === '@qatjs/kit')
+    expect(Object.keys(kit!.entries)).toEqual(['@qatjs/kit/virtual'])
   })
 
   it("a remote that does not answer keeps its elements' types in remotes.d.ts", async () => {
     const root = tmp()
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'shell' }))
     writeFileSync(join(root, 'qat.federate.js'), "export default { name: 'shell', remotes: { ngorders: 'http://127.0.0.1:9/qat.json' } }\n")
-    writeFileSync(join(root, 'remotes.d.ts'), `interface QatRemoteElements {\n  "ngorders-table": import('@qat/core').RemoteElement<{ "rows": any[] }, { "select": any }>\n}\n`)
+    writeFileSync(join(root, 'remotes.d.ts'), `interface QatRemoteElements {\n  "ngorders-table": import('@qatjs/core').RemoteElement<{ "rows": any[] }, { "select": any }>\n}\n`)
     await writeRemoteTypes(root)
     const text = readFileSync(join(root, 'remotes.d.ts'), 'utf8')
     expect(text).toContain('"ngorders-table"')
@@ -56,7 +56,7 @@ describe('Phase 14 C', () => {
     mkdirSync(join(root, 'src'))
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'shell' }))
     writeFileSync(join(root, 'index.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
-    writeFileSync(join(root, 'src/notes.js'), "import { store } from '@qat/store'\nexport const notes = store({ state: { items: [] }, persist: 'vault' })\n")
+    writeFileSync(join(root, 'src/notes.js'), "import { store } from '@qatjs/store'\nexport const notes = store({ state: { items: [] }, persist: 'vault' })\n")
     writeFileSync(join(root, 'qat.federate.js'), "export default { name: 'shell', remotes: { payments: 'http://127.0.0.1:9/qat.json' } }\n")
     expect((await checkVaultPage(root)).map((d: any) => d.code)).toEqual(['QX-VAULT-NO-CSP'])
   })
@@ -73,7 +73,7 @@ describe('a live build with server-rendered routes', () => {
     // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
     cpSync(join(repo, 'examples/ssr/node_modules'), join(app, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
     writeFileSync(join(app, 'src/pages/404.qx'), "export default function Missing() {\n  let open = state('10482')\n  return <main><h1>Not found · {open}</h1></main>\n}\n")
-    if (live) writeFileSync(join(app, 'src/main.js'), "import '@qat/core/version/live'\n" + readFileSync(join(app, 'src/main.js'), 'utf8'))
+    if (live) writeFileSync(join(app, 'src/main.js'), "import '@qatjs/core/version/live'\n" + readFileSync(join(app, 'src/main.js'), 'utf8'))
   }
 
   // (14 C, examples/everything's orders: the server folded a state nothing writes into its text, the
@@ -111,7 +111,7 @@ describe('a live build with server-rendered routes', () => {
     // (links made absolute: as written, `../../../../packages/x` points nowhere from the copy, and
     // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
     cpSync(join(repo, 'examples/admin/node_modules'), join(admin, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
-    const names = JSON.parse(readFileSync(join(admin, 'package.json'), 'utf8')).scripts.ui.split(' ').filter((w: string) => /^[a-z]+$/.test(w) && w !== 'qat' && w !== 'add')
+    const names = JSON.parse(readFileSync(join(admin, 'package.json'), 'utf8')).scripts.ui.split(' ').filter((w: string) => /^[a-z]+$/.test(w) && w !== 'qatjs' && w !== 'add')
     await add(admin, names, { surface: 'qx', force: true, log: () => {} })
     await compress({ root: admin, cache: false, log: null })
     const server = readdirSync(join(admin, 'dist/server'), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.mjs$/.test(f.name)).map((f) => readFileSync(join(f.parentPath, f.name), 'utf8')).join('\n')

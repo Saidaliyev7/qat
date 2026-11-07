@@ -1,18 +1,18 @@
 /**
- * @qat/eslint-plugin — `qat check` through ESLint. One engine: the rule `qat/check` runs the Qat
- * compiler's own diagnostics (`check()` from @qat/compiler, with `package.json#qat.lint`) and
+ * @qatjs/eslint-plugin — `qatjs check` through ESLint. One engine: the rule `qat/check` runs the Qat
+ * compiler's own diagnostics (`check()` from @qatjs/compiler, with `package.json#qat.lint`) and
  * reports each one as an ESLint message — the Qat code in the text, the compiler's fix-it as the
  * fix, further fix-its as suggestions. Nothing is re-implemented here.
  *
  * - `.qx` files are parsed by `parser` (an empty Program: ESLint never sees `.qx` syntax, and the
  *   rule reports everything).
- * - `.tsx`/`.jsx` files are checked when they import `@qat/core` (they keep the project's own parser).
+ * - `.tsx`/`.jsx` files are checked when they import `@qatjs/core` (they keep the project's own parser).
  * - `processor` maps each message's severity to the diagnostic's (a `warning` diagnostic is an
  *   ESLint warning even when the rule is set to `error`; the rule's level is the ceiling).
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { check, type Diagnostic } from '@qat/compiler'
+import { check, type Diagnostic } from '@qatjs/compiler'
 import type { ESLint, Linter, Rule } from 'eslint'
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
@@ -24,10 +24,10 @@ type Fix = NonNullable<Diagnostic['fix']>
 export function isQatFile(filename: string, text: string): boolean {
   if (/\.qx$/.test(filename)) return true
   if (!/\.[jt]sx$/.test(filename)) return false
-  return /\b(?:from\s*|import\s*\(?\s*)['"]@qat\/core(?:\/[^'"]*)?['"]|@jsxImportSource\s+@qat\/core\b/.test(text)
+  return /\b(?:from\s*|import\s*\(?\s*)['"]@qatjs\/core(?:\/[^'"]*)?['"]|@jsxImportSource\s+@qatjs\/core\b/.test(text)
 }
 
-/** package.json#qat.lint of the nearest package.json (as `qat check` reads it), cached by mtime */
+/** package.json#qat.lint of the nearest package.json (as `qatjs check` reads it), cached by mtime */
 const packages = new Map<string, { mtime: number; lint: LintLevels | undefined }>()
 export function lintLevels(dir: string): LintLevels | undefined {
   for (let d = resolve(dir); ; d = dirname(d)) {
@@ -71,7 +71,7 @@ function imported(file: string, text: string): Record<string, string> {
  * cross-file rules see the children's `emits`/`expose`), keeping this file's own.
  */
 export function diagnose(filename: string, text: string, { cwd = process.cwd(), lint = lintLevels(dirname(filename)) }: { cwd?: string; lint?: LintLevels } = {}): Diagnostic[] {
-  // names relative to cwd, as `qat check` prints them (absolute outside it)
+  // names relative to cwd, as `qatjs check` prints them (absolute outside it)
   const name = (f: string) => {
     const r = relative(cwd, f)
     return r.startsWith('..') || isAbsolute(r) ? f : r.split(sep).join('/')
@@ -86,7 +86,7 @@ export function diagnose(filename: string, text: string, { cwd = process.cwd(), 
 const rule: Rule.RuleModule = {
   meta: {
     type: 'problem',
-    docs: { description: 'Qat compiler diagnostics (the same as `qat check`), with its fix-its' },
+    docs: { description: 'Qat compiler diagnostics (the same as `qatjs check`), with its fix-its' },
     fixable: 'code',
     hasSuggestions: true,
     schema: [],
@@ -129,7 +129,7 @@ const rule: Rule.RuleModule = {
 
 /** `.qx` for ESLint: an empty module (with the file's full range); `qat/check` reports everything */
 export const parser: Linter.Parser = {
-  meta: { name: '@qat/eslint-plugin/parser', version },
+  meta: { name: '@qatjs/eslint-plugin/parser', version },
   parseForESLint(code: string) {
     const lines = code.split(/\r\n|[\r\n\u2028\u2029]/)
     const ast = {
@@ -147,7 +147,7 @@ export const parser: Linter.Parser = {
 
 /** the file as one block; messages of `qat/check` get the severity of their diagnostic (at most the rule's) */
 export const processor: Linter.Processor = {
-  meta: { name: '@qat/eslint-plugin/processor', version },
+  meta: { name: '@qatjs/eslint-plugin/processor', version },
   supportsAutofix: true,
   preprocess: (text: string) => [text],
   postprocess: (messages: Linter.LintMessage[][]) =>
@@ -162,13 +162,13 @@ export interface QatPlugin extends ESLint.Plugin {
 }
 
 const plugin: QatPlugin = {
-  meta: { name: '@qat/eslint-plugin', version },
+  meta: { name: '@qatjs/eslint-plugin', version },
   rules: { check: rule },
   processors: { qat: processor },
   configs: { recommended: [] },
 }
 
-/** `import qat from '@qat/eslint-plugin'; export default [...qat.configs.recommended]` */
+/** `import qat from '@qatjs/eslint-plugin'; export default [...qat.configs.recommended]` */
 plugin.configs.recommended = [
   {
     name: 'qat/recommended/qx',

@@ -16,12 +16,12 @@ const sqlite = await import('node:sqlite').then(() => true, () => false)
 describe('docs/collaboration.md', () => {
   it('names every export of what it documents', async () => {
     const entries: Record<string, string> = {
-      '@qat/core/sync': 'packages/qat/src/sync.ts',
-      '@qat/core/live': 'packages/qat/src/live.ts',
-      '@qat/core/scenario': 'packages/qat/src/scenario.ts',
-      '@qat/server/live': 'packages/server/src/live.ts',
-      '@qat/sync-server': 'packages/sync-server/src/index.ts',
-      '@qat/sync-yjs': 'packages/sync-yjs/src/index.ts',
+      '@qatjs/core/sync': 'packages/qat/src/sync.ts',
+      '@qatjs/core/live': 'packages/qat/src/live.ts',
+      '@qatjs/core/scenario': 'packages/qat/src/scenario.ts',
+      '@qatjs/server/live': 'packages/server/src/live.ts',
+      '@qatjs/sync-server': 'packages/sync-server/src/index.ts',
+      '@qatjs/sync-yjs': 'packages/sync-yjs/src/index.ts',
     }
     const internal = new Set(['replica', 'live', 'within', 'Op', 'Saved', 'Socket', 'LiveHub', 'Hub', 'Relay', 'PgClient', 'PgListener', 'SqliteDb', 'Store', 'RelayOptions', 'LiveOptions', 'SharedOptions', 'Room', 'Secret', 'Change', 'CommitReport', 'Scenario', 'YjsRoom'])
     for (const [entry, file] of Object.entries(entries)) {
@@ -45,7 +45,7 @@ describe('docs/collaboration.md', () => {
       db.exec("create table stock (id text primary key, n integer); insert into stock values ('5', 3)")
       db.close()
       const file = join(dir, 'live.mjs')
-      writeFileSync(file, live.code.replace("'stock.db'", JSON.stringify(join(dir, 'stock.db'))).replace("'@qat/server/live'", JSON.stringify(join(repo, 'packages/server/src/live.ts'))))
+      writeFileSync(file, live.code.replace("'stock.db'", JSON.stringify(join(dir, 'stock.db'))).replace("'@qatjs/server/live'", JSON.stringify(join(repo, 'packages/server/src/live.ts'))))
       const hub = (await import(file)).default
       const r = await hub.handle(new Request('http://x/__qat/live?k=' + encodeURIComponent('["stock","5"]')))
       expect(await r.json()).toBe(3)

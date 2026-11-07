@@ -1,5 +1,5 @@
 {
-  "name": "@qat/router",
+  "name": "@qatjs/router",
   "version": "0.9.0-rc.2",
   "description": "The Qat router: nested layouts, route load with abort and parallel chains, keep, typed routes, prefetch, view transitions.",
   "type": "module",
@@ -30,9 +30,9 @@
     "build": "node ../../scripts/build.js router && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   }
 }

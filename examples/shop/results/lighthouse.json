@@ -2,7 +2,7 @@
   "date": "2026-10-22T18:47:34.639Z",
   "lighthouse": "13.5.0",
   "profile": "Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)",
-  "served": "qat preview of the server-rendered build, localhost",
+  "served": "qatjs preview of the server-rendered build, localhost",
   "minimum": 98,
   "pages": [
     {

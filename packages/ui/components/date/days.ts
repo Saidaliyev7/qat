@@ -1,5 +1,5 @@
 // The dates' plain helpers (qat/ui, 9b B5, D248): ISO strings, moved by days and months, and their
-// text in a locale — with what Intl lacks from @qat/ui/intl-<lang>. No component and no stylesheet:
+// text in a locale — with what Intl lacks from @qatjs/ui/intl-<lang>. No component and no stylesheet:
 // the week view and an app's own code take them without the date pickers' styles.
 
 export const pad = (n: number) => String(n).padStart(2, '0')
@@ -21,7 +21,7 @@ export const OPTS: Record<Kind, Intl.DateTimeFormatOptions> = { n: { day: '2-dig
 /**
  * What Intl lacks for `locale`. Chromium ships a reduced ICU: for some languages, az among them, it
  * resolves the locale but answers with the root locale's data ("2026 M10", "Fri", "2026-10-23").
- * The names then come from the language's module, @qat/ui/intl-<lang>, if the app has it.
+ * The names then come from the language's module, @qatjs/ui/intl-<lang>, if the app has it.
  */
 export const extra = (locale: string) => (/^M\d/.test(new Intl.DateTimeFormat(locale, { month: 'long' }).format(0)) ? (globalThis as any).__qat_intl?.[locale.split('-')[0]] : undefined)
 /** `s` as the kind of date text `k`, in `locale` */

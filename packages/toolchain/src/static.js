@@ -1,4 +1,4 @@
-// `qat compress --static` (Phase 7, D174): every path of the route table that can be rendered
+// `qatjs compress --static` (Phase 7, D174): every path of the route table that can be rendered
 // without a request is rendered at build, complete, with its resume state — the routes whose
 // `mode` is 'static', and under the `static` adapter the 'server' and 'island' ones too. A route
 // with params is rendered once per entry of its page's `paths` option (and not at all without it).
@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { relativeURL } from './paths.js'
 import { PAGE, writePage } from './server-build.js'
 
@@ -32,7 +32,7 @@ export const fileOfPath = (/** @type {string} */ outDir, /** @type {string} */ p
 const MISSING = '/__qat/404'
 
 /**
- * A static page's `style:` values (`@qat/server/styles`, D248) as a file, not an inline <style>:
+ * A static page's `style:` values (`@qatjs/server/styles`, D248) as a file, not an inline <style>:
  * `assets/qs-<hash>.css`, linked with its integrity, so a `style-src 'self'` policy holds. A page
  * without them is returned as it is.
  */
@@ -59,7 +59,7 @@ export async function prerender(o) {
   const isStatic = adapter === 'static'
   const modeOf = (/** @type {any} */ e) => e.mode ?? o.mode
   const rendered = (/** @type {string | undefined} */ m) => m === 'static' || (isStatic && (m === 'server' || m === 'island'))
-  /** @type {import('@qat/router/server').Entry[]} */
+  /** @type {import('@qatjs/router/server').Entry[]} */
   const entries = await mod.entries(mod.routes)
   // (under a base the table's '/' is the base without its slash: the URL is the base itself)
   if (base !== '/') for (const e of entries) e.paths = e.paths.map((p) => (p === base.slice(0, -1) ? base : p))
@@ -146,9 +146,9 @@ export function siteURL(/** @type {unknown} */ site) {
   try {
     u = new URL(String(site))
   } catch {
-    throw new Error(`qat compress: the site URL ${JSON.stringify(site)} is not an absolute URL (package.json#qat.site or --site, e.g. "https://example.com")`)
+    throw new Error(`qatjs compress: the site URL ${JSON.stringify(site)} is not an absolute URL (package.json#qat.site or --site, e.g. "https://example.com")`)
   }
-  if (!/^https?:$/.test(u.protocol) || u.search || u.hash) throw new Error(`qat compress: the site URL ${JSON.stringify(site)} must be http(s), without a query or a fragment`)
+  if (!/^https?:$/.test(u.protocol) || u.search || u.hash) throw new Error(`qatjs compress: the site URL ${JSON.stringify(site)} must be http(s), without a query or a fragment`)
   return u.href.replace(/\/+$/, '')
 }
 

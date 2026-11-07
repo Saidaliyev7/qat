@@ -68,8 +68,8 @@ Rules:
 
 1. Deep means **plain objects** (`{}` or `Object.create(null)`), **arrays**, and **`Map`/`Set`**
    instances (not subclasses). Frozen objects are never proxied. (Map/Set support is a separate
-   entry point, `@qat/core/deep/collections`; the compiler loads it when a `state` starts as a Map or Set.
-   In plain JS, `import '@qat/core/deep/collections'`.)
+   entry point, `@qatjs/core/deep/collections`; the compiler loads it when a `state` starts as a Map or Set.
+   In plain JS, `import '@qatjs/core/deep/collections'`.)
 2. Proxies are cached: the same object always yields the same proxy, nested values become proxies
    lazily when read, and `raw(p)` returns the object behind `p` (`raw(p) === raw(p2)` whenever they
    wrap the same object).
@@ -103,7 +103,7 @@ let picked = state(null)             // 3. untyped: also deep-capable, to be saf
 
 1. A type argument made only of primitive and literal types (`number | null`, `'a' | 'b'`,
    `string`) compiles to a plain signal; writes are stored as they are and the file does not load
-   `@qat/core/deep`.
+   `@qatjs/core/deep`.
 2. An object (or array, Map, Set) type is *deep-capable*: the signal starts plain and every object
    written into it is proxied, so `user = { name: 'x' }; user.name = 'y'` updates the UI.
 3. Without a type argument the compiler cannot know what will be stored, so it is deep-capable too.
@@ -169,7 +169,7 @@ A `{for}` creates every row in one go. For lists in the thousands:
   `content-visibility: auto` with `contain-intrinsic-size` on block-level rows lets the browser skip
   off-screen rows, and avoiding `:nth-child`/`:nth-of-type` striping avoids restyling every row on
   each append.
-- **`<VirtualList>`** (`@qat/ui`, copied into your app) keeps only the visible rows in the DOM at
+- **`<VirtualList>`** (`@qatjs/ui`, copied into your app) keeps only the visible rows in the DOM at
   all: the answer for very large or endless data. It is a `role="list"` named by its `label` prop,
   scrolls by keyboard (it takes focus), and its rows carry `aria-posinset`/`aria-setsize`, so a
   screen reader still says "501 of 10,000".
@@ -182,7 +182,7 @@ again.
 
 ```jsx
 // report.qx
-import { sortBy, sum } from '@qat/core/collections'
+import { sortBy, sum } from '@qatjs/core/collections'
 
 export default function Report() {
   let rows = state([]) // a deep store, filled by a load or a store action
@@ -195,7 +195,7 @@ export default function Report() {
 **The chain.** It reads a deep store collection (a `state([...])`, or a path into one). It then
 has `filter`, `map` and `sortBy` stages in any order, and at most one end: `length`, `reduce`,
 `find`, `some`, `every` or `groupBy`. `sortBy(xs, key)` and `groupBy(xs, key)` come from
-`@qat/core/collections`, with the reducers `sum`, `count` and `avg` (`xs.reduce(sum, 0)`). They are plain
+`@qatjs/core/collections`, with the reducers `sum`, `count` and `avg` (`xs.reduce(sum, 0)`). They are plain
 functions anywhere; in a chain the compiler recognizes them.
 
 **Delta mode.** With `{ incremental: true }`, or when the collection is known large (a
@@ -207,7 +207,7 @@ functions anywhere; in a chain the compiler recognizes them.
   but `random`, string and array methods that do not mutate);
 - it writes nothing outside itself.
 
-The chain then compiles to `incremental(…)` from `@qat/core/collections/delta`.
+The chain then compiles to `incremental(…)` from `@qatjs/core/collections/delta`.
 
 **What one change costs.**
 - A changed element reruns that element's callbacks, plus a scan of √n records to find it.
@@ -232,12 +232,12 @@ The chain then compiles to `incremental(…)` from `@qat/core/collections/delta`
 - It is a graph of computeds: a read inside a `batch` sees the write before it, as with any
   `derived`.
 
-**Checked in development.** In `qat dev` and in `@qat/test`, every delta result is compared with the
+**Checked in development.** In `qatjs dev` and in `@qatjs/test`, every delta result is compared with the
 chain as written. A difference is `QX-INCREMENTAL-MISMATCH` in the overlay, with the stage and the
 element, and the page shows the chain's result. A build has no check.
 
 **When it is not proved.** The `derived` is left as written: the same behavior, no speedup.
-`qat check --suggest` lists each such chain with the reason (for example "`(r) => r.at <
+`qatjs check --suggest` lists each such chain with the reason (for example "`(r) => r.at <
 Date.now()` reads the clock"). Asked for with `{ incremental: true }`, it is also the warning
 `QX-INCREMENTAL-UNPROVED`. In `.tsx`, write `derived(() => rows().filter(…)…, { incremental: true })`.
 
@@ -255,7 +255,7 @@ export default function Search() {
 ```
 
 `effect` takes no options: it re-runs whenever what it read changes. (In plain `.ts`, `watch` with
-options comes from `@qat/core/schedule`; in `.qx`/`.tsx` the compiler picks it.)
+options comes from `@qatjs/core/schedule`; in `.qx`/`.tsx` the compiler picks it.)
 
 ## Async errors
 
@@ -263,7 +263,7 @@ An error thrown by an event handler, or a rejected promise returned by an async 
 nearest `onError` handler (`render(App, root, { onError })` or `onError(fn)`), then `console.error`
 — never to an unhandled rejection. The same holds for async store actions (the caller can still
 `await` and `catch`). Code that catches an error itself can pass it on with `report(error)` from
-`@qat/core`.
+`@qatjs/core`.
 
 ## Streams
 

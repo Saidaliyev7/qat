@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/qat/v1.json",
   "title": "qat.json (federation manifest)",
-  "description": "What a federated party publishes: its exposes (built URLs, relative to this file), the shared packages it built once and their versions, the runtime units it uses, and what it expects from a shell. Written by `qat federate` (and `qat compress` with a qat.federate.js); served in dev form by `qat dev`. Read by the @qat/federate boot and by a shell's build. May be signed (`qat federate --sign`).",
+  "description": "What a federated party publishes: its exposes (built URLs, relative to this file), the shared packages it built once and their versions, the runtime units it uses, and what it expects from a shell. Written by `qatjs federate` (and `qatjs compress` with a qat.federate.js); served in dev form by `qatjs dev`. Read by the @qatjs/federate boot and by a shell's build. May be signed (`qatjs federate --sign`).",
   "type": "object",
   "required": [
     "$schema",
@@ -126,7 +126,7 @@
     "build": {
       "type": "string",
       "pattern": "^[0-9a-f]{12}$",
-      "description": "(12 A2) the build's id, its versions.json `current.id`: a shell's @qat/federate/live sees a newer deploy of this remote by it"
+      "description": "(12 A2) the build's id, its versions.json `current.id`: a shell's @qatjs/federate/live sees a newer deploy of this remote by it"
     },
     "contract": {
       "type": "string",
@@ -151,7 +151,7 @@
   },
   "$defs": {
     "signature": {
-      "description": "ed25519 over the canonical JSON of this file without `signature` (keys sorted, no whitespace): see @qat/toolchain's sign.js",
+      "description": "ed25519 over the canonical JSON of this file without `signature` (keys sorted, no whitespace): see @qatjs/toolchain's sign.js",
       "type": "object",
       "required": [
         "alg",

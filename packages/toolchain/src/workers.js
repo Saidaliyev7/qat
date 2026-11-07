@@ -1,10 +1,10 @@
 // Web workers (Phase 7b): `new Worker(new URL('./w.js', import.meta.url), { type: 'module' })` (and
 // `SharedWorker`) is the one way to write a worker, as in the browser with no build at all.
 //
-// - `qat dev` serves the worker's modules with `?worker`: a worker has no import map, so its bare
+// - `qatjs dev` serves the worker's modules with `?worker`: a worker has no import map, so its bare
 //   specifiers are resolved through the page's map on the server, and every import it makes is
 //   served the same way.
-// - `qat compress` builds each worker as its own entry: one file with everything it imports (it
+// - `qatjs compress` builds each worker as its own entry: one file with everything it imports (it
 //   runs in its own realm: nothing is shared with the page's chunks), minified, content-hashed
 //   (`assets/w-<hash>.js`), and the URL in the importing chunk points at it. Its sha384 goes into
 //   the import map's `integrity` (as every lazily loaded file's does) and into
@@ -40,10 +40,10 @@ export function workerModule(code, map) {
   const prefixes = Object.keys(imports).filter((k) => k.endsWith('/')).sort((a, b) => b.length - a.length)
   const resolveBare = (/** @type {string} */ s) => imports[s] ?? (prefixes.find((p) => s.startsWith(p)) ? imports[/** @type {string} */ (prefixes.find((p) => s.startsWith(p)))] + s.slice(/** @type {string} */ (prefixes.find((p) => s.startsWith(p))).length) : null)
   return code
-    .replace(/^import \{ hot as __qat_hot \} from '\/@qat\/hmr\.js';/, '')
+    .replace(/^import \{ hot as __qat_hot \} from '\/@qatjs\/hmr\.js';/, '')
     .replace(/__qat_hot\.(store|signal)\(import\.meta\.url, "[^"]*", (\w+), /g, '$2(')
     .replace(SPECS, (m, pre, q, spec) => {
-      if (/^[a-z]+:/i.test(spec) || spec.startsWith('/@qat/')) return m
+      if (/^[a-z]+:/i.test(spec) || spec.startsWith('/@qatjs/')) return m
       const url = /^(\.{1,2})?\//.test(spec) ? spec : resolveBare(spec)
       if (!url) return m
       return `${pre}${q}${url}${url.includes('?') ? (url.includes('worker') ? '' : '&worker') : '?worker'}${q}`

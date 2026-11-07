@@ -3,23 +3,23 @@
 //
 //   node scripts/release-verify.mjs [<version>] [--tarballs <dir>] [--dir <scratch>] [--keep] [--fresh-cache]
 //
-//   1. `npm exec --package=<create-qat.tgz> … -- create-qat my-app` in a new scratch directory
+//   1. `npm exec --package=<create-qatjs.tgz> … -- create-qatjs my-app` in a new scratch directory
 //      (os.tmpdir(), or --dir): the initializer from its tarball. Its own dependencies
-//      (@qat/toolchain → @qat/compiler, @qat/language → qat) are not on any registry yet, so every
+//      (@qatjs/toolchain → @qatjs/compiler, @qatjs/language → qat) are not on any registry yet, so every
 //      Qat tarball is passed as a --package and npm resolves them among themselves.
-//   2. The app's qat / @qat/* dependencies become `file:` paths to the tarballs, and `overrides`
+//   2. The app's qat / @qatjs/* dependencies become `file:` paths to the tarballs, and `overrides`
 //      point every Qat package at its tarball, transitive uses included; `npm install`.
 //   3. Nothing comes from the workspace: every installed Qat package is a real directory (no link),
 //      outside the repository, resolved from its tarball in package-lock.json, with this version.
-//   4. `npx qat check`, `npx qat compress` (dist/index.html, hashed assets), `npx qat dev` (serves
-//      `/`), `npx qat preview` (serves dist/).
+//   4. `npx qatjs check`, `npx qatjs compress` (dist/index.html, hashed assets), `npx qatjs dev` (serves
+//      `/`), `npx qatjs preview` (serves dist/).
 //   5. A smoke check in the local Chrome (playwright-core): the page renders its <h1>, the counter
 //      button counts, the 404 route renders, with no page errors, in dev and from dist/.
 //   6. The other packages into the same project: every `exports`/`bin` target exists, bins are
 //      executable, the Node-side packages load (and the compiler compiles), and the runtime
-//      packages' entry points type-check in `qat check`.
-//   7. A federation shell (`create-qat my-shell --shell`), built: the boot is inlined from the
-//      installed @qat/federate, and the page renders.
+//      packages' entry points type-check in `qatjs check`.
+//   7. A federation shell (`create-qatjs my-shell --shell`), built: the boot is inlined from the
+//      installed @qatjs/federate, and the page renders.
 // Before any of it, each tarball is read: its version, no workspace:/link:/file: specifier left,
 // a LICENSE, and built files.
 //
@@ -74,8 +74,8 @@ for (const f of readdirSync(tarballs).filter((f) => f.endsWith('.tgz'))) {
 }
 for (const f of failures) log(`FAIL ${f}`)
 log(`${packs.size} tarballs in ${relative(repo, tarballs) || tarballs} (version ${version})`)
-if (!packs.has('create-qat') || !packs.has('@qat/core') || !packs.has('@qat/toolchain')) {
-  console.error('release-verify: create-qat, qat and @qat/toolchain tarballs are required')
+if (!packs.has('create-qatjs') || !packs.has('@qatjs/core') || !packs.has('@qatjs/toolchain')) {
+  console.error('release-verify: create-qatjs, qat and @qatjs/toolchain tarballs are required')
   process.exit(2)
 }
 
@@ -91,7 +91,7 @@ const app = join(scratch, 'my-app')
 log(`scratch ${scratch}`)
 // The tarballs are copied in first: the project then depends on nothing inside the repository, and
 // each run's paths are new, so npm exec's cache (keyed by the package specs) never serves a
-// create-qat installed from an earlier pack of the same name.
+// create-qatjs installed from an earlier pack of the same name.
 mkdirSync(join(scratch, 'tarballs'))
 for (const [name, from] of packs) {
   const to = join(scratch, 'tarballs', basename(from))
@@ -115,7 +115,7 @@ const run = (/** @type {string} */ cmd, /** @type {string[]} */ argv, cwd = scra
   }
 }
 
-/** a long-running command (qat dev / qat preview): resolves with its URL once it prints one */
+/** a long-running command (qatjs dev / qatjs preview): resolves with its URL once it prints one */
 const serve = (/** @type {string[]} */ argv, cwd = app) =>
   /** @type {Promise<{ url: string, stop: () => void, output: () => string }>} */ (
     new Promise((ok, fail) => {
@@ -161,18 +161,18 @@ async function smoke(/** @type {any} */ browser, /** @type {string} */ url, /** 
 const range = `^${version}`
 let ok = true
 try {
-  // 1. npm create qat, from the local tarball
-  const create = run('npm', ['exec', '--yes', ...npmOpts, ...[...packs.values()].map((p) => `--package=${p}`), '--', 'create-qat', 'my-app'])
-  check(existsSync(join(app, 'package.json')) && /created in/.test(create), 'npm exec --package=<create-qat.tgz> -- create-qat my-app')
+  // 1. npm create qatjs, from the local tarball
+  const create = run('npm', ['exec', '--yes', ...npmOpts, ...[...packs.values()].map((p) => `--package=${p}`), '--', 'create-qatjs', 'my-app'])
+  check(existsSync(join(app, 'package.json')) && /created in/.test(create), 'npm exec --package=<create-qatjs.tgz> -- create-qatjs my-app')
   for (const f of ['index.html', 'src/main.js', 'src/routes.js', 'src/pages/home.qx', 'AGENTS.md']) check(existsSync(join(app, f)), `created ${f}`)
   const pkg = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
-  check(pkg.dependencies['@qat/core'] === range && pkg.dependencies['@qat/router'] === range && pkg.devDependencies['@qat/toolchain'] === range, `package.json depends on qat, @qat/router, @qat/toolchain ${range}`)
+  check(pkg.dependencies['@qatjs/core'] === range && pkg.dependencies['@qatjs/router'] === range && pkg.devDependencies['@qatjs/toolchain'] === range, `package.json depends on qat, @qatjs/router, @qatjs/toolchain ${range}`)
 
   // 2. point the app at the tarballs, then npm install
   const file = (/** @type {string} */ name) => `file:${packs.get(name)}`
   for (const field of ['dependencies', 'devDependencies'])
     for (const name of Object.keys(pkg[field] ?? {})) if (packs.has(name)) pkg[field][name] = file(name)
-  pkg.overrides = Object.fromEntries([...packs.keys()].filter((n) => n !== 'create-qat').map((n) => [n, file(n)]))
+  pkg.overrides = Object.fromEntries([...packs.keys()].filter((n) => n !== 'create-qatjs').map((n) => [n, file(n)]))
   writeFileSync(join(app, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   const t = performance.now()
   run('npm', ['install', ...npmOpts], app)
@@ -190,29 +190,29 @@ try {
   }
 
   // 4. the commands
-  const checked = run('npx', ['qat', 'check'], app)
-  check(true, `npx qat check: ${checked.trim().split('\n').at(-1)}`)
-  const compressed = run('npx', ['qat', 'compress'], app)
-  check(existsSync(join(app, 'dist/index.html')), `npx qat compress: ${compressed.trim().split('\n').find((l) => l.startsWith('qat compress')) ?? compressed.trim()}`)
+  const checked = run('npx', ['qatjs', 'check'], app)
+  check(true, `npx qatjs check: ${checked.trim().split('\n').at(-1)}`)
+  const compressed = run('npx', ['qatjs', 'compress'], app)
+  check(existsSync(join(app, 'dist/index.html')), `npx qatjs compress: ${compressed.trim().split('\n').find((l) => l.startsWith('qatjs compress')) ?? compressed.trim()}`)
   const assets = existsSync(join(app, 'dist/assets')) ? readdirSync(join(app, 'dist/assets')) : []
   check(assets.some((a) => /-[\w-]{8}\.js$/.test(a)), `dist/assets has hashed chunks (${assets.filter((a) => a.endsWith('.js')).length} .js)`)
 
   // 5. dev and preview in Chrome
   const browser = await chromium.launch({ channel: 'chrome' })
   try {
-    const devServer = await serve(['qat', 'dev', '--port', '0'])
+    const devServer = await serve(['qatjs', 'dev', '--port', '0'])
     try {
       log(devServer.output().trim().split('\n')[0])
       const html = await (await fetch(devServer.url + '/')).text()
-      check(html.includes('<div id="app">') && html.includes('importmap'), 'npx qat dev: / is index.html with an import map')
-      await smoke(browser, devServer.url, 'qat dev')
+      check(html.includes('<div id="app">') && html.includes('importmap'), 'npx qatjs dev: / is index.html with an import map')
+      await smoke(browser, devServer.url, 'qatjs dev')
     } finally {
       devServer.stop()
     }
-    const previewServer = await serve(['qat', 'preview', '--port', '0'])
+    const previewServer = await serve(['qatjs', 'preview', '--port', '0'])
     try {
       log(previewServer.output().trim().split('\n')[0])
-      await smoke(browser, previewServer.url, 'qat preview (dist/)')
+      await smoke(browser, previewServer.url, 'qatjs preview (dist/)')
     } finally {
       previewServer.stop()
     }
@@ -221,9 +221,9 @@ try {
   }
 
   // 6. every other package in the same project: its exports, types and bins exist; the Node-side
-  //    packages load; the runtime packages' types resolve in `qat check` (which must also report a
+  //    packages load; the runtime packages' types resolve in `qatjs check` (which must also report a
   //    name a package does not export, or the check proves nothing)
-  const rest = [...packs.keys()].filter((n) => n !== 'create-qat' && !lock[`node_modules/${n}`])
+  const rest = [...packs.keys()].filter((n) => n !== 'create-qatjs' && !lock[`node_modules/${n}`])
   const t2 = performance.now()
   // (written into package.json with the same spec as its override: `npm install <spec>` would save
   // a relative path, which npm then calls a conflict with the override)
@@ -231,13 +231,13 @@ try {
   writeFileSync(join(app, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   run('npm', ['install', ...npmOpts], app)
   log(`npm install ${rest.length} more: ${((performance.now() - t2) / 1000).toFixed(1)} s`)
-  for (const name of [...packs.keys()].filter((n) => n !== 'create-qat')) {
+  for (const name of [...packs.keys()].filter((n) => n !== 'create-qatjs')) {
     const dir = join(app, 'node_modules', name)
     const installed = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
     /** @type {string[]} */
     const targets = []
     const walk = (/** @type {any} */ v) => (typeof v === 'string' ? targets.push(v) : v && typeof v === 'object' && Object.values(v).forEach(walk))
-    walk(installed.exports ?? installed.main ?? []) // (@qat/toolchain has neither: it is its bin)
+    walk(installed.exports ?? installed.main ?? []) // (@qatjs/toolchain has neither: it is its bin)
     for (const b of Object.values(typeof installed.bin === 'string' ? { [name]: installed.bin } : (installed.bin ?? {}))) targets.push(b)
     const missing = targets.filter((t) => !existsSync(join(dir, t)))
     const bins = Object.values(installed.bin ?? {}).filter((b) => !win && !(lstatSync(join(dir, b)).mode & 0o111))
@@ -246,33 +246,33 @@ try {
   const loads = run('node', ['--input-type=module', '-e', `
     import { createRequire } from 'node:module'
     const out = []
-    for (const s of ['@qat/compiler', '@qat/language', '@qat/eslint-plugin', '@qat/prettier-plugin', '@qat/federate/boot', '@qat/toolchain/src/init.js']) out.push(s + ': ' + Object.keys(await import(s)).length + ' exports')
-    out.push('@qat/typescript-plugin: ' + typeof createRequire(import.meta.url)('@qat/typescript-plugin'))
-    const { compile } = await import('@qat/compiler')
+    for (const s of ['@qatjs/compiler', '@qatjs/language', '@qatjs/eslint-plugin', '@qatjs/prettier-plugin', '@qatjs/federate/boot', '@qatjs/toolchain/src/init.js']) out.push(s + ': ' + Object.keys(await import(s)).length + ' exports')
+    out.push('@qatjs/typescript-plugin: ' + typeof createRequire(import.meta.url)('@qatjs/typescript-plugin'))
+    const { compile } = await import('@qatjs/compiler')
     out.push('compile(): ' + (compile('export default function A() { let n = state(0); return <b>{n}</b> }', { filename: 'a.qx' }).code.includes('signal(') ? 'ok' : 'unexpected output'))
     console.log(out.join('\\n'))`], app)
   check(/compile\(\): ok/.test(loads), `Node-side packages load:\n         ${loads.trim().split('\n').join('\n         ')}`)
   const entries = {
-    '@qat/core': ['signal', 'computed', 'effect', 'render'],
-    '@qat/core/deep': ['raw'],
-    '@qat/router': ['router', 'page', 'navigate'],
-    '@qat/store': ['store'],
-    '@qat/load': ['createLoad', 'pending'],
-    '@qat/form': ['form'],
-    '@qat/head': ['Head'],
-    '@qat/vitals': ['vitals'],
-    '@qat/federate': ['federate', 'remote'],
-    '@qat/bridge-react': ['define', 'tagOf'],
-    '@qat/bridge-react/island': ['island'],
-    '@qat/bridge-angular/remote': ['adapter'],
+    '@qatjs/core': ['signal', 'computed', 'effect', 'render'],
+    '@qatjs/core/deep': ['raw'],
+    '@qatjs/router': ['router', 'page', 'navigate'],
+    '@qatjs/store': ['store'],
+    '@qatjs/load': ['createLoad', 'pending'],
+    '@qatjs/form': ['form'],
+    '@qatjs/head': ['Head'],
+    '@qatjs/vitals': ['vitals'],
+    '@qatjs/federate': ['federate', 'remote'],
+    '@qatjs/bridge-react': ['define', 'tagOf'],
+    '@qatjs/bridge-react/island': ['island'],
+    '@qatjs/bridge-angular/remote': ['adapter'],
   }
   // (a plain .ts module: a .qx file may not import secondary entry points, D21)
   const typesFile = join(app, 'src/release-types.ts')
-  /** `qat check --json` → [exit code, diagnostics] (v1: `{ $schema, version, diagnostics }`; v0 was the array) */
+  /** `qatjs check --json` → [exit code, diagnostics] (v1: `{ $schema, version, diagnostics }`; v0 was the array) */
   const diagnosticsOf = (/** @type {any} */ j) => (Array.isArray(j) ? j : j.diagnostics)
   const checkJSON = () => {
     try {
-      return [0, diagnosticsOf(JSON.parse(run('npx', ['qat', 'check', '--json'], app) || '[]'))]
+      return [0, diagnosticsOf(JSON.parse(run('npx', ['qatjs', 'check', '--json'], app) || '[]'))]
     } catch (e) {
       const text = String(/** @type {Error} */ (e).message)
       const at = text.indexOf('{\n  "$schema"')
@@ -281,27 +281,27 @@ try {
   }
   writeFileSync(typesFile, Object.entries(entries).map(([s, names], i) => `import { ${names.map((n) => `${n} as _${i}_${n}`).join(', ')} } from '${s}'\nvoid [${names.map((n) => `_${i}_${n}`).join(', ')}]\n`).join(''))
   const [code, typed] = checkJSON()
-  check(code === 0 && typed.length === 0, `the types of ${Object.keys(entries).length} entry points resolve in qat check (src/release-types.ts)${typed.length ? ': ' + typed.map((/** @type {any} */ d) => `${d.file}:${d.line} ${d.message}`).join(' | ') : ''}`)
-  writeFileSync(typesFile, `import { notExported } from '@qat/router'\nvoid notExported\n`)
+  check(code === 0 && typed.length === 0, `the types of ${Object.keys(entries).length} entry points resolve in qatjs check (src/release-types.ts)${typed.length ? ': ' + typed.map((/** @type {any} */ d) => `${d.file}:${d.line} ${d.message}`).join(' | ') : ''}`)
+  writeFileSync(typesFile, `import { notExported } from '@qatjs/router'\nvoid notExported\n`)
   const [badCode, bad] = checkJSON()
-  check(badCode === 1 && bad.some((/** @type {any} */ d) => d.file === 'src/release-types.ts' && /notExported/.test(d.message)), 'qat check reports a name a package does not export (so the check above read the types)')
+  check(badCode === 1 && bad.some((/** @type {any} */ d) => d.file === 'src/release-types.ts' && /notExported/.test(d.message)), 'qatjs check reports a name a package does not export (so the check above read the types)')
   rmSync(typesFile)
 
-  // 7. a federation shell (`create-qat --shell`): qat compress inlines the boot from the installed
-  //    @qat/federate, and the built shell renders
+  // 7. a federation shell (`create-qatjs --shell`): qatjs compress inlines the boot from the installed
+  //    @qatjs/federate, and the built shell renders
   const shellDir = join(scratch, 'my-shell')
-  run('npm', ['exec', '--yes', ...npmOpts, ...[...packs.values()].map((p) => `--package=${p}`), '--', 'create-qat', 'my-shell', '--shell'])
+  run('npm', ['exec', '--yes', ...npmOpts, ...[...packs.values()].map((p) => `--package=${p}`), '--', 'create-qatjs', 'my-shell', '--shell'])
   const shellPkg = JSON.parse(readFileSync(join(shellDir, 'package.json'), 'utf8'))
-  check(shellPkg.dependencies['@qat/federate'] === range && existsSync(join(shellDir, 'qat.federate.js')), 'create-qat my-shell --shell: qat.federate.js and @qat/federate')
+  check(shellPkg.dependencies['@qatjs/federate'] === range && existsSync(join(shellDir, 'qat.federate.js')), 'create-qatjs my-shell --shell: qat.federate.js and @qatjs/federate')
   for (const field of ['dependencies', 'devDependencies']) for (const name of Object.keys(shellPkg[field] ?? {})) if (packs.has(name)) shellPkg[field][name] = file(name)
   shellPkg.overrides = pkg.overrides
   writeFileSync(join(shellDir, 'package.json'), JSON.stringify(shellPkg, null, 2) + '\n')
   run('npm', ['install', ...npmOpts], shellDir)
-  const shellOut = run('npx', ['qat', 'compress'], shellDir)
+  const shellOut = run('npx', ['qatjs', 'compress'], shellDir)
   const shellHTML = readFileSync(join(shellDir, 'dist/index.html'), 'utf8')
-  check(/QatFederationError|__qat_shell_env|importmap/.test(shellHTML) && !/<script type="module" src="\/src\/main\.js">/.test(shellHTML), `the shell's dist/index.html has the federation boot inline (${shellOut.trim().split('\n').find((l) => l.startsWith('qat compress')) ?? ''})`)
+  check(/QatFederationError|__qat_shell_env|importmap/.test(shellHTML) && !/<script type="module" src="\/src\/main\.js">/.test(shellHTML), `the shell's dist/index.html has the federation boot inline (${shellOut.trim().split('\n').find((l) => l.startsWith('qatjs compress')) ?? ''})`)
   const browser2 = await chromium.launch({ channel: 'chrome' })
-  const shellServer = await serve(['qat', 'preview', '--port', '0'], shellDir)
+  const shellServer = await serve(['qatjs', 'preview', '--port', '0'], shellDir)
   try {
     const page = await browser2.newPage()
     /** @type {string[]} */

@@ -1,5 +1,5 @@
 // Speculative navigation (additions §6.2): two links to the same heavy page, one route speculated.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 
 export default function Hub() {
   return (

@@ -1,5 +1,5 @@
 // <Stepper> (qat/ui, 9b B2 wave 2), the .tsx twin of stepper.qx: the same component, the same output.
-import { For, If, emits, type Events } from '@qat/core'
+import { For, If, emits, type Events } from '@qatjs/core'
 import '../_core/core.css'
 import './stepper.css'
 

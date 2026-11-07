@@ -1,4 +1,4 @@
-// @qat/server/live (Phase 12 B2, D313): a page's session (Server-Sent Events), the keys it
+// @qatjs/server/live (Phase 12 B2, D313): a page's session (Server-Sent Events), the keys it
 // subscribes to, each pushed its value now, then again only when a change makes it differ; changes
 // within 50 ms pushed together; a cap per session; sessions isolated, each resolved with its own
 // request's auth; a key read once; withLive answering the server render's fetch in process; a
@@ -37,7 +37,7 @@ async function page(hub: ReturnType<typeof live>, cookie = '') {
   return { events, keys, close: () => ctrl.abort(), pushes: () => events.slice(1) }
 }
 
-describe('@qat/server/live', () => {
+describe('@qatjs/server/live', () => {
   it('a session: its keys pushed their value now; a change pushes only the key that differs', async () => {
     const stock: Record<string, number> = { '5': 3, '7': 9 }
     const hub = live({ resolve: { stock: ([id]) => stock[id as string] } })

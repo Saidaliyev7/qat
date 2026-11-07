@@ -1,5 +1,5 @@
 /**
- * Project-level checks (`qat check`): compile every file, then validate component usages across
+ * Project-level checks (`qatjs check`): compile every file, then validate component usages across
  * files — events, `bind:` and `ref` on components against the child's `emits`/`expose` (SPEC §6) —
  * and, when the route table names render modes, the server/client boundary (modes.ts).
  */
@@ -28,7 +28,7 @@ export interface CheckOptions {
   modules?: Record<string, string>
   /**
    * the .env variables: QX-ENV-UNKNOWN and QX-ENV-PRIVATE in every compiled file and every module
-   * the browser loads (as `qat dev` and `qat compress` report them)
+   * the browser loads (as `qatjs dev` and `qatjs compress` report them)
    */
   env?: EnvNames
   /** the catalogs' keys per locale: QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT */
@@ -40,7 +40,7 @@ export interface CheckOptions {
   /** the app's entry modules (index.html's module scripts), as keys of `modules` */
   entries?: string[]
   /**
-   * the mode of a page without a literal `mode` (the toolchain passes `QAT_MODE`, as `qat compress`
+   * the mode of a page without a literal `mode` (the toolchain passes `QAT_MODE`, as `qatjs compress`
    * reads it; absent: client): the render-mode checks use each page's effective mode (routeMode)
    */
   mode?: string | null

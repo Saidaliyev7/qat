@@ -40,7 +40,7 @@ export function extensionBridge(chrome) {
   const evaluate = (/** @type {string} */ expr) =>
     new Promise((resolve, reject) =>
       chrome.devtools.inspectedWindow.eval(expr, (/** @type {any} */ result, /** @type {any} */ error) => {
-        if (error) reject(new Error(error.value ?? error.description ?? 'the page could not be read: is it a qat dev page?'))
+        if (error) reject(new Error(error.value ?? error.description ?? 'the page could not be read: is it a qatjs dev page?'))
         else resolve(result)
       }),
     )

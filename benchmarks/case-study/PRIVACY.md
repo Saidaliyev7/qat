@@ -7,7 +7,7 @@ The kit (`measure.mjs`) measures an app, never its users. What it reads, and wha
 - **The app's build**, from the app's own directory: each route's chunks and their sizes.
 - **The app's vitals rows**, from the app's own endpoint (`--endpoint`: a file, a path on the
   app's site, or a URL on its origin; another origin is refused). A row is a route pattern and
-  four numbers (TTFB, LCP, CLS, INP): `@qat/vitals`' beacon has no identifier, no URL with its
+  four numbers (TTFB, LCP, CLS, INP): `@qatjs/vitals`' beacon has no identifier, no URL with its
   query, no user agent, no IP address, no time finer than the row's arrival. The kit keeps only
   p75 per route and the sample count.
 - **The app's device counter** (`--devices`): an object of counts per device class (mobile,

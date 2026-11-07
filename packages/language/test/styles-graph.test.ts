@@ -1,4 +1,4 @@
-// The styles qat check reads (9b B4): a stylesheet any module of the page imports is global — a
+// The styles qatjs check reads (9b B4): a stylesheet any module of the page imports is global — a
 // component's own `import './card.css'`, through the import graph — and a project stylesheet's
 // `var(--name)` must name a custom property some stylesheet declares (or carry a fallback).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -29,7 +29,7 @@ describe('styles through the import graph; tokens in stylesheets', () => {
   it('a component’s own stylesheet is global: found through the modules the page imports', () => {
     expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length + 1).replaceAll('\\', '/'))).toEqual(['src/theme.css', 'src/ui/card.css'])
   })
-  it('qat check: the component’s classes are known (one is not); an undeclared token without a fallback is QX-TOKEN-UNKNOWN', async () => {
+  it('qatjs check: the component’s classes are known (one is not); an undeclared token without a fallback is QX-TOKEN-UNKNOWN', async () => {
     const d = (await checkAll(dir)).filter((x) => x.code.startsWith('QX-'))
     expect(d.map((x) => `${x.file} ${x.code} ${x.message}`)).toEqual([
       'src/ui/card.css QX-TOKEN-UNKNOWN `--nowhere` is declared neither in this file nor in the project’s stylesheets',

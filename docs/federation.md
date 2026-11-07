@@ -18,7 +18,7 @@ export default {
 
 ```js
 // payments/src/routes.js: a route table on its own (no router() call)
-import { page } from '@qat/router'
+import { page } from '@qatjs/router'
 
 export default {
   '/': page('./pages/checkout.qx'),
@@ -27,7 +27,7 @@ export default {
 ```
 
 ```sh
-qat federate payments
+qatjs federate payments
 ```
 
 writes `payments/dist/`: the exposes (each a chunk, with its pages split as usual), the shared
@@ -39,13 +39,13 @@ packages built once into `assets/shared/`, and `qat.json`:
   "framework": "qat",
   "exposes": { "./routes": "assets/routes-C5_aODp4.js" },
   "shared": {
-    "qat": { "version": "1.4.2", "imports": { "qat": "assets/shared/qat-qhG62abv.js", "@qat/core/deep": "…" } },
-    "@qat/router": { "version": "1.4.2", "imports": { "@qat/router": "assets/shared/qat-router-CrXpoibc.js" } }
+    "qat": { "version": "1.4.2", "imports": { "qat": "assets/shared/qat-qhG62abv.js", "@qatjs/core/deep": "…" } },
+    "@qatjs/router": { "version": "1.4.2", "imports": { "@qatjs/router": "assets/shared/qat-router-CrXpoibc.js" } }
   }
 }
 ```
 
-Serve `dist/` with CORS (`qat preview` does): the shell loads these files from its own origin.
+Serve `dist/` with CORS (`qatjs preview` does): the shell loads these files from its own origin.
 
 ## A shell
 
@@ -59,8 +59,8 @@ export default {
 
 ```js
 // shell/src/routes.js
-import { layout, page, router } from '@qat/router'
-import { remote } from '@qat/federate'
+import { layout, page, router } from '@qatjs/router'
+import { remote } from '@qatjs/federate'
 
 export default router({
   '/': layout('./layouts/shell.qx', {
@@ -70,7 +70,7 @@ export default router({
 })
 ```
 
-`qat dev` and `qat compress` (or `qat federate`) put the boot inline in `index.html`, in place of
+`qatjs dev` and `qatjs compress` (or `qatjs federate`) put the boot inline in `index.html`, in place of
 the entry's module script: `federate()` fetches the remotes' manifests, injects the import map, and
 then imports the entry. A remote's table is fetched on the first visit below its prefix, after the
 route's guards (`guard(() => isAdmin(), remote('admin', './routes'), { redirect: '/' })` fetches
@@ -106,7 +106,7 @@ export default {
 
 ```jsx
 // payments/src/pages/checkout.qx
-import { ShellEnv, type ShellEnvValues } from '@qat/federate'
+import { ShellEnv, type ShellEnvValues } from '@qatjs/federate'
 
 export default function Checkout() {
   const shell = inject<ShellEnvValues>(ShellEnv)
@@ -118,21 +118,21 @@ export default function Checkout() {
   the only names its remotes see, as `inject(ShellEnv)` below a `remote()` route. A name the shell
   marks `runtime` is passed too: the boot reads it from the page's `#qat-env`
   ([runtime variables](dev.md#runtime-variables-one-build-for-every-deployment)).
-- A remote cannot have runtime variables of its own (it has no page; `qat compress` says so).
-- `qat check` on a shell fetches each remote's `qat.json` and reports a name the remote expects
+- A remote cannot have runtime variables of its own (it has no page; `qatjs compress` says so).
+- `qatjs check` on a shell fetches each remote's `qat.json` and reports a name the remote expects
   that the shell does not pass (`QX-FEDERATION-ENV`, an error); a remote it cannot reach is a
   warning.
 
 ## Shared packages and versions (B7)
 
-- `qat` and every `@qat/*` package are **singletons**, always: all apps' versions must share a
+- `qat` and every `@qatjs/*` package are **singletons**, always: all apps' versions must share a
   major (below 1.0, the minor: semver's caret). The **shell's** copy is loaded once, for everyone:
   a remote that claims a newer version does not replace it. A remote built against a newer minor
   than the shell's runs on the shell's, so deploy the shell first.
 - **What a remote can and cannot change.** A remote's own modules run in the shell's page: trust a
   remote as you trust your own code. But a remote cannot remap the shell's packages, nor scope over
   the shell's own files, and the shell's files are checked by `integrity` (SRI) in the import map
-  the boot makes. `qat compress` refuses a remote manifest served over plain `http://`, except
+  the boot makes. `qatjs compress` refuses a remote manifest served over plain `http://`, except
   from `localhost`.
 - Different majors: `federate()` throws `QatFederationError` naming each app and its version, and
   the shell does not start (the message is shown on the page):
@@ -146,8 +146,8 @@ export default function Checkout() {
 
 ### Core trimming
 
-`qat compress` keeps only the runtime units an app uses ([compress](compress.md#the-core-trimmed-to-the-app)).
-A shell's `qat` serves every remote, so `qat federate` writes what each party uses into its
+`qatjs compress` keeps only the runtime units an app uses ([compress](compress.md#the-core-trimmed-to-the-app)).
+A shell's `qat` serves every remote, so `qatjs federate` writes what each party uses into its
 `qat.json` (`"uses": ["branch", "events.delegated:click", "list", "list.key"]`), and a shell's
 build reads every remote's `qat.json` at its URL and keeps the union. A remote's own shared copy
 is the full core. If a remote's manifest cannot be read at build time, the shell keeps the full
@@ -179,9 +179,9 @@ export default {
 }
 ```
 
-`qat federate widgets` builds each expose with the remote's own React, wrapped by
-`@qat/bridge-react/remote`; its React is its own (not shared, unlike a Vue or Angular remote qat
-builds). In the shell (which depends on `@qat/bridge-react`),
+`qatjs federate widgets` builds each expose with the remote's own React, wrapped by
+`@qatjs/bridge-react/remote`; its React is its own (not shared, unlike a Vue or Angular remote qat
+builds). In the shell (which depends on `@qatjs/bridge-react`),
 `federate()` defines each expose as a Custom Element named `<remote>-<expose>`:
 
 ```jsx
@@ -205,7 +205,7 @@ export default {
 }
 ```
 
-The Angular CLI builds the remote (`ng build`); `qat federate` compiles nothing for it — it finds
+The Angular CLI builds the remote (`ng build`); `qatjs federate` compiles nothing for it — it finds
 each expose's file in the build (`main-G2SHYMVU.js` for `main.js`) and writes `qat.json`. The
 expose module exports Angular's own Custom Element behind the same contract as React's:
 
@@ -214,23 +214,23 @@ expose module exports Angular's own Custom Element behind the same contract as R
 import { provideZonelessChangeDetection } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { createCustomElement } from '@angular/elements'
-import { adapter } from '@qat/bridge-angular/remote'
+import { adapter } from '@qatjs/bridge-angular/remote'
 import { RatingComponent } from './rating.component'
 
 const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
 export default adapter(createCustomElement(RatingComponent, { injector: app.injector }), 'ngwidgets-rating-ng')
 ```
 
-With `@qat/bridge-angular` in the shell, `<ngwidgets-rating value={stars} label={user} on:rate={…} />`
+With `@qatjs/bridge-angular` in the shell, `<ngwidgets-rating value={stars} label={user} on:rate={…} />`
 works like the React one: inputs are properties, outputs are `CustomEvent`s, a shell signal passed
 as a prop is re-passed when it changes. The remote carries its own Angular (zoneless: about 37 kB
 gzip for one component).
 
 ## Vue and Angular remotes qat builds
 
-Without a `build` folder, `qat federate` builds a Vue or Angular remote itself. Each expose
-becomes a small module: the component behind its bridge's adapter (`@qat/bridge-vue/remote`,
-`@qat/bridge-angular/mount`). The framework's runtime is left out of it: Vue, or `@angular/*`,
+Without a `build` folder, `qatjs federate` builds a Vue or Angular remote itself. Each expose
+becomes a small module: the component behind its bridge's adapter (`@qatjs/bridge-vue/remote`,
+`@qatjs/bridge-angular/mount`). The framework's runtime is left out of it: Vue, or `@angular/*`,
 `rxjs` and `tslib`. That runtime is built once into `assets/shared/`, with each package's entries
 the exposes import (and what those import), and `qat.json` declares it shared, a singleton, with its
 gzip size:
@@ -247,7 +247,7 @@ export default { name: 'ngorders', framework: 'angular', exposes: { './Table': '
 
 - **One runtime per framework.** The boot maps each shared package to the highest version among
   the remotes that declare it. Two Vue remotes on one page load one Vue, and the shell loads its
-  bridge once. The bridge is the remotes' elements alone (`@qat/bridge-vue`, ≈ 0.8 kB): Vue loads
+  bridge once. The bridge is the remotes' elements alone (`@qatjs/bridge-vue`, ≈ 0.8 kB): Vue loads
   when a Vue remote's element connects, never on a page that shows none. Another major is a
   `QatFederationError`, as for `qat`:
   `vue must have one major version, found vuewidgets vue@3.5.44, vuedates vue@4.0.0`.
@@ -260,7 +260,7 @@ export default { name: 'ngorders', framework: 'angular', exposes: { './Table': '
   A component from a package has no source to read, so you declare them, as for
   `@vuepic/vue-datepicker` in the example. An Angular `Material` table, a Vue date picker and an
   SFC with scoped styles all work. An expose's CSS is added by its module.
-- **The cost, in `--analyze`.** `qat federate shell` reads its remotes' `qat.json` and logs each
+- **The cost, in `--analyze`.** `qatjs federate shell` reads its remotes' `qat.json` and logs each
   framework's runtime once, with the remotes that share it. `--analyze` lists it in a table, and
   `report.json` has it under `bridges`:
 
@@ -273,17 +273,17 @@ export default { name: 'ngorders', framework: 'angular', exposes: { './Table': '
   A shared runtime keeps each package's whole entry, since another remote may use exports this
   one does not. So Vue shared is 52.5 kB, where one component bundled alone was 32 kB (B1).
   Angular's 367 kB includes its JIT compiler (163 kB), until its AOT build.
-- **The contract.** `qat federate` writes `custom-elements.json` beside `qat.json`, typed from the
-  component. `qat check` on the shell reads each remote's manifest and writes `remotes.d.ts`, which
+- **The contract.** `qatjs federate` writes `custom-elements.json` beside `qat.json`, typed from the
+  component. `qatjs check` on the shell reads each remote's manifest and writes `remotes.d.ts`, which
   types each element. A prop of the wrong type, an attribute or an event the remote does not
   declare is then a type error in the shell:
   `<vuewidgets-stars value="3" />` → TS2322 (`value` is a number).
-- **HMR through the host.** Run the remote with `qat dev` and point the shell at it
+- **HMR through the host.** Run the remote with `qatjs dev` and point the shell at it
   (`--remote vuewidgets=http://localhost:4305`). An edit to its component remounts the element
   where it is: the shell's state and the props it passes are kept, and the page does not reload.
   In dev the runtime comes from the remote's dev server, still one copy.
 - **Server rendering is `fragment` only.** `ssr: 'import'` is Qat-only (the shell's server imports
-  a Qat remote's server entry), and `qat check` refuses it for a bridged remote
+  a Qat remote's server entry), and `qatjs check` refuses it for a bridged remote
   (`QX-FEDERATION-SSR`). In a server-rendered page, the server writes a bridged remote's element
   with its attributes, and the browser renders the component in it.
 - **A static value on a custom element** that is not a string (`max={5}`, `autoApply={true}`), or
@@ -317,17 +317,17 @@ export default router({
 })
 ```
 
-- **`ssr: 'import'`: same process.** `qat federate payments` also writes the server entry as one
+- **`ssr: 'import'`: same process.** `qatjs federate payments` also writes the server entry as one
   module (`server/routes-<hash>.mjs`, in `qat.json` as `exposes['./routes'].server`). Its `qat`
-  and `@qat/*` imports are bare. The shell's server fetches it once, binds those imports to its
+  and `@qatjs/*` imports are bare. The shell's server fetches it once, binds those imports to its
   own copies, and renders the remote's routes in its own pass, with its context (`provide`,
   `ShellEnv`). A package of the shell that a remote's server entry imports is shared with
-  `share()` from `@qat/server/federate`; the server build shares the shell's `@qat/*`
+  `share()` from `@qatjs/server/federate`; the server build shares the shell's `@qatjs/*`
   dependencies.
 - **`ssr: 'fragment'`: the remote's own server, ESI-style.** The shell's pass writes
   `<!--qat:remote:account-->` where the remote goes and asks the remote's server for that HTML:
-  `GET <remote>/__qat/fragment?expose=./routes&path=/7`. `qat federate` writes that server as
-  `dist/server/entry.mjs`; `node dist/server/entry.mjs` or `qat preview` runs it. The answer
+  `GET <remote>/__qat/fragment?expose=./routes&path=/7`. `qatjs federate` writes that server as
+  `dist/server/entry.mjs`; `node dist/server/entry.mjs` or `qatjs preview` runs it. The answer
   (`{ $schema, version: 1, html, n, l, d, m, css }`) is the outlet's content, rendered with every
   load settled, plus the remote's state. If it arrives within `timeout` (default 1000 ms), it
   replaces the marker. Otherwise the marker stays, and the browser renders the remote: the client
@@ -342,8 +342,8 @@ export default router({
 (`'payments:0'`, as HMR keys do), so its modules and route data sit in the page's state next to
 the shell's. Its component loads are positions in the one pass. When the browser will count them
 differently (a fragment, a remote it renders itself), the server shifts the positions after the
-remote, or leaves them to the browser. `@qat/resume` is shared like `qat`: list it in each
-party's dependencies. A shared `@qat/resume` does not stop the core from being trimmed.
+remote, or leaves them to the browser. `@qatjs/resume` is shared like `qat`: list it in each
+party's dependencies. A shared `@qatjs/resume` does not stop the core from being trimmed.
 
 `examples/federation` mounts all three below `/ssr` (`e2e/ssr.spec.js`): payments imported, account
 as a fragment (its `/slow` page outlasts the timeout and falls back to the browser), and account
@@ -352,14 +352,14 @@ writes its element, and React renders inside it.
 
 ## A remote's newer deploy, in an open page
 
-A shell that imports `@qat/federate/live` switches each remote's newer deploy into the open page.
-Each remote is handled on its own, as [`@qat/core/version/live`](compress.md#switching-in-place-qatversionlive)
+A shell that imports `@qatjs/federate/live` switches each remote's newer deploy into the open page.
+Each remote is handled on its own, as [`@qatjs/core/version/live`](compress.md#switching-in-place-qatversionlive)
 handles the shell's own deploys:
 
 ```js
 // shell/src/main.js
-import '@qat/federate/live'
-import { render } from '@qat/core'
+import '@qatjs/federate/live'
+import { render } from '@qatjs/core'
 import routes from './routes.js'
 
 render(routes, document.getElementById('app'))
@@ -367,18 +367,18 @@ render(routes, document.getElementById('app'))
 
 ```js
 // payments/src/routes.js: a live build, as an app opts in
-import '@qat/core/version/live'
-import { page } from '@qat/router'
+import '@qatjs/core/version/live'
+import { page } from '@qatjs/router'
 
 export default { '/': page('./pages/checkout.qx') }
 ```
 
-`qat federate` writes the remote's build id into its `qat.json`. When the remote defines elements,
+`qatjs federate` writes the remote's build id into its `qat.json`. When the remote defines elements,
 it also writes a hash of its `custom-elements.json` (`contract`). When the page comes back or
 navigates, the shell reads each remote's `qat.json` again. For a newer build:
 
 - **A changed remote switches alone.** Its `versions.json` is checked as the shell's would be: state
-  signatures, routes, `qat api` operations and markup. At a quiet moment its changed components are
+  signatures, routes, `qatjs api` operations and markup. At a quiet moment its changed components are
   imported and re-created where they are, with their state, and their loads start from the data
   they had. The shell and the other remotes are not touched.
 - **A contract change blocks only that remote.** The shell was checked against the elements it
@@ -397,15 +397,15 @@ navigates, the shell reads each remote's `qat.json` again. For a newer build:
 
 ## Developing a remote
 
-In dev every app is its own `qat dev`, and HMR crosses apps: the shell page's dev client listens to
+In dev every app is its own `qatjs dev`, and HMR crosses apps: the shell page's dev client listens to
 its own server and to every remote whose manifest is in dev form.
 
 ```sh
-qat dev payments --port 5174
-qat dev shell --remote payments=http://localhost:5174
+qatjs dev payments --port 5174
+qatjs dev shell --remote payments=http://localhost:5174
 ```
 
-- **The dev manifest.** A remote's `qat dev` serves `qat.json` with its exposes pointing at its
+- **The dev manifest.** A remote's `qatjs dev` serves `qat.json` with its exposes pointing at its
   per-file URLs (no bundle), `"dev": true`, `"hmr": "ws://localhost:5174/__qat/hmr"`, and its own
   packages (its import map, minus the shared ones), which `federate()` scopes to its origin. It
   sends CORS headers.
@@ -427,7 +427,7 @@ qat dev shell --remote payments=http://localhost:5174
 ### Inside the real shell: `--shell`
 
 ```sh
-qat dev payments --shell https://portal.example --token "$PORTAL_OVERRIDE_TOKEN"
+qatjs dev payments --shell https://portal.example --token "$PORTAL_OVERRIDE_TOKEN"
 ```
 
 opens the deployed shell with `payments` loaded from your dev server

@@ -1,4 +1,4 @@
-// Typed routes through `qat check`: links to no route and wrong helper params are type errors.
+// Typed routes through `qatjs check`: links to no route and wrong helper params are type errors.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { checkAll } from '../src'
@@ -7,7 +7,7 @@ const dir = process.cwd() + '/packages/language/test/.routes/'
 rmSync(dir, { recursive: true, force: true })
 mkdirSync(dir + 'pages/users', { recursive: true })
 const files: Record<string, string> = {
-  'routes.js': `import { router, page } from '@qat/router'
+  'routes.js': `import { router, page } from '@qatjs/router'
 export default router({
   '/': page('./pages/home.qx'),
   '/users/:id': page('./pages/users/detail.qx'),
@@ -31,7 +31,7 @@ export default function Home() {
 for (const [f, s] of Object.entries(files)) writeFileSync(dir + f, s)
 
 const ds = (await checkAll(dir)).filter((d) => d.severity === 'error')
-describe('typed routes in qat check', () => {
+describe('typed routes in qatjs check', () => {
   it('writes routes.d.ts next to routes.js', () => {
     expect(readFileSync(dir + 'routes.d.ts', 'utf8')).toContain('type RoutePath = `/` | `/users/${string}`')
   })

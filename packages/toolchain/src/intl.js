@@ -1,4 +1,4 @@
-// qat/ui's language modules (D241): @qat/ui/intl-<lang> gives qat/ui's dates the names a browser's
+// qat/ui's language modules (D241): @qatjs/ui/intl-<lang> gives qat/ui's dates the names a browser's
 // Intl lacks (Chromium's reduced ICU answers az with the root locale). A module that reads the
 // registry (`__qat_intl`) gets the import of each one the app is configured for — locales/<l>.json
 // or <html lang> — and no other app pays for it. Convention, no setting.
@@ -20,10 +20,10 @@ export function intlLocales(/** @type {string} */ root) {
 }
 
 /**
- * `code` with each language's loader (@qat/ui/intl-load-<lang>), when it reads the registry (at the
+ * `code` with each language's loader (@qatjs/ui/intl-load-<lang>), when it reads the registry (at the
  * end, so a source map's lines stay). The loader brings the words only to a page in that language
  * (10b B1, D284; D241 imported them always): awaited on such a page before the module runs, loaded
  * when a page switches to it later. A page in another language pays a few bytes, once.
  */
 export const intlImports = (/** @type {string} */ code, /** @type {string[]} */ langs) =>
-  langs.length && code.includes('__qat_intl') ? `${code}\n${langs.map((l) => `import '@qat/ui/intl-load-${l}';`).join('\n')}\n` : code
+  langs.length && code.includes('__qat_intl') ? `${code}\n${langs.map((l) => `import '@qatjs/ui/intl-load-${l}';`).join('\n')}\n` : code

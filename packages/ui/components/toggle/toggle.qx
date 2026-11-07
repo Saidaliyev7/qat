@@ -3,7 +3,7 @@
 // switches. Keys: Space and Enter (it is a <button role="switch">).
 //
 //   <Toggle label="Email me on failures" bind:checked={emails} />
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { uid } from '../_core/core.ts'
 import '../_core/core.css'
 import './toggle.css'

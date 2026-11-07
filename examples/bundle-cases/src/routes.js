@@ -1,6 +1,6 @@
-// `audience` (Phase 7b): `qat compress --audience officer` builds dist/officer/ without /admin;
+// `audience` (Phase 7b): `qatjs compress --audience officer` builds dist/officer/ without /admin;
 // `--audience admin` has every route. A route without it is in every build.
-import { layout, page, router } from '@qat/router'
+import { layout, page, router } from '@qatjs/router'
 
 export default router({
   '/': layout('./layouts/shell.qx', {

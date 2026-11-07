@@ -1,6 +1,6 @@
-// Lighthouse on each `qat init --template` app's first page (9c A2 gate: ≥ 95), as the docs site
-// measures itself (examples/docs/lighthouse.mjs): `qat init` into packages/toolchain/test/.out/lh/,
-// its dependencies linked to the workspace, `qat compress` (docs: --static), `qat preview`, the
+// Lighthouse on each `qatjs init --template` app's first page (9c A2 gate: ≥ 95), as the docs site
+// measures itself (examples/docs/lighthouse.mjs): `qatjs init` into packages/toolchain/test/.out/lh/,
+// its dependencies linked to the workspace, `qatjs compress` (docs: --static), `qatjs preview`, the
 // local Chrome, Lighthouse's default mobile profile (simulated throttling), all four categories, in
 // the light and the dark colour scheme. Writes scripts/templates/lighthouse.json. Run it on an idle
 // machine (the owner's rule for gated numbers).
@@ -32,12 +32,12 @@ async function build(template) {
   const dir = join(out, `my-${template}`)
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
-  execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'init', `my-${template}`, '--template', template], { cwd: out, stdio: 'ignore' })
+  execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'init', `my-${template}`, '--template', template], { cwd: out, stdio: 'ignore' })
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
     const to = join(dir, 'node_modules', name)
     mkdirSync(dirname(to), { recursive: true })
-    symlinkSync(name === '@qat/core' ? join(repo, 'packages/qat') : name.startsWith('@qat/') ? join(repo, 'packages', name.slice(5)) : dirname(docs.resolve(`${name}/package.json`)), to, 'dir')
+    symlinkSync(name === '@qatjs/core' ? join(repo, 'packages/qat') : name.startsWith('@qatjs/') ? join(repo, 'packages', name.slice('@qatjs/'.length)) : dirname(docs.resolve(`${name}/package.json`)), to, 'dir')
   }
   await compress({ root: dir, log: null, static: template === 'docs' })
   return dir
@@ -71,7 +71,7 @@ for (const template of Object.keys(FIRST)) {
 const low = pages.filter((p) => CATEGORIES.some((c) => p[c] < MIN))
 writeFileSync(
   join(import.meta.dirname, 'lighthouse.json'),
-  JSON.stringify({ date: new Date().toISOString(), ...env, profile: 'Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)', served: 'qat preview of the built template app, localhost', minimum: MIN, pages, pass: !low.length }, null, 2) + '\n',
+  JSON.stringify({ date: new Date().toISOString(), ...env, profile: 'Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)', served: 'qatjs preview of the built template app, localhost', minimum: MIN, pages, pass: !low.length }, null, 2) + '\n',
 )
 console.log(low.length ? `lighthouse: ${low.length} run(s) under ${MIN}: ${low.map((p) => `${p.template} (${p.scheme})`).join(', ')}` : `lighthouse: all ${pages.length} runs ≥ ${MIN} in all four categories`)
 process.exit(low.length ? 1 : 0)

@@ -1,6 +1,6 @@
 {
   "openapi": "3.0.3",
-  "info": { "title": "Qat Shop API", "version": "1.0.0", "description": "The shop's backend contract: what `qat api` generates src/contract/ from." },
+  "info": { "title": "Qat Shop API", "version": "1.0.0", "description": "The shop's backend contract: what `qatjs api` generates src/contract/ from." },
   "servers": [{ "url": "/api" }],
   "paths": {
     "/orders": {

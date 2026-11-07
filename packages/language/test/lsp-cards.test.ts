@@ -66,7 +66,7 @@ function isCard(md: string) {
   return problems
 }
 
-describe('qat lsp: hovers and inlay hints on the shop, as the templates say', () => {
+describe('qatjs lsp: hovers and inlay hints on the shop, as the templates say', () => {
   let proc: ChildProcess
   let client: Client
   beforeAll(async () => {

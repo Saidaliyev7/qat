@@ -15,7 +15,7 @@ describe('the case study kit', () => {
   it('the shop: each route’s bundle and field p75, the device split, the report', async () => {
     rmSync(out, { recursive: true, force: true })
     mkdirSync(out, { recursive: true })
-    execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'compress', join(repo, 'examples/shop')], { stdio: 'ignore' })
+    execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'compress', join(repo, 'examples/shop')], { stdio: 'ignore' })
     const now = Date.now()
     writeFileSync(join(out, 'vitals.ndjson'), [800, 1200, 1600, 3000].map((LCP, i) => JSON.stringify({ $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route: '/', LCP, INP: 40 + i * 10, CLS: 0.01, t: now - 1000 })).join('\n') + '\n')
     writeFileSync(join(out, 'devices.json'), JSON.stringify({ mobile: 612, desktop: 360, tablet: 28 }))

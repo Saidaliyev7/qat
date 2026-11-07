@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "A three-component library built with `qat compress --lib` (Phase 7b): ESM, declarations and a Custom Elements Manifest. examples/lib-react uses it from a React app.",
+  "description": "A three-component library built with `qatjs compress --lib` (Phase 7b): ESM, declarations and a Custom Elements Manifest. examples/lib-react uses it from a React app.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -17,13 +17,13 @@
     "dist"
   ],
   "scripts": {
-    "build": "qat compress --lib"
+    "build": "qatjs compress --lib"
   },
   "dependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@storybook/web-components": "10.6.1",
     "lit": "3.3.3",
     "storybook": "10.6.1",

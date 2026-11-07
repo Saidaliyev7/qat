@@ -1,7 +1,7 @@
 {
-  "name": "@qat/graph",
+  "name": "@qatjs/graph",
   "version": "0.9.0-rc.2",
-  "description": "The program graph's reader: dist/graph.json (qat compress), .qat/graph.json (qat dev) and the route slices — nodes, edges, readers, writers, reach and diff, for every tool that needs the app's structure; and the route budget table (@qat/graph/budget) qat budget and the devtools share.",
+  "description": "The program graph's reader: dist/graph.json (qatjs compress), .qat/graph.json (qatjs dev) and the route slices — nodes, edges, readers, writers, reach and diff, for every tool that needs the app's structure; and the route budget table (@qatjs/graph/budget) qatjs budget and the devtools share.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -24,6 +24,6 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@qat/schemas": "workspace:*"
+    "@qatjs/schemas": "workspace:*"
   }
 }

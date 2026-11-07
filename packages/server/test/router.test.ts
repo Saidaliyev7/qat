@@ -11,7 +11,7 @@ afterEach(() => {
 })
 
 const ROUTES = `
-import { layout, notFound, page, redirect, router } from '@qat/router'
+import { layout, notFound, page, redirect, router } from '@qatjs/router'
 const calls = () => (globalThis.__calls ??= [])
 const later = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms))
 export default router({

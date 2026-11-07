@@ -1,5 +1,5 @@
 // Test helpers: format through Prettier's API with the plugin, and compare compiled programs.
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import * as prettier from 'prettier'
 // (TypeScript 6's API: the parser of these helpers; TypeScript 7 has no JavaScript API)
 import ts from 'typescript-6'

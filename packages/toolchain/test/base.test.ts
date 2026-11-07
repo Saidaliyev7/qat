@@ -1,5 +1,5 @@
-// `qat compress --base` (7b §9): every URL the build writes is under the base (or relative), so
-// the app serves from a subdirectory; `qat preview` serves it there. The router side is
+// `qatjs compress --base` (7b §9): every URL the build writes is under the base (or relative), so
+// the app serves from a subdirectory; `qatjs preview` serves it there. The router side is
 // base-router.test.ts; the shop's e2e suite runs under /shop/ (QAT_BASE=/shop/, examples/shop).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -54,7 +54,7 @@ describe('the base', () => {
   })
 })
 
-describe('qat compress --base /shop/ (examples/shop, with --pwa)', () => {
+describe('qatjs compress --base /shop/ (examples/shop, with --pwa)', () => {
   const out = '.out/compress-shop-base'
   const dist = join(shop, out)
   let server: Awaited<ReturnType<typeof preview>>
@@ -98,7 +98,7 @@ describe('qat compress --base /shop/ (examples/shop, with --pwa)', () => {
     expect(manifest).toMatchObject({ start_url: '/shop/', scope: '/shop/', icons: [{ src: '/shop/icon.svg' }] })
     expect(readFileSync(join(dist, 'offline.html'), 'utf8')).toContain('<a href="/shop/">Home</a>')
   })
-  it('qat preview serves the build under its base: / redirects there, a path outside it is a 404', async () => {
+  it('qatjs preview serves the build under its base: / redirects there, a path outside it is a 404', async () => {
     const main = /src="\/shop\/(assets\/main-[^"]+)"/.exec(readFileSync(join(dist, 'index.html'), 'utf8'))![1]
     const get = (p: string) => fetch(server.url + p, { redirect: 'manual' })
     expect((await get('/shop/products/3')).headers.get('content-type')).toMatch(/text\/html/)
@@ -110,7 +110,7 @@ describe('qat compress --base /shop/ (examples/shop, with --pwa)', () => {
   })
 })
 
-describe('qat compress --base ./ (relative URLs)', () => {
+describe('qatjs compress --base ./ (relative URLs)', () => {
   const out = '.out/compress-shop-relative'
   const dist = join(shop, out)
   afterAll(() => rmSync(dist, { recursive: true, force: true }))

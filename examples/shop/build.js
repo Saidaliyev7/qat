@@ -1,7 +1,7 @@
-// Builds the shop into dist/ (Phase 4's `qat compress` does this without a script): .qx and .tsx
-// through @qat/compiler, routes.js through compileRoutes (split points, typed links, routes.d.ts),
+// Builds the shop into dist/ (Phase 4's `qatjs compress` does this without a script): .qx and .tsx
+// through @qatjs/compiler, routes.js through compileRoutes (split points, typed links, routes.d.ts),
 // page() chunks, the global stylesheet and public/ copied.
-import { compile, compileRoutes } from '@qat/compiler'
+import { compile, compileRoutes } from '@qatjs/compiler'
 import { build } from 'esbuild'
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -38,18 +38,18 @@ const result = await build({
   chunkNames: 'chunk-[hash]',
   metafile: true,
   plugins: [qat],
-  define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.DEV': 'false' }, // (qat dev and qat compress set it: the path the app is served from)
+  define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.DEV': 'false' }, // (qatjs dev and qatjs compress set it: the path the app is served from)
   logLevel: 'warning',
 })
 mkdirSync('dist/src', { recursive: true })
 copyFileSync('src/global.css', 'dist/src/global.css')
 writeFileSync('dist/src/ui.css', [...sheets].map((f) => readFileSync(f, 'utf8')).join('\n'))
-cpSync('public', 'dist', { recursive: true }) // (served at the root, as qat dev and qat compress do)
+cpSync('public', 'dist', { recursive: true }) // (served at the root, as qatjs dev and qatjs compress do)
 const main = Object.keys(result.metafile.outputs).find((o) => result.metafile.outputs[o].entryPoint === 'src/main.js')
-// @qat/core/i18n: the catalogs ICU compiled, one file per locale, registered on its protocol before the
-// app runs (`qat compress` splits them per chunk; this build keeps one file a locale)
-const { readLocales } = await import('@qat/toolchain/src/bundle/locale.js')
-const { compileDictionary } = await import('@qat/toolchain/src/icu.js')
+// @qatjs/core/i18n: the catalogs ICU compiled, one file per locale, registered on its protocol before the
+// app runs (`qatjs compress` splits them per chunk; this build keeps one file a locale)
+const { readLocales } = await import('@qatjs/toolchain/src/bundle/locale.js')
+const { compileDictionary } = await import('@qatjs/toolchain/src/icu.js')
 const files = {}
 mkdirSync('dist/assets/i18n', { recursive: true })
 for (const [l, d] of Object.entries(readLocales('.') ?? {})) {

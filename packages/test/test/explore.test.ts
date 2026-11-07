@@ -2,7 +2,7 @@
 // State exploration (9c B6): the corpus. Twenty known races and stuck states — the additions'
 // ten and ten from qat/ui and the shop — each found by explore() at depth ≤ 5, minimized, with the
 // pattern its fix names; and their fixed twins (and the components they mirror), with no finding.
-// The walk is short here (50 runs: the search finds each of them); `qat check --explore` walks 2000.
+// The walk is short here (50 runs: the search finds each of them); `qatjs check --explore` walks 2000.
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -80,7 +80,7 @@ describe('the runs do not add up', () => {
     const vm = await import('node:vm')
     v8.setFlagsFromString('--expose-gc')
     const gc = vm.runInNewContext('gc') as () => void
-    // (what @qat/devtools does with each bound element: a WeakRef — kept by V8 until the job ends)
+    // (what @qatjs/devtools does with each bound element: a WeakRef — kept by V8 until the job ends)
     const refs: WeakRef<object>[] = []
     let most = 0
     const Comp = () => {

@@ -107,11 +107,11 @@ describe.each([
 describe('helpers', () => {
   it('isQatFile: .qx always; .tsx/.jsx when they import qat', () => {
     expect(isQatFile('a.qx', '')).toBe(true)
-    expect(isQatFile('a.tsx', "import { state } from '@qat/core'")).toBe(true)
-    expect(isQatFile('a.jsx', 'import { t } from "@qat/core/i18n"')).toBe(true)
-    expect(isQatFile('a.tsx', '/** @jsxImportSource @qat/core */')).toBe(true)
+    expect(isQatFile('a.tsx', "import { state } from '@qatjs/core'")).toBe(true)
+    expect(isQatFile('a.jsx', 'import { t } from "@qatjs/core/i18n"')).toBe(true)
+    expect(isQatFile('a.tsx', '/** @jsxImportSource @qatjs/core */')).toBe(true)
     expect(isQatFile('a.tsx', "import React from 'react'")).toBe(false)
-    expect(isQatFile('a.ts', "import { signal } from '@qat/core'")).toBe(false)
+    expect(isQatFile('a.ts', "import { signal } from '@qatjs/core'")).toBe(false)
   })
 
   it('diagnose is check() on the file and the components it imports', () => {

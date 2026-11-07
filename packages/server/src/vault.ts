@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/server/vault` (Phase 13.2, D319): the server's copy of `@qat/vault`'s stores — blobs it
+ * `@qatjs/server/vault` (Phase 13.2, D319): the server's copy of `@qatjs/vault`'s stores — blobs it
  * cannot open. A record is `{ id, blob, version, updatedAt }`, per user: the blob is ciphertext (or,
  * for `keys`, the vault's root wrapped under each passkey's key: nothing the server can unwrap),
  * the version moves forward only from the version the writer last saw (else 409 and the record, so
  * the device merges), and nothing here reads, logs or indexes what a blob holds.
  *
- *   // server/vault.js — qat dev and qat preview serve it at /__qat/vault
- *   import { file, vault } from '@qat/server/vault'
+ *   // server/vault.js — qatjs dev and qatjs preview serve it at /__qat/vault
+ *   import { file, vault } from '@qatjs/server/vault'
  *   export default vault({ store: file('./vaults'), owner: (req) => sessionUser(req) })
  *
  * Its endpoint: `GET /__qat/vault/<id>` (the record, or 404), `PUT /__qat/vault/<id>` with
@@ -16,7 +16,7 @@
  * `escrow` is written once, and read only when `release(request)` allows it — the operator's
  * decision, after its own check of who asks.
  */
-// (built apart: a server entry of its own; @qat/server's bytes do not move)
+// (built apart: a server entry of its own; @qatjs/server's bytes do not move)
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 

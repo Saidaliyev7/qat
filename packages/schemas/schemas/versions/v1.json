@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/versions/v1.json",
-  "title": "dist/versions.json (qat compress: this build and the earlier ones a deploy keeps)",
-  "description": "Written by `qat compress` (11b B2): `current` is this build, `previous` the earlier ones, newest first, up to package.json#qat.retain (3). Their chunks stay in dist/assets, so a session opened on one keeps loading its own (level 0). qat/version reads the file at navigation and when the tab comes back; a live switch compares the entries (chunks, signatures, stores, api).",
+  "title": "dist/versions.json (qatjs compress: this build and the earlier ones a deploy keeps)",
+  "description": "Written by `qatjs compress` (11b B2): `current` is this build, `previous` the earlier ones, newest first, up to package.json#qat.retain (3). Their chunks stay in dist/assets, so a session opened on one keeps loading its own (level 0). qat/version reads the file at navigation and when the tab comes back; a live switch compares the entries (chunks, signatures, stores, api).",
   "type": "object",
   "required": [
     "$schema",
@@ -121,7 +121,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "the `qat api` operations: id → hash of its method, path and spec; null without qat api"
+          "description": "the `qatjs api` operations: id → hash of its method, path and spec; null without qatjs api"
         },
         "added": {
           "type": "object",

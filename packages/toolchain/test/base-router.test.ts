@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// `qat compress --base` and the router (7b §9): the route table compiled with a base (compileRoutes'
+// `qatjs compress --base` and the router (7b §9): the route table compiled with a base (compileRoutes'
 // `base`, as compress compiles it) runs on the unchanged router under /shop/: it matches there, its
 // `to` links and redirects carry the prefix, a guard's default redirect is the base, and a URL
 // outside the base is the 404 route. The router itself has no base code (its budget is unchanged).
-import { compileRoutes } from '@qat/compiler'
-import * as Router from '@qat/router'
-import { inject, insert, render, template } from '@qat/core'
+import { compileRoutes } from '@qatjs/compiler'
+import * as Router from '@qatjs/router'
+import { inject, insert, render, template } from '@qatjs/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { routeBase } from '../src/base.js'
 
@@ -19,7 +19,7 @@ const el = (html: string) => {
   return node
 }
 
-const source = `import { guard, layout, page, redirect, router } from '@qat/router'
+const source = `import { guard, layout, page, redirect, router } from '@qatjs/router'
 export default router({
   '/': layout('./layouts/shell.qx', {
     '/': page('./pages/home.qx'),
@@ -42,7 +42,7 @@ function load(base: string) {
   const { code } = compileRoutes(source, { filename: 'routes.js', base: routeBase(base) })
   // (a relative base reads `import.meta.url`: here, the routes chunk at /app/assets/routes-x.js)
   const body = code
-    .replace(/import \{[^}]*\} from '@qat\/router'\n/, '')
+    .replace(/import \{[^}]*\} from '@qatjs\/router'\n/, '')
     .replace(/import\.meta\.url/g, JSON.stringify(location.origin + '/app/assets/routes-x.js'))
     .replace(/import\(('[^']+')\)/g, '__page($1)')
     .replace('export default router(', 'const __routes = router(')

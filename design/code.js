@@ -34,7 +34,7 @@ export function tokenize(src, bind = {}) {
 
 export const BILL_BIND = { tip: 'state', total: 'derived', text: 'effect' };
 
-export const BILL = `import { state, derived } from '@qat/core'
+export const BILL = `import { state, derived } from '@qatjs/core'
 
 export function Bill({ amount }) {
   const tip = state(0)
@@ -47,7 +47,7 @@ export function Bill({ amount }) {
   )
 }`;
 
-export const BILL_COMPILED = `import { s, d, el, text, on } from '@qat/core/runtime'
+export const BILL_COMPILED = `import { s, d, el, text, on } from '@qatjs/core/runtime'
 export function Bill({ amount }) {
   const tip = s(0)
   const total = d(() => amount * (1 + tip() / 100))
@@ -75,7 +75,7 @@ export const ACCOUNT_TSX = `export function Account({ user }) {
   )
 }`;
 
-export const ACCOUNT_COMPILED = `import { el, text, when } from '@qat/core/runtime'
+export const ACCOUNT_COMPILED = `import { el, text, when } from '@qatjs/core/runtime'
 export function Account({ user }) {
   const s = el('section')
   when(s, user.pending, () => el('p', 'Loading your account…'), () => text(el('h2'), () => user().name))
@@ -100,7 +100,7 @@ export const QAT_AFTER = `function Total({ items }) {
   return <strong>{total().toFixed(2)} ₼</strong>
 }`;
 
-export const CHECK_OUTPUT = `$ qat check --explore
+export const CHECK_OUTPUT = `$ qatjs check --explore
 Explored 1,284 event orderings in src/Checkout.qx
 
 Race: submit can run before load(cart) settles
@@ -111,6 +111,6 @@ Race: submit can run before load(cart) settles
 Fix: await cart.ready() in submit(), or disable Pay while cart.pending.
 Wrote a failing test: src/Checkout.race-1.test.ts`;
 
-export const MIGRATE_OUTPUT = `$ npx qat migrate ./src
+export const MIGRATE_OUTPUT = `$ npx qatjs migrate ./src
 Converted 212 of 219 components.
 7 need a decision, listed in migrate-report.md with the line and the reason.`;

@@ -1,6 +1,6 @@
 // Sales reports: behind `guard(() => can('reports.view'))` in routes.js — admins only (policy.json).
-import { t } from '@qat/core/i18n'
-import { Head } from '@qat/head'
+import { t } from '@qatjs/core/i18n'
+import { Head } from '@qatjs/head'
 
 export default function Reports() {
   return (

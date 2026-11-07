@@ -1,5 +1,5 @@
 {
- "$comment": "Written by scripts/upgrade/ui-history.mjs: each file qat add copies, the sha256 of every version a release tag had, and that tag. qat upgrade replaces only a copy that is one of them.",
+ "$comment": "Written by scripts/upgrade/ui-history.mjs: each file qatjs add copies, the sha256 of every version a release tag had, and that tag. qatjs upgrade replaces only a copy that is one of them.",
  "tags": [
   "phase-3",
   "phase-3b",

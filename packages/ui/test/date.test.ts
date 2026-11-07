@@ -155,7 +155,7 @@ for (const surface of ['qx', 'tsx']) {
       key(document.activeElement!, 'Enter')
       expect([t.q('[role=dialog]'), document.activeElement, input.value]).toEqual([null, input, '10:45'])
     })
-    it('Azerbaijani where Intl has none (Chromium answers az with the root locale): with @qat/ui/intl-az, names, 23.10.2026, Bu gün, parsing, relative time; without it, Intl as it is', async () => {
+    it('Azerbaijani where Intl has none (Chromium answers az with the root locale): with @qatjs/ui/intl-az, names, 23.10.2026, Bu gün, parsing, relative time; without it, Intl as it is', async () => {
       const { DatePicker, RelativeTime, parse, extra, format } = await load(`date/date.${surface}`)
       const Real = Intl.DateTimeFormat
       // (the reduced ICU: az resolves, its data is the root locale's — here, its month name)

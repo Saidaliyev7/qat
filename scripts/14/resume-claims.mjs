@@ -1,5 +1,5 @@
 // Resume claims (Phase 14 B): every example that renders on the server, in every mode it builds in,
-// opened in Chromium from its `qat compress` build — and every node the page adds to its <body>
+// opened in Chromium from its `qatjs compress` build — and every node the page adds to its <body>
 // from the first byte until it is idle counted (a MutationObserver installed before any script). A
 // resumed page claims the server's nodes instead of creating them: the count is 0. What a page adds
 // on purpose after its first paint (a deferred load streaming in, a client-only branch) is listed
@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path'
 import { chromium } from '../../benchmarks/js-framework-benchmark/node_modules/playwright-core/index.mjs'
 
 const repo = join(import.meta.dirname, '../..')
-const qat = join(repo, 'packages/toolchain/bin/qat.js')
+const qat = join(repo, 'packages/toolchain/bin/qatjs.js')
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
 const only = arg('--only', null)?.split(',')
 const out = arg('--json', null)
@@ -25,19 +25,19 @@ const APPS = [
   { app: 'everything', modes: ['server', 'island'], routes: ['/', '/orders'], serve: 'e2e/serve.mjs' },
 ].filter((a) => !only || only.includes(a.app))
 
-/** a `qat preview` of the app, ready: its URL and how to stop it */
+/** a `qatjs preview` of the app, ready: its URL and how to stop it */
 const preview = (dir, env) =>
   new Promise((resolve, reject) => {
     const p = spawn(process.execPath, [qat, 'preview', dir, '--port', '0'], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
     let text = ''
     const ready = (d) => {
       text += d
-      const m = /qat preview .* on (http:\/\/\S+)/.exec(text)
+      const m = /qatjs preview .* on (http:\/\/\S+)/.exec(text)
       if (m) resolve({ url: m[1].replace(/\/$/, ''), stop: () => p.kill() })
     }
     p.stdout.on('data', ready)
     p.stderr.on('data', ready)
-    p.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${text}`)))
+    p.on('exit', (code) => reject(new Error(`qatjs preview exited (${code}): ${text}`)))
   })
 
 /** an app's own servers (its e2e script: it builds too), on the ports it picks: the shell's URL once it answers */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// The reference relay for @qat/core/sync, on its own (Phase 12 B1, D312):
+// The reference relay for @qatjs/core/sync, on its own (Phase 12 B1, D312):
 //   qat-sync-server [--port 4310] [--store memory | file:<dir>]   serve rooms at /__qat/sync
 //   qat-sync-server --room <name> [--store file:<dir>]            inspect a room: its version, size
 //                                                                  and clients, never its content

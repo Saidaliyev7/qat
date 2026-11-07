@@ -1,6 +1,6 @@
 @import './ui/theme/fonts.css';
 @import './ui/theme/tokens.css';
-/* __APP_NAME__: qat/ui's theme (copied by `qat add` into src/ui/theme; colours and type are its
+/* __APP_NAME__: qat/ui's theme (copied by `qatjs add` into src/ui/theme; colours and type are its
    tokens) and the shop's own layout. */
 *,
 *::before,

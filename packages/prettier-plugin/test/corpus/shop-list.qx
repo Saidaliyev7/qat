@@ -1,7 +1,7 @@
 // The product list: search bound to ?q= (query()), the catalog's scoped view mode, review counts
 // that share their load key with the product page.
-import { Head } from "@qat/head";
-import { query } from "@qat/router";
+import { Head } from "@qatjs/head";
+import { query } from "@qatjs/router";
 import { to } from "../../routes.js";
 import { View } from "../../stores/view.js";
 import ReviewCount from "../../components/review-count.qx";

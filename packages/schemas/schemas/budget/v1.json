@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/budget/v1.json",
-  "title": "qat budget --json (the route budget table)",
-  "description": "One row per route of the program graph (additions §6.3, Phase 8 B4), joining the build — the route's initial chunk set from graph.json's route → chunk edges and the chunks' gzip sizes from report.json, and `page(p, { budget })` — with the field: p75 LCP, INP and CLS over the @qat/vitals rows (D164's payload with the time it arrived, `t`) inside `window`. A null metric or size is missing data, which never fails. `status.over` lists what is over: `build`, or the metrics over their `targets`. `failed` is what `--fail-on build|field|both` found over (a non-empty list: exit code 1). Written by `qat budget --json`; the same object is what `budgetTable()` (@qat/graph/budget) returns for the devtools Routes panel.",
+  "title": "qatjs budget --json (the route budget table)",
+  "description": "One row per route of the program graph (additions §6.3, Phase 8 B4), joining the build — the route's initial chunk set from graph.json's route → chunk edges and the chunks' gzip sizes from report.json, and `page(p, { budget })` — with the field: p75 LCP, INP and CLS over the @qatjs/vitals rows (D164's payload with the time it arrived, `t`) inside `window`. A null metric or size is missing data, which never fails. `status.over` lists what is over: `build`, or the metrics over their `targets`. `failed` is what `--fail-on build|field|both` found over (a non-empty list: exit code 1). Written by `qatjs budget --json`; the same object is what `budgetTable()` (@qatjs/graph/budget) returns for the devtools Routes panel.",
   "type": "object",
   "required": ["$schema", "version", "window", "field", "targets", "routes", "unmatched", "skipped", "failed"],
   "additionalProperties": false,

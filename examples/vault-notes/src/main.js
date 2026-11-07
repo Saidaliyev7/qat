@@ -1,4 +1,4 @@
-import { render } from '@qat/core'
+import { render } from '@qatjs/core'
 import './global.css'
 import App from './app.qx'
 

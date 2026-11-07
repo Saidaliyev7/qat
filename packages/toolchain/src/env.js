@@ -1,17 +1,17 @@
 // Env (Phase 4, Phase 5): variables from, highest first,
 //   .env.<mode>.local > .env.<mode> > .env.local > .env > the process environment (QAT_PUBLIC_X → PUBLIC_X)
 // Only `PUBLIC_` variables reach the browser, as `import.meta.env.NAME`, with MODE, DEV, PROD and
-// BASE_URL (DEV/PROD follow the command: `qat dev` is DEV, `qat compress` is PROD, whatever the mode
-// is called; BASE_URL is the path the app is served from: `qat compress --base`, else '/'). The
+// BASE_URL (DEV/PROD follow the command: `qatjs dev` is DEV, `qatjs compress` is PROD, whatever the mode
+// is called; BASE_URL is the path the app is served from: `qatjs compress --base`, else '/'). The
 // compiler reports an unknown name (QX-ENV-UNKNOWN) and a non-public one in client code
 // (QX-ENV-PRIVATE).
 //
-// `PUBLIC_X=runtime` marks X as supplied at deploy time: `qat compress` does not inline it — the
+// `PUBLIC_X=runtime` marks X as supplied at deploy time: `qatjs compress` does not inline it — the
 // page reads it from <script type="application/json" id="qat-env"> before any module runs (the
 // bootstrap below), so one build is promoted through staging and production unchanged.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 
 /** parse KEY=VALUE lines (comments, `export`, quotes) */
 export function parseEnv(/** @type {string} */ text) {
@@ -50,7 +50,7 @@ export function loadEnv(root, mode = 'development', { command = mode === 'produc
       for (const [k, v] of Object.entries(parseEnv(readFileSync(join(root, f), 'utf8')))) (all[k] = v), (sources[k] = f)
   /** @type {Record<string, string | boolean>} */
   const client = { MODE: mode, DEV: command === 'serve', PROD: command === 'build', BASE_URL: base }
-  sources.MODE = sources.DEV = sources.PROD = sources.BASE_URL = command === 'build' ? `qat compress --mode ${mode}` : `qat dev --mode ${mode}`
+  sources.MODE = sources.DEV = sources.PROD = sources.BASE_URL = command === 'build' ? `qatjs compress --mode ${mode}` : `qatjs dev --mode ${mode}`
   const runtime = []
   for (const [k, v] of Object.entries(all))
     if (k.startsWith('PUBLIC_')) {
@@ -91,11 +91,11 @@ export const envJSON = (/** @type {Record<string, unknown>} */ values) => JSON.s
  * The runtime env bootstrap (inline, before any module): reads #qat-env, sets the page's
  * `globalThis.__qat_env` (the build-time values plus the runtime ones), and records a
  * `QatEnvError` naming any runtime variable left unset — the entry is then not imported. `qat
- * compress` and `qat dev` inject it only for an app that has runtime variables (0 B otherwise;
+ * compress` and `qatjs dev` inject it only for an app that has runtime variables (0 B otherwise;
  * nothing of it is in the runtime packages).
  */
 export function envBootstrap(/** @type {import('./types').Env} */ env) {
-  return `<script type="application/json" id="qat-env">{}</script>\n<script>(function(){var el=document.getElementById("qat-env"),v={};try{v=JSON.parse(el&&el.textContent||"{}")}catch(e){}var need=${JSON.stringify(env.runtime)},miss=need.filter(function(k){return v[k]==null||v[k]===""});globalThis.__qat_env=Object.assign(${JSON.stringify(env.client)},v);if(miss.length){var e=new Error("qat env: "+(miss.length>1?"runtime variables ":"runtime variable ")+miss.join(", ")+" not set: fill #qat-env when deploying (docs/dev.md#env)");e.name="QatEnvError";globalThis.__qat_env_error=e}})()</script>`
+  return `<script type="application/json" id="qat-env">{}</script>\n<script>(function(){var el=document.getElementById("qat-env"),v={};try{v=JSON.parse(el&&el.textContent||"{}")}catch(e){}var need=${JSON.stringify(env.runtime)},miss=need.filter(function(k){return v[k]==null||v[k]===""});globalThis.__qat_env=Object.assign(${JSON.stringify(env.client)},v);if(miss.length){var e=new Error("qatjs env: "+(miss.length>1?"runtime variables ":"runtime variable ")+miss.join(", ")+" not set: fill #qat-env when deploying (docs/dev.md#env)");e.name="QatEnvError";globalThis.__qat_env_error=e}})()</script>`
 }
 
 /** the entry's module scripts, imported by the bootstrap once the env is in (or the error shown) */
@@ -112,7 +112,7 @@ export function envBootHTML(/** @type {string} */ html, /** @type {import('./typ
 }
 
 /**
- * `qat env`: every variable of a mode, its value (secrets masked unless `show`) and where it came
+ * `qatjs env`: every variable of a mode, its value (secrets masked unless `show`) and where it came
  * from, highest-precedence source shown.
  * @param {string} root
  * @param {{ mode?: string, build?: boolean, show?: boolean, json?: boolean, log?: (line: string) => void }} [options]
@@ -125,7 +125,7 @@ export function printEnv(root, { mode = 'development', build = false, show = fal
     ...env.names.private.map((k) => ({ name: k, value: show ? env.all[k] : '••••••', source: env.sources[k], public: false, note: 'not public: never reaches the browser' })),
   ]
   if (json) return log(JSON.stringify(stamp('variables', rows), null, 2))
-  log(`qat env — mode ${mode} (${build ? 'qat compress' : 'qat dev'}); precedence: ${[...envFiles(mode)].reverse().join(' > ')} > process env (QAT_PUBLIC_*)`)
+  log(`qatjs env — mode ${mode} (${build ? 'qatjs compress' : 'qatjs dev'}); precedence: ${[...envFiles(mode)].reverse().join(' > ')} > process env (QAT_PUBLIC_*)`)
   const w = Math.max(...rows.map((r) => r.name.length))
   const vw = Math.max(...rows.map((r) => r.value.length), 5)
   for (const r of rows) log(`${r.name.padEnd(w)}  ${r.value.padEnd(vw)}  ${r.source ?? ''}${'note' in r ? `  (${r.note})` : ''}`)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The shell side of `@qat/bridge-react` (main spec §8). `federate()` imports this module for a
+ * The shell side of `@qatjs/bridge-react` (main spec §8). `federate()` imports this module for a
  * remote with `framework: 'react'` and calls `define(remote)`: every expose becomes a Custom Element
  * named `<remote>-<expose>` (`widgets` + `./Rating` → `<widgets-rating>`). It imports no React: the
  * remote's module carries its own copy, behind the contract in ./remote.ts.

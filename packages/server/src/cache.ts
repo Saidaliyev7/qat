@@ -51,7 +51,7 @@ export function revalidate(key: string, fn: () => unknown) {
     )
 }
 
-/** what `qat compress` writes for 'static' values (dist/server/cache.json) */
+/** what `qatjs compress` writes for 'static' values (dist/server/cache.json) */
 export const dump = () => Object.fromEntries([...store].filter(([, e]) => e.life === Infinity).map(([k, e]) => [k, { data: e.data, time: e.time }]))
 export const restore = (o: Record<string, { data: unknown; time: number }>) => {
   for (const k in o) store.set(k, { data: o[k].data, time: o[k].time, life: Infinity })

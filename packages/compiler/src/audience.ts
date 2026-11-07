@@ -1,16 +1,16 @@
 /**
- * Audience builds (additions §6.2.1; the mechanism of Phase 7, bound to `@qat/policy` in Phase 9).
+ * Audience builds (additions §6.2.1; the mechanism of Phase 7, bound to `@qatjs/policy` in Phase 9).
  *
  *   '/admin/users': page('./pages/admin/users.qx', { audience: ['admin'] })
  *
- * A page with an `audience` exists only in the builds of those audiences: `qat compress --audience
+ * A page with an `audience` exists only in the builds of those audiences: `qatjs compress --audience
  * officer` removes every other annotated page from the route table before anything is compiled, so
  * the code only those pages reach (components, stores, runtime units, the route's own path and `to`
  * helper) is never part of `dist/officer/`. A page without `audience` is in every build; a layout
  * whose pages are all removed goes with them.
  *
- * A link from code a build ships to a route that build removes is `QX-AUDIENCE-LINK`, in `qat check`
- * (for every audience the tables name) and in `qat compress --audience` (for the one it builds).
+ * A link from code a build ships to a route that build removes is `QX-AUDIENCE-LINK`, in `qatjs check`
+ * (for every audience the tables name) and in `qatjs compress --audience` (for the one it builds).
  * `QX-AUDIENCE-VALUE`: an `audience` that is not a non-empty array of string literals, or one
  * written on a layout (it is read at build time, from the table as written).
  */
@@ -215,7 +215,7 @@ export interface AudienceInput {
 }
 
 /**
- * `qat check`: for every audience the route tables name, the files its build ships (from the
+ * `qatjs check`: for every audience the route tables name, the files its build ships (from the
  * entries, the tables and the pages it has, over imports) and their links to pages it does not have.
  */
 export function audienceDiagnostics(input: AudienceInput): Diagnostic[] {

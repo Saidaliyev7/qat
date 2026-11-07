@@ -1,6 +1,6 @@
 // A submit button disabled until the form is valid: the devtools' explain on the button goes
 // disabled → f.valid's reads → the failing field's message → its constraint and validationMessage.
-import { form } from '@qat/form'
+import { form } from '@qatjs/form'
 
 export default function Signup() {
   let f = form({

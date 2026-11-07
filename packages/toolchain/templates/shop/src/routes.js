@@ -2,7 +2,7 @@
 // resume in the browser ('island'); the cart, the checkout and the thank-you page are the browser's
 // (they read localStorage and sessionStorage). Each page() is its own chunk; `to` (typed links) and
 // routes.d.ts are generated from this table.
-import { layout, notFound, page, router } from '@qat/router'
+import { layout, notFound, page, router } from '@qatjs/router'
 import { api } from './data.js'
 
 export default router({

@@ -7,7 +7,7 @@
 //     <Tabs.List><Tabs.Tab id="info">Info</Tabs.Tab><Tabs.Tab id="reviews">Reviews</Tabs.Tab></Tabs.List>
 //     <Tabs.Panel id="info">…</Tabs.Panel><Tabs.Panel id="reviews">…</Tabs.Panel>
 //   </Tabs>
-import type { QatNode } from "@qat/core/jsx-runtime";
+import type { QatNode } from "@qatjs/core/jsx-runtime";
 
 const TabsContext = Symbol("tabs");
 interface Ctx {

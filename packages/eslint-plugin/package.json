@@ -1,5 +1,5 @@
 {
-  "name": "@qat/eslint-plugin",
+  "name": "@qatjs/eslint-plugin",
   "version": "0.9.0-rc.2",
   "description": "ESLint (flat config) plugin: the Qat compiler's own diagnostics and fix-its as one rule, qat/check, for .qx files and for .tsx/.jsx files that import qat.",
   "type": "module",
@@ -29,7 +29,7 @@
     "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "dependencies": {
-    "@qat/compiler": "workspace:*"
+    "@qatjs/compiler": "workspace:*"
   },
   "peerDependencies": {
     "eslint": ">=9"

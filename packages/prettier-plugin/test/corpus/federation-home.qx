@@ -1,5 +1,5 @@
-// A React remote's and an Angular remote's components, as Custom Elements (@qat/bridge-react,
-// @qat/bridge-angular): `value` is a property, `rate` a CustomEvent. Each widget brings its own
+// A React remote's and an Angular remote's components, as Custom Elements (@qatjs/bridge-react,
+// @qatjs/bridge-angular): `value` is a property, `rate` a CustomEvent. Each widget brings its own
 // framework; the shell has neither.
 import { user } from "../user.js";
 

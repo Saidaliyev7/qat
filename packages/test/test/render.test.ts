@@ -2,7 +2,7 @@
 // qat/test's own tests: what an action updated, the effects it ran, a failure's diff with graph
 // ids, the mocked calls answered, the sequence it records (v1), the unmount.
 import { join } from 'node:path'
-import { validate } from '@qat/schemas'
+import { validate } from '@qatjs/schemas'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { render } from '../src/index.js'
 import { loadAll } from './harness'

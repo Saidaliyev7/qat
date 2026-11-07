@@ -1,19 +1,19 @@
-// @qat/schemas: every schema is valid JSON Schema 2020-12 (Ajv, strict), the small validator agrees
+// @qatjs/schemas: every schema is valid JSON Schema 2020-12 (Ajv, strict), the small validator agrees
 // with Ajv, and readManifest() reads every version ever written (v0: the unversioned files from
 // before schemas) into the current shape.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
-import { BASE, CURRENT, QatSchemaError, RESERVED, SCHEMAS, identify, readManifest, schemaOf, schemaURL, stamp, validate, validateSchema } from '@qat/schemas'
+import { BASE, CURRENT, QatSchemaError, RESERVED, SCHEMAS, identify, readManifest, schemaOf, schemaURL, stamp, validate, validateSchema } from '@qatjs/schemas'
 
 const dir = join(import.meta.dirname, '../schemas')
 const ajv = new (Ajv2020 as any)({ strict: true, allErrors: true, allowUnionTypes: true })
 
 /** a v0 file of each format, as Qat wrote it before schemas (from real builds, trimmed) */
 const V0: Record<string, unknown> = {
-  qat: { name: 'payments', framework: 'qat', exposes: { './routes': 'assets/routes-abc.js' }, shared: { '@qat/core': { version: '0.9.0-rc.1', imports: { '@qat/core': 'assets/shared/qat-1.js' }, trimmed: ['svg'] } }, uses: ['core'], env: ['PUBLIC_API_URL'] },
-  env: { MODE: { source: 'qat compress --mode production', value: 'production' }, DEV: { source: 'qat compress --mode production', value: false }, PUBLIC_API_URL: { source: 'runtime' } },
+  qat: { name: 'payments', framework: 'qat', exposes: { './routes': 'assets/routes-abc.js' }, shared: { '@qatjs/core': { version: '0.9.0-rc.1', imports: { '@qatjs/core': 'assets/shared/qat-1.js' }, trimmed: ['svg'] } }, uses: ['core'], env: ['PUBLIC_API_URL'] },
+  env: { MODE: { source: 'qatjs compress --mode production', value: 'production' }, DEV: { source: 'qatjs compress --mode production', value: false }, PUBLIC_API_URL: { source: 'runtime' } },
   csp: { policy: "default-src 'self'", directives: { 'default-src': ["'self'"] }, inline: [{ type: 'script', sha256: 'sha256-abc=' }], nonce: { placeholder: 'QAT_NONCE', policy: "script-src 'nonce-QAT_NONCE'", how: 'replace' }, note: 'n' },
   audit: { packages: [{ name: 'qat', version: '0.9.0-rc.1', license: 'MIT', chunks: ['qat-1.js'], modules: 3 }] },
   core: { units: ['core'], removed: ['svg'], events: ['click'], uses: ['core'], gzip: 3650, full: 4060, note: null, why: { core: [] } },
@@ -116,7 +116,7 @@ const BODIES: Record<string, unknown> = {
     changed: [{ file: 'src/ui/date/date.qx', codemod: '0.9/ui-copies', what: 'updated: it was qat/ui phase-9’s' }],
     review: [{ file: 'src/ui/toggle', codemod: '0.9/ui-copies', what: 'nothing imports it' }],
     unchanged: ['src/ui/button/button.qx'],
-    additions: [{ id: 'load-entries', changed: '@qat/load/pages, /optimistic, /retry', decision: 'D295' }],
+    additions: [{ id: 'load-entries', changed: '@qatjs/load/pages, /optimistic, /retry', decision: 'D295' }],
   },
   'upgrade-ledger': {
     entries: [
@@ -125,11 +125,11 @@ const BODIES: Record<string, unknown> = {
         from: '0.9.0-rc.1',
         to: '0.9.0',
         kind: 'breaking',
-        packages: ['@qat/toolchain'],
-        surface: 'qat check --json',
+        packages: ['@qatjs/toolchain'],
+        surface: 'qatjs check --json',
         changed: 'an object, not an array',
         adapt: 'read .diagnostics',
-        compat: { how: 'qat check --json=0', until: '0.10.0' },
+        compat: { how: 'qatjs check --json=0', until: '0.10.0' },
         codemod: { id: '0.9/check-json-envelope', status: 'reserved' },
         decision: 'D176',
       },
@@ -358,7 +358,7 @@ describe('readManifest(): older versions are always readable', () => {
   })
 
   it('refuses a file from a newer Qat, a reserved or unknown format, a foreign $schema, invalid data', () => {
-    expect(() => readManifest({ ...stamp('qat', V0.qat), $schema: `${BASE}qat/v2.json`, version: 2 })).toThrow(/qat v2 is newer than this @qat\/schemas reads \(v1\)/)
+    expect(() => readManifest({ ...stamp('qat', V0.qat), $schema: `${BASE}qat/v2.json`, version: 2 })).toThrow(/qat v2 is newer than this @qatjs\/schemas reads \(v1\)/)
     // (snapshot was reserved until Phase 8: now an empty one is merely invalid)
     expect(() => readManifest({ $schema: `${BASE}snapshot/v1.json`, version: 1 })).toThrow(/snapshot v1: not valid/)
     expect(() => readManifest({ $schema: `${BASE}nope/v1.json`, version: 1 })).toThrow(/no schema nope/)

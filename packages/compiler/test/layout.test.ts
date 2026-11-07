@@ -1,4 +1,4 @@
-// layout(): the .qx structure tools that rewrite text need (@qat/prettier-plugin).
+// layout(): the .qx structure tools that rewrite text need (@qatjs/prettier-plugin).
 import { describe, expect, it } from 'vitest'
 import { layout } from '../src'
 

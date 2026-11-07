@@ -3,8 +3,8 @@
  * `QX-RESUME-LARGE-SEED` (Phase 7b): a page whose serialized seeds — the `<script type="qat/state">`
  * the browser parses before it resumes (route data, settled loads) — exceed 50 kB. The wrapper
  * reads the first chunk of each server-rendered page as it passes (the stream is not held), and
- * reports each path once: to `onWarn`, else as one line on stderr. `qat compress`'s server entry
- * wraps its handler with it, so `qat preview`, `node dist/server/entry.mjs` and the prerender of
+ * reports each path once: to `onWarn`, else as one line on stderr. `qatjs compress`'s server entry
+ * wraps its handler with it, so `qatjs preview`, `node dist/server/entry.mjs` and the prerender of
  * static pages report it. Streamed data (`stream: 'deferred'` loads still pending when the page is
  * sent) is not a seed: it arrives after the page, and resume does not wait for it. A load that is
  * already resolved when the page renders is seeded, not streamed, whatever its `stream` (D187): its

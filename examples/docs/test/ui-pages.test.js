@@ -22,7 +22,7 @@ describe('qat/ui pages', () => {
     const mod = manifest.modules.find((m) => m.path === `components/${slug}/${slug}.qx`)
     expect(page.components.map((c) => c.name)).toEqual(mod.declarations.map((d) => d.name))
     expect(page.components.flatMap((c) => c.events.map((e) => e.name))).toEqual(mod.declarations.flatMap((d) => d.events.map((e) => e.name)))
-    // (the example reads as it would after `qat add`: ./ui/)
+    // (the example reads as it would after `qatjs add`: ./ui/)
     expect(page.source).toContain('./ui/')
     expect(page.source).not.toContain('../ui/')
   })

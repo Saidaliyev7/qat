@@ -1,7 +1,7 @@
 /**
- * `can('orders.cancel')` checks (Phase 9a B3, `@qat/policy`): a permission `policy.json` does not
+ * `can('orders.cancel')` checks (Phase 9a B3, `@qatjs/policy`): a permission `policy.json` does not
  * declare is QX-POLICY-UNKNOWN, with the nearest declared name as the fix. Only literal names are
- * checked; `can` is `@qat/policy`'s, by its import.
+ * checked; `can` is `@qatjs/policy`'s, by its import.
  */
 import { parseSync } from 'oxc-parser'
 import { type Node, walk } from './ast'
@@ -11,7 +11,7 @@ import { type Diagnostic, diag, phrase } from './diagnostics'
 export function policyUses(program: Node): { name: string; node: Node }[] {
   const locals = new Set<string>()
   for (const s of program.body as Node[])
-    if (s.type === 'ImportDeclaration' && s.source.value === '@qat/policy')
+    if (s.type === 'ImportDeclaration' && s.source.value === '@qatjs/policy')
       for (const sp of s.specifiers ?? []) if (sp.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'can') locals.add(sp.local.name)
   if (!locals.size) return []
   const out: { name: string; node: Node }[] = []
@@ -63,7 +63,7 @@ export function policyDiagnostics(program: Node, src: string, file: string, name
 
 /** the same check for a plain .js/.ts module (the route table's guards) */
 export function checkPolicy(source: string, file: string, names: readonly string[]): Diagnostic[] {
-  if (!source.includes('@qat/policy')) return []
+  if (!source.includes('@qatjs/policy')) return []
   const r = parseSync(file, source, { lang: /\.tsx?$/.test(file) ? (file.endsWith('x') ? 'tsx' : 'ts') : 'js' })
   return policyDiagnostics(r.program as unknown as Node, source, file, names)
 }

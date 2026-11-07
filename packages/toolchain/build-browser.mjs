@@ -1,4 +1,4 @@
-// `qat migrate` for the browser (the migrate playground): src/migrate-browser.js → one ESM file,
+// `qatjs migrate` for the browser (the migrate playground): src/migrate-browser.js → one ESM file,
 // dist/browser/qat-migrate.js, with oxc-parser.wasm next to it. As packages/compiler/build-browser.mjs
 // does (its plugin is shared): the compiler's platform.browser.ts and oxc's WASM parser, compiled
 // while it downloads. Node's modules are stubbed: node:path is POSIX paths in memory, node:fs throws
@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 const here = import.meta.dirname
-const compilerDir = dirname(createRequire(join(here, 'package.json')).resolve('@qat/compiler/package.json'))
+const compilerDir = dirname(createRequire(join(here, 'package.json')).resolve('@qatjs/compiler/package.json'))
 const { browserPlatform, parserWasm } = await import(pathToFileURL(join(compilerDir, 'browser-platform.mjs')).href)
 const out = join(here, 'dist/browser/qat-migrate.js')
 
@@ -47,7 +47,7 @@ export const posix = { sep, isAbsolute, normalize, join, resolve, dirname, basen
 export default posix
 `
 const FS = `
-const none = (name) => () => { throw new Error('qat migrate in the browser has no file system (' + name + '): convert() takes the source text') }
+const none = (name) => () => { throw new Error('qatjs migrate in the browser has no file system (' + name + '): convert() takes the source text') }
 export const existsSync = () => false
 export const readFileSync = none('readFileSync')
 export const readdirSync = none('readdirSync')
@@ -62,18 +62,18 @@ const browser = {
   name: 'qat-migrate-browser',
   setup(/** @type {any} */ b) {
     // the compiler from its source, so that its platform.browser.ts applies
-    b.onResolve({ filter: /^@qat\/compiler$/ }, () => ({ path: join(compilerDir, 'src/browser.ts') }))
+    b.onResolve({ filter: /^@qatjs\/compiler$/ }, () => ({ path: join(compilerDir, 'src/browser.ts') }))
     b.onResolve({ filter: /^(node:)?(fs|path)$/ }, (/** @type {any} */ a) => ({ path: a.path.replace(/^node:/, ''), namespace: 'node-stub' }))
     b.onLoad({ filter: /.*/, namespace: 'node-stub' }, (/** @type {any} */ a) => ({ contents: a.path === 'fs' ? FS : PATH, loader: 'js' }))
-    // (`qat migrate --ai` talks to the running `qat mcp` over a socket: the CLI's, not the page's)
+    // (`qatjs migrate --ai` talks to the running `qatjs mcp` over a socket: the CLI's, not the page's)
     // (and an Angular project, migrateProject()'s: its dynamic import put the parser's top-level
     // await in an import cycle, and the bundle's import never settled)
     b.onResolve({ filter: /^\.\.?\/migrate-ai\.js$/ }, () => ({ path: 'migrate-ai', namespace: 'cli-only' }))
     b.onResolve({ filter: /^\.\/migrate-angular\/cli\.js$/ }, () => ({ path: 'migrate-angular', namespace: 'cli-only' }))
     b.onLoad({ filter: /.*/, namespace: 'cli-only' }, (/** @type {any} */ a) => ({
       contents: a.path === 'migrate-ai'
-        ? "export const proposeAll = () => { throw new Error('qat migrate --ai runs in the CLI') }"
-        : "export const isAngular = () => false\nexport const migrateAngular = () => { throw new Error('qat migrate of an Angular project runs in the CLI') }",
+        ? "export const proposeAll = () => { throw new Error('qatjs migrate --ai runs in the CLI') }"
+        : "export const isAngular = () => false\nexport const migrateAngular = () => { throw new Error('qatjs migrate of an Angular project runs in the CLI') }",
       loader: 'js',
     }))
     // the version, read from package.json now rather than from the disk at run time

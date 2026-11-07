@@ -1,7 +1,7 @@
 // The cart, written in standard .tsx (additions §3): explicit reads, control-flow components.
-import { t } from '@qat/core/i18n'
-import { For, If } from '@qat/core'
-import { Head } from '@qat/head'
+import { t } from '@qatjs/core/i18n'
+import { For, If } from '@qatjs/core'
+import { Head } from '@qatjs/head'
 import { cart } from '../stores/cart.js'
 import { to } from '../routes.js'
 

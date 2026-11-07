@@ -21,14 +21,14 @@ checkout gets a failed import, or a reload that loses the form.
 
 ## Design
 
-- **Level 0** (`@qat/core/version`, 392 B): `dist/versions.json` lists this build and the earlier ones a
+- **Level 0** (`@qatjs/core/version`, 392 B): `dist/versions.json` lists this build and the earlier ones a
   deploy keeps (`package.json#qat.retain`, 3), and their chunks stay. The page reads the file at
   navigation and when the tab comes back; a newer build sets `outdated`. `QX-DEPLOY-NO-RETENTION`
-  in `qat preview`.
-- **Level 2** (`@qat/store/version`): `store({ version, migrate })`. The build compares each
+  in `qatjs preview`.
+- **Level 2** (`@qatjs/store/version`): `store({ version, migrate })`. The build compares each
   persisted store with the kept builds' and stops with `QX-STORE-MIGRATION-NEEDED` when a written
   migration is needed. A saved or handed-over state is migrated before the store reads it.
-- **Level 1** (`@qat/core/version/live`, opt-in): a live build switches a newer deploy in place when
+- **Level 1** (`@qatjs/core/version/live`, opt-in): a live build switches a newer deploy in place when
   every changed component keeps its state signature, the runtime, routes and API contract allow
   it, and the page is quiet. Otherwise its next navigation loads the newer build.
 

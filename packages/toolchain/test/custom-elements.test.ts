@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// custom-elements.json (Phase 9a B5): the Custom Elements Manifest from `qat compress --lib`
-// (define()) and from `qat federate` (a React or Angular remote's exposes, as the elements its
+// custom-elements.json (Phase 9a B5): the Custom Elements Manifest from `qatjs compress --lib`
+// (define()) and from `qatjs federate` (a React or Angular remote's exposes, as the elements its
 // bridge defines), with props typed, events, and slots; each validated against the standard
 // schema (custom-elements-manifest 2.1.0) and read by Storybook's web-components preset, which
 // turns it into the docs' controls.
@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { compress } from '../src/compress.js'
 import { readFederation } from '../src/federation.js'
 import { federationElements } from '../src/lib.js'
@@ -40,7 +40,7 @@ describe('custom-elements.json', () => {
     expect(declaration(manifests.lib, 'qat-counter').slots).toBeUndefined()
   })
 
-  it('qat federate: a React remote’s expose is <remote-expose>, its props typed from the source; an Angular one, as declared', () => {
+  it('qatjs federate: a React remote’s expose is <remote-expose>, its props typed from the source; an Angular one, as declared', () => {
     const w = declaration(manifests.widgets, 'widgets-rating')
     expect(w).toMatchObject({ kind: 'class', name: 'WidgetsRating', customElement: true, superclass: { name: 'HTMLElement' } })
     expect(w.attributes).toEqual([

@@ -7,8 +7,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TEMPLATE, build } from './harness'
 
-const ROUTES = `import { layout, page, router } from '@qat/router'
-import { remote } from '@qat/federate'
+const ROUTES = `import { layout, page, router } from '@qatjs/router'
+import { remote } from '@qatjs/federate'
 export default router({
   '/': layout('./shell.qx', {
     '/pay/**': remote('payments', './routes', { ssr: 'import' }),
@@ -21,10 +21,10 @@ export default function Shell() { return <div class="shell"><main><qat-outlet />
 // (a load after the remote's content: its position follows the remote's loads)
 const NEWS = `export default function News() { let n = load(() => Promise.resolve('fresh'), { stream: 'critical' }); return <footer>{n.data}</footer> }`
 
-// a remote's server entry as `qat federate` writes it: one module, its qat/@qat imports bare
-const PAYMENTS = `import { page } from "@qat/router";
-import { insert, template } from "@qat/core";
-import { route } from "@qat/resume";
+// a remote's server entry as `qatjs federate` writes it: one module, its qat/@qatjs imports bare
+const PAYMENTS = `import { page } from "@qatjs/router";
+import { insert, template } from "@qatjs/core";
+import { route } from "@qatjs/resume";
 const t = template('<p class="pay"></p>');
 function Pay() { const p = t(); insert(p, () => "paid by " + (globalThis.__who ?? "?")); return p }
 export default { "/": page(route("payments:0", () => Promise.resolve({ default: Pay }))) };`
@@ -51,8 +51,8 @@ function remotes() {
 async function shell() {
   vi.resetModules()
   const f = build({ 'routes.js': ROUTES, 'shell.qx': SHELL, 'news.qx': NEWS })
-  const server = await import('@qat/server')
-  const fed = await import('@qat/server/federate')
+  const server = await import('@qatjs/server')
+  const fed = await import('@qatjs/server/federate')
   fed.configure({ remotes: { payments: 'http://pay.example/qat.json', account: 'http://acc.example/qat.json' }, env: { PUBLIC_API_URL: 'https://api.example' } })
   const app = (await import(/* @vite-ignore */ f.server)).default
   const handler = server.createHandler({ app, template: TEMPLATE, preload: false } as any)
@@ -137,24 +137,24 @@ describe('federation on the server', () => {
 
   it('importRemote binds bare qat imports to this server’s instances; one it does not share is an error', async () => {
     vi.resetModules()
-    const fed = await import('@qat/server/federate')
+    const fed = await import('@qatjs/server/federate')
     const shared = (globalThis as any)[Symbol.for('qat.server-shared')]
-    const m = await fed.importRemote(`import { signal } from "@qat/core";\nimport { page } from "@qat/router";\nexport const s = signal, p = page;`)
-    expect(m.s).toBe(shared['@qat/core'].signal)
-    expect(m.p).toBe(shared['@qat/router'].page) // (@qat/router is the server's router)
-    // a remote's compiled route table imports its wrappers from @qat/resume/delta: the server's resume
-    const r = await fed.importRemote(`import { route, routeLoad } from "@qat/resume/delta";\nexport { route, routeLoad };`)
-    expect(r.routeLoad).toBe(shared['@qat/resume'].routeLoad)
-    await expect(fed.importRemote(`import { x } from "@qat/nope";`)).rejects.toThrow("imports @qat/nope, which this server does not share (share('@qat/nope', …) in the server entry)")
+    const m = await fed.importRemote(`import { signal } from "@qatjs/core";\nimport { page } from "@qatjs/router";\nexport const s = signal, p = page;`)
+    expect(m.s).toBe(shared['@qatjs/core'].signal)
+    expect(m.p).toBe(shared['@qatjs/router'].page) // (@qatjs/router is the server's router)
+    // a remote's compiled route table imports its wrappers from @qatjs/resume/delta: the server's resume
+    const r = await fed.importRemote(`import { route, routeLoad } from "@qatjs/resume/delta";\nexport { route, routeLoad };`)
+    expect(r.routeLoad).toBe(shared['@qatjs/resume'].routeLoad)
+    await expect(fed.importRemote(`import { x } from "@qatjs/nope";`)).rejects.toThrow("imports @qatjs/nope, which this server does not share (share('@qatjs/nope', …) in the server entry)")
   })
 
   it("fragmentHandler: the remote's own server answers with its routes as the shell's outlet holds them, every load settled", async () => {
     vi.resetModules()
     const f = build({
-      'routes.js': `import { page } from '@qat/router'\nexport default { '/': page('./profile.qx'), '/:id': page('./profile.qx', { load: ({ params }) => ({ id: params.id }) }) }`,
-      'profile.qx': `import { ShellEnv } from '@qat/federate'\nexport default function Profile(props) { const env = inject(ShellEnv); let plan = load(() => new Promise((ok) => setTimeout(() => ok('Gold'), 20))); return <p class="profile">{plan.data} {props.data?.id} {env.PUBLIC_API_URL}</p> }`,
+      'routes.js': `import { page } from '@qatjs/router'\nexport default { '/': page('./profile.qx'), '/:id': page('./profile.qx', { load: ({ params }) => ({ id: params.id }) }) }`,
+      'profile.qx': `import { ShellEnv } from '@qatjs/federate'\nexport default function Profile(props) { const env = inject(ShellEnv); let plan = load(() => new Promise((ok) => setTimeout(() => ok('Gold'), 20))); return <p class="profile">{plan.data} {props.data?.id} {env.PUBLIC_API_URL}</p> }`,
     })
-    const fed = await import('@qat/server/federate')
+    const fed = await import('@qatjs/server/federate')
     const table = (await import(/* @vite-ignore */ f.server)).default
     const handler = fed.fragmentHandler({ routes: { './routes': table }, modules: { 1: { file: 'assets/profile.js' } } as any })
     expect(await handler(new Request('http://remote/qat.json'))).toBeNull()

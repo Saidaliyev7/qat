@@ -2,17 +2,17 @@
   "name": "build-targets",
   "private": true,
   "type": "module",
-  "description": "Toolchain targets (Phase 7b): import.meta.glob (eager, lazy, import, ?raw) and a module worker, the same in qat dev and qat compress.",
+  "description": "Toolchain targets (Phase 7b): import.meta.glob (eager, lazy, import, ?raw) and a module worker, the same in qatjs dev and qatjs compress.",
   "scripts": {
-    "dev": "qat dev",
-    "compress": "qat compress",
+    "dev": "qatjs dev",
+    "compress": "qatjs compress",
     "e2e": "playwright test && QAT_SERVER=preview playwright test"
   },
   "dependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@playwright/test": "1.64.1"
   }
 }

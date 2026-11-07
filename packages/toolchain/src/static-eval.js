@@ -10,7 +10,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Worker } from 'node:worker_threads'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 
 /** what a worker runs: the module, its value checked and written as a literal */
 const WORKER = `
@@ -144,7 +144,7 @@ const qxPlugin = {
 /**
  * A compile with its static() calls run: compiled once to find them, run, and compiled again with
  * their results (an error of one is the compile's).
- * @template {import('@qat/compiler').CompileResult} R
+ * @template {import('@qatjs/compiler').CompileResult} R
  * @param {string} file
  * @param {(statics?: Record<string, { code: string, value?: unknown }>) => R | Promise<R>} compileWith
  * @param {{ root: string, cache?: { get: (k: string) => any, set: (k: string, v: any) => void } }} o

@@ -1,8 +1,8 @@
-// What each role may do (@qat/policy, policy.json's three roles), and the app's own API, the session
+// What each role may do (@qatjs/policy, policy.json's three roles), and the app's own API, the session
 // token a Secret<T> (13.1) revealed only in its authorization header. The role itself is per user:
 // the shell holds it (state, from this tab's sessionStorage after mount) and provides the resolver.
-import { reveal, secret } from '@qat/core/secret'
-import { providePolicy } from '@qat/policy'
+import { reveal, secret } from '@qatjs/core/secret'
+import { providePolicy } from '@qatjs/policy'
 
 /** policy.json's roles */
 export const ROLES = { viewer: ['orders.read'], clerk: ['orders.read', 'orders.move', 'orders.comment', 'log.read'], admin: ['*'] }

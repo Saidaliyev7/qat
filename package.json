@@ -11,7 +11,7 @@
     "test": "vitest run && QAT_DETERMINISM=1 vitest run packages/test/test/explore-determinism.test.ts",
     "lint": "eslint packages",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json && tsc -p packages/graph/tsconfig.json && tsc -p packages/devtools-panel/tsconfig.json",
-    "size": "size-limit && node scripts/size/frozen.mjs && node scripts/size/over-core.mjs && node scripts/size/ui.mjs",
+    "size": "node scripts/size/size.mjs && node scripts/size/frozen.mjs && node scripts/size/over-core.mjs && node scripts/size/ui.mjs",
     "bench": "pnpm --filter js-framework-benchmark bench",
     "changeset": "changeset",
     "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm size"
@@ -47,69 +47,69 @@
       "gzip": true
     },
     {
-      "name": "@qat/load",
+      "name": "@qatjs/load",
       "path": "packages/load/dist/min/index.js",
       "import": "*",
       "limit": "1.5 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep",
-        "@qat/core/schedule",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/core/deep",
+        "@qatjs/core/schedule",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/load/pages (cursor-paged loads into one deep store; over the core and @qat/load, Phase 11a A3)",
+      "name": "@qatjs/load/pages (cursor-paged loads into one deep store; over the core and @qatjs/load, Phase 11a A3)",
       "path": "packages/load/dist/min/pages.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/deep", "@qat/core/schedule", "@qat/load"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep", "@qatjs/core/schedule", "@qatjs/load"],
       "limit": "400 B",
       "gzip": true
     },
     {
-      "name": "@qat/load/optimistic (a draft at once, its writes undone on a rejection or a conflict; over the core and @qat/load, Phase 11a A3)",
+      "name": "@qatjs/load/optimistic (a draft at once, its writes undone on a rejection or a conflict; over the core and @qatjs/load, Phase 11a A3)",
       "path": "packages/load/dist/min/optimistic.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/deep", "@qat/core/schedule", "@qat/load"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep", "@qatjs/core/schedule", "@qatjs/load"],
       "limit": "400 B",
       "gzip": true
     },
     {
-      "name": "@qat/load/retry (count, backoff, jitter, when; writes only when idempotent; over the core and @qat/load, Phase 11a A3)",
+      "name": "@qatjs/load/retry (count, backoff, jitter, when; writes only when idempotent; over the core and @qatjs/load, Phase 11a A3)",
       "path": "packages/load/dist/min/retry.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/deep", "@qat/core/schedule", "@qat/load"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep", "@qatjs/core/schedule", "@qatjs/load"],
       "limit": "400 B",
       "gzip": true
     },
     {
-      "name": "@qat/tanstack-query (a load whose cache is a TanStack QueryClient; opt-in, outside the 15 kB total; qat, @qat/load and @tanstack/query-core not counted)",
+      "name": "@qatjs/tanstack-query (a load whose cache is a TanStack QueryClient; opt-in, outside the 15 kB total; qat, @qatjs/load and @tanstack/query-core not counted)",
       "path": "packages/tanstack-query/dist/min/index.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/load", "@tanstack/query-core"],
+      "ignore": ["@qatjs/core", "@qatjs/load", "@tanstack/query-core"],
       "limit": "1.2 kB",
       "gzip": true
     },
     {
-      "name": "@qat/store/version (store({ version, migrate }): a saved or handed-over state migrated first; over @qat/store, 11b B2)",
+      "name": "@qatjs/store/version (store({ version, migrate }): a saved or handed-over state migrated first; over @qatjs/store, 11b B2)",
       "path": "packages/store/dist/min/version.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/deep", "@qat/store"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep", "@qatjs/store"],
       "limit": "500 B",
       "gzip": true
     },
     {
-      "name": "@qat/store",
+      "name": "@qatjs/store",
       "path": "packages/store/dist/min/index.js",
       "import": "*",
       "limit": "1.5 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep",
-        "@qat/core/schedule",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/core/deep",
+        "@qatjs/core/schedule",
+        "@qatjs/load"
       ]
     },
     {
@@ -119,29 +119,29 @@
       "limit": "600 B",
       "gzip": true,
       "ignore": [
-        "@qat/core"
+        "@qatjs/core"
       ]
     },
     {
       "name": "qat/events alone (its file: what over-core.mjs gates is its cost over the core, ≤ 400 B)",
       "path": "packages/qat/dist/min/on.js",
       "import": "*",
-      "ignore": ["@qat/core"],
+      "ignore": ["@qatjs/core"],
       "limit": "560 B",
       "gzip": true
     },
     {
-      "name": "qat/invariant (dev-only: qat compress removes every call; the checking is in qat dev, qat/test and --explore)",
+      "name": "qat/invariant (dev-only: qatjs compress removes every call; the checking is in qatjs dev, qat/test and --explore)",
       "path": "packages/qat/dist/min/invariant.js",
       "import": "{ invariant }",
       "limit": "60 B",
       "gzip": true
     },
     {
-      "name": "@qat/ui/virtual (the window over a large list: a recycled pool, measured sizes, anchoring; over the core, Phase 11a)",
+      "name": "@qatjs/ui/virtual (the window over a large list: a recycled pool, measured sizes, anchoring; over the core, Phase 11a)",
       "path": "packages/ui/components/virtual/virtual.ts",
       "import": "*",
-      "ignore": ["@qat/core"],
+      "ignore": ["@qatjs/core"],
       "limit": "1.2 kB",
       "gzip": true
     },
@@ -149,7 +149,7 @@
       "name": "qat/version/live (a newer deploy switched in place when provably safe, server-rendered pages too; opt-in, with qat/version not counted; 11b B2, 12 A1)",
       "path": "packages/qat/dist/min/version-live.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/version"],
+      "ignore": ["@qatjs/core", "@qatjs/core/version"],
       "limit": "2.4 kB",
       "gzip": true
     },
@@ -157,7 +157,7 @@
       "name": "qat/version (a new deploy never breaks an open session: outdated, versions.json at navigation; over the core, 11b B2)",
       "path": "packages/qat/dist/min/version.js",
       "import": "*",
-      "ignore": ["@qat/core"],
+      "ignore": ["@qatjs/core"],
       "limit": "400 B",
       "gzip": true
     },
@@ -165,7 +165,7 @@
       "name": "qat/cold (a store whose unread fields go to IndexedDB: what store({ cold: true }) compiles to; over the core, 10b B3)",
       "path": "packages/qat/dist/min/cold.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/deep"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep"],
       "limit": "1.7 kB",
       "gzip": true
     },
@@ -180,136 +180,136 @@
       "name": "qat/collections/delta (what a derived chain in delta mode compiles to; over the core, 10b B6)",
       "path": "packages/qat/dist/min/incremental.js",
       "import": "*",
-      "ignore": ["@qat/core"],
+      "ignore": ["@qatjs/core"],
       "limit": "1.9 kB",
       "gzip": true
     },
     {
-      "name": "@qat/policy",
+      "name": "@qatjs/policy",
       "path": "packages/policy/dist/min/index.js",
       "import": "*",
       "limit": "300 B",
       "gzip": true,
       "ignore": [
-        "@qat/core"
+        "@qatjs/core"
       ]
     },
     {
-      "name": "@qat/stack",
+      "name": "@qatjs/stack",
       "path": "packages/stack/dist/min/index.js",
       "import": "*",
       "limit": "1.3 kB",
       "gzip": true
     },
     {
-      "name": "@qat/report-sentry",
+      "name": "@qatjs/report-sentry",
       "path": "packages/report-sentry/dist/min/index.js",
       "import": "*",
       "limit": "1.2 kB",
       "gzip": true,
       "ignore": [
-        "@qat/stack"
+        "@qatjs/stack"
       ]
     },
     {
-      "name": "@qat/report-otel",
+      "name": "@qatjs/report-otel",
       "path": "packages/report-otel/dist/min/index.js",
       "import": "*",
       "limit": "850 B",
       "gzip": true,
       "ignore": [
-        "@qat/stack"
+        "@qatjs/stack"
       ]
     },
     {
-      "name": "@qat/head",
+      "name": "@qatjs/head",
       "path": "packages/head/dist/min/index.js",
       "import": "*",
       "limit": "400 B",
       "gzip": true,
       "ignore": [
-        "@qat/core"
+        "@qatjs/core"
       ]
     },
     {
-      "name": "@qat/form",
+      "name": "@qatjs/form",
       "path": "packages/form/dist/min/index.js",
       "import": "*",
       "limit": "3 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep"
+        "@qatjs/core",
+        "@qatjs/core/deep"
       ]
     },
     {
-      "name": "@qat/form/contract (form(api.x.y), Standard Schema; over @qat/form)",
+      "name": "@qatjs/form/contract (form(api.x.y), Standard Schema; over @qatjs/form)",
       "path": "packages/form/dist/min/contract.js",
       "import": "*",
       "limit": "1.1 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep",
-        "@qat/form"
+        "@qatjs/core",
+        "@qatjs/core/deep",
+        "@qatjs/form"
       ]
     },
     {
-      "name": "@qat/form/offline (with @qat/form)",
+      "name": "@qatjs/form/offline (with @qatjs/form)",
       "path": "packages/form/dist/min/offline.js",
       "import": "*",
       "limit": "2.5 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep"
+        "@qatjs/core",
+        "@qatjs/core/deep"
       ]
     },
     {
-      "name": "@qat/router",
+      "name": "@qatjs/router",
       "path": "packages/router/dist/min/index.js",
       "import": "*",
       "limit": "2.9 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/schedule",
-        "@qat/core/deep",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/core/schedule",
+        "@qatjs/core/deep",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/router/speculate (speculative navigation; outside the first-party total, D165)",
+      "name": "@qatjs/router/speculate (speculative navigation; outside the first-party total, D165)",
       "path": "packages/router/dist/min/speculate.js",
       "import": "*",
       "limit": "1.5 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/schedule"
+        "@qatjs/core",
+        "@qatjs/core/schedule"
       ]
     },
     {
-      "name": "@qat/federate",
+      "name": "@qatjs/federate",
       "path": "packages/federate/dist/min/index.js",
       "import": "*",
       "limit": "2 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/router"
+        "@qatjs/core",
+        "@qatjs/router"
       ]
     },
     {
       "name": "qat/live (live loads: the page's session with the server over SSE; opt-in, qat not counted; 12 B2)",
       "path": "packages/qat/dist/min/live.js",
       "import": "*",
-      "ignore": ["@qat/core"],
+      "ignore": ["@qatjs/core"],
       "limit": "500 B",
       "gzip": true
     },
     {
-      "name": "@qat/server/live (the live hub: sessions, coalescing, adapters; server-only, reported; 12 B2)",
+      "name": "@qatjs/server/live (the live hub: sessions, coalescing, adapters; server-only, reported; 12 B2)",
       "path": "packages/server/dist/min/live.js",
       "import": "*",
       "ignore": ["node:async_hooks"],
@@ -323,18 +323,18 @@
       "gzip": true
     },
     {
-      "name": "@qat/vault (device-encrypted, server-blind stores: what store({ persist: 'vault' }) compiles to — AES-256-GCM, HKDF, passkey PRF, IndexedDB; qat and @qat/store not counted, nor what it loads once: the word list, setup, escrow; 13.2)",
+      "name": "@qatjs/vault (device-encrypted, server-blind stores: what store({ persist: 'vault' }) compiles to — AES-256-GCM, HKDF, passkey PRF, IndexedDB; qat and @qatjs/store not counted, nor what it loads once: the word list, setup, escrow; 13.2)",
       "path": "packages/vault/dist/min/index.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/store", "./words-*", "./setup-*", "./escrow.js"],
+      "ignore": ["@qatjs/core", "@qatjs/store", "./words-*", "./setup-*", "./escrow.js"],
       "limit": "3 kB",
       "gzip": true
     },
     {
-      "name": "@qat/vault/sync (a vault store shared by the user's devices, its operations sealed; qat, qat/sync and @qat/vault not counted; 13.2)",
+      "name": "@qatjs/vault/sync (a vault store shared by the user's devices, its operations sealed; qat, qat/sync and @qatjs/vault not counted; 13.2)",
       "path": "packages/vault/dist/min/sync.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/sync", "@qat/core/deep", "@qat/store", "@qat/vault"],
+      "ignore": ["@qatjs/core", "@qatjs/core/sync", "@qatjs/core/deep", "@qatjs/store", "@qatjs/vault"],
       "limit": "1.5 kB",
       "gzip": true
     },
@@ -349,15 +349,15 @@
       "name": "qat/scenario (try a change before making it: a copy-on-write branch, an ordered commit; opt-in, qat and qat/deep not counted; 12 B3)",
       "path": "packages/qat/dist/min/scenario.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/deep"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep"],
       "limit": "2 kB",
       "gzip": true
     },
     {
-      "name": "@qat/sync-yjs (rich text through qat/sync's relay; optional, qat and yjs not counted; 12 B4)",
+      "name": "@qatjs/sync-yjs (rich text through qat/sync's relay; optional, qat and yjs not counted; 12 B4)",
       "path": "packages/sync-yjs/dist/min/index.js",
       "import": "*",
-      "ignore": ["@qat/core", "yjs"],
+      "ignore": ["@qatjs/core", "yjs"],
       "limit": "1.1 kB",
       "gzip": true
     },
@@ -365,7 +365,7 @@
       "name": "qat/sync (shared state with offline merge, its CRDT included; opt-in, qat and qat/deep not counted; 12 B1)",
       "path": "packages/qat/dist/min/sync.js",
       "import": "*",
-      "ignore": ["@qat/core", "@qat/core/deep"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep"],
       "limit": "3 kB",
       "gzip": true
     },
@@ -373,29 +373,29 @@
       "name": "qat/sync's CRDT alone (LWW maps, RGA lists: its share of the above, 12 B1)",
       "path": "packages/qat/dist/min/sync.js",
       "import": "{ replica }",
-      "ignore": ["@qat/core", "@qat/core/deep"],
+      "ignore": ["@qatjs/core", "@qatjs/core/deep"],
       "limit": "1 kB",
       "gzip": true
     },
     {
-      "name": "@qat/federate/live (each remote's newer deploy switched into the open page alone; opt-in, qat/version/live not counted; 12 A2)",
+      "name": "@qatjs/federate/live (each remote's newer deploy switched into the open page alone; opt-in, qat/version/live not counted; 12 A2)",
       "path": "packages/federate/dist/min/live.js",
       "import": "*",
       "limit": "850 B",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/version/live"
+        "@qatjs/core",
+        "@qatjs/core/version/live"
       ]
     },
     {
-      "name": "@qat/vitals",
+      "name": "@qatjs/vitals",
       "path": "packages/vitals/dist/min/index.js",
       "import": "*",
       "limit": "650 B",
       "gzip": true,
       "ignore": [
-        "@qat/core"
+        "@qatjs/core"
       ]
     },
     {
@@ -405,154 +405,154 @@
       "gzip": true
     },
     {
-      "name": "@qat/resume (server-rendered routes only; outside the first-party total, D165)",
+      "name": "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)",
       "path": "packages/resume/dist/min/index.js",
       "import": "*",
       "limit": "2.5 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/resume + /later (prioritized resume, islands)",
+      "name": "@qatjs/resume + /later (prioritized resume, islands)",
       "path": "scripts/size/resume-later.js",
       "limit": "3.1 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/resume + /delta (delta navigation between server-rendered routes)",
+      "name": "@qatjs/resume + /delta (delta navigation between server-rendered routes)",
       "path": "scripts/size/resume-delta.js",
       "limit": "3.1 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/resume/element (Declarative Shadow DOM), over @qat/resume",
+      "name": "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume",
       "path": "packages/resume/dist/min/element.js",
       "import": "*",
       "limit": "2.55 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/server (server-only: never shipped to the browser)",
+      "name": "@qatjs/server (server-only: never shipped to the browser)",
       "path": "packages/server/dist/min/index.js",
       "import": "*",
       "limit": "8 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/load",
-        "@qat/router",
-        "@qat/router/server"
+        "@qatjs/core",
+        "@qatjs/load",
+        "@qatjs/router",
+        "@qatjs/router/server"
       ]
     },
     {
-      "name": "@qat/server/delta (server-only; with the render core it shares with @qat/server)",
+      "name": "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)",
       "path": "packages/server/dist/min/delta.js",
       "import": "*",
       "limit": "6.5 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/load",
-        "@qat/router",
-        "@qat/router/server"
+        "@qatjs/core",
+        "@qatjs/load",
+        "@qatjs/router",
+        "@qatjs/router/server"
       ]
     },
     {
-      "name": "@qat/server/styles (server-only: a page's style: values, D248; with the render core it reads)",
+      "name": "@qatjs/server/styles (server-only: a page's style: values, D248; with the render core it reads)",
       "path": "packages/server/dist/min/styles.js",
       "import": "*",
       "limit": "4.5 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/load",
-        "@qat/router",
-        "@qat/router/server"
+        "@qatjs/core",
+        "@qatjs/load",
+        "@qatjs/router",
+        "@qatjs/router/server"
       ]
     },
     {
-      "name": "@qat/devtools (snapshot, restore, report, the action log; opt-in, outside the first-party total)",
+      "name": "@qatjs/devtools (snapshot, restore, report, the action log; opt-in, outside the first-party total)",
       "path": "packages/devtools/dist/min/index.js",
       "import": "*",
       "limit": "7.15 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/core/deep",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/devtools/hot (what a `qat compress --report` build adds, with @qat/devtools)",
+      "name": "@qatjs/devtools/hot (what a `qatjs compress --report` build adds, with @qatjs/devtools)",
       "path": "packages/devtools/dist/min/hot.js",
       "import": "*",
       "limit": "7.2 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/core/deep",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/devtools/replay (qat replay, qat repro; with @qat/devtools)",
+      "name": "@qatjs/devtools/replay (qatjs replay, qatjs repro; with @qatjs/devtools)",
       "path": "packages/devtools/dist/min/replay.js",
       "import": "*",
       "limit": "8.05 kB",
       "gzip": true,
       "ignore": [
-        "@qat/core",
-        "@qat/core/deep",
-        "@qat/load"
+        "@qatjs/core",
+        "@qatjs/core/deep",
+        "@qatjs/load"
       ]
     },
     {
-      "name": "@qat/bridge-react (shell side)",
+      "name": "@qatjs/bridge-react (shell side)",
       "path": "packages/bridge-react/dist/min/index.js",
       "import": "*",
       "limit": "1 kB",
       "gzip": true
     },
     {
-      "name": "@qat/bridge-react/remote",
+      "name": "@qatjs/bridge-react/remote",
       "path": "packages/bridge-react/dist/min/remote.js",
       "import": "*",
       "limit": "300 B",
       "gzip": true
     },
     {
-      "name": "@qat/bridge-react/island (qat migrate --keep-unconverted; qat itself not counted)",
+      "name": "@qatjs/bridge-react/island (qatjs migrate --keep-unconverted; qat itself not counted)",
       "path": "packages/bridge-react/dist/min/island.js",
       "import": "*",
-      "ignore": ["@qat/core"],
+      "ignore": ["@qatjs/core"],
       "limit": "300 B",
       "gzip": true
     },
     {
-      "name": "@qat/bridge-vue/island (a Vue component in a Qat app; opt-in, outside the 15 kB total; qat, vue and @qat/load not counted)",
+      "name": "@qatjs/bridge-vue/island (a Vue component in a Qat app; opt-in, outside the 15 kB total; qat, vue and @qatjs/load not counted)",
       "path": "packages/bridge-vue/dist/min/island.js",
       "import": "*",
-      "ignore": ["@qat/core", "vue", "@qat/load"],
+      "ignore": ["@qatjs/core", "vue", "@qatjs/load"],
       "limit": "1.5 kB",
       "gzip": true
     },
     {
-      "name": "@qat/bridge-vue/remote (a Vue remote's expose; vue not counted)",
+      "name": "@qatjs/bridge-vue/remote (a Vue remote's expose; vue not counted)",
       "path": "packages/bridge-vue/dist/min/remote.js",
       "import": "*",
       "ignore": [
@@ -562,28 +562,28 @@
       "gzip": true
     },
     {
-      "name": "@qat/bridge-vue (shell side: Vue remotes' elements; nothing ignored — it loads no Vue, 14 C)",
+      "name": "@qatjs/bridge-vue (shell side: Vue remotes' elements; nothing ignored — it loads no Vue, 14 C)",
       "path": "packages/bridge-vue/dist/min/index.js",
       "import": "*",
       "limit": "1 kB",
       "gzip": true
     },
     {
-      "name": "@qat/bridge-angular (shell side)",
+      "name": "@qatjs/bridge-angular (shell side)",
       "path": "packages/bridge-angular/dist/min/index.js",
       "import": "*",
       "limit": "1 kB",
       "gzip": true
     },
     {
-      "name": "@qat/bridge-angular/remote",
+      "name": "@qatjs/bridge-angular/remote",
       "path": "packages/bridge-angular/dist/min/remote.js",
       "import": "*",
       "limit": "300 B",
       "gzip": true
     },
     {
-      "name": "@qat/bridge-angular/mount (an Angular remote qat builds; Angular not counted)",
+      "name": "@qatjs/bridge-angular/mount (an Angular remote qat builds; Angular not counted)",
       "path": "packages/bridge-angular/dist/min/mount.js",
       "import": "*",
       "ignore": [
@@ -594,10 +594,10 @@
       "gzip": true
     },
     {
-      "name": "@qat/bridge-angular/island (an Angular component in a Qat app; opt-in, outside the 15 kB total; qat and Angular not counted)",
+      "name": "@qatjs/bridge-angular/island (an Angular component in a Qat app; opt-in, outside the 15 kB total; qat and Angular not counted)",
       "path": "packages/bridge-angular/dist/min/island.js",
       "import": "*",
-      "ignore": ["@qat/core", "@angular/compiler", "@angular/core", "@angular/platform-browser"],
+      "ignore": ["@qatjs/core", "@angular/compiler", "@angular/core", "@angular/platform-browser"],
       "limit": "1.5 kB",
       "gzip": true
     }

@@ -2,13 +2,13 @@
   "name": "playground-example",
   "private": true,
   "type": "module",
-  "description": "The Phase 6 playground's engine: @qat/compiler built for the browser (packages/compiler/dist/browser), compiling .qx in a page.",
+  "description": "The Phase 6 playground's engine: @qatjs/compiler built for the browser (packages/compiler/dist/browser), compiling .qx in a page.",
   "scripts": {
     "build": "node ../../packages/compiler/build-browser.mjs",
     "serve": "node serve.js"
   },
   "devDependencies": {
-    "@qat/compiler": "workspace:*",
+    "@qatjs/compiler": "workspace:*",
     "@playwright/test": "1.64.1"
   }
 }

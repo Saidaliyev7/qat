@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/profile/v1.json",
   "title": "A local build profile",
-  "description": "Aggregate counters an app's own sessions produced (`qat dev --count`, or @qat/vitals in the team's UAT): route visits and transitions by pattern, how often each component was rendered and seen, how often each signal was written. Counters only — no ids, no URLs, no values; it never leaves the project unless the project sends it (10b B4, D289). `qat compress --profile` and `qat check --suggest` read it.",
+  "description": "Aggregate counters an app's own sessions produced (`qatjs dev --count`, or @qatjs/vitals in the team's UAT): route visits and transitions by pattern, how often each component was rendered and seen, how often each signal was written. Counters only — no ids, no URLs, no values; it never leaves the project unless the project sends it (10b B4, D289). `qatjs compress --profile` and `qatjs check --suggest` read it.",
   "type": "object",
   "required": ["$schema", "version", "routes"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "const": "https://qat.dev/schema/profile/v1.json" },
     "version": { "const": 1 },
-    "source": { "enum": ["dev", "uat"], "description": "who counted: `qat dev --count`, or the team's UAT/staging through @qat/vitals" },
+    "source": { "enum": ["dev", "uat"], "description": "who counted: `qatjs dev --count`, or the team's UAT/staging through @qatjs/vitals" },
     "routes": {
       "type": "object",
       "additionalProperties": false,

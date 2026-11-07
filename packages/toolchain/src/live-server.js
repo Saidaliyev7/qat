@@ -1,6 +1,6 @@
 // The app's live hub (Phase 12 B2, D313), by convention: `server/live.js`, whose default export is a
-// hub from `@qat/server/live`. `qat dev` and `qat preview` serve it at `/__qat/live` (Server-Sent
-// Events, and a WebSocket beside @qat/core/sync's relay); a server build's handler is wrapped with
+// hub from `@qatjs/server/live`. `qatjs dev` and `qatjs preview` serve it at `/__qat/live` (Server-Sent
+// Events, and a WebSocket beside @qatjs/core/sync's relay); a server build's handler is wrapped with
 // `withLive`, so the server render reads a key in process. An app without the file has none.
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -17,7 +17,7 @@ export async function liveHub(/** @type {string} */ root) {
   const had = hubs.get(file)
   if (had?.at === at) return had.hub
   const hub = (await import(pathToFileURL(file).href + '?t=' + at)).default
-  if (!hub || typeof hub.handle !== 'function') throw new Error(`server/live.js: its default export must be a hub, live({ resolve }) from @qat/server/live`)
+  if (!hub || typeof hub.handle !== 'function') throw new Error(`server/live.js: its default export must be a hub, live({ resolve }) from @qatjs/server/live`)
   hubs.set(file, { at, hub })
   return hub
 }

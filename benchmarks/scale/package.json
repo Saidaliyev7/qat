@@ -9,16 +9,16 @@
     "measure:ssr": "node measure-ssr.js"
   },
   "dependencies": {
-    "@qat/load": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/store": "workspace:*",
-    "@qat/core": "workspace:*"
+    "@qatjs/load": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/store": "workspace:*",
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/compiler": "workspace:*",
-    "@qat/language": "workspace:*",
-    "@qat/server": "workspace:*",
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/compiler": "workspace:*",
+    "@qatjs/language": "workspace:*",
+    "@qatjs/server": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "playwright-core": "1.64.1",
     "typescript": "^6.0.3"
   }

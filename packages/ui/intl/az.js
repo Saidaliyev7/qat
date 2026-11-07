@@ -1,4 +1,4 @@
-// @qat/ui/intl-az: Azerbaijani for qat/ui — its own words (`words`, 9c B1), and its dates where the
+// @qatjs/ui/intl-az: Azerbaijani for qat/ui — its own words (`words`, 9c B1), and its dates where the
 // browser's Intl has none. Chromium ships a reduced ICU: it resolves `az` but answers with the root
 // locale ("2026 M10", "Fri", "2026-10-23"). The dates ask this registry for what Intl lacks; say()
 // asks it for each word. The toolchain imports this module only when the app is configured for az

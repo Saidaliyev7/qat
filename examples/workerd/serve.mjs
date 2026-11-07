@@ -9,7 +9,7 @@
 //
 // each on the port ports.js picked (the environment carries it here). The remote
 // (examples/federation/account, its own Node server) is started by
-// playwright.config.js; the shells are built once it answers (`qat compress` reads its qat.json).
+// playwright.config.js; the shells are built once it answers (`qatjs compress` reads its qat.json).
 // Static files come from an ASSETS service binding over dist/, as Workers static assets give them.
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ import { Miniflare } from 'miniflare'
 import { origin, port } from './ports.js'
 
 const here = import.meta.dirname
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 /** the compatibility date the workers run with (the pinned workerd's) and each target's flags */
 const DATE = '2026-07-30'
 const FLAGS = { edge: [], 'edge-cloudflare': ['nodejs_compat'] }
@@ -73,7 +73,7 @@ const workers = []
 workers.push(await run(build(ssr, ['src', 'index.html', 'env.d.ts'], 'ssr', 'edge-cloudflare', JSON.parse(readFileSync(join(ssr, 'package.json'), 'utf8'))), 'edge-cloudflare', port.ssr))
 
 await until(`${origin('account')}/qat.json`)
-const shell = { name: 'edge-shell', private: true, type: 'module', dependencies: { '@qat/core': 'workspace:*', '@qat/router': 'workspace:*', '@qat/federate': 'workspace:*', '@qat/resume': 'workspace:*', '@qat/load': 'workspace:*' } }
+const shell = { name: 'edge-shell', private: true, type: 'module', dependencies: { '@qatjs/core': 'workspace:*', '@qatjs/router': 'workspace:*', '@qatjs/federate': 'workspace:*', '@qatjs/resume': 'workspace:*', '@qatjs/load': 'workspace:*' } }
 for (const target of ['edge', 'edge-cloudflare']) workers.push(await run(build(join(here, 'shell'), ['src', 'index.html', 'qat.federate.js'], 'shell', target, shell), target, port[target]))
 
 const stop = async () => {

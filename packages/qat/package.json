@@ -1,5 +1,5 @@
 {
-  "name": "@qat/core",
+  "name": "@qatjs/core",
   "version": "0.9.0-rc.2",
   "description": "React, finished. Runtime core: signals, templates, blocks, custom elements.",
   "type": "module",

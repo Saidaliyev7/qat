@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The in-page drawer: what `qat dev --devtools` serves at /@qat/devtools.js (and `qat compress
+// The in-page drawer: what `qatjs dev --devtools` serves at /@qatjs/devtools.js (and `qatjs compress
 // --devtools` copies into dist/). The agent first (it must wrap the platform before the app's
 // modules run), then a toggle and a drawer at the bottom of the page holding the panel. The panel
 // and the graph load when the drawer opens, never before (D198).
@@ -10,8 +10,8 @@ const G = /** @type {any} */ (globalThis)
 const KEY = 'qat:devtools'
 /** the drawer's smallest height (px): its tabs and a few rows */
 const MIN = 120
-// (the dev server serves the drawer at /@qat/devtools/; a build at <base>assets/qat-devtools/)
-const BASE = new URL(import.meta.url).pathname.startsWith('/@qat/') ? '/' : new URL('../../', import.meta.url).pathname
+// (the dev server serves the drawer at /@qatjs/devtools/; a build at <base>assets/qat-devtools/)
+const BASE = new URL(import.meta.url).pathname.startsWith('/@qatjs/') ? '/' : new URL('../../', import.meta.url).pathname
 
 /** the drawer's element: one per page, its own shadow root (the app's styles never reach it) */
 class Drawer extends HTMLElement {
@@ -40,7 +40,7 @@ class Drawer extends HTMLElement {
       .pin a { color: #7dcfff; display: block; }
       .pin .k, .tip .k { color: #9ece6a; font-weight: 600; }
       .pin button { all: unset; cursor: pointer; float: right; color: #8a90a2; margin-left: 8px; }
-    </style><div class="dock"><button class="size keys" data-action="keys" aria-pressed="false" title="Message keys (@qat/core/i18n): hover a text to see its key, click to pin its links" aria-label="Message keys">Aa</button><button class="size" data-action="min" title="Smaller" aria-label="Smaller">–</button><button class="size" data-action="max" title="Larger" aria-label="Larger">+</button><button part="toggle" data-action="toggle" title="Qat devtools (Alt+Shift+D)">qat devtools</button></div><div class="hl"></div><div class="shield"></div><div class="tip" data-keys="tip"></div><div class="pin" data-keys="pin"></div><div class="drawer" part="drawer"><div class="grip" data-action="resize" title="Drag to resize"></div></div>`
+    </style><div class="dock"><button class="size keys" data-action="keys" aria-pressed="false" title="Message keys (@qatjs/core/i18n): hover a text to see its key, click to pin its links" aria-label="Message keys">Aa</button><button class="size" data-action="min" title="Smaller" aria-label="Smaller">–</button><button class="size" data-action="max" title="Larger" aria-label="Larger">+</button><button part="toggle" data-action="toggle" title="Qat devtools (Alt+Shift+D)">qat devtools</button></div><div class="hl"></div><div class="shield"></div><div class="tip" data-keys="tip"></div><div class="pin" data-keys="pin"></div><div class="drawer" part="drawer"><div class="grip" data-action="resize" title="Drag to resize"></div></div>`
     /** @type {any} */ this.panel = null
     /** the message-key overlay: on, and its window listeners */
     this.keysOn = false
@@ -70,7 +70,7 @@ class Drawer extends HTMLElement {
     if (h) this.resize(h, false)
   }
   /**
-   * The message-key overlay (@qat/core/i18n, dev only): over a text t() returned, its key (the dev
+   * The message-key overlay (@qatjs/core/i18n, dev only): over a text t() returned, its key (the dev
    * client's index of `hot.tk` calls); a click pins its links — the call in the .qx file and the
    * key's line in each locale's catalog (`vscode://file/…`).
    */
@@ -87,7 +87,7 @@ class Drawer extends HTMLElement {
     tip.style.display = pin.style.display = hl.style.display = 'none'
     if (!on) return
     // (the catalogs' lines, for the pinned links: fetched now, awaited by a click)
-    /** @type {Promise<any>} */ const loaded = fetch(BASE + '@qat/i18n-index').then((r) => r.json(), () => null)
+    /** @type {Promise<any>} */ const loaded = fetch(BASE + '@qatjs/i18n-index').then((r) => r.json(), () => null)
     const words = /** @type {Map<string, Map<string, string>> | undefined} */ (G.__qat_hmr_client?.dev?.words)
     /** the t() calls whose text an element shows: its own text nodes, then its whole text */
     const callsOf = (/** @type {Element} */ el) => {
@@ -218,7 +218,7 @@ function start() {
   try {
     saved = sessionStorage.getItem(KEY)
   } catch {}
-  // (`qat dev --devtools` opens it; closing it is remembered for the tab)
+  // (`qatjs dev --devtools` opens it; closing it is remembered for the tab)
   if (saved !== 'closed') d.open()
   addEventListener('keydown', (e) => e.altKey && e.shiftKey && e.code === 'KeyD' && d.toggle())
   G.__qat_devtools = d

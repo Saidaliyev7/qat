@@ -3,7 +3,7 @@
 // and the action that does it.
 //
 //   <EmptyState title="No orders match" action={<Button on:click={clear}>Clear filters</Button>}>Try fewer filters or a wider date range.</EmptyState>
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import './empty.css'
 
 export default function EmptyState(props: { title: QatNode; icon?: QatNode; action?: QatNode; children?: QatNode }) {

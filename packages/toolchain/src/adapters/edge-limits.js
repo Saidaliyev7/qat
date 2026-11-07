@@ -1,4 +1,4 @@
-// What an edge build leaves to the browser (info, `qat preview --target edge`), by the build's
+// What an edge build leaves to the browser (info, `qatjs preview --target edge`), by the build's
 // target (`package.json#qat.adapter`, D207):
 //
 //   QX-EDGE-NO-ALS   (`edge` only) per-request context for progressive forms uses AsyncLocalStorage
@@ -13,7 +13,7 @@
 //                    needs only `fetch` and is rendered on the server by both targets.
 //
 // The routes are read from the build: the route table (src/routes.js|ts) for each page's mode and
-// each `remote(…, { ssr })`, dist/report.json for the routes whose set holds @qat/form, and
+// each `remote(…, { ssr })`, dist/report.json for the routes whose set holds @qatjs/form, and
 // dist/server/routes.json for the default mode.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -98,7 +98,7 @@ export function edgeLimits(root, dir, target = 'edge') {
     /** @type {EdgeLimit[]} */
     const forms = []
     for (const r of read('report.json')?.routes ?? [])
-      if (rendered.has(r.path) && (r.dependencies ?? []).some((/** @type {string} */ d) => d.startsWith('@qat/form@'))) forms.push({ path: r.path, feature: 'form' })
+      if (rendered.has(r.path) && (r.dependencies ?? []).some((/** @type {string} */ d) => d.startsWith('@qatjs/form@'))) forms.push({ path: r.path, feature: 'form' })
     if (forms.length)
       notes.push({
         code: CODE,

@@ -2,7 +2,7 @@
 // Forms from a backend contract and from Standard Schema validators (Phase 9a B2, additions §6.4):
 // each constraint kind as native validation, nested fields as a nested body, the submit calling the
 // operation, 422 problem details mapped back to fields by path, and zod and valibot schemas.
-import { root } from '@qat/core'
+import { root } from '@qatjs/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as v from 'valibot'
 import { z } from 'zod'
@@ -21,7 +21,7 @@ const type = (el: HTMLInputElement, value: string) => {
 /** an ApiError as the generated client throws it */
 const apiError = (status: number, body: unknown) => Object.assign(new Error(`HTTP ${status}`), { status, body })
 
-// (the shape `qat api` writes for POST /users with an address)
+// (the shape `qatjs api` writes for POST /users with an address)
 const USERS_CREATE: Contract = {
   op: 'users.create',
   body: 'json',

@@ -1,7 +1,7 @@
 // Private notes. <VaultUnlock> stands in front of them: a new vault is made with a passkey and its
 // 12-word recovery code is shown once; a locked one opens with the passkey, or with the code on a
 // new device. Unlocked, the notes — written here, merged with the user's other devices.
-import { vault } from '@qat/vault'
+import { vault } from '@qatjs/vault'
 import { VaultUnlock } from './ui/vault/vault.qx'
 import Button from './ui/button/button.qx'
 import { notes } from './notes.js'

@@ -3,7 +3,7 @@
 // #06c); swatches under it choose a preset. `bind:value` (always #rrggbb, upper case).
 //
 //   <ColorField label="Label colour" bind:value={colour} swatches={['#0A66C2', '#0F6E49', '#B22E36']} />
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
 import '../_core/core.css'

@@ -15,7 +15,7 @@ a function run in `batch`.
 
 ```js
 // count.js — module state
-import { computed, signal } from '@qat/core'
+import { computed, signal } from '@qatjs/core'
 
 export const count = signal(0)
 export const doubled = computed(() => count() * 2)
@@ -34,7 +34,7 @@ export default function Counter() {
 
 ```js
 // cart.js
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 export const cart = store({
   name: 'cart',
@@ -65,7 +65,7 @@ export const cart = store({
   when the store is created and is saved on every change, under `qat:<name>`.
 - **`devtools: true`** logs every action with a snapshot to `window.__QAT_DEVTOOLS__.log`, and
   `window.__QAT_DEVTOOLS__.stores[name]()` returns the current state.
-- **`redact: ['token']`**: those fields' values never leave the page through `@qat/devtools`
+- **`redact: ['token']`**: those fields' values never leave the page through `@qatjs/devtools`
   (`snapshot()`, `report()`, the action log): their ids are listed instead ([dev](dev.md#snapshot-replay-repro)).
 
 ```jsx
@@ -81,7 +81,7 @@ export default function CartButton({ product }) {
 
 ```js
 // catalog.js
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 export const catalog = store({
   name: 'catalog',
@@ -102,7 +102,7 @@ A field of a `cold` store that nothing has read for `after` milliseconds goes **
 - Its next read brings it back:
   - at once, while the browser still holds the value (until the garbage collector clears it);
   - else from IndexedDB, asynchronously. Meanwhile the read returns a copy of the field's initial
-    value, `pending(catalog)` (from `@qat/core/cold`) is `true`, and what read the field reruns when it
+    value, `pending(catalog)` (from `@qatjs/core/cold`) is `true`, and what read the field reruns when it
     is back.
 - Rows still referenced elsewhere (a derived's filtered list) come back as the same objects, with
   what was written to them.
@@ -111,11 +111,11 @@ What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
 
 **Rules:**
 - Write `cold` in the `store({ … })` literal: the compiler sees it there. A module with a cold
-  store uses `@qat/core/cold`'s store, which behaves the same; @qat/store's own bytes do not change.
+  store uses `@qatjs/core/cold`'s store, which behaves the same; @qatjs/store's own bytes do not change.
 - A field's initial value always stays in memory: fill a large store with an action (a load),
   not in `state`.
 - While `pending`, replace a field with `set()` or an assignment (that wins over the restore). A
-  write in place into the stand-in copy is lost, and `qat dev` says so in the console.
+  write in place into the stand-in copy is lost, and `qatjs dev` says so in the console.
 - Never cold:
   - a value IndexedDB cannot clone (functions, DOM nodes);
   - a `redact` field (its value never leaves the page);
@@ -123,7 +123,7 @@ What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
   - a store on a server, or in a browser without IndexedDB.
 - "Not read" is the rule, not "no subscribers". A store cannot count its readers without a hook the
   core does not have (D288), and a bound field going cold is harmless: nothing is written.
-- `@qat/devtools` shows a cold field greyed, "in IndexedDB", with its size, without bringing it
+- `@qatjs/devtools` shows a cold field greyed, "in IndexedDB", with its size, without bringing it
   back.
 - `keep` pages do not go cold yet (that needs the router's keep, which is frozen; after Phase 14).
 
@@ -131,7 +131,7 @@ What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
 
 ```js
 // stores/draft.js
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 export const draft = store({
   name: 'draft',
@@ -148,7 +148,7 @@ before the store reads it. The written migrations run in order (`migrate[2]` tur
 version 2), then the fields are taken as this version has them: one it no longer has is dropped,
 a new one starts at its initial value. The version is saved beside the state.
 
-The build says when a migration must be written. `qat compress` compares each store with the same
+The build says when a migration must be written. `qatjs compress` compares each store with the same
 store in the builds it keeps (`dist/versions.json`):
 
 - a field added with a start a missing value can take (`null`, `0`, `''`, `false`, `[]`, `{}`), or
@@ -157,8 +157,8 @@ store in the builds it keeps (`dist/versions.json`):
   field added with another start: `QX-STORE-MIGRATION-NEEDED`, and the build stops. Raise
   `version` and write its `migrate`. Nothing is guessed.
 
-A store with `version` compiles to `@qat/store/version` (442 B over the store), as `cold` does to
-`@qat/core/cold`.
+A store with `version` compiles to `@qatjs/store/version` (442 B over the store), as `cold` does to
+`@qatjs/core/cold`.
 
 ## One store per tree: `store.scoped`
 
@@ -168,7 +168,7 @@ component that owns the tree and provide it:
 
 ```jsx
 // panel.qx
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 import { Filters } from './tokens.js'
 
 export default function Panel({ children }) {

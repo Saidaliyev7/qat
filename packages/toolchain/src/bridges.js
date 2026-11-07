@@ -14,7 +14,7 @@ export const VUE_FLAGS = { __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: '
 /** what the Angular CLI defines in a production build (its dev-mode checks and messages removed) */
 export const ANGULAR_DEFS = { ngDevMode: 'false', ngI18nClosureMode: 'false' }
 
-const OWN = /^(qat|@qat\/|vue$|@vue\/|@angular\/|react$|react-dom|rxjs|tslib)/
+const OWN = /^(qat|@qatjs\/|vue$|@vue\/|@angular\/|react$|react-dom|rxjs|tslib)/
 /** @type {Map<string, Framework | null>} */ const packages = new Map()
 
 /** a package's framework, from its package.json (cached by the package's directory) */

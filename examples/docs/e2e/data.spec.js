@@ -41,7 +41,7 @@ test('agents: with a report (fixture), the leaderboard, failure breakdown, categ
   test.setTimeout(90_000)
   const out = 'dist-fixture'
   rmSync(join(site, out), { recursive: true, force: true })
-  const qat = join(site, '../../packages/toolchain/bin/qat.js')
+  const qat = join(site, '../../packages/toolchain/bin/qatjs.js')
   const r = spawnSync(process.execPath, [qat, 'compress', site, '--out', out], { env: { ...process.env, QAT_DOCS_DATA: 'e2e/fixtures' }, encoding: 'utf8' })
   expect(r.status, r.stderr).toBe(0)
   const server = await preview({ root: site, out, port: 0, log: null })

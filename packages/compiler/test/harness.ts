@@ -8,40 +8,40 @@ const out = root + 'packages/compiler/test/.out/'
 mkdirSync(out, { recursive: true })
 const rt = (f: string) => JSON.stringify(root + 'packages/qat/src/' + f)
 export const ENTRIES: Record<string, string> = {
-  '@qat/core': rt('index.ts'),
-  '@qat/core/deep': rt('deep.ts'),
-  '@qat/core/deep/collections': rt('deep-collections.ts'),
-  '@qat/core/boundary': rt('boundary.ts'),
-  '@qat/core/transition': rt('transitions.ts'),
-  '@qat/core/element': rt('element.ts'),
-  '@qat/core/props': rt('props.ts'),
-  '@qat/core/portal': rt('portal.ts'),
-  '@qat/core/dynamic': rt('dynamic.ts'),
-  '@qat/core/style': rt('style.ts'),
-  '@qat/core/keep': rt('keep.ts'),
-  '@qat/core/schedule': rt('schedule.ts'),
-  '@qat/load': JSON.stringify(root + 'packages/compiler/test/load-stub.ts'),
-  '@qat/core/events': JSON.stringify(out + 'qat-events.ts'),
-  '@qat/core/collections': rt('collections.ts'),
-  '@qat/core/collections/delta': JSON.stringify(out + 'qat-delta.ts'),
-  '@qat/core/i18n': JSON.stringify(out + 'qat-i18n.ts'),
-  '@qat/head': JSON.stringify(out + 'qat-head.ts'),
-  '@qat/core/live': JSON.stringify(out + 'qat-live.ts'),
-  '@qat/core/secret': rt('secret.ts'),
+  '@qatjs/core': rt('index.ts'),
+  '@qatjs/core/deep': rt('deep.ts'),
+  '@qatjs/core/deep/collections': rt('deep-collections.ts'),
+  '@qatjs/core/boundary': rt('boundary.ts'),
+  '@qatjs/core/transition': rt('transitions.ts'),
+  '@qatjs/core/element': rt('element.ts'),
+  '@qatjs/core/props': rt('props.ts'),
+  '@qatjs/core/portal': rt('portal.ts'),
+  '@qatjs/core/dynamic': rt('dynamic.ts'),
+  '@qatjs/core/style': rt('style.ts'),
+  '@qatjs/core/keep': rt('keep.ts'),
+  '@qatjs/core/schedule': rt('schedule.ts'),
+  '@qatjs/load': JSON.stringify(root + 'packages/compiler/test/load-stub.ts'),
+  '@qatjs/core/events': JSON.stringify(out + 'qat-events.ts'),
+  '@qatjs/core/collections': rt('collections.ts'),
+  '@qatjs/core/collections/delta': JSON.stringify(out + 'qat-delta.ts'),
+  '@qatjs/core/i18n': JSON.stringify(out + 'qat-i18n.ts'),
+  '@qatjs/head': JSON.stringify(out + 'qat-head.ts'),
+  '@qatjs/core/live': JSON.stringify(out + 'qat-live.ts'),
+  '@qatjs/core/secret': rt('secret.ts'),
 }
-// (@qat/core/events imports `qat`: its copy here imports the runtime sources, so both share one owner tree)
-writeFileSync(out + 'qat-events.ts', readFileSync(root + 'packages/qat/src/on.ts', 'utf8').replace(/from '@qat\/core'/, `from ${rt('index.ts')}`))
-// (and so do the entries over the core that import `@qat/core`, their own siblings by their source paths)
-writeFileSync(out + 'qat-live.ts', readFileSync(root + 'packages/qat/src/live.ts', 'utf8').replace(/from '@qat\/core'/, `from ${rt('index.ts')}`))
-writeFileSync(out + 'qat-head.ts', readFileSync(root + 'packages/head/src/index.ts', 'utf8').replace(/from '@qat\/core'/, `from ${rt('index.ts')}`))
+// (@qatjs/core/events imports `qat`: its copy here imports the runtime sources, so both share one owner tree)
+writeFileSync(out + 'qat-events.ts', readFileSync(root + 'packages/qat/src/on.ts', 'utf8').replace(/from '@qatjs\/core'/, `from ${rt('index.ts')}`))
+// (and so do the entries over the core that import `@qatjs/core`, their own siblings by their source paths)
+writeFileSync(out + 'qat-live.ts', readFileSync(root + 'packages/qat/src/live.ts', 'utf8').replace(/from '@qatjs\/core'/, `from ${rt('index.ts')}`))
+writeFileSync(out + 'qat-head.ts', readFileSync(root + 'packages/head/src/index.ts', 'utf8').replace(/from '@qatjs\/core'/, `from ${rt('index.ts')}`))
 for (const [name, file] of [['qat-delta.ts', 'incremental.ts'], ['qat-i18n.ts', 'i18n.ts']])
-  writeFileSync(out + name, readFileSync(root + 'packages/qat/src/' + file, 'utf8').replace(/from '@qat\/core'/g, `from ${rt('index.ts')}`).replace(/from '\.\/([\w-]+)'/g, (m, f) => `from ${rt(f + '.ts')}`))
+  writeFileSync(out + name, readFileSync(root + 'packages/qat/src/' + file, 'utf8').replace(/from '@qatjs\/core'/g, `from ${rt('index.ts')}`).replace(/from '\.\/([\w-]+)'/g, (m, f) => `from ${rt(f + '.ts')}`))
 
 let n = 0
 
 /**
- * The runtime compiled modules run against: the sources with the `@qat/load` stand-in (default),
- * or the built `qat` package with the real `@qat/load` (one module graph: `@qat/load` imports `qat`).
+ * The runtime compiled modules run against: the sources with the `@qatjs/load` stand-in (default),
+ * or the built `qat` package with the real `@qatjs/load` (one module graph: `@qatjs/load` imports `qat`).
  */
 export type Runtime = 'src' | 'packages'
 const LOAD_SRC = JSON.stringify(root + 'packages/load/src/index.ts')
@@ -91,8 +91,8 @@ export async function load(files: string | Record<string, string>, options: Comp
     if (errors.length) throw new Error(`${name}: ` + errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n'))
     // (a dynamic import() too: a component loaded on first render, 10b B1)
     const code = r.code.replace(/(from |import |import\()'([^']+)'/g, (m, kw, spec) => {
-      if (runtime === 'packages' && (spec === '@qat/core' || spec.startsWith('@qat/core/'))) return m
-      if (runtime === 'packages' && spec === '@qat/load') return kw + LOAD_SRC
+      if (runtime === 'packages' && (spec === '@qatjs/core' || spec.startsWith('@qatjs/core/'))) return m
+      if (runtime === 'packages' && spec === '@qatjs/load') return kw + LOAD_SRC
       if (ENTRIES[spec]) return kw + ENTRIES[spec]
       const local = spec.replace(/^\.\//, '')
       if (local in set) return kw + JSON.stringify('./' + outName(local))
@@ -105,7 +105,7 @@ export async function load(files: string | Record<string, string>, options: Comp
 
 /** mount `Comp` with props into a fresh container in document.body */
 export async function mount(Comp: any, props: Record<string, unknown> = {}, runtime: Runtime = 'src') {
-  const { render, component } = runtime === 'packages' ? await import('@qat/core') : await import('../../qat/src/index')
+  const { render, component } = runtime === 'packages' ? await import('@qatjs/core') : await import('../../qat/src/index')
   const host = document.createElement('div')
   document.body.append(host)
   const dispose = render(() => component(Comp, props) as any, host)

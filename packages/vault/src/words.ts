@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/vault/words` (Phase 13.2, D319): the recovery code. 128 random bits as 12 words of the
+ * `@qatjs/vault/words` (Phase 13.2, D319): the recovery code. 128 random bits as 12 words of the
  * BIP-39 English list — 11 bits a word, the last word carrying a 4-bit checksum (the first bits of
  * the entropy's SHA-256) — and back. Only BIP-39's encoding is used, not its seed derivation: the
- * vault derives its keys from the entropy with HKDF. `@qat/vault` loads it when a code is shown
+ * vault derives its keys from the entropy with HKDF. `@qatjs/vault` loads it when a code is shown
  * or typed, so the list is not in its bytes.
  *
  * The list: BIP-39 English (github.com/bitcoin/bips, bip-0039/english.txt) as the `bip39` package

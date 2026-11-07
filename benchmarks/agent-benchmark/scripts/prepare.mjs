@@ -6,7 +6,7 @@ import { join } from 'node:path'
 export const BENCH = join(import.meta.dirname, '..')
 const HOW = {
   react: (api, dev) => `This is a React app (Vite). Start the API with \`node ../api.mjs ${api}\`, then the dev server with \`API_URL=http://localhost:${api} npx vite --port ${dev}\`; \`npx vite build\` checks the build. Put your code in \`src/\`.`,
-  qat: (api, dev) => `This is a Qat app. Start the API with \`node ../api.mjs ${api}\`, then the dev server with \`npx qat dev --port ${dev} --proxy /api=http://localhost:${api}\`; \`npx qat check --json\` prints diagnostics and \`npx qat compress\` checks the build. Put your code in \`src/\`.`,
+  qat: (api, dev) => `This is a Qat app. Start the API with \`node ../api.mjs ${api}\`, then the dev server with \`npx qatjs dev --port ${dev} --proxy /api=http://localhost:${api}\`; \`npx qatjs check --json\` prints diagnostics and \`npx qatjs compress\` checks the build. Put your code in \`src/\`.`,
 }
 
 /**

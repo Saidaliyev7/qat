@@ -1,5 +1,5 @@
 // Builds the panel's two hosts from src/ (the same code):
-//   dist/page/       the drawer `qat dev --devtools` serves at /@qat/devtools/ (drawer.js; the panel
+//   dist/page/       the drawer `qatjs dev --devtools` serves at /@qatjs/devtools/ (drawer.js; the panel
 //                    is a chunk loaded when the drawer opens)
 //   dist/extension/  the browser extension, unpacked (load it with chrome://extensions → Load
 //                    unpacked), and dist/qat-devtools-extension.zip — packaged here, never published

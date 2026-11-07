@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { runStatics, withStatics } from '../src/static-eval.js'
 
 const ws = join(import.meta.dirname, '.out/static-eval')

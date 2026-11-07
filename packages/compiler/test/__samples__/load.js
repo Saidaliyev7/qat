@@ -1,5 +1,5 @@
-import { branch, insert, template } from '@qat/core'
-import { createLoad } from '@qat/load'
+import { branch, insert, template } from '@qatjs/core'
+import { createLoad } from '@qatjs/load'
 const _tpl$1 = /*#__PURE__*/ template('<p></p>')
 export default function User(props) {
   const user = createLoad(({ signal }) => fetch('/api/users/' + props.id, { signal }).then((r) => r.json()))

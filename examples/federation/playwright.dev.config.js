@@ -1,10 +1,10 @@
 import { defineConfig } from '@playwright/test'
 import { origin, port } from './ports.js'
 
-// HMR across federation: the shell in `qat dev` with payments from its own `qat dev` (via
+// HMR across federation: the shell in `qatjs dev` with payments from its own `qatjs dev` (via
 // --remote); account and widgets — and the built shell and payments, for --shell — from their
 // dist/. Every server on a port the system picks (ports.js).
-const qat = 'node ../../packages/toolchain/bin/qat.js'
+const qat = 'node ../../packages/toolchain/bin/qatjs.js'
 const preview = (app) => ({ command: `${qat} preview ${app} --port ${port[app]}`, url: `${origin(app)}/qat.json`, reuseExistingServer: false, timeout: 60_000 })
 
 export default defineConfig({

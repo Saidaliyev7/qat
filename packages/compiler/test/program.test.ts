@@ -210,7 +210,7 @@ export default function A() {
     expect(node(g, 'A.inject:Theme')).toMatchObject({ kind: 'inject', token: { spec: './keys.js', name: 'Theme' } })
   })
   it('a form, a bind:, a local function a handler calls (followed), the props object', () => {
-    const g = graph(`import { form } from '@qat/form'
+    const g = graph(`import { form } from '@qatjs/form'
 export default function F(props: { start: string }) {
   let f = form({ email: { required: true } })
   let text = state(props.start)
@@ -227,8 +227,8 @@ export default function F(props: { start: string }) {
 
 describe('plain modules and route tables (the analysis the boundary checks use; compileRoutes)', () => {
   it('a store: its fields (state, derived, actions), what derived fields read, what actions write', () => {
-    const g = moduleGraph('src/cart.js', `import { store } from '@qat/store'
-import { signal, computed } from '@qat/core'
+    const g = moduleGraph('src/cart.js', `import { store } from '@qatjs/store'
+import { signal, computed } from '@qatjs/core'
 export const flag = signal(false)
 export const twice = computed(() => flag() ? 2 : 1)
 export const cart = store({
@@ -247,8 +247,8 @@ export const cart = store({
     expect(g.exports).toEqual({ flag: 'flag', twice: 'twice', cart: 'cart' })
   })
   it('a route table: a node per route, what it renders, the remotes it mounts, its split points', () => {
-    const r = compileRoutes(`import { layout, page, router } from '@qat/router'
-import { remote } from '@qat/federate'
+    const r = compileRoutes(`import { layout, page, router } from '@qatjs/router'
+import { remote } from '@qatjs/federate'
 export default router({
   '/': layout('./shell.qx', { '/': page('./home.qx'), '/u/:id': page('./user.qx', { catch: './oops.qx', budget: '20kb' }) }),
   '/pay/**': remote('payments', './routes'),
@@ -320,7 +320,7 @@ describe('.qx and .tsx: the same component, the same subgraph (ids differ only b
     edges: g.edges,
     exports: g.exports,
     reexports: g.reexports,
-    imports: g.imports.filter((i) => i.spec !== '@qat/core'),
+    imports: g.imports.filter((i) => i.spec !== '@qatjs/core'),
   })
   for (const [name, [qx, tsx]] of Object.entries(PAIRS))
     it(name, () => {

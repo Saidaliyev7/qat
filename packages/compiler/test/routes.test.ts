@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { compileRoutes } from '../src/index'
 
-const src = `import { router, page, layout, guard } from '@qat/router'
+const src = `import { router, page, layout, guard } from '@qatjs/router'
 import { isAdmin } from './auth.js'
 export default router({
   '/': page('./pages/home.qx'),
@@ -54,34 +54,34 @@ describe('compileRoutes', () => {
     expect(r.dts).toContain('href: RoutePath | `${RoutePath}?${string}` | `${RoutePath}#${string}`')
   })
   it('a federation remote mounted with remote() is a valid link prefix (its pages are typed in the remote)', () => {
-    const m = compileRoutes(`import { router, page } from '@qat/router'\nimport { remote } from '@qat/federate'\nexport default router({ '/': page('./pages/home.qx'), '/pay/**': remote('payments', './routes') })\n`)
+    const m = compileRoutes(`import { router, page } from '@qatjs/router'\nimport { remote } from '@qatjs/federate'\nexport default router({ '/': page('./pages/home.qx'), '/pay/**': remote('payments', './routes') })\n`)
     expect(m.dts).toContain("type RoutePath = `/` | `/pay` | `/pay/${string}`")
     expect(m.routes.map((x) => x.path)).toEqual(['/'])
   })
   it('resume: a remote() mount hands resume its route wrapper; a remote’s own table numbers its routes with its name', () => {
-    const shell = compileRoutes(`import { router, page } from '@qat/router'\nimport { remote } from '@qat/federate'\nexport default router({ '/': page('./pages/home.qx'), '/pay/**': remote('payments', './routes', { ssr: 'import' }), '/a/**': remote('account') })\n`, { resume: true })
+    const shell = compileRoutes(`import { router, page } from '@qatjs/router'\nimport { remote } from '@qatjs/federate'\nexport default router({ '/': page('./pages/home.qx'), '/pay/**': remote('payments', './routes', { ssr: 'import' }), '/a/**': remote('account') })\n`, { resume: true })
     expect(shell.code).toContain("remote('payments', './routes', { ssr: 'import' }, __qat_route)")
     expect(shell.code).toContain("remote('account', undefined, undefined, __qat_route)")
     expect(shell.code).toContain('__qat_route(0, () => import(')
-    const remote = compileRoutes(`import { page } from '@qat/router'\nexport default { '/': page('./pages/checkout.qx'), '/:id': page('./pages/receipt.qx', { load: ({ params }) => params.id }) }\n`, { resume: true, prefix: 'payments' })
+    const remote = compileRoutes(`import { page } from '@qatjs/router'\nexport default { '/': page('./pages/checkout.qx'), '/:id': page('./pages/receipt.qx', { load: ({ params }) => params.id }) }\n`, { resume: true, prefix: 'payments' })
     expect(remote.code).toContain(`__qat_route("payments:0", () => import('./pages/checkout.qx'))`)
     // (a remote's pages do not navigate by delta: their paths are relative to the shell's mount)
     expect(remote.code).toContain(`__qat_load("payments:1", ({ params }) => params.id, 0)`)
     // (without resume, nothing changes)
-    expect(compileRoutes(`import { remote } from '@qat/federate'\nexport default router({ '/pay/**': remote('payments', './routes') })`).code).toContain("remote('payments', './routes') })")
+    expect(compileRoutes(`import { remote } from '@qatjs/federate'\nexport default router({ '/pay/**': remote('payments', './routes') })`).code).toContain("remote('payments', './routes') })")
   })
 })
 
 describe('compileRoutes: speculative navigation (additions §6.2)', () => {
-  const spec = `import { router, page } from '@qat/router'
+  const spec = `import { router, page } from '@qatjs/router'
 export default router({
   '/': page('./pages/home.qx'),
   '/p/:id': page('./pages/product.qx', { load: ({ params }) => fetch('/api/' + params.id), speculate: true }),
 }, { catch: './pages/error.qx' })
 `
-  it('a table with `speculate: true` is built through @qat/router/speculate', () => {
+  it('a table with `speculate: true` is built through @qatjs/router/speculate', () => {
     const r = compileRoutes(spec)
-    expect(r.code.startsWith("import { speculate as __qat_speculate } from '@qat/router/speculate'\n")).toBe(true)
+    expect(r.code.startsWith("import { speculate as __qat_speculate } from '@qatjs/router/speculate'\n")).toBe(true)
     expect(r.code).toContain("export default __qat_speculate(router, {\n  '/': page(() => import('./pages/home.qx')),")
     expect(r.routes.map((x) => [x.path, !!x.speculate])).toEqual([
       ['/', false],
@@ -100,7 +100,7 @@ export default router({
   })
 })
 
-describe('compileRoutes with a base (qat compress --base)', () => {
+describe('compileRoutes with a base (qatjs compress --base)', () => {
   it('the top-level keys, redirect literals, guard redirects and to.* get the prefix; the types and routes do not', async () => {
     const r = compileRoutes(src, { base: '/shop' })
     expect(r.code).toContain(`"/shop/": page(`)
@@ -128,15 +128,15 @@ describe('compileRoutes with a base (qat compress --base)', () => {
   })
   it('{ code }: the prefix is an expression the browser evaluates, declared on the first line', () => {
     const r = compileRoutes(src, { base: { code: `B()` } })
-    expect(r.code.split('\n')[0]).toBe(`const __qat_base = B(); import { router, page, layout, guard } from '@qat/router'`)
+    expect(r.code.split('\n')[0]).toBe(`const __qat_base = B(); import { router, page, layout, guard } from '@qatjs/router'`)
     expect(r.code.split('\n').length).toBe(compileRoutes(src).code.split('\n').length)
     expect(r.code).toContain(`[(__qat_base + "/users")]: layout(`)
     expect(r.code).toContain('"home": () => `${__qat_base}/`')
   })
 })
 
-describe('compileRoutes: dev and recording builds name each route load (@qat/devtools)', () => {
-  const table = `import { router, page, layout } from '@qat/router'
+describe('compileRoutes: dev and recording builds name each route load (@qatjs/devtools)', () => {
+  const table = `import { router, page, layout } from '@qatjs/router'
 export default router({
   '/': page('./pages/home.qx', { load: () => 1 }),
   '/p': layout('./layouts/p.qx', {

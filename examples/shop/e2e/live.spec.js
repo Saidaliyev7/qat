@@ -1,4 +1,4 @@
-// The stock count is live (Phase 12 B2, D313): qat dev and qat preview serve the shop's hub
+// The stock count is live (Phase 12 B2, D313): qatjs dev and qatjs preview serve the shop's hub
 // (server/live.js) at /__qat/live; the count lives in SQLite. Another process writes the warehouse
 // database — the page is pushed the new count, and only that node changes. Server-rendered
 // (QAT_MODE=server), the first HTML already has the count: the server render read it in process.
@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 
-test.skip(!['dev', 'preview'].includes(process.env.QAT_SERVER ?? '') && !process.env.QAT_MODE, 'qat dev and qat preview serve the live hub')
+test.skip(!['dev', 'preview'].includes(process.env.QAT_SERVER ?? '') && !process.env.QAT_MODE, 'qatjs dev and qatjs preview serve the live hub')
 
 /** the warehouse's database, as server/live.js makes it (it opens it at the first live request) */
 const warehouse = () => {

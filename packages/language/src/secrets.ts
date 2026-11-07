@@ -5,7 +5,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { secretFlows, usesSecrets } from '@qat/compiler'
+import { secretFlows, usesSecrets } from '@qatjs/compiler'
 import { card } from './cards'
 
 const DOCS = 'https://github.com/Saidaliyev7/qat/blob/main/docs/secrets.md'

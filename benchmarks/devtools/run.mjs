@@ -1,17 +1,17 @@
-// What the devtools cost in dev (Phase 8, the owner's request after D214): @qat/devtools (the
-// action log, the per-await attribution) and the `--devtools` agent and drawer, against `qat dev`
+// What the devtools cost in dev (Phase 8, the owner's request after D214): @qatjs/devtools (the
+// action log, the per-await attribution) and the `--devtools` agent and drawer, against `qatjs dev`
 // with none of them, on two pages:
 //
 //   shop    examples/shop /products/1 (a route load, a keyed load, a form field, the cart store)
 //   heavy   a generated scale-app route (benchmarks/scale/generate.js --routes 20): every route
 //           renders all 300 components: about 7,400 elements, 300 component instances
 //
-// The configurations (one `qat dev` without and one with `--devtools` per app):
+// The configurations (one `qatjs dev` without and one with `--devtools` per app):
 //
-//   none      qat dev; @qat/devtools answered with an empty module (an app without it)
-//   package   qat dev as the shop runs it: @qat/devtools records (the action log, hot.k/hot.w)
-//   closed    qat dev --devtools, the drawer closed (the agent wraps the platform; no panel)
-//   open      qat dev --devtools, the drawer open (the panel and the graph loaded)
+//   none      qatjs dev; @qatjs/devtools answered with an empty module (an app without it)
+//   package   qatjs dev as the shop runs it: @qatjs/devtools records (the action log, hot.k/hot.w)
+//   closed    qatjs dev --devtools, the drawer closed (the agent wraps the platform; no panel)
+//   open      qatjs dev --devtools, the drawer open (the panel and the graph loaded)
 //
 // What is measured, each run in a fresh browser context, configurations interleaved, medians:
 //
@@ -36,7 +36,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { cpus, loadavg, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import { dev } from '@qat/toolchain/src/dev.js'
+import { dev } from '@qatjs/toolchain/src/dev.js'
 
 const here = import.meta.dirname
 const repo = join(here, '../..')
@@ -52,9 +52,9 @@ const CONFIGS = ['none', 'package', 'closed', 'open']
 const app = join(here, 'app')
 if (ONLY.includes('heavy') && !existsSync(join(app, 'src/routes.js'))) execFileSync(process.execPath, [join(repo, 'benchmarks/scale/generate.js'), '--routes', '20', '--components', '300', '--out', '../devtools/app'], { stdio: 'inherit' })
 if (ONLY.includes('heavy')) {
-  // (the generated app, with @qat/devtools beside it as the shop has it: a devDependency)
+  // (the generated app, with @qatjs/devtools beside it as the shop has it: a devDependency)
   const pkg = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
-  pkg.devDependencies = { '@qat/devtools': '*' }
+  pkg.devDependencies = { '@qatjs/devtools': '*' }
   writeFileSync(join(app, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
 }
 
@@ -173,7 +173,7 @@ async function micro(page) {
     }
     el.remove()
     // `await` inside a user event's handler: as compiled in dev (`hot.w(hot.k(), await x)`), and plain
-    const { hot } = await import('/@qat/hmr.js')
+    const { hot } = await import('/@qatjs/hmr.js')
     const A = 5000
     const run = (instrumented) =>
       new Promise((resolve) => {
@@ -195,10 +195,10 @@ async function micro(page) {
     const m = (xs) => xs.sort((a, b) => a - b)[xs.length >> 1]
     out.awaitInstrumented = m(awaits.map((a) => a[0]))
     out.awaitPlain = m(awaits.map((a) => a[1]))
-    // @qat/devtools' snapshot() and report(), when it is there (ms), and the size of the log
+    // @qatjs/devtools' snapshot() and report(), when it is there (ms), and the size of the log
     const dt = G.__qat_devtools_api
     if (dt?.snapshot) {
-      const { report } = await import('@qat/devtools')
+      const { report } = await import('@qatjs/devtools')
       const t0 = performance.now()
       const s = dt.snapshot()
       const t1 = performance.now()
@@ -210,7 +210,7 @@ async function micro(page) {
       out.snapshotBytes = JSON.stringify(s).length
       out.logEntries = dt.actions().length
     }
-    // the dev client's registration queue when nothing takes it over (an app without @qat/devtools)
+    // the dev client's registration queue when nothing takes it over (an app without @qatjs/devtools)
     out.queued = Array.isArray(G.__qat_dev_reg) ? G.__qat_dev_reg.length : 0
     return out
   })
@@ -234,18 +234,18 @@ const results = {}
 for (const name of ONLY) {
   const P = PAGES[name]
   const servers = { plain: await dev({ root: P.root, port: 0, log: null }), devtools: await dev({ root: P.root, port: 0, devtools: true, log: null }) }
-  // (@qat/devtools' URL in the import map: `none` answers it with an empty module)
+  // (@qatjs/devtools' URL in the import map: `none` answers it with an empty module)
   const html = await (await fetch(new URL(P.url, servers.plain.url))).text()
   const map = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1])
-  const devtoolsURL = map.imports['@qat/devtools']
-  if (!devtoolsURL) throw new Error(`${name}: @qat/devtools is not in the import map`)
+  const devtoolsURL = map.imports['@qatjs/devtools']
+  if (!devtoolsURL) throw new Error(`${name}: @qatjs/devtools is not in the import map`)
   const rows = Object.fromEntries(CONFIGS.map((c) => [c, []]))
 
   async function once(config) {
     const server = config === 'closed' || config === 'open' ? servers.devtools : servers.plain
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     // (every configuration intercepts requests, so that each pays the interception's cost; only
-    // `none` answers @qat/devtools, with an empty module)
+    // `none` answers @qatjs/devtools, with an empty module)
     const stub = new URL(devtoolsURL, server.url).pathname
     await context.route((u) => config === 'none' && u.pathname === stub, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export {}\n' }))
     await context.addInitScript(OBSERVE(P.ready))
@@ -261,7 +261,7 @@ for (const name of ONLY) {
       const m = await page.evaluate(() => {
         const nav = /** @type {PerformanceNavigationTiming} */ (performance.getEntriesByType('navigation')[0])
         const b = globalThis.__bench
-        const panel = performance.getEntriesByType('resource').find((e) => /\/@qat\/devtools\/panel/.test(e.name))
+        const panel = performance.getEntriesByType('resource').find((e) => /\/@qatjs\/devtools\/panel/.test(e.name))
         return {
           ready: b.ready,
           dcl: nav.domContentLoadedEventEnd,
@@ -269,7 +269,7 @@ for (const name of ONLY) {
           blocking: b.long.filter(([s]) => s < 3000).reduce((n, [, d]) => n + Math.max(0, d - 50), 0),
           panelLoaded: panel ? panel.responseEnd : null,
           elements: document.getElementsByTagName('*').length,
-          // (the dev client's registrations, queued when nothing takes them over: an app without @qat/devtools)
+          // (the dev client's registrations, queued when nothing takes them over: an app without @qatjs/devtools)
           queuedAtLoad: Array.isArray(globalThis.__qat_dev_reg) ? globalThis.__qat_dev_reg.length : 0,
         }
       })
@@ -308,5 +308,5 @@ env.loadavgAfter = loadavg().map(r2)
 
 const out = join(here, 'results', LABEL + '.json')
 mkdirSync(join(here, 'results'), { recursive: true })
-writeFileSync(out, JSON.stringify({ $comment: 'benchmarks/devtools/run.mjs: what @qat/devtools and the --devtools agent and drawer cost in qat dev. Times in ms unless named µs (micro: µs per call); heap in bytes; medians of `runs` interleaved runs.', env, results }, null, 2) + '\n')
+writeFileSync(out, JSON.stringify({ $comment: 'benchmarks/devtools/run.mjs: what @qatjs/devtools and the --devtools agent and drawer cost in qatjs dev. Times in ms unless named µs (micro: µs per call); heap in bytes; medians of `runs` interleaved runs.', env, results }, null, 2) + '\n')
 console.log(`\n→ ${out}\n${env.uptimeBefore}\n${env.uptimeAfter}`)

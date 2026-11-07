@@ -4,7 +4,7 @@ The route table is a module named `routes.js`; its default export is the app's r
 
 ```js
 // routes.js
-import { router, page, layout, guard, redirect, notFound } from '@qat/router'
+import { router, page, layout, guard, redirect, notFound } from '@qatjs/router'
 import { api } from './api.js'
 import { session } from './session.js'
 
@@ -30,7 +30,7 @@ export default router({
 
 ```js
 // main.js
-import { render } from '@qat/core'
+import { render } from '@qatjs/core'
 import routes from './routes.js'
 
 render(routes, document.getElementById('app'))
@@ -54,7 +54,7 @@ render(routes, document.getElementById('app'))
   makes the listed parts interactive first; `paths` lists a route's entries for `--static`. See
   [server rendering](server.md).
 - **Audiences**: `page(p, { audience: ['officer', 'admin'] })` keeps the route only in those
-  audiences' builds: `qat compress --audience officer` writes `dist/officer/` without the routes
+  audiences' builds: `qatjs compress --audience officer` writes `dist/officer/` without the routes
   that do not name `officer`, and without everything only they reach. A link to such a route from
   code another audience's build ships is a compile error. See
   [audience builds](compress.md#audience-builds).
@@ -98,11 +98,11 @@ export default function Shell() {
 ```
 
 - `routes.pending()` is true while a navigation runs; `routes.pending.to()` is where it is going.
-- To navigate from code, `navigate(to, { replace? })` from `@qat/router` uses the app's router, so
+- To navigate from code, `navigate(to, { replace? })` from `@qatjs/router` uses the app's router, so
   a page does not import `routes.js`:
 
   ```jsx
-  import { navigate } from '@qat/router'
+  import { navigate } from '@qatjs/router'
 
   export default function Done() {
     mount(() => setTimeout(() => navigate('/'), 3000))
@@ -131,7 +131,7 @@ export default function Shell() {
 its module and data are prefetched and the main thread is idle; the click only inserts it, then runs
 its `mount` and effects. Its `load` runs before any click, so it must be idempotent. At most 2 pages
 are held, each for 30 s, none on `saveData`, 2g or low memory, and only under a layout already
-shown. The compiler then loads `@qat/router/speculate` (1.4 kB).
+shown. The compiler then loads `@qatjs/router/speculate` (1.4 kB).
 
 ## `keep`
 
@@ -143,7 +143,7 @@ query), least recently used first out; an evicted instance is disposed normally.
 
 ```jsx
 // pages/products.qx
-import { params, query } from '@qat/router'
+import { params, query } from '@qatjs/router'
 
 export default function Products() {
   const p = params() // reactive: p.id
@@ -157,7 +157,7 @@ Writing a `query` signal updates the URL (replacing the history entry); navigati
 
 ## Typed routes
 
-The compiler reads `routes.js` and generates `routes.d.ts` next to it (`qat check` and the build
+The compiler reads `routes.js` and generates `routes.d.ts` next to it (`qatjs check` and the build
 write it). Links are typed from the page files' names:
 
 ```jsx

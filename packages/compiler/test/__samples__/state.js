@@ -1,5 +1,5 @@
-import { insert, on, signal, template } from '@qat/core'
-import { deep } from '@qat/core/deep'
+import { insert, on, signal, template } from '@qatjs/core'
+import { deep } from '@qatjs/core/deep'
 const _tpl$1 = /*#__PURE__*/ template('<button><!> / <!></button>')
 export default function Counter() {
   const count = signal(0)

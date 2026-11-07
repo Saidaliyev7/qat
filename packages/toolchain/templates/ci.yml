@@ -1,5 +1,5 @@
-# CI for this app (written by `qat init --template`): the compiler's diagnostics — `qat check` passes
-# with zero — then the build, `qat compress`. No configuration: the app's files are the configuration.
+# CI for this app (written by `qatjs init --template`): the compiler's diagnostics — `qatjs check` passes
+# with zero — then the build, `qatjs compress`. No configuration: the app's files are the configuration.
 name: ci
 on:
   push:
@@ -16,5 +16,5 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx qat check
-      - run: npx qat compress
+      - run: npx qatjs check
+      - run: npx qatjs compress

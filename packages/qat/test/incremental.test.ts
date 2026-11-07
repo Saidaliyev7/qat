@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// 10b B6, D291: collection chains in delta mode (`@qat/core/collections/delta`) against the chain as
+// 10b B6, D291: collection chains in delta mode (`@qatjs/core/collections/delta`) against the chain as
 // written. Each chain runs over a deep store of 600 rows (above the 500 floor); the first write builds
 // the per-element graph, the rest go through it. Random writes:
 // a price, a quantity across the filter's edge (entered, left, stayed, changed), a category (a
@@ -7,10 +7,10 @@
 // replaced, a signal a callback reads, a write read back inside a batch. After each one the delta
 // result equals the chain's. The built package is what runs (`qat`, as an app imports it).
 import { describe, expect, it } from 'vitest'
-import { batch, computed, root, signal } from '@qat/core'
-import { avg, count, groupBy, sortBy, sum } from '@qat/core/collections'
-import { type End, type Stage, incremental } from '@qat/core/collections/delta'
-import { deep } from '@qat/core/deep'
+import { batch, computed, root, signal } from '@qatjs/core'
+import { avg, count, groupBy, sortBy, sum } from '@qatjs/core/collections'
+import { type End, type Stage, incremental } from '@qatjs/core/collections/delta'
+import { deep } from '@qatjs/core/deep'
 
 type Row = { id: number; name: string; price: number; qty: number; cat: string; open: boolean; meta: { w: number }; f: number }
 let seed = 1
@@ -102,7 +102,7 @@ const WRITES: [string, (rows: Row[], list: { set(v: Row[]): void }) => void][] =
   ['two writes in a batch', (rows) => batch(() => ((rows[rand(rows.length)].price = rand(100)), (rows[rand(rows.length)].qty = rand(5) - 1)))],
 ]
 
-describe('@qat/core/collections/delta: every chain equals the chain as written, through random writes', () => {
+describe('@qatjs/core/collections/delta: every chain equals the chain as written, through random writes', () => {
   it('has the corpus: ≥ 40 chains, each operator, every filter transition, invertible and not, signals in callbacks', () => {
     expect(CHAINS.length).toBeGreaterThanOrEqual(40)
   })

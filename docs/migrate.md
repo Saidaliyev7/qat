@@ -1,13 +1,13 @@
-# Migrating from React: `qat migrate`
+# Migrating from React: `qatjs migrate`
 
 ```sh
-qat migrate react-checkout --audit
-qat migrate react-checkout --dry
-qat migrate react-checkout
-qat migrate react-checkout --to qx
+qatjs migrate react-checkout --audit
+qatjs migrate react-checkout --dry
+qatjs migrate react-checkout
+qatjs migrate react-checkout --to qx
 ```
 
-`qat migrate <dir>` rewrites a React app in place, with the [React → Qat dictionary](README.md#react--qat).
+`qatjs migrate <dir>` rewrites a React app in place, with the [React → Qat dictionary](README.md#react--qat).
 The default target is standard `.tsx` — the smaller diff, and your `tsc`, Prettier and ESLint keep
 working ([tsx.md](tsx.md)); `--to qx` goes all the way. `--dry` reports without writing; `--json`
 prints the report as data.
@@ -17,7 +17,7 @@ code in the comment. Every React construct it meets is counted, so you know how 
 
 ## On an app we did not write
 
-`qat migrate` was run on [ts-redux-react-realworld-example-app](https://github.com/angelguzmaning/ts-redux-react-realworld-example-app)
+`qatjs migrate` was run on [ts-redux-react-realworld-example-app](https://github.com/angelguzmaning/ts-redux-react-realworld-example-app)
 (the RealWorld "Conduit" app in React 17 + Redux Toolkit + react-router 5; MIT; commit `cb39756`):
 44 source files, 2,423 lines, plus 18 test files (2,352 lines) that migrate leaves as they are.
 Coverage counts every React construct, including what migrate does not know: a scan of its output
@@ -74,17 +74,17 @@ All the way, on the same app (Phase 6):
 
 | Step | Result |
 |---|---|
-| `qat migrate --keep-unconverted` | 296 of 302 constructs converted (98%), **1 file bridged** (the header, a React 17 island), `tsconfig.json` set for Qat: the app runs at once (checked in Chrome with its API stubbed) |
-| `qat migrate --ai`, through `qat mcp` | the 6 TODOs left (5 guard values, 1 `NavLink`) put to the agent: **2 proposals** (one answer wrote all five guards from the Redux store), both applied; no TODO and no island left; the guards redirect as before |
-| `qat check` afterwards | 0 type errors in the migrated source (with `useUnknownInCatchVariables: false`, which migrate sets for a project written for TypeScript 4.3); the 18 test files are still React's and report theirs |
+| `qatjs migrate --keep-unconverted` | 296 of 302 constructs converted (98%), **1 file bridged** (the header, a React 17 island), `tsconfig.json` set for Qat: the app runs at once (checked in Chrome with its API stubbed) |
+| `qatjs migrate --ai`, through `qatjs mcp` | the 6 TODOs left (5 guard values, 1 `NavLink`) put to the agent: **2 proposals** (one answer wrote all five guards from the Redux store), both applied; no TODO and no island left; the guards redirect as before |
+| `qatjs check` afterwards | 0 type errors in the migrated source (with `useUnknownInCatchVariables: false`, which migrate sets for a project written for TypeScript 4.3); the 18 test files are still React's and report theirs |
 
 Left on this app after the first step: those five guards' value (one TODO each) and one `NavLink`; in `.qx` also one
 component whose several roots have text between them (`.qx` roots are elements; `.tsx` handles it).
 
 **A 32k-line app builds** (Phase 14 D): HospitalRun's frontend at `c45aa100` (CRA 3, Redux,
 react-query 2, `@hospitalrun/components`).
-- `qat migrate --write-package` converts 1,531 of 1,709 constructs (90%) in 0.8 s.
-- `qat compress` builds it in 1.9 s: 137 chunks, 8.1 kB of initial JS.
+- `qatjs migrate --write-package` converts 1,531 of 1,709 constructs (90%) in 0.8 s.
+- `qatjs compress` builds it in 1.9 s: 137 chunks, 8.1 kB of initial JS.
 
 What it needed, done by migrate now:
 - `react`/`react-dom` stay while a React library is kept (its components run in islands, on
@@ -97,31 +97,31 @@ What it needed, done by migrate now:
 
 What it needed by hand: the browser packages of the Node built-ins PouchDB imports (`events`,
 `util`, `assert`, `stream-browserify`, `crypto-browserify`, `process`). CRA's webpack 4 put them
-in; `qat compress` names each one (QX-COMPRESS-UNRESOLVED) and uses it once it is installed.
+in; `qatjs compress` names each one (QX-COMPRESS-UNRESOLVED) and uses it once it is installed.
 
 It does not start in the browser before its TODOs are done (184 constructs: `useHistory`,
 `useSelector`, react-query 2's hooks): the root layout's `useSelector` stops it.
 
 ```sh
-qat migrate react-checkout --write-package --dry
+qatjs migrate react-checkout --write-package --dry
 ```
 
 On the RealWorld app, `--write-package` removes `react`, `react-dom`, `react-redux`,
 `react-router-dom`, `react-scripts`, `@types/react*` and `@testing-library/react`, adds `qat`,
-`@qat/router`, `@qat/store`, `@qat/toolchain` and `@testing-library/dom`, keeps Redux Toolkit,
-axios, ramda, date-fns and the rest, and moves `start`/`build` to `qat dev`/`qat compress`
+`@qatjs/router`, `@qatjs/store`, `@qatjs/toolchain` and `@testing-library/dom`, keeps Redux Toolkit,
+axios, ramda, date-fns and the rest, and moves `start`/`build` to `qatjs dev`/`qatjs compress`
 (`react-scripts test` has no qat equivalent: it says so).
 
 ## What is left
 
 ```sh
-qat migrate react-checkout --keep-unconverted
+qatjs migrate react-checkout --keep-unconverted
 ```
 
 - **`--keep-unconverted`** makes the app run on day one.
   - A component file that still holds React, or a `// TODO:qat`, stays React. Its original is kept
     as `<name>.react.tsx` and its migrated name mounts it as an island: `island()` from
-    `@qat/bridge-react/island`, with the app's own React (18+ with `createRoot`, 17 with `render`).
+    `@qatjs/bridge-react/island`, with the app's own React (18+ with `createRoot`, 17 with `render`).
   - What the island imports that migrate changed (a hook, a component) comes along as React too,
     as `.react` copies of the originals. What migrate left alone (a store, types, services) is
     shared, so an island and the Qat pages read the same store.
@@ -130,21 +130,21 @@ qat migrate react-checkout --keep-unconverted
     failing.
   - `--write-package` keeps React and the packages the islands import.
   - On the RealWorld app, the header (one `NavLink`) runs as React and everything else is Qat.
-- **`--ai`** puts each remaining `// TODO:qat` to the agent connected to `qat mcp`, through MCP
+- **`--ai`** puts each remaining `// TODO:qat` to the agent connected to `qatjs mcp`, through MCP
   sampling.
   - What goes with it: the file, the React original, the React → Qat dictionary and the project's
     `AGENTS.md`.
   - The proposal is shown as a diff and applied only when you answer yes (`--yes` applies without
-    asking); `qat check` runs at the end.
-  - `qat mcp` must be running for the project: open your agent there, connected as in
+    asking); `qatjs check` runs at the end.
+  - `qatjs mcp` must be running for the project: open your agent there, connected as in
     [dev.md](dev.md#for-agents-qat-mcp-qat-explain).
 
 ## The state flow first: `--map`
 
 ```sh
-qat migrate react-checkout --map
-qat migrate react-checkout --map --json
-qat migrate react-checkout --apply-map
+qatjs migrate react-checkout --map
+qatjs migrate react-checkout --map --json
+qatjs migrate react-checkout --apply-map
 ```
 
 The first prints Markdown with a Mermaid graph. `--json` prints `{ schema: 1, components, contexts,
@@ -181,8 +181,8 @@ On three apps we did not write (pinned commits; read, never installed or run):
 ## The build config: `--config`
 
 ```sh
-qat migrate webpack-dashboard --config webpack.config.js --dry
-qat migrate webpack-dashboard --config webpack.config.js
+qatjs migrate webpack-dashboard --config webpack.config.js --dry
+qatjs migrate webpack-dashboard --config webpack.config.js
 ```
 
 Qat has no config file, so a webpack or Vite config (`--config vite.config.ts`) becomes the
@@ -202,13 +202,13 @@ plugin constructors and their options).
 | Module Federation (webpack's plugin, Vite's) | `qat.federate.js` |
 | splitChunks, optimization, manualChunks | convention, delete: `page()` boundaries are the chunks |
 | loaders: babel/ts/swc, css/style, postcss, sass, assets | nothing (Qat does it), `postcss.config.*`, `.scss` with sass-embedded |
-| plugins: MiniCssExtract, Copy (public/), ForkTsChecker, BundleAnalyzer, Workbox | nothing, `public/`, `qat check`, `--analyze`, `--pwa` |
+| plugins: MiniCssExtract, Copy (public/), ForkTsChecker, BundleAnalyzer, Workbox | nothing, `public/`, `qatjs check`, `--analyze`, `--pwa` |
 | other Vite plugins | `package.json#qat.plugins` (qat runs Vite plugins) |
 | anything else (svgr, CSS Modules, a rewrite in a proxy, `performance`, unknown plugins) | manual, with what to do |
 
 Each section is reported as `mapped`, `convention` (nothing to write: delete it) or `MANUAL`. The
 old config is removed only when nothing is manual; otherwise it stays, for the rows you finish by
-hand. Run it after the code step (`qat migrate <dir>`): the alias rewrites name the files as they
+hand. Run it after the code step (`qatjs migrate <dir>`): the alias rewrites name the files as they
 are then. `--json` prints the report (schema `migrate-config`).
 
 | config | sections mapped | manual | the file |
@@ -223,12 +223,12 @@ are then. `--json` prints the report (schema `migrate-config`).
 ```
 react                  replaced by            qat
 react-dom              replaced by            qat (render)
-react-router-dom       replaced by            @qat/router
-@tanstack/react-query  replaced by            @qat/load
-zustand                replaced by            @qat/store
+react-router-dom       replaced by            @qatjs/router
+@tanstack/react-query  replaced by            @qatjs/load
+zustand                replaced by            @qatjs/store
 styled-components      replaced by            <style> in .qx (class and style:--var bindings)
-react-hook-form        replaced by            @qat/form
-react-helmet-async     replaced by            @qat/head
+react-hook-form        replaced by            @qatjs/form
+react-helmet-async     replaced by            @qatjs/head
 @mui/material          keep via bridge-react  React components: mount them in a bridge-react island (its own React copy)
 recharts               keep via bridge-react  React components: mount them in a bridge-react island (its own React copy)
 clsx                   replaced by            class:name={…} bindings (or keep: it works as is)
@@ -236,11 +236,11 @@ date-fns               works as is            framework-independent
 zod                    works as is            framework-independent
 next                   no equivalent          a React framework (routing, SSR, server components): the app moves, not the package
 @vitejs/plugin-react   replaced by            nothing (qat compiles JSX)
-vite                   replaced by            qat dev / qat compress
+vite                   replaced by            qatjs dev / qatjs compress
 typescript             works as is            framework-independent
 ```
 
-(`@reduxjs/toolkit` and `redux` are framework-independent: works as is, with `@qat/store` as the
+(`@reduxjs/toolkit` and `redux` are framework-independent: works as is, with `@qatjs/store` as the
 Qat-native alternative; `@testing-library/react` is replaced by `@testing-library/dom`; `@types/x`
 follows `x`.)
 
@@ -249,7 +249,7 @@ bridge-react**: React components you keep for now, each in an island with its ow
 ([federation](federation.md#react-remotes)). **No equivalent**: the app moves off it.
 
 The same tables classify import specifiers: `auditImports(['react-dom/client', '@mui/material/Button'])`
-from `@qat/toolchain/src/migrate.js` is a pure function (no `node_modules` lookup unless you pass
+from `@qatjs/toolchain/src/migrate.js` is a pure function (no `node_modules` lookup unless you pass
 `metadata`). The migrate playground on the docs site runs it, with `convert()`, in the browser
 (`packages/toolchain/dist/browser/qat-migrate.js`, built by `build-browser.mjs`).
 
@@ -272,11 +272,11 @@ src/theme.js → src/theme.js: 2/2 automatic
 ```
 
 (`--to qx`: 118 of 122, 97%.) Every converted file compiles with no diagnostics, and after
-`--write-package`, `qat check` on the sample gives 0 errors (17 warnings). What else to know:
+`--write-package`, `qatjs check` on the sample gives 0 errors (17 warnings). What else to know:
 
 - **Run it with `--write-package`** to run the result: without it, package.json still lists React
-  and no `qat`, and `qat dev` has nothing to serve (migrate says so). `--write-package` takes React
-  and its libraries out, puts in `qat` and the `@qat/*` packages the code imports, and sets
+  and no `qat`, and `qatjs dev` has nothing to serve (migrate says so). `--write-package` takes React
+  and its libraries out, puts in `qat` and the `@qatjs/*` packages the code imports, and sets
   `qat.lint` `class-unknown` to `warn`: the classes the React app used with no CSS rule, which React
   never checked, are warnings until you define them. Two things stay, and it says which: a package
   the migrated code still imports (a hand-left `useSelector` keeps `react-redux` until its
@@ -286,7 +286,7 @@ src/theme.js → src/theme.js: 2/2 automatic
 - **What is left is marked in the file.** Each construct migrate could not convert gets a
   `// TODO:qat` line under the file's imports (`hook useHistory (5×): not converted, still React`),
   as well as a line in the report.
-- **Run it once.** On a project whose sources already import `@qat/core`, it converts nothing and says
+- **Run it once.** On a project whose sources already import `@qatjs/core`, it converts nothing and says
   so; `--write-package` then writes package.json alone.
 - **A `.tsx` made from a `.jsx`** starts with `// @ts-nocheck` and a note: its code never had
   types, so TypeScript's strict checks would fail on it first. Add the types, then remove the
@@ -323,11 +323,11 @@ received `query` would see its first value forever; `migrate` passes `() => quer
 ## From Angular
 
 ```sh
-qat migrate my-angular-app --audit
-qat migrate my-angular-app --map
-qat migrate my-angular-app --dry
-qat migrate my-angular-app --write-package
-qat migrate my-angular-app --keep-unconverted
+qatjs migrate my-angular-app --audit
+qatjs migrate my-angular-app --map
+qatjs migrate my-angular-app --dry
+qatjs migrate my-angular-app --write-package
+qatjs migrate my-angular-app --keep-unconverted
 ```
 
 The same command, on an Angular 17+ standalone app: `@angular/core` in its dependencies, or an
@@ -336,8 +336,8 @@ flags are the React ones:
 - `--dry` reports without writing, `--json` gives the report as data;
 - `--audit` says what each dependency becomes;
 - `--write-package` swaps Angular's packages for Qat's and `ng serve`/`ng build` for
-  `qat dev`/`qat compress`;
-- `--ai` hands each `// TODO:qat` left to the agent connected to `qat mcp`.
+  `qatjs dev`/`qatjs compress`;
+- `--ai` hands each `// TODO:qat` left to the agent connected to `qatjs mcp`.
 
 Each converted file replaces the Angular one: a component's `.ts`, its template and its stylesheet
 become one `.qx`. `index.html` moves to the app's root with Qat's entry. The helpers the
@@ -363,19 +363,19 @@ converted code uses are written to `src/qat-migrate/`:
 | `@ViewChild`/`viewChild`, `#ref` | `let x` + `ref={x}` |
 | `@if`/`*ngIf` (`; else`, `as`), `@for`/`*ngFor` (`track`, `$index`, `$first`…, `@empty`), `@switch`, `@let`, `@defer`, `<ng-container>`, `<ng-content>` | `{if}`, `{for}` + `key`, `{switch}`, the expression where the name is read, the content at once, its children, `{children}` |
 | `[prop]`, `[class.x]`, `[style.x.px]`, `[attr.x]`, `[ngClass]`, `[ngStyle]`, `(event)`, `(keyup.enter)`, `[(ngModel)]`, `[(x)]` | the attribute, `class:x`, `style:x`, the attribute, `class:` per key, `style`, `on:event`, a key check, `bind:value`/`bind:checked`, `bind:x` |
-| pipes: `date`, `currency`, `number`, `percent`, `json`, `uppercase`, `slice`, `keyvalue`, `async`, the app's own, `translate` | Intl helpers, JavaScript, the converted pipe's function, `t()` from @qat/core/i18n |
+| pipes: `date`, `currency`, `number`, `percent`, `json`, `uppercase`, `slice`, `keyvalue`, `async`, the app's own, `translate` | Intl helpers, JavaScript, the converted pipe's function, `t()` from @qatjs/core/i18n |
 | `jhiTranslate` / `translate` attributes (+ `translateValues`) | `{t(key, values)}` |
 | a root service (`providedIn: 'root'`, `@Service()`) | its class, and its one instance exported (`export const orders = new OrdersService()`) |
 | a service a component provides; an `InjectionToken` | `provide(X, new X())` there and `inject(X)` below; a root factory's value, or a `provide` key |
 | `inject(X)`, constructor injection | the service's instance |
 | `HttpClient`, an interceptor (`req.clone({ url, setHeaders })`, `next(req)`) | `http.get/post/…`, promises; `http.use(fn)` with the same function |
-| the routes: `component`, `loadComponent`, `children`, `loadChildren`, `redirectTo`, `**`, `canActivate`/`canMatch`, `resolve`, the bootstrapped component | @qat/router's table: `page`, `layout`, a redirect, `*`, `guard(ngGuard([...]))`, the page's `load` (the page gets the values as `data`), the root layout |
+| the routes: `component`, `loadComponent`, `children`, `loadChildren`, `redirectTo`, `**`, `canActivate`/`canMatch`, `resolve`, the bootstrapped component | @qatjs/router's table: `page`, `layout`, a redirect, `*`, `guard(ngGuard([...]))`, the page's `load` (the page gets the values as `data`), the root layout |
 | `router.navigate([...])`, `routerLink`, `snapshot.params`/`queryParams`, `route.params`/`data` streams, `NavigationEnd` | `navigate(path)`, `href`, `params()` / the URL's, an effect re-run on each navigation (`routeChanged()`) |
 | `FormGroup`, `FormBuilder.group`, `Validators.*`, `formControlName`, `[formGroup]`, `.value`, `.valid`, `.patchValue`, `.reset`, `get('x')?.errors?.required` | `form({ … })` with the rules as the schema, `ref={f.field('x')}`, `f.values`, `f.valid`, `Object.assign(f.values, …)`, `f.reset()`, `invalidBy(f, 'x', 'required')` (the field's `ValidityState`) |
 | a lone `FormControl`, `[formControl]` | a `state`, `bind:value` |
 | `app.config.ts`: `withInterceptors([...])`, `provideAppInitializer(fn)` | `http.use` in order; `initializers`, run by `main.js` before it renders |
 | Angular Material: card, form field, label, error, hint, icon, divider, toolbar, list, grid, select/option, progress, sidenav, expansion panel, chips (display), button and input looks, `matTooltip` | HTML elements with the Material class kept (`<article class="mat-card">`), `title` |
-| `mat-checkbox`, `mat-slide-toggle`, `mat-radio-group`, `mat-button-toggle-group`, `mat-menu` + trigger, `mat-tab-group`, `mat-table`, the date picker, `mat-slider`, MatSnackBar | qat/ui's `Checkbox`, `Toggle`, `RadioGroup`, `Segmented`, `Menu`, `Tabs` (`qat add` them); a `<table>` with `{for}` and `{switch}`; `type="date"`; `type="range"`; `toast()` |
+| `mat-checkbox`, `mat-slide-toggle`, `mat-radio-group`, `mat-button-toggle-group`, `mat-menu` + trigger, `mat-tab-group`, `mat-table`, the date picker, `mat-slider`, MatSnackBar | qat/ui's `Checkbox`, `Toggle`, `RadioGroup`, `Segmented`, `Menu`, `Tabs` (`qatjs add` them); a `<table>` with `{for}` and `{switch}`; `type="date"`; `type="range"`; `toast()` |
 | `<fa-icon>` (angular-fontawesome), `FaIconLibrary.addIcons` | `<FaIcon>` on FontAwesome's own svg-core, `library.add` |
 | `*rxLet` / `*ngrxLet` | `{if}` with its value named |
 
@@ -407,12 +407,12 @@ counts too).
 | [jhipster-sample-app](https://github.com/jhipster/jhipster-sample-app) `6b000b5` (Apache-2.0; Angular 22) | 13.1k | 2,482 of 2,585, **96.0%** | third-party components 106 of 119 (the 13 left are ng-bootstrap's); RxJS 85% |
 
 With `--keep-unconverted`, a component not converted in full stays Angular, mounted through
-@qat/bridge-angular. The app's components its template uses stay with it, because an Angular
+@qatjs/bridge-angular. The app's components its template uses stay with it, because an Angular
 template renders Angular components only. The rest converts at 98.6%, 95.7% and 96.1%, while
 339, 2,453 and 1,977 constructs keep running as Angular.
 
 **The two large apps build.** ng-matero and jhipster-sample-app, converted with
-`--write-package` and installed as it wrote package.json, pass `qat compress`:
+`--write-package` and installed as it wrote package.json, pass `qatjs compress`:
 - ng-matero: 3.9 s, 112 chunks, 7.9 kB of initial JS;
 - jhipster: 1.5 s, 65 chunks, 8.2 kB, after one step by hand.
 
@@ -426,7 +426,7 @@ What it took, done by migrate now:
 
 jhipster's step by hand: `angular.json` runs two esbuild plugins of its own, an i18n merge and
 some defines. migrate names them as TODOs. Ported as one Rollup plugin in
-`package.json#qat.plugins` (30 lines), they are what `qat compress` needed.
+`package.json#qat.plugins` (30 lines), they are what `qatjs compress` needed.
 
 Neither app starts in the browser before its TODOs are done, and the first one stops it. For
 ng-matero that is the `inject()` of a library service (ngx-permissions, `MatDialog`); for
@@ -434,7 +434,7 @@ jhipster, `NgbModal`. That is 252 and 113 `// TODO:qat` lines, listed by kind in
 
 **It runs.** RealWorld, converted, was built and opened in Chromium against the live RealWorld API.
 The person's part was five `alt` texts: the source's `<img>`s have none, and Qat refuses an image
-without one. Its `qat compress` takes 0.26 s, with 22 chunks and 7.8 kB of initial JS. In dev and
+without one. Its `qatjs compress` takes 0.26 s, with 22 chunks and 7.8 kB of initial JS. In dev and
 in the build, these flows work:
 - the feed loads, through the converted interceptors and the initializer;
 - an article opens;
@@ -448,13 +448,13 @@ the converter, with a fixture case.
 already does: a store module per stateful root service, an API module per request-only service,
 `provide`/`inject` for a component's provider, a token's factory as its value. `--apply-map`
 lists them. The unsafe ones need a person:
-- `qat api` when the repository has an OpenAPI spec;
+- `qatjs api` when the repository has an OpenAPI spec;
 - a stateless service read by one class, folded into it;
 - the interceptors.
 
 ### The DI graph first: `--map`
 
-`qat migrate <dir> --map` prints the services (root or provided, and what each holds: state,
+`qatjs migrate <dir> --map` prints the services (root or provided, and what each holds: state,
 requests), who injects them, the tokens and the interceptors, as Markdown with a Mermaid graph or
 as `--json`. It took 20–54 ms on the apps above.
 

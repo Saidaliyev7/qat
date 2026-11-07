@@ -1,7 +1,7 @@
 {
-  "name": "@qat/sync-yjs",
+  "name": "@qatjs/sync-yjs",
   "version": "0.9.0-rc.2",
-  "description": "Rich text for qat/sync: a Yjs document carried by the same relay (@qat/sync-server, qat dev), its texts and maps as signals. Optional; qat/sync covers lists and maps.",
+  "description": "Rich text for qat/sync: a Yjs document carried by the same relay (@qatjs/sync-server, qatjs dev), its texts and maps as signals. Optional; qat/sync covers lists and maps.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -22,11 +22,11 @@
     "build": "node ../../scripts/build.js sync-yjs && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*",
+    "@qatjs/core": "workspace:*",
     "yjs": "^13.6.0"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*",
+    "@qatjs/core": "workspace:*",
     "yjs": "13.6.33"
   }
 }

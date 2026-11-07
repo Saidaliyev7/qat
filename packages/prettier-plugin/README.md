@@ -1,14 +1,14 @@
-# @qat/prettier-plugin
+# @qatjs/prettier-plugin
 
 Prettier for `.qx` files.
 
 ```sh
-pnpm add -D prettier @qat/prettier-plugin
+pnpm add -D prettier @qatjs/prettier-plugin
 ```
 
 ```json
 // .prettierrc
-{ "plugins": ["@qat/prettier-plugin"] }
+{ "plugins": ["@qatjs/prettier-plugin"] }
 ```
 
 `prettier --write .` then formats `.qx` files too (the parser is `qx`, chosen from the extension).
@@ -54,7 +54,7 @@ The file is turned into TSX that Prettier can format: each block becomes a place
 `|` in modifiers a `$`, `<style>` a placeholder statement. Placeholders are as wide as the text
 they stand for, so lines break where the final text needs it. After Prettier's TypeScript printer,
 the placeholders are written back, and the stylesheet comes from Prettier's CSS printer. The
-compiler's scanner (`layout()` from `@qat/compiler`) finds the syntax to replace, so the plugin
+compiler's scanner (`layout()` from `@qatjs/compiler`) finds the syntax to replace, so the plugin
 reads `.qx` exactly as the compiler does.
 
 `formatQx(source, options)` is exported for tools that want the transform without Prettier's file

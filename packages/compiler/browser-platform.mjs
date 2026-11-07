@@ -1,5 +1,5 @@
 // The esbuild plugin that makes a bundle of the compiler run in the browser (D99, D118), shared by
-// build-browser.mjs (@qat/compiler/browser) and packages/toolchain/build-browser.mjs (the migrate
+// build-browser.mjs (@qatjs/compiler/browser) and packages/toolchain/build-browser.mjs (the migrate
 // playground's engine): src/platform.ts → src/platform.browser.ts, and oxc's WASM parser loaded
 // from its own .wasm, compiled while it downloads.
 import { readFileSync } from 'node:fs'

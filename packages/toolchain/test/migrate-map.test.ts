@@ -1,4 +1,4 @@
-// `qat migrate --map` (9c B5): a React app's state flow and the proposals it leads to — Contexts
+// `qatjs migrate --map` (9c B5): a React app's state flow and the proposals it leads to — Contexts
 // provided together or sharing their consumers → one store(), a prop passed down through
 // components that only pass it on → provide/inject, a local useReducer and a slice read by one
 // component → component state — and --apply-map's safe ones, which migrate then converts.
@@ -60,7 +60,7 @@ function app(name: string) {
   return dir
 }
 
-describe('qat migrate --map', () => {
+describe('qatjs migrate --map', () => {
   it('the proposals: a store for the Contexts, provide/inject for the prop, state for the reducer and the slice', () => {
     const m = mapProject(app('map-app'))
     const titles = m.proposals.map((p) => `${p.safe ? 'safe ' : ''}${p.title}`)

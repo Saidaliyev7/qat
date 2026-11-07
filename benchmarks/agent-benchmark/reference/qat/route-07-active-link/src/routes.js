@@ -1,4 +1,4 @@
-import { layout, page, router } from '@qat/router'
+import { layout, page, router } from '@qatjs/router'
 
 export default router({
   '/': layout('./layouts/shell.qx', {

@@ -29,5 +29,5 @@ jobs:
       # (seconds: size-limit, the frozen packages, the core's units, qat/ui — a frozen-package
       # overshoot never reaches main unseen, D267)
       - run: pnpm size
-      - name: qat dev (start, one transform, an HMR message) and qat compress examples/shop
+      - name: qatjs dev (start, one transform, an HMR message) and qatjs compress examples/shop
         run: node scripts/ci/smoke.mjs

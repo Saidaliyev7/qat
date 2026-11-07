@@ -1,4 +1,4 @@
-// `qat compress` (main spec §9): the shop's production build — route chunks, the shared qat chunk,
+// `qatjs compress` (main spec §9): the shop's production build — route chunks, the shared qat chunk,
 // hashes, the preload manifest, CSS extracted (the entry's inlined), env, dev code stripped (the HMR
 // runtime is 0 B of dist/), source maps; and a generated 10k-line app under the TS-phase budget (5 s).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -22,26 +22,26 @@ beforeAll(async () => {
   }
 }, 30_000)
 
-describe('qat compress on examples/shop', () => {
-  it('every page() is its own chunk; what every route needs of qat and @qat/* is one chunk, the rest goes with the routes that use it', () => {
+describe('qatjs compress on examples/shop', () => {
+  it('every page() is its own chunk; what every route needs of qat and @qatjs/* is one chunk, the rest goes with the routes that use it', () => {
     const routes = r.chunks.filter((c) => c.route?.includes('pages/')).map((c) => c.route)
     expect(routes).toEqual(expect.arrayContaining(['src/pages/home.qx', 'src/pages/cart.tsx', 'src/pages/checkout.qx', 'src/pages/products/detail.qx', 'src/pages/products/list.qx']))
-    const shared = r.chunks.find((c) => c.file.startsWith('qat-') && c.packages.includes('@qat/core'))!
-    expect(shared.packages).toEqual(expect.arrayContaining(['@qat/core', '@qat/router', '@qat/store']))
-    // (exact route sets: @qat/form only for the two routes with a form, never in the initial chunk)
-    expect(shared.packages).not.toContain('@qat/form')
+    const shared = r.chunks.find((c) => c.file.startsWith('qat-') && c.packages.includes('@qatjs/core'))!
+    expect(shared.packages).toEqual(expect.arrayContaining(['@qatjs/core', '@qatjs/router', '@qatjs/store']))
+    // (exact route sets: @qatjs/form only for the two routes with a form, never in the initial chunk)
+    expect(shared.packages).not.toContain('@qatjs/form')
     const form = r.chunks.find((c) => c.file.startsWith('form-'))!
-    expect(form.packages).toEqual(['@qat/form'])
+    expect(form.packages).toEqual(['@qatjs/form'])
     const sets = Object.fromEntries(r.report.routes.map((x: any) => [x.path, x.chunks]))
     expect(sets['/checkout']).toContain('form.js')
     expect(sets['/contact']).toContain('form.js')
     expect(sets['/']).not.toContain('form.js')
-    // (an opt-in entry, @qat/form/offline, is merged into the one page that imports it)
-    // (@qat/ui's az loader rides with the route whose copied qat/ui component reads its words — the
+    // (an opt-in entry, @qatjs/form/offline, is merged into the one page that imports it)
+    // (@qatjs/ui's az loader rides with the route whose copied qat/ui component reads its words — the
     // checkout's <Field>, 9c B1 — and the words themselves are a chunk of their own, loaded on an az
     // page only: 10b B1, D284)
-    for (const c of r.chunks.filter((c) => c !== shared && c !== form && c.route !== 'src/pages/contact.qx' && c.packages.some((p) => p !== '@qat/ui'))) expect(c.packages.filter((p) => p !== '@qat/ui').length).toBe(1)
-    expect(r.chunks.filter((c) => c.packages.length === 1 && c.packages[0] === '@qat/ui').map((c) => c.file.replace(/-[\w-]{8}\.js$/, ''))).toContain('az')
+    for (const c of r.chunks.filter((c) => c !== shared && c !== form && c.route !== 'src/pages/contact.qx' && c.packages.some((p) => p !== '@qatjs/ui'))) expect(c.packages.filter((p) => p !== '@qatjs/ui').length).toBe(1)
+    expect(r.chunks.filter((c) => c.packages.length === 1 && c.packages[0] === '@qatjs/ui').map((c) => c.file.replace(/-[\w-]{8}\.js$/, ''))).toContain('az')
     const contact = readFileSync(join(dist, 'assets', r.chunks.find((c) => c.route === 'src/pages/contact.qx')!.file), 'utf8')
     expect(contact).toContain('qat-form') // the offline queue
     expect(readFileSync(join(dist, 'assets', shared.file), 'utf8')).not.toContain('qat-form')
@@ -78,10 +78,10 @@ describe('qat compress on examples/shop', () => {
   it('dev code is stripped: the HMR runtime and the router’s dev hook are 0 B of dist/', () => {
     const js = files(dist).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
     // (and the await attribution: src/api.js's awaits are instrumented in dev and --report only, 9c B1)
-    for (const s of ['/@qat/hmr.js', 'hot.c(', 'hot.s(', '__qat_hot', '__qat_dev', '_hot$css', 'qat.hot', 'import.meta.env', '__qat_pair', 'hot.w(', 'hot.k(']) expect(js).not.toContain(s)
-    // (and the checkout's invariant() rules, with @qat/core/invariant, and nothing of qat/test: 9c B6)
+    for (const s of ['/@qatjs/hmr.js', 'hot.c(', 'hot.s(', '__qat_hot', '__qat_dev', '_hot$css', 'qat.hot', 'import.meta.env', '__qat_pair', 'hot.w(', 'hot.k(']) expect(js).not.toContain(s)
+    // (and the checkout's invariant() rules, with @qatjs/core/invariant, and nothing of qat/test: 9c B6)
     expect(readFileSync(join(process.cwd(), 'examples/shop/src/pages/checkout.qx'), 'utf8')).toContain('invariant(placing <= 1')
-    for (const s of ['__qat_invariant', 'QX-INVARIANT', 'one order at a time', '@qat/core/invariant', '@qat/test', '__qat_h(', 'qatHandler', '__qat_graph']) expect([s, js.includes(s)]).toEqual([s, false])
+    for (const s of ['__qat_invariant', 'QX-INVARIANT', 'one order at a time', '@qatjs/core/invariant', '@qatjs/test', '__qat_h(', 'qatHandler', '__qat_graph']) expect([s, js.includes(s)]).toEqual([s, false])
   })
 
   it('env: public variables are inlined; others never reach dist/', () => {
@@ -95,7 +95,7 @@ describe('qat compress on examples/shop', () => {
   })
 })
 
-describe('qat compress --sourcemap', () => {
+describe('qatjs compress --sourcemap', () => {
   it('--sourcemap writes maps and links them; --sourcemap hidden writes them without the link', async () => {
     await compress({ root: shop, out: '.out/compress-map', sourcemap: true, log: null })
     const linked = files(join(shop, '.out/compress-map/assets')).filter((f) => f.endsWith('.js'))
@@ -111,12 +111,12 @@ describe('qat compress --sourcemap', () => {
   }, 30_000)
 })
 
-describe('qat compress at scale', () => {
+describe('qatjs compress at scale', () => {
   it('10k lines of .qx (100 routes) in under 5 s', async () => {
     const root = join(process.cwd(), 'packages/toolchain/test/.out/big-app')
     rmSync(root, { recursive: true, force: true })
     mkdirSync(join(root, 'src/pages'), { recursive: true })
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'big', private: true, type: 'module', dependencies: { '@qat/core': '*' } }))
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'big', private: true, type: 'module', dependencies: { '@qatjs/core': '*' } }))
     writeFileSync(join(root, 'index.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
     let lines = 0
     const pages = []
@@ -128,7 +128,7 @@ describe('qat compress at scale', () => {
       pages.push(`  () => import('./pages/p${i}.qx'),`)
     }
     writeFileSync(join(root, 'src/shared.js'), 'export const shared = (n) => `#${n}`\n')
-    writeFileSync(join(root, 'src/main.js'), `import { component, render } from '@qat/core'\nconst pages = [\n${pages.join('\n')}\n]\nconst m = await pages[0]()\nrender(() => component(m.default, { title: 'x' }), document.body)\n`)
+    writeFileSync(join(root, 'src/main.js'), `import { component, render } from '@qatjs/core'\nconst pages = [\n${pages.join('\n')}\n]\nconst m = await pages[0]()\nrender(() => component(m.default, { title: 'x' }), document.body)\n`)
     expect(lines).toBeGreaterThanOrEqual(10_000)
     // (a perf gate: a full build each time — no incremental cache — its median in CI against the calibrated limit, D232)
     const times: number[] = []

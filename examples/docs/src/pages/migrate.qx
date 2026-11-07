@@ -1,10 +1,10 @@
-// The migrate playground: paste React, see qat migrate's .tsx and .qx output and the audit of what
+// The migrate playground: paste React, see qatjs migrate's .tsx and .qx output and the audit of what
 // it imports. convert() and auditImports() (packages/toolchain/src/migrate.js) run in the browser
 // from dist/browser/qat-migrate.js, in a Web Worker; the sample's results come with the page.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 import samples from '~docs/samples'
 import Editor from '../components/editor.qx'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 import { createEngine, latest, metrics } from '../play/engine.js'
 import './play.css'
 
@@ -56,7 +56,7 @@ export default function Migrate() {
   return (
     <Head>
       <title i18n-ignore>Migrate playground · Qat</title>
-      <meta name="description" content="Paste a React component and see qat migrate's .tsx and .qx output and the audit of its imports, in your browser." />
+      <meta name="description" content="Paste a React component and see qatjs migrate's .tsx and .qx output and the audit of its imports, in your browser." />
     </Head>
     <section class="play" aria-labelledby="migrate-title">
       <h1 id="migrate-title" lang={locale()}>{t('migratePlay.title')}</h1>

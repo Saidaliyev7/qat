@@ -88,10 +88,10 @@ describe('integration', () => {
     expect(t.host.querySelector('p')!.hasAttribute(attr)).toBe(true)
     expect(t.host.querySelector('span')!.hasAttribute(attr)).toBe(false)
   })
-  it('compile() returns the scoped CSS and registers it with @qat/core/style', () => {
+  it('compile() returns the scoped CSS and registers it with @qatjs/core/style', () => {
     const r = compile(`export default function A() { return <p/> }\n<style>p { margin: 0 }</style>`, { filename: 'x.qx' })
     expect(r.css).toBe(`p[q-${hash('x')}] { margin: 0 }`)
-    expect(r.code).toContain("import { css as _css$ } from '@qat/core/style'")
+    expect(r.code).toContain("import { css as _css$ } from '@qatjs/core/style'")
   })
   it('the <style> does not appear in the output', () => {
     const r = compile(`export default function A() { return <p/> }\n<style>p { margin: 0 }</style>`, { filename: 'x.qx' })

@@ -1,4 +1,4 @@
-import { render } from '@qat/core'
+import { render } from '@qatjs/core'
 import { ready } from './i18n.js'
 import routes from './routes.js'
 

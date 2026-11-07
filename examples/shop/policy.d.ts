@@ -1,6 +1,6 @@
 // Written by qat (from policy.json): the permissions can() accepts. Do not edit.
 export {}
-declare module '@qat/policy' {
+declare module '@qatjs/policy' {
   interface Permissions {
     /** Place an order */
     "orders.place": true

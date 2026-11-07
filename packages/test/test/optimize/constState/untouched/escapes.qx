@@ -1,5 +1,5 @@
 // a write path the compiler cannot follow: the signal handed on, exposed, put in a store
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 function keep(s) {
   return s

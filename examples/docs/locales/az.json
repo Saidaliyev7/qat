@@ -115,7 +115,7 @@
     "category": "Kateqoriya",
     "perCategory": "Tapşırıq kateqoriyaları üzrə",
     "ablation": "Ablyasiya: AGENTS.md",
-    "ablationIntro": "Eyni model {n} tapşırıqda, qat init-in yazdığı AGENTS.md faylı ilə və onsuz.",
+    "ablationIntro": "Eyni model {n} tapşırıqda, qatjs init-in yazdığı AGENTS.md faylı ilə və onsuz.",
     "withAgents": "AGENTS.md ilə",
     "withoutAgents": "Onsuz",
     "tasks": "{n} tapşırıq"
@@ -137,7 +137,7 @@
   },
   "migratePlay": {
     "title": "Köçürmə meydançası",
-    "intro": "React komponentini yapışdırın: qat migrate onu .tsx və .qx formatına çevirir və nələri idxal etdiyini yoxlayır. Brauzerinizdə, ayrıca işçi axında (worker) işləyir.",
+    "intro": "React komponentini yapışdırın: qatjs migrate onu .tsx və .qx formatına çevirir və nələri idxal etdiyini yoxlayır. Brauzerinizdə, ayrıca işçi axında (worker) işləyir.",
     "source": "React mənbə kodu",
     "tsx": ".tsx nəticəsi",
     "qx": ".qx nəticəsi",
@@ -200,7 +200,7 @@
     },
     "shipsNote": "Brauzerin Bill.qx üçün yüklədikləri, gzip: build-in yoxladığı icra mühiti və resume ölçüləri, üstəgəl kompilyasiya olunmuş Bill.qx ({bill}). Faylda heç nə dəyişmir.",
     "findsTitle": "Kompilyator göndərəcəyiniz xətanı tapır.",
-    "findsText": "Hər düymə basılışında sorğu başladan axtarış sahəsi: qat check istifadəçidən əvvəl sətri və düzəlişi göstərir.",
+    "findsText": "Hər düymə basılışında sorğu başladan axtarış sahəsi: qatjs check istifadəçidən əvvəl sətri və düzəlişi göstərir.",
     "speaksTitle": "Artıq sizin dildə danışır.",
     "speaksText": "Bloklu .qx yazın, ya da artıq bildiyiniz .tsx. Kompilyatorun fərqi yoxdur.",
     "same": "Eyni kompilyator, eyni nəticə: hər ikisi {bytes} gzip-ə kompilyasiya olunur, build zamanı ölçülüb.",
@@ -208,15 +208,15 @@
     "reactTitle": "React-dan gəlir.",
     "reactText": "real bir checkout-un {percent} %-ni çevirdi ({constructs} konstruksiyadan {converted}); qalanı təxmin edilmir, siyahıya alınır.",
     "before": "Əvvəl",
-    "after": "Sonra, qat migrate ilə",
+    "after": "Sonra, qatjs migrate ilə",
     "longTitle": "Uzun müddət üçün qurulub.",
     "long": {
       "budgets": "Build zamanı yoxlanan büdcələr",
-      "budgetsText": "Marşruta bayt büdcəsi verin. Aşılanda qat compress marşrutu, ölçüləri və faylları göstərərək dayanır.",
+      "budgetsText": "Marşruta bayt büdcəsi verin. Aşılanda qatjs compress marşrutu, ölçüləri və faylları göstərərək dayanır.",
       "servers": "Heç nə serverlərinizdən çıxmır",
       "serversText": "Sahə göstəriciləri öz domeninizdəki ünvana gedir; başqa ünvan xəta verir. Freymvork özündən heç nə göndərmir.",
       "own": "Sizə məxsus komponentlər",
-      "ownText": "qat add komponenti tətbiqinizə .qx və .tsx olaraq kopyalayır. İzləməli kitabxana versiyası yoxdur: kod sizindir."
+      "ownText": "qatjs add komponenti tətbiqinizə .qx və .tsx olaraq kopyalayır. İzləməli kitabxana versiyası yoxdur: kod sizindir."
     },
     "mit": "MIT lisenziyası ilə açıq mənbə.",
     "footerNav": "Sayt"

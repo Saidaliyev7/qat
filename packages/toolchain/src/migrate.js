@@ -1,11 +1,11 @@
-// `qat migrate` (main spec §11, additions §3 and §5.3): React → Qat, standard `.tsx` by default
+// `qatjs migrate` (main spec §11, additions §3 and §5.3): React → Qat, standard `.tsx` by default
 // (the smaller diff), `--to qx` all the way. A codemod over the oxc AST using the React → Qat
 // dictionary; what it cannot convert is left as `// TODO:qat` with the original in a comment.
 // Every React construct it meets is counted, so the report gives the automatic coverage.
 // `--audit` classifies the dependencies instead.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
-import { compile, qx2tsx } from '@qat/compiler'
+import { compile, qx2tsx } from '@qatjs/compiler'
 import { parseSync } from 'oxc-parser'
 import { relativeURL, specifier } from './paths.js'
 import { RANGE } from './version.js'
@@ -158,7 +158,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     else if (/^react-router(-dom)?$/.test(from)) removeImport.add(st), count('import react-router', true, st.start)
     else if (/^(@tanstack\/react-query|react-query)$/.test(from)) removeImport.add(st), count('import react-query', true, st.start)
     else if (from === 'styled-components' || from === '@emotion/styled') removeImport.add(st), count('import styled-components', true, st.start)
-    else if (from === 'zustand') removeImport.add(st), count('import zustand', true, st.start), extraImports.push(`import { store } from '@qat/store'`)
+    else if (from === 'zustand') removeImport.add(st), count('import zustand', true, st.start), extraImports.push(`import { store } from '@qatjs/store'`)
     else if (from === 'react-dom' || from === 'react-dom/client') removeImport.add(st), count('import react-dom', true, st.start), qatImports.add('render')
   }
   // names imported from react (types used bare: `FormEvent`, `ReactNode`)
@@ -1183,9 +1183,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   const head = []
   const qxFree = new Set(['state', 'derived', 'effect', 'mount', 'inject', 'provide', 'load', 'watch', 'unmount'])
   const fromQat = [...new Set([...(T ? [...qatImports] : [...qatImports].filter((x) => !qxFree.has(x) && x !== 'If' && x !== 'For')), ...runtimeImports])]
-  if (fromQat.length) head.push(`import { ${fromQat.sort().join(', ')} } from '@qat/core'`)
-  if (typeImports.size) head.push(`import type { ${[...typeImports].sort().join(', ')} } from '@qat/core'`)
-  if (routerImports.size) head.push(`import { ${[...routerImports].sort().join(', ')} } from '@qat/router'`)
+  if (fromQat.length) head.push(`import { ${fromQat.sort().join(', ')} } from '@qatjs/core'`)
+  if (typeImports.size) head.push(`import type { ${[...typeImports].sort().join(', ')} } from '@qatjs/core'`)
+  if (routerImports.size) head.push(`import { ${[...routerImports].sort().join(', ')} } from '@qatjs/router'`)
   head.push(...new Set(extraImports))
   let css = null
   if (styled.size) {
@@ -1436,7 +1436,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   if (write && envRuntime.length) {
     const f = join(dir, '.env')
     const text = existsSync(f) ? readFileSync(f, 'utf8') : ''
-    writeFileSync(f, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# qat migrate: read by the app (REACT_APP_* / VITE_*) and defined in no .env file — they came from the\n# build's environment. \`runtime\`: supplied where the app is deployed (docs/dev.md); or set a value here.\n${envRuntime.map((n) => `PUBLIC_${n}=runtime`).join('\n')}\n`)
+    writeFileSync(f, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# qatjs migrate: read by the app (REACT_APP_* / VITE_*) and defined in no .env file — they came from the\n# build's environment. \`runtime\`: supplied where the app is deployed (docs/dev.md); or set a value here.\n${envRuntime.map((n) => `PUBLIC_${n}=runtime`).join('\n')}\n`)
   }
   // an output the compiler rejects is not converted: each error counts against coverage
   for (const r of results) {
@@ -1460,7 +1460,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       e.redirect
         ? `page(() => () => null, { load: () => { throw redirect(${JSON.stringify(e.redirect)}) } })`
         : e.guard
-          ? `guard(() => ${e.guard.locals.length && keepUnconverted ? `(warnOnce(${JSON.stringify(`qat migrate: the guard of this route is not written yet (TODO:qat in routes.js): it lets everyone in`)}), true)` : e.guard.cond}, ${pageOf(e)}, { redirect: ${JSON.stringify(e.guard.redirect)} })`
+          ? `guard(() => ${e.guard.locals.length && keepUnconverted ? `(warnOnce(${JSON.stringify(`qatjs migrate: the guard of this route is not written yet (TODO:qat in routes.js): it lets everyone in`)}), true)` : e.guard.cond}, ${pageOf(e)}, { redirect: ${JSON.stringify(e.guard.redirect)} })`
           : pageOf(e)
     const usesRedirect = project.routes.entries.some((/** @type {any} */ [, e]) => e.redirect)
     const usesGuard = project.routes.entries.some((/** @type {any} */ [, e]) => e.guard)
@@ -1478,7 +1478,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     // that renders nothing, so `/` shows the nav as it did, not a blank page; 14 D M5)
     const has = (/** @type {string} */ p) => project.routes.entries.some((/** @type {any} */ [q]) => q === p)
     const blank = [...(has('/') ? [] : ['/']), ...(has('*') ? [] : ['*'])].map((p) => `\n    ${JSON.stringify(p)}: page(() => () => null), // (the layout alone, as React showed it)`).join('')
-    const code = `// Written by qat migrate from the routes in ${relativeURL(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}${warnOnce}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}${blank}\n  }),\n})\n`
+    const code = `// Written by qatjs migrate from the routes in ${relativeURL(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qatjs/router'\n${[...guardImports.values()].join('')}${warnOnce}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}${blank}\n  }),\n})\n`
     routesFile = join(root, 'routes.js')
     results.push({ file: routesFile, out: routesFile, code, constructs: [], todos: [], generated: true })
     for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (/** @type {any} */ m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relativeURL(dirname(r.out), join(root, y))))}\n`)
@@ -1487,7 +1487,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   }
   // --keep-unconverted (D122): a component file that still holds React (or a TODO:qat) stays React —
   // its original, as <name>.react.<ext> — and its migrated name mounts it as an island with the
-  // app's React (@qat/bridge-react/island). What it imports that migrate changed comes along as
+  // app's React (@qatjs/bridge-react/island). What it imports that migrate changed comes along as
   // React too (their originals, as .react copies); what migrate left alone is shared.
   /** @type {any[]} */ const bridged = []
   /** @type {Set<string>} */ const islandPackages = new Set()
@@ -1505,7 +1505,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       return [base, ...['.tsx', '.ts', '.jsx', '.js'].map((e) => base + e), ...['.tsx', '.ts', '.jsx', '.js'].map((e) => join(base, 'index' + e))].find((p) => original.has(p)) ?? null
     }
     const reactName = (/** @type {string} */ f) => f.replace(/\.(tsx|ts|jsx|js)$/, (m) => '.react' + (m === '.js' && hasJSX(original.get(f) ?? '', /\.tsx?$/.test(f) ? 'tsx' : 'jsx') ? '.jsx' : m))
-    const entry = results.find((/** @type {any} */ r) => /render\(/.test(r.code ?? '') && /\bfrom '@qat\/core'/.test(r.code ?? '') && !r.generated)?.file
+    const entry = results.find((/** @type {any} */ r) => /render\(/.test(r.code ?? '') && /\bfrom '@qatjs\/core'/.test(r.code ?? '') && !r.generated)?.file
     const layout = project.routes?.layout
     const exportsOf = (/** @type {string} */ f) => {
       const program = /** @type {any} */ (parseSync(f.replace(/\.js$/, '.jsx'), original.get(f), { lang: /\.tsx?$/.test(f) ? 'tsx' : 'jsx' }).program)
@@ -1554,11 +1554,11 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       const rel = specifier(dirname(r.out), reactName(r.file))
       const name = (/** @type {{ name: string, local: string }} */ x) => (x.name === 'default' ? x.local : x.name)
       const lines = [
-        `// qat migrate --keep-unconverted: ${components.map(name).join(', ')} ${components.length > 1 ? 'are' : 'is'} still React — ${basename(reactName(r.file))} is the original,`,
-        `// mounted as an island with this app's React (@qat/bridge-react). Convert it later (qat migrate --ai, or by hand).`,
+        `// qatjs migrate --keep-unconverted: ${components.map(name).join(', ')} ${components.length > 1 ? 'are' : 'is'} still React — ${basename(reactName(r.file))} is the original,`,
+        `// mounted as an island with this app's React (@qatjs/bridge-react). Convert it later (qatjs migrate --ai, or by hand).`,
         ...r.todos.map((/** @type {string} */ t) => `// TODO:qat ${t}`),
         reactImports.trimEnd(),
-        `import { island } from '@qat/bridge-react/island'`,
+        `import { island } from '@qatjs/bridge-react/island'`,
         `import { ${exported.map((x) => (x.name === 'default' ? `default as React_${x.local}` : `${x.name} as React_${x.name}`)).join(', ')} } from ${JSON.stringify(rel)}`,
         '',
         ...exported.map((x) => {
@@ -1584,7 +1584,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   // create-react-app: public/index.html has no script (the build injected it): the page moves to
   // the root, %PUBLIC_URL% resolved, with the entry as its module script
   const cra = join(dir, 'public/index.html')
-  const craEntry = !existsSync(html) && existsSync(cra) && results.find((/** @type {any} */ r) => !r.generated && /render\(/.test(r.code ?? '') && /\bfrom '@qat\/core'/.test(r.code ?? ''))
+  const craEntry = !existsSync(html) && existsSync(cra) && results.find((/** @type {any} */ r) => !r.generated && /render\(/.test(r.code ?? '') && /\bfrom '@qatjs\/core'/.test(r.code ?? ''))
   if (craEntry) {
     const moved = readFileSync(cra, 'utf8').replace(/%PUBLIC_URL%/g, '').replace(/<\/body>/i, `  <script type="module" src="/${relativeURL(dir, craEntry.out)}"></script>\n  </body>`)
     results.push({ file: cra, out: html, code: moved, constructs: [{ kind: 'create-react-app public/index.html', auto: true, line: 1 }], todos: [], generated: true, moved: true })
@@ -1612,7 +1612,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       const cfg = JSON.parse(text.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/[^\n]*/g, '$1').replace(/,(\s*[}\]])/g, '$1'))
       const o = (cfg.compilerOptions ??= {})
       /** @type {Record<string, unknown>} */
-      const want = { jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, noEmit: true }
+      const want = { jsx: 'preserve', jsxImportSource: '@qatjs/core', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, noEmit: true }
       if (/^es(3|5|2015|2016|2017|2018|2019)$/i.test(o.target ?? '')) want.target = 'es2022'
       // written for TypeScript before 4.4, where a catch variable is `any`: keep it so under 5.4+
       const tsRange = (() => {
@@ -1657,38 +1657,38 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
 const REPLACED = {
   react: 'qat',
   'react-dom': 'qat (render)',
-  'react-router': '@qat/router',
-  'react-router-dom': '@qat/router',
-  '@tanstack/react-query': '@qat/load',
-  'react-query': '@qat/load',
-  swr: '@qat/load',
-  zustand: '@qat/store',
-  'react-redux': '@qat/store',
+  'react-router': '@qatjs/router',
+  'react-router-dom': '@qatjs/router',
+  '@tanstack/react-query': '@qatjs/load',
+  'react-query': '@qatjs/load',
+  swr: '@qatjs/load',
+  zustand: '@qatjs/store',
+  'react-redux': '@qatjs/store',
   jotai: 'signals (state / signal)',
   recoil: 'signals (state / signal)',
   'styled-components': '<style> in .qx (class and style:--var bindings)',
   '@emotion/styled': '<style> in .qx (class and style:--var bindings)',
   '@emotion/react': '<style> in .qx',
-  'react-hook-form': '@qat/form',
-  formik: '@qat/form',
-  'react-helmet': '@qat/head',
-  'react-helmet-async': '@qat/head',
+  'react-hook-form': '@qatjs/form',
+  formik: '@qatjs/form',
+  'react-helmet': '@qatjs/head',
+  'react-helmet-async': '@qatjs/head',
   classnames: 'class:name={…} bindings',
   clsx: 'class:name={…} bindings (or keep: it works as is)',
   'react-transition-group': 'transition: directives',
   'framer-motion': 'transition: directives (simple cases); keep via bridge-react for the rest',
   'prop-types': 'TypeScript prop types (removed)',
   '@vitejs/plugin-react': 'nothing (qat compiles JSX)',
-  vite: 'qat dev / qat compress',
-  'react-scripts': 'qat dev / qat compress',
+  vite: 'qatjs dev / qatjs compress',
+  'react-scripts': 'qatjs dev / qatjs compress',
   '@testing-library/react': "@testing-library/dom, on what Qat's render() puts in the page",
 }
 /** framework-independent, but with a Qat-native alternative worth knowing */
 /** @type {Record<string, string>} */
-const WORKS_NOTE = { redux: 'framework-independent (store.subscribe); @qat/store is the Qat-native alternative', '@reduxjs/toolkit': 'framework-independent (store.subscribe); @qat/store is the Qat-native alternative' }
+const WORKS_NOTE = { redux: 'framework-independent (store.subscribe); @qatjs/store is the Qat-native alternative', '@reduxjs/toolkit': 'framework-independent (store.subscribe); @qatjs/store is the Qat-native alternative' }
 /** what each replacement adds to package.json (--write-package) */
 /** @type {Record<string, string>} */
-const ADDS = { qat: '@qat/core', 'qat (render)': '@qat/core', '@qat/router': '@qat/router', '@qat/load': '@qat/load', '@qat/store': '@qat/store', '@qat/form': '@qat/form', '@qat/head': '@qat/head', 'qat dev / qat compress': '@qat/toolchain' }
+const ADDS = { qat: '@qatjs/core', 'qat (render)': '@qatjs/core', '@qatjs/router': '@qatjs/router', '@qatjs/load': '@qatjs/load', '@qatjs/store': '@qatjs/store', '@qatjs/form': '@qatjs/form', '@qatjs/head': '@qatjs/head', 'qatjs dev / qatjs compress': '@qatjs/toolchain' }
 /** @type {Record<string, string>} */
 const NONE = { next: 'a React framework (routing, SSR, server components): the app moves, not the package', gatsby: 'a React framework', remix: 'a React framework', '@remix-run/react': 'a React framework', 'react-native': 'native rendering', expo: 'native rendering', '@react-three/fiber': 'a React renderer (keep the scene in a bridge-react island)' }
 
@@ -1777,7 +1777,7 @@ export function importsOf(/** @type {string} */ source, /** @type {string} */ fi
 
 /**
  * package.json from the audit (--write-package): what is replaced goes and its Qat package comes,
- * React islands get @qat/bridge-react, the rest stays; scripts move to qat dev/compress/preview.
+ * React islands get @qatjs/bridge-react, the rest stays; scripts move to qatjs dev/compress/preview.
  */
 export function writePackage(/** @type {string} */ dir, { version = RANGE, write = true, keepReact = false, keep = /** @type {string[]} */ ([]) } = {}) {
   dir = resolve(dir)
@@ -1798,12 +1798,12 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
   // removed, every island imported a `react` nothing resolved, 14 D HospitalRun)
   if (rows.some((r) => r.verdict === 'keep via bridge-react')) keepReact = true
   const reactKept = (/** @type {string} */ name) => (keepReact && /^(react|react-dom|@types\/react|@types\/react-dom)$/.test(name)) || keep.includes(name) || keep.includes(name.replace(/^@types\//, ''))
-  if (keepReact) add('@qat/bridge-react')
+  if (keepReact) add('@qatjs/bridge-react')
   for (const r of rows) {
     if (r.verdict === 'replaced by') {
       // (the replacement comes in either way: the migrated code uses it; an island's package stays too)
       const q = ADDS[r.detail]
-      if (q === '@qat/toolchain') add(q, dev)
+      if (q === '@qatjs/toolchain') add(q, dev)
       else if (q) add(q)
       if (reactKept(r.name)) {
         changes.kept.push(r.name)
@@ -1817,11 +1817,11 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
       if (r.name === '@testing-library/react') add('@testing-library/dom', dev, '^10.4.0')
     } else {
       changes.kept.push(r.name)
-      if (r.verdict === 'keep via bridge-react') add('@qat/bridge-react')
+      if (r.verdict === 'keep via bridge-react') add('@qatjs/bridge-react')
     }
   }
-  add('@qat/core')
-  add('@qat/toolchain', dev)
+  add('@qatjs/core')
+  add('@qatjs/toolchain', dev)
   // (Qat's language tools need TypeScript 5.4 or later)
   for (const t of [deps, dev]) if (t.typescript && /^[\^~]?[1-4]\./.test(t.typescript)) changes.raised.push(`typescript ${t.typescript} → ^6.0.3`), (t.typescript = '^6.0.3')
   // (the classes the React app used with no rule anywhere: React never checked them; here they are
@@ -1830,9 +1830,9 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
   const scripts = { ...pkg.scripts }
   for (const [k, v] of Object.entries(scripts)) {
     const next = v
-      .replace(/\breact-scripts start\b|\bvite(?: dev)?(?=\s|$)(?! build| preview)/, 'qat dev')
-      .replace(/\breact-scripts build\b|\bvite build\b/, 'qat compress')
-      .replace(/\bvite preview\b/, 'qat preview')
+      .replace(/\breact-scripts start\b|\bvite(?: dev)?(?=\s|$)(?! build| preview)/, 'qatjs dev')
+      .replace(/\breact-scripts build\b|\bvite build\b/, 'qatjs compress')
+      .replace(/\bvite preview\b/, 'qatjs preview')
     if (next !== v) (scripts[k] = next), (changes.scripts[k] = next)
   }
   if (/react-scripts (test|eject)/.test(Object.values(scripts).join(' '))) changes.scripts.note = 'react-scripts test / eject have no qat equivalent: tests run with Vitest (happy-dom)'
@@ -1842,7 +1842,7 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
   return { changes, pkg: next }
 }
 
-/** `qat migrate <dir> [--to tsx|qx] [--audit] [--json] [--dry] [--write-package]`: the CLI */
+/** `qatjs migrate <dir> [--to tsx|qx] [--audit] [--json] [--dry] [--write-package]`: the CLI */
 /**
  * @param {string} dir
  * @param {import('./types').MigrateOptions} [options]
@@ -1868,11 +1868,11 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
   const own = sources(existsSync(join(resolve(dir), 'src')) ? join(resolve(dir), 'src') : resolve(dir)).filter((/** @type {string} */ f) => !isTest(f))
   const converted = ai && !own.some((/** @type {string} */ f) => {
     const t = readFileSync(f, 'utf8')
-    return /\bfrom\s+['"](react|react-dom|react-router-dom)(\/[^'"]*)?['"]/.test(t) && !t.includes('@qat/bridge-react/island')
+    return /\bfrom\s+['"](react|react-dom|react-router-dom)(\/[^'"]*)?['"]/.test(t) && !t.includes('@qatjs/bridge-react/island')
   })
   // (a project whose sources import qat is migrate's own output: run again, it converted 14 more
   // "constructs" and deleted the CSS imports it had written — nothing is converted twice; 14 D M2)
-  const qatAlready = !converted && own.filter((/** @type {string} */ f) => /\bfrom\s*['"](qat|@qat\/[\w-]+)(\/[^'"]*)?['"]/.test(readFileSync(f, 'utf8')))
+  const qatAlready = !converted && own.filter((/** @type {string} */ f) => /\bfrom\s*['"](qat|@qatjs\/[\w-]+)(\/[^'"]*)?['"]/.test(readFileSync(f, 'utf8')))
   const skip = converted || (qatAlready && qatAlready.length > 0)
   const report = skip ? { to, bridged: [], bridgedConstructs: 0, islandPackages: [], envRuntime: [], tests: [], unresolved: [], files: [], constructs: 0, auto: 0, coverage: 1 } : migrateProject(dir, { to, write: !dry, keepUnconverted })
   if (converted) log('already migrated: the TODO:qat left go to the agent')
@@ -1887,11 +1887,11 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     if (report.envRuntime?.length) log(`.env: ${report.envRuntime.map((n) => `PUBLIC_${n}`).join(', ')} = runtime (read as REACT_APP_*/VITE_* and defined in no .env file: supply them where the app is deployed, or set them in .env)`)
     if (report.unresolved.length) log('left by hand, by kind:\n' + report.unresolved.slice(0, 10).map(([k, n]) => `  ${String(n).padStart(4)}  ${k}`).join('\n'))
   }
-  // (without --write-package, package.json still lists React and no qat: `qat dev` would serve an
+  // (without --write-package, package.json still lists React and no qat: `qatjs dev` would serve an
   // empty import map — said, with the command, 14 D M4)
   if (!pkgToo && !json && !dry && report.files.length) {
     const pkg = existsSync(join(resolve(dir), 'package.json')) ? JSON.parse(readFileSync(join(resolve(dir), 'package.json'), 'utf8')) : {}
-    if (!{ ...pkg.dependencies, ...pkg.devDependencies }.qat) log('package.json is as it was: it lists no qat, so the app does not run yet — run `qat migrate <dir> --write-package` (React and its libraries out, qat and the @qat packages the code imports in)')
+    if (!{ ...pkg.dependencies, ...pkg.devDependencies }.qat) log('package.json is as it was: it lists no qat, so the app does not run yet — run `qatjs migrate <dir> --write-package` (React and its libraries out, qat and the @qatjs packages the code imports in)')
   }
   if (pkgToo) {
     // (a package the migrated code still imports — the hand-left `useSelector` from react-redux —
@@ -1902,7 +1902,7 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     if (json) log(JSON.stringify({ package: changes }, null, 2))
     else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes React used with no rule: warnings until defined)' : ''}${changes.held.length ? `; kept ${changes.held.join(', ')} (the migrated code still imports ${changes.held.length === 1 ? 'it' : 'them'}: the hand-left TODOs; remove once they are done)` : ''}${changes.bridgedOn.length ? `; kept ${changes.bridgedOn.join(', ')} (the React libraries kept run on it, in bridge-react islands)` : ''}`)
   }
-  // --ai: what is left goes to the agent connected to `qat mcp` (mcp.js), one TODO at a time
+  // --ai: what is left goes to the agent connected to `qatjs mcp` (mcp.js), one TODO at a time
   if (ai && !dry) {
     const { proposeAll } = await import('./migrate-ai.js')
     const r = await proposeAll(dir, { yes, log })

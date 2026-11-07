@@ -1,4 +1,4 @@
-// Stand-in for @qat/load (Phase 3) so compiled `load()` can run in Phase 2 tests.
+// Stand-in for @qatjs/load (Phase 3) so compiled `load()` can run in Phase 2 tests.
 import { onCleanup, signal } from '../../qat/src/index'
 
 export function createLoad<T>(fn: (o: { signal: AbortSignal }) => Promise<T>) {

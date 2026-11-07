@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/devtools/replay` (Phase 8 §6.3): play a `sequence` v1 document in the page — the start
+ * `@qatjs/devtools/replay` (Phase 8 §6.3): play a `sequence` v1 document in the page — the start
  * state restored, then each step at its recorded time — and stop at the first error that reaches
- * onError. `qat replay bug.json` runs it in the browser, `qat repro` in happy-dom.
+ * onError. `qatjs replay bug.json` runs it in the browser, `qatjs repro` in happy-dom.
  *
  *   const r = await replay(bug.sequence)        // { done, paused?: { step, error } }
  */
@@ -72,7 +72,7 @@ async function perform(step: Step): Promise<boolean> {
   return true
 }
 
-/** resumes a paused `qat replay` in the browser (`__qat_devtools.resume()`) */
+/** resumes a paused `qatjs replay` in the browser (`__qat_devtools.resume()`) */
 let resumeFn: (() => void) | null = null
 export const resume = () => resumeFn?.()
 
@@ -108,7 +108,7 @@ export async function replay(seq: Sequence, o: ReplayOptions = {}): Promise<Repl
 }
 
 /**
- * `qat replay` in the browser: the replay with a status line, paused on the first error until
+ * `qatjs replay` in the browser: the replay with a status line, paused on the first error until
  * `__qat_devtools.resume()` (or the button) continues it.
  */
 export async function replayInPage(seq: Sequence): Promise<ReplayResult> {
@@ -119,10 +119,10 @@ export async function replayInPage(seq: Sequence): Promise<ReplayResult> {
   let r: ReplayResult = { done: 0 }
   let from = 0
   for (;;) {
-    r = await replay({ ...seq, steps: seq.steps.slice(from), start: from ? null : seq.start }, { onStep: (s, i) => say(`qat replay: step ${from + i + 1}/${seq.steps.length} — ${s.event ?? s.kind} ${s.target ?? s.url ?? ''}`) })
+    r = await replay({ ...seq, steps: seq.steps.slice(from), start: from ? null : seq.start }, { onStep: (s, i) => say(`qatjs replay: step ${from + i + 1}/${seq.steps.length} — ${s.event ?? s.kind} ${s.target ?? s.url ?? ''}`) })
     if (!r.paused) break
     const at = from + r.paused.step
-    say(`qat replay: paused at step ${at + 1} on an error: ${r.paused.error} — __qat_devtools.resume()`)
+    say(`qatjs replay: paused at step ${at + 1} on an error: ${r.paused.error} — __qat_devtools.resume()`)
     const button = document.createElement('button')
     button.textContent = 'resume'
     button.style.marginLeft = '8px'
@@ -132,7 +132,7 @@ export async function replayInPage(seq: Sequence): Promise<ReplayResult> {
     from = at + 1
     if (from >= seq.steps.length) break
   }
-  say(r.missing ? `qat replay: stopped, step ${r.missing.step + 1}'s target is not on the page (${r.missing.target})` : `qat replay: done (${seq.steps.length} steps)`)
+  say(r.missing ? `qatjs replay: stopped, step ${r.missing.step + 1}'s target is not on the page (${r.missing.target})` : `qatjs replay: done (${seq.steps.length} steps)`)
   return r
 }
 

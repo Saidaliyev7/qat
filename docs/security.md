@@ -24,12 +24,12 @@ export default function Article({ html }) {
 ```
 
 `innerHTML` inserts markup as it is, unescaped. It is the only way to do that, and with a value
-from data it is a `QX-HTML` warning, so every such place shows up in `qat check`. Give it only
-markup you trust, or have sanitized (DOMPurify, or your server's sanitizer). `qat migrate`
+from data it is a `QX-HTML` warning, so every such place shows up in `qatjs check`. Give it only
+markup you trust, or have sanitized (DOMPurify, or your server's sanitizer). `qatjs migrate`
 converts React's `dangerouslySetInnerHTML={{ __html: x }}` to it.
 
 (The main spec named this `raw(html)`. `raw` already means the value behind deep state, from
-`@qat/core/deep`, and one word has one meaning: D135.)
+`@qatjs/core/deep`, and one word has one meaning: D135.)
 
 ## URLs from data cannot be script
 
@@ -46,7 +46,7 @@ hand-written `attr(a, 'href', …)` through the runtime API is not checked.
 
 - No `eval`, no `new Function`, no inline event handlers. Styles go through the CSSOM, never an
   inline `style` attribute. So a strict Content-Security-Policy allows a Qat app as it is.
-- `qat compress` writes that policy, `dist/csp.json`: hashes of the inline scripts and styles,
+- `qatjs compress` writes that policy, `dist/csp.json`: hashes of the inline scripts and styles,
   `object-src 'none'`, no `unsafe-*`, and a nonce variant. It also adds SRI `integrity` to every
   script and stylesheet, and lists every bundled package in `dist/audit.json`. See
   [compress.md](compress.md#security-sri-a-csp-the-audit).

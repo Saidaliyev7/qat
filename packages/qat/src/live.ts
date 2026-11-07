@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/core/live` (Phase 12 B2, D313): a load the server keeps current. `load(fn, { live: true, key })`
+ * `@qatjs/core/live` (Phase 12 B2, D313): a load the server keeps current. `load(fn, { live: true, key })`
  * in `.qx` compiles to `live(createLoad, fn, options)`: the load runs as any other, and the page's
- * one session with the app's server (`/__qat/live`, @qat/server/live) subscribes to its key. When
+ * one session with the app's server (`/__qat/live`, @qatjs/server/live) subscribes to its key. When
  * what the key names changes there, the server pushes the new value — at most once per 50 ms per
  * session — and it is the load's data, written as `mutate` writes it: only the nodes bound to it
  * change. The connection lost, `stale` is true; back, every live load fetches again as usual.
- * Server-Sent Events by default; `import '@qat/core/live/ws'` uses a WebSocket to the same path instead
- * (served by `@qat/sync-server`'s `attach(…, { live })`, beside @qat/core/sync's relay).
+ * Server-Sent Events by default; `import '@qatjs/core/live/ws'` uses a WebSocket to the same path instead
+ * (served by `@qatjs/sync-server`'s `attach(…, { live })`, beside @qatjs/core/sync's relay).
  * @example let stock = load(({ signal }) => fetch(`/api/stock/${id}`, { signal }).then((r) => r.json()), { live: true, key: ['stock', id] })
  */
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { effect, signal } from '@qat/core'
+import { effect, signal } from '@qatjs/core'
 
 type Live = { reload(): void; mutate(fn: (d: unknown) => unknown): unknown }
 const G: any = globalThis
@@ -29,7 +29,7 @@ const send = () =>
     id && (s.send ? s.send(keys) : fetch('/__qat/live?s=' + id, { method: 'POST', body: keys }))
   }), 1))
 const open = () => {
-  // (Server-Sent Events, which reconnect by themselves; or a WebSocket, `@qat/core/live/ws`)
+  // (Server-Sent Events, which reconnect by themselves; or a WebSocket, `@qatjs/core/live/ws`)
   s = G.__qat_live_ws?.(open) ?? new EventSource('/__qat/live')
   s.onmessage = (e: { data: string }) => {
     const m = JSON.parse(e.data)
@@ -45,7 +45,7 @@ const open = () => {
 }
 
 /**
- * A live load: `create(fn, options)` (@qat/load's `createLoad`), subscribed to `options.key` while it
+ * A live load: `create(fn, options)` (@qatjs/load's `createLoad`), subscribed to `options.key` while it
  * is in use; a key that changes moves the subscription.
  */
 export function live<L extends Live>(create: (fn: any, o: any) => L, fn: unknown, o: { key?: unknown }): L {

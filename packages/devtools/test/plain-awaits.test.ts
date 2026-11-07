@@ -2,10 +2,10 @@
 // D210 in plain modules (9c B1): a store's async function in a plain .js module carries the event
 // that called it across each `await`, and a `for await` loop gets it back at each iteration — the
 // toolchain's instrument() writes that in dev, --report and repro builds (here applied to the
-// module's source as `qat dev` serves it). Two overlapping clicks stay apart.
+// module's source as `qatjs dev` serves it). Two overlapping clicks stay apart.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { on } from '@qat/core'
+import { on } from '@qatjs/core'
 import { describe, expect, it } from 'vitest'
 import { type Entry, actions } from '../src/index'
 import { hot } from '../src/hot'
@@ -26,7 +26,7 @@ function button(file: string, id: string, fn: () => void) {
   return b
 }
 
-const SOURCE = `import { store } from '@qat/store'
+const SOURCE = `import { store } from '@qatjs/store'
 export const cart = store({ name: 'plain-aw', state: { items: [] }, actions: { add(s, v) { s.items = [...s.items, v] } } })
 /** a store's async action: what it writes after the await is the caller's */
 export async function addLater(wait, v) {
@@ -41,7 +41,7 @@ export async function addEach(source) {
 
 /** the module as a dev / --report build serves it */
 async function load() {
-  const code = instrument(SOURCE, 'src/plain-aw.js').replace(`'@qat/devtools/hot'`, JSON.stringify(join(process.cwd(), 'packages/devtools/src/hot.ts')))
+  const code = instrument(SOURCE, 'src/plain-aw.js').replace(`'@qatjs/devtools/hot'`, JSON.stringify(join(process.cwd(), 'packages/devtools/src/hot.ts')))
   const dir = join(process.cwd(), 'packages/devtools/test/.out')
   mkdirSync(dir, { recursive: true })
   const file = join(dir, `plain-aw-${process.pid}-${Date.now()}.mjs`)

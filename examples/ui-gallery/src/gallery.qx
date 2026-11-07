@@ -1,5 +1,5 @@
 // Every qat/ui component in its typical states, one <section> per component (the axe suite scans
-// each; the keyboard suite drives them). The components are copied into ./ui/ as `qat add` does.
+// each; the keyboard suite drives them). The components are copied into ./ui/ as `qatjs add` does.
 import VirtualList from './ui/virtual-list.qx'
 import Button from './ui/button/button.qx'
 import Link from './ui/link/link.qx'
@@ -7,7 +7,7 @@ import Segmented from './ui/segmented/segmented.qx'
 import Toggle from './ui/toggle/toggle.qx'
 import { NumberField, PasswordField, SearchField, TextArea, TextField } from './ui/input/input.qx'
 import { Field, Form } from './ui/form/form.qx'
-import { form } from '@qat/form'
+import { form } from '@qatjs/form'
 import { Checkbox, RadioGroup } from './ui/checkbox/checkbox.qx'
 import { Select } from './ui/select/select.qx'
 import { Combobox } from './ui/combobox/combobox.qx'
@@ -87,7 +87,7 @@ const week: WeekEvent[] = [
   { id: 'stock', title: 'Stocktake', start: '2026-10-23', allDay: true },
 ]
 const noOrders: { id: string }[] = []
-// (stand-ins of @qat/vault's vault, one per state: the gallery opens nothing)
+// (stand-ins of @qatjs/vault's vault, one per state: the gallery opens nothing)
 const vaultIn = (status: ReturnType<VaultLike['status']>, prf = true, weak = false): VaultLike => ({ status: () => status, weak: () => weak, passkeys: async () => prf, create: async () => [], unlock: async () => {}, recover: async () => {} })
 const recovery = 'legal winner thank year wave sausage worth useful legal winner thank yellow'.split(' ')
 const orders = [

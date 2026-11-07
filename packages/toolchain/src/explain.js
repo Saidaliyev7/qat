@@ -1,10 +1,10 @@
-// `qat explain <file> [component]` (additions §6.1): a component's reactive graph as text — each
+// `qatjs explain <file> [component]` (additions §6.1): a component's reactive graph as text — each
 // state, derived, load and prop, and what reads it: DOM positions, derived values, effects and
 // watches, child components' props. Handlers are listed apart: they read a value when they run,
 // they do not re-run when it changes. The compiler computes the graph (meta.graph); nothing runs.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { compile, graphSummary } from '@qat/compiler'
+import { compile, graphSummary } from '@qatjs/compiler'
 import { relativeURL } from './paths.js'
 
 const LABEL = /** @type {Record<string, string>} */ ({ text: 'text in', attribute: 'attribute', block: 'block', derived: 'derived', load: 'load', effect: 'effect', watch: 'watch', prop: 'prop of', handler: 'handler', setup: 'read once at setup' })
@@ -12,19 +12,19 @@ const LABEL = /** @type {Record<string, string>} */ ({ text: 'text in', attribut
 /**
  * @param {string} file
  * @param {{ component?: string | null, root?: string }} [options]
- * @returns {import('@qat/compiler').ComponentGraph[]}
+ * @returns {import('@qatjs/compiler').ComponentGraph[]}
  */
 export function explainFile(file, { component = null, root = process.cwd() } = {}) {
   const r = compile(readFileSync(resolve(root, file), 'utf8'), { filename: relativeURL(root, resolve(root, file)), graph: true })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
-  if (errors.length) throw new Error(`qat explain: ${file} does not compile:\n${errors.map((d) => `  ${d.line}:${d.col} ${d.code} ${d.message}`).join('\n')}`)
+  if (errors.length) throw new Error(`qatjs explain: ${file} does not compile:\n${errors.map((d) => `  ${d.line}:${d.col} ${d.code} ${d.message}`).join('\n')}`)
   const graph = r.meta.graph ?? []
-  if (component && !graph.some((g) => g.name === component)) throw new Error(`qat explain: no component ${component} in ${file} (${graph.map((g) => g.name).join(', ') || 'none'})`)
+  if (component && !graph.some((g) => g.name === component)) throw new Error(`qatjs explain: no component ${component} in ${file} (${graph.map((g) => g.name).join(', ') || 'none'})`)
   return component ? graph.filter((g) => g.name === component) : graph
 }
 
-/** the text `qat explain` prints */
-export function formatExplain(/** @type {import('@qat/compiler').ComponentGraph[]} */ graph, /** @type {string} */ file) {
+/** the text `qatjs explain` prints */
+export function formatExplain(/** @type {import('@qatjs/compiler').ComponentGraph[]} */ graph, /** @type {string} */ file) {
   const lines = []
   for (const c of graph) {
     lines.push(`${c.name}  ${file}:${c.line}`)

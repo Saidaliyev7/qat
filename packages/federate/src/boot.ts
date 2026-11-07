@@ -2,15 +2,15 @@
 /**
  * Federation boot (main spec §8, fix prompt B7). `federate()` fetches each remote's `qat.json`,
  * computes one import map and injects it before the app's modules run, so a remote's code imports
- * `qat` and gets the shell's runtime. This module imports nothing: `qat dev` and `qat compress`
+ * `qat` and gets the shell's runtime. This module imports nothing: `qatjs dev` and `qatjs compress`
  * inline it into index.html ahead of the entry, from the shell's `qat.federate.js`.
  *
- * Shared packages: `qat`, `qat/*` and `@qat/*` are singletons (forced): every party's version must
+ * Shared packages: `qat`, `qat/*` and `@qatjs/*` are singletons (forced): every party's version must
  * have the same major, and the highest is loaded once for everyone; different majors throw
  * `QatFederationError` naming each party and version, and the shell does not boot. Other shared
  * packages are singletons when they say so; otherwise the highest version per major is used, and a
  * remote whose major differs from the shell's gets its own copy through import-map `scopes`.
- * Remotes of another framework (`react`, `angular`, `vue`): `@qat/bridge-<framework>` defines their
+ * Remotes of another framework (`react`, `angular`, `vue`): `@qatjs/bridge-<framework>` defines their
  * exposes as Custom Elements. A remote qat builds shares its framework's runtime as a singleton
  * (B3), so the page loads one copy for every remote of that framework; one built by its own tooling
  * (the Angular CLI, a React remote) carries its own.
@@ -19,7 +19,7 @@
 /** a shared package as one party provides it: its version and the URL of each entry point */
 export interface Shared {
   version: string
-  /** specifier → URL (relative to the manifest), e.g. { '@qat/core': 'assets/shared/qat-3f2a.js', '@qat/core/deep': … } */
+  /** specifier → URL (relative to the manifest), e.g. { '@qatjs/core': 'assets/shared/qat-3f2a.js', '@qatjs/core/deep': … } */
   imports: Record<string, string>
   singleton?: boolean
   /** a trimmed `qat` (core trimming): the units this copy leaves out, and its delegated event types */
@@ -32,7 +32,7 @@ export interface Expose {
   file?: string
   /**
    * A Qat remote with server rendering (additions §6.2.0): its client entry, its server entry (an
-   * ES module the shell's server imports, its qat/@qat imports bare), the path of its own
+   * ES module the shell's server imports, its qat/@qatjs imports bare), the path of its own
    * fragment endpoint, and its route modules by loader number (`'payments:0'`).
    */
   client?: string
@@ -45,28 +45,28 @@ export interface Expose {
 }
 
 /**
- * `qat.json`, written by `qat federate`. The boot reads v1 (with `$schema` and `version`) and the
- * unversioned v0 alike: it uses only the fields below and ignores the rest (@qat/schemas `qat`).
+ * `qat.json`, written by `qatjs federate`. The boot reads v1 (with `$schema` and `version`) and the
+ * unversioned v0 alike: it uses only the fields below and ignores the rest (@qatjs/schemas `qat`).
  */
 export interface Manifest {
   /** `https://qat.dev/schema/qat/v1.json` (absent in v0) */
   $schema?: string
   /** the format's version, 1 (absent in v0) */
   version?: number
-  /** `qat federate --sign`: ed25519 over the rest (the boot does not check it; `qat verify` does) */
+  /** `qatjs federate --sign`: ed25519 over the rest (the boot does not check it; `qatjs verify` does) */
   signature?: { alg: 'ed25519'; key: string; value: string }
   name: string
   framework?: 'qat' | 'react' | 'angular' | 'vue'
   /** './routes' → its built file (relative to the manifest) */
   exposes: Record<string, string | Expose>
   shared?: Record<string, Shared>
-  /** names the remote expects from the shell's `env` (`qat check` reports a shell that lacks one) */
+  /** names the remote expects from the shell's `env` (`qatjs check` reports a shell that lacks one) */
   env?: string[]
   /** the runtime units its code uses (`events.delegated:click` names a delegated type) */
   uses?: string[]
 }
 
-/** a remote served by `qat dev` (its manifest in dev form) */
+/** a remote served by `qatjs dev` (its manifest in dev form) */
 export interface DevManifest extends Manifest {
   dev: true
   /** its HMR socket: the shell's dev client connects to it */
@@ -96,14 +96,14 @@ export interface FederateOptions {
   /** remote name → the URL of its qat.json */
   remotes: Record<string, string>
   /**
-   * The shell's shared packages: names (already in an import map, as in `qat dev`), or versions and
-   * URLs (what `qat compress` writes into the bootstrap).
+   * The shell's shared packages: names (already in an import map, as in `qatjs dev`), or versions and
+   * URLs (what `qatjs compress` writes into the bootstrap).
    */
   shared?: string[] | Record<string, Shared>
   /** the shell's name in error messages (default 'shell') */
   name?: string
   /**
-   * Accept remote URL overrides on this page (`qat dev --shell`): only when `token` matches the
+   * Accept remote URL overrides on this page (`qatjs dev --shell`): only when `token` matches the
    * `?__qat_override=` parameter (then kept in localStorage; `?__qat_override=off` clears it), each
    * `?__qat_remote=payments=http://localhost:5174/qat.json` replaces that remote's URL. The token
    * is a switch, not a secret (it is in the page). Without this option overrides are ignored.
@@ -116,9 +116,9 @@ export interface FederateOptions {
    */
   env?: Record<string, unknown>
   /**
-   * Remotes a newer deploy of which is never switched into an open page (`@qat/federate/live`, 12 A2):
+   * Remotes a newer deploy of which is never switched into an open page (`@qatjs/federate/live`, 12 A2):
    * the page keeps the build it booted with, and its next full load has the newer one. (The inline
-   * boot `qat dev` and `qat compress` write keeps it for @qat/federate/live, as `__qat_federation_pin`.)
+   * boot `qatjs dev` and `qatjs compress` write keeps it for @qatjs/federate/live, as `__qat_federation_pin`.)
    */
   pin?: string[]
 }
@@ -147,12 +147,12 @@ const newer = (a: string, b: string) => {
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] || 0) > (y[i] || 0)
   return false
 }
-const forced = (name: string) => name.startsWith('@qat/')
+const forced = (name: string) => name.startsWith('@qatjs/')
 const exposeFile = (e: string | Expose) => (typeof e === 'string' ? e : (e.file ?? e.client)!)
 
 /**
  * The import map for a shell and its remotes (pure: what `federate()` injects).
- * @example plan({ name: 'shell', shared: { '@qat/core': { version: '1.5.0', imports: { '@qat/core': '/q.js' } } } }, { pay: { name: 'pay', url: 'https://pay.example/qat.json', exposes: { './routes': 'r.js' } } })
+ * @example plan({ name: 'shell', shared: { '@qatjs/core': { version: '1.5.0', imports: { '@qatjs/core': '/q.js' } } } }, { pay: { name: 'pay', url: 'https://pay.example/qat.json', exposes: { './routes': 'r.js' } } })
  */
 export function plan(shell: { name: string; shared: Record<string, Shared>; url?: string }, remotes: Record<string, Remote>): ImportMap {
   const imports: Record<string, string> = {}
@@ -186,7 +186,7 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
     const top = [...groups.keys()].reduce((a, b) => (!a || newer(highest(groups.get(b)!).shared.version, highest(groups.get(a)!).shared.version) ? b : a), '')
     const mainKey = shellParty?.shared.version ? major(shellParty.shared.version) : top
     const chosen = groups.get(mainKey) && highest(groups.get(mainKey)!)
-    // a shell copy already in an import map (qat dev: no URLs given) stays; a later map cannot remap it
+    // a shell copy already in an import map (qatjs dev: no URLs given) stays; a later map cannot remap it
     const mapped = shellParty && !Object.keys(shellParty.shared.imports).length
     if (chosen && !mapped) for (const [spec, url] of Object.entries(chosen.shared.imports)) imports[spec] = new URL(url, chosen.base).href
     // other majors (non-singletons only): each remote keeps its own copy, scoped to its directory
@@ -209,20 +209,20 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
 }
 
 /**
- * Core trimming: a shell whose `qat` copy is trimmed (`shared['@qat/core'].trimmed`, written by `qat compress`)
+ * Core trimming: a shell whose `qat` copy is trimmed (`shared['@qatjs/core'].trimmed`, written by `qatjs compress`)
  * refuses a remote whose qat.json `uses` a unit that copy left out, unless the boot picked another
  * party's copy. Called by the inline boot after `federate()`, before any app module runs.
  * @example checkUnits(options.shared, await federate(options))
  */
 export function checkUnits(shell: FederateOptions['shared'], { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap }): void {
   const own = (shell as Record<string, Shared> | undefined)?.qat
-  if (!own?.trimmed || importMap.imports['@qat/core'] !== new URL(own.imports['@qat/core'], location.href).href) return
+  if (!own?.trimmed || importMap.imports['@qatjs/core'] !== new URL(own.imports['@qatjs/core'], location.href).href) return
   for (const r of Object.values(remotes))
     for (const u of (!r.error && r.uses) || []) {
       const [unit, type] = u.split(':')
       if (own.trimmed.includes(unit) || (own.events && type && !own.events.includes(type)))
         throw new QatFederationError(
-          `qat federation: remote ${r.name} uses ${u}, which the shell's core leaves out (qat compress trimmed it to what the shell and its remotes used at build time; rebuild the shell). The app was not started.`,
+          `qat federation: remote ${r.name} uses ${u}, which the shell's core leaves out (qatjs compress trimmed it to what the shell and its remotes used at build time; rebuild the shell). The app was not started.`,
         )
     }
 }
@@ -286,8 +286,8 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
   ;(globalThis as any).__qat_shell_env = Object.freeze(Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, v ?? runtime[k]])))
   for (const fw of new Set(Object.values(remotes).map((r) => r.framework ?? 'qat')))
     if (fw !== 'qat') {
-      const bridge = await import(/* @vite-ignore */ '@qat/bridge-' + fw).catch((e) => {
-        throw new QatFederationError(`qat federation: ${fw} remotes need @qat/bridge-${fw} in the shell (${e.message})`)
+      const bridge = await import(/* @vite-ignore */ '@qatjs/bridge-' + fw).catch((e) => {
+        throw new QatFederationError(`qat federation: ${fw} remotes need @qatjs/bridge-${fw} in the shell (${e.message})`)
       })
       for (const r of Object.values(remotes)) if (r.framework === fw) bridge.define(r)
     }

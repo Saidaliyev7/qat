@@ -1,6 +1,6 @@
 /**
- * `@qat/core/i18n` checks (Phase 9a B4, additions §6.4), on when the app has `locales/`:
- * - QX-I18N-MISSING-KEY: `t('key')` (`t` from '@qat/core/i18n', a literal key) that a configured locale
+ * `@qatjs/core/i18n` checks (Phase 9a B4, additions §6.4), on when the app has `locales/`:
+ * - QX-I18N-MISSING-KEY: `t('key')` (`t` from '@qatjs/core/i18n', a literal key) that a configured locale
  *   lacks — an error naming each locale;
  * - QX-I18N-BARE-TEXT: a JSX text node with a letter in it, outside an element marked `i18n-ignore`
  *   (and `<style>`, `<script>`, `<code>`, `<pre>`) — a warning.
@@ -20,11 +20,11 @@ const IGNORE_TAGS = new Set(['style', 'script', 'code', 'pre'])
 const tagName = (el: Node) => (el.openingElement?.name?.type === 'JSXIdentifier' ? el.openingElement.name.name : '')
 const marked = (el: Node) => el.openingElement?.attributes?.some((a: Node) => a.type === 'JSXAttribute' && a.name?.type === 'JSXIdentifier' && a.name.name === 'i18n-ignore')
 
-/** `t('key')` calls of `t` imported from '@qat/core/i18n': the literal and its node */
+/** `t('key')` calls of `t` imported from '@qatjs/core/i18n': the literal and its node */
 export function tUses(program: Node): { key: string; node: Node; fallback?: Node }[] {
   const locals = new Set<string>()
   for (const s of program.body as Node[])
-    if (s.type === 'ImportDeclaration' && s.source.value === '@qat/core/i18n')
+    if (s.type === 'ImportDeclaration' && s.source.value === '@qatjs/core/i18n')
       for (const sp of s.specifiers ?? []) if (sp.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 't') locals.add(sp.local.name)
   if (!locals.size) return []
   const out: { key: string; node: Node; fallback?: Node }[] = []
@@ -49,7 +49,7 @@ export function i18nDiagnostics(program: Node, src: string, file: string, i18n: 
       out.push(diag('QX-I18N-DEFAULT-DRIFT', src, file, fallback.start, fallback.end, { key, text: String(fallback.value), locale: src0.locale, current }))
     const missing = locales.filter((l) => !sets[l].has(key))
     if (!missing.length) continue
-    const where = missing.length === locales.length ? `every locale (${locales.map((l) => `locales/${l}.json`).join(', ')}): add it, or run \`qat i18n extract\`` : missing.map((l) => `locales/${l}.json`).join(', ')
+    const where = missing.length === locales.length ? `every locale (${locales.map((l) => `locales/${l}.json`).join(', ')}): add it, or run \`qatjs i18n extract\`` : missing.map((l) => `locales/${l}.json`).join(', ')
     out.push(diag('QX-I18N-MISSING-KEY', src, file, node.start, node.end, { key, where }))
   }
   // bare text: JSX text with a letter, outside i18n-ignore and the elements whose text is not prose

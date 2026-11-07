@@ -3,7 +3,7 @@
  * their literal parameters (`|debounce:300`, `|throttle:100`, `|key:Ctrl+K`, `|long:500`, `|threshold:4`), the
  * gestures (`on:outside`, `on:escape`, `on:enter`, `on:long`, `on:swipe:*`, `on:doubletap`,
  * `on:drag`), React's `onClick` names on elements, and the two handler lints. Everything is checked
- * here, from literals; the output calls `@qat/core/events` for what needs state at runtime and is a plain
+ * here, from literals; the output calls `@qatjs/core/events` for what needs state at runtime and is a plain
  * test where a test is all it takes (D237).
  */
 import type { Node } from './ast'

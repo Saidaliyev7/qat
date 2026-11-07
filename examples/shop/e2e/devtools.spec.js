@@ -1,4 +1,4 @@
-// The devtools panel (Phase 8 B5) on the shop in `qat dev --devtools` (playwright.devtools.config.js):
+// The devtools panel (Phase 8 B5) on the shop in `qatjs dev --devtools` (playwright.devtools.config.js):
 // each tab against the running app, and the resource count across repeated navigation.
 import { expect, test } from '@playwright/test'
 
@@ -24,8 +24,8 @@ test('the drawer opens with the page, the graph loads when it opens', async ({ p
   await expect(panel(page)).toBeVisible()
   await graph
   await expect(panel(page).locator('nav [data-tab]')).toHaveText(['Signals', 'Explain', 'Resources', 'Stores', 'Loads', 'Sync', 'Federation', 'Routes'])
-  // (the shop has @qat/devtools: the action log is its, not the panel's stand-in)
-  await expect(panel(page)).toContainText('log: @qat/devtools')
+  // (the shop has @qatjs/devtools: the action log is its, not the panel's stand-in)
+  await expect(panel(page)).toContainText('log: @qatjs/devtools')
 })
 
 test('Signals: the live graph, subscriber counts, which effect reads each signal', async ({ page }) => {
@@ -156,7 +156,7 @@ test('Stores: the action log, time travel over it, a value edited through a snap
   await page.getByRole('button', { name: 'Add to cart' }).click()
   await expect(page.locator('.cart-link')).toHaveText('Cart (2)')
   const log = main.locator('[data-table="actions"] tbody tr')
-  // (the handler: the store action in the panel's stand-in log; with @qat/devtools, the graph id of
+  // (the handler: the store action in the panel's stand-in log; with @qatjs/devtools, the graph id of
   // the handler that ran — the button's — which is what the action log records, Phase 8 B3)
   await expect(log.filter({ hasText: /src\/stores\/cart\.js#cart\.add|src\/pages\/products\/detail\.qx#Detail\.on:click<button>/ })).toHaveCount(2)
   await expect(log.first()).toContainText('src/stores/cart.js#cart.items')
@@ -213,11 +213,11 @@ test('Routes: the route table from the graph, each route’s chunks with sizes, 
   await expect(routes.locator('tr[data-row="/done"]')).toContainText('client')
   const budget = main.locator('[data-table="budget"]')
   await expect(budget.locator('tr[data-row="/products/:id"]')).toContainText(/\d+\.\d kB/)
-  // (qat budget's table when the toolchain has it, D204; the production view's numbers otherwise)
-  await expect(main).toContainText(/from (qat budget|dev production view)/)
+  // (qatjs budget's table when the toolchain has it, D204; the production view's numbers otherwise)
+  await expect(main).toContainText(/from (qatjs budget|dev production view)/)
 })
 
-// D208 draft, under `qat dev`: the dev client's hot.k / hot.w / hot.l / hot.rl reach @qat/devtools
+// D208 draft, under `qatjs dev`: the dev client's hot.k / hot.w / hot.l / hot.rl reach @qatjs/devtools
 test('the action log: what the checkout writes after `await api.order(…)` is under the submit', async ({ page }) => {
   await page.goto('/products/1')
   await expect(page.locator('.detail h1')).toHaveText('Kettle')
@@ -230,7 +230,7 @@ test('the action log: what the checkout writes after `await api.order(…)` is u
   await page.locator('input[name="zip"]').fill('12345')
   await page.getByRole('button', { name: 'Place order' }).click()
   await expect(page).toHaveURL(/\/done$/)
-  // (`qat dev --devtools`: the drawer holds `__qat_devtools`; the package is `__qat_devtools_api`)
+  // (`qatjs dev --devtools`: the drawer holds `__qat_devtools`; the package is `__qat_devtools_api`)
   const log = await page.evaluate(() => globalThis.__qat_devtools_api.actions())
   const submit = log.find((e) => e.from === 'submit')
   const cleared = log.filter((e) => e.signal === 'src/stores/cart.js#cart.items').at(-1)
@@ -261,18 +261,18 @@ test('route loads in the snapshot by route id; restore answers them without a re
   expect(await page.evaluate(() => globalThis.__api.calls)).toEqual([])
 })
 
-// The dev client's registration queue (D216): it holds registrations only while @qat/devtools can
+// The dev client's registration queue (D216): it holds registrations only while @qatjs/devtools can
 // still take them over — until the first tick after the page's load — then it stops and drops them.
-/** @qat/devtools' path in the dev import map */
+/** @qatjs/devtools' path in the dev import map */
 async function devtoolsPath(page) {
   const html = await (await page.request.get('/products/1')).text()
-  return new URL(JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]).imports['@qat/devtools'], 'http://localhost').pathname
+  return new URL(JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]).imports['@qatjs/devtools'], 'http://localhost').pathname
 }
 
-test('without @qat/devtools: the registration queue is dropped after load and stays empty over 200 rounds', async ({ page }) => {
+test('without @qatjs/devtools: the registration queue is dropped after load and stays empty over 200 rounds', async ({ page }) => {
   // (each round waits for two route loads of the shop's in-memory API: about a minute)
   test.setTimeout(150_000)
-  // (an app without @qat/devtools: its module answered empty, as benchmarks/devtools' `none` does)
+  // (an app without @qatjs/devtools: its module answered empty, as benchmarks/devtools' `none` does)
   const path = await devtoolsPath(page)
   await page.route((u) => u.pathname === path, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export {}\n' }))
   await page.goto('/products/1')
@@ -306,18 +306,18 @@ test('without @qat/devtools: the registration queue is dropped after load and st
   expect(await page.evaluate(() => globalThis.__qat_dev_reg)).toBe(false)
 })
 
-test('with @qat/devtools attached after the app has started: nothing queued is lost', async ({ page }) => {
-  // the page with @qat/devtools there first, as qat dev serves it
+test('with @qatjs/devtools attached after the app has started: nothing queued is lost', async ({ page }) => {
+  // the page with @qatjs/devtools there first, as qatjs dev serves it
   await page.goto('/products/1')
   await expect(page.locator('.category')).toHaveText('Kitchen')
   const first = await page.evaluate(() => globalThis.__qat_devtools_api.snapshot())
-  // the same page with @qat/devtools imported after the app's module: the app's registrations wait in the queue
+  // the same page with @qatjs/devtools imported after the app's module: the app's registrations wait in the queue
   await page.route('**/products/1', async (r) => {
     if (r.request().resourceType() !== 'document') return r.fallback()
     const res = await r.fetch()
-    // (the drawer after it too: it is the one that finds @qat/devtools)
-    const tag = `<script type="module">import '@qat/devtools'</script>`
-    const drawer = `<script type="module" src="/@qat/devtools/drawer.js"></script>`
+    // (the drawer after it too: it is the one that finds @qatjs/devtools)
+    const tag = `<script type="module">import '@qatjs/devtools'</script>`
+    const drawer = `<script type="module" src="/@qatjs/devtools/drawer.js"></script>`
     const html = (await res.text())
       .replace(tag, '')
       .replace(drawer, '')
@@ -333,7 +333,7 @@ test('with @qat/devtools attached after the app has started: nothing queued is l
   expect(Object.keys(late.signals).length).toBeGreaterThan(0)
 })
 
-test('message keys (@qat/core/i18n): hover a translated text to see its key; a click pins the .qx call and each locale line', async ({ page }) => {
+test('message keys (@qatjs/core/i18n): hover a translated text to see its key; a click pins the .qx call and each locale line', async ({ page }) => {
   await page.goto('/contact')
   await expect(page.locator('h1')).toHaveText('Contact us')
   const dock = page.locator('qat-devtools [data-action="keys"]')

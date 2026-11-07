@@ -1,11 +1,11 @@
 // Stylesheets (additions §5.3): `<style lang="scss">` through sass-embedded (optional, with a clear
 // error when absent), `<style lang="postcss">` through the project's postcss.config, Tailwind v4
 // `@apply` without `@reference`, scoping after preprocessing (B6), Lightning CSS in compress — and
-// the same results in qat dev and qat compress.
+// the same results in qatjs dev and qatjs compress.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
 import { css, finish, preprocessStyle } from '../src/css.js'
@@ -13,7 +13,7 @@ import { dev } from '../src/dev.js'
 
 const root = join(process.cwd(), 'packages/toolchain/test/.out/css-app')
 const write = (file: string, text: string, at = root) => (mkdirSync(dirname(join(at, file)), { recursive: true }), writeFileSync(join(at, file), text))
-/** a .qx file preprocessed and compiled as qat dev and compress do; its scoped CSS */
+/** a .qx file preprocessed and compiled as qatjs dev and compress do; its scoped CSS */
 async function scoped(source: string, file = join(root, 'src/c.qx')) {
   const r = compile(await preprocessStyle(source, file, { root }), { filename: file, extractCss: true })
   expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
@@ -23,7 +23,7 @@ const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'css-app', private: true, type: 'module', dependencies: { '@qat/core': '*' }, browserslist: ['safari 13'] }))
+  write('package.json', JSON.stringify({ name: 'css-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*' }, browserslist: ['safari 13'] }))
   write('postcss.config.js', `// a project plugin: px → rem for font sizes\nexport default { plugins: [{ postcssPlugin: 'rem', Declaration: { 'font-size': (d) => { d.value = d.value.replace(/(\\d+)px/, (_, n) => n / 16 + 'rem') } } }] }\n`)
   write('src/_mixins.scss', '@mixin card($pad) { padding: $pad; border-radius: 4px; }\n')
 })
@@ -108,18 +108,18 @@ describe('dev and compress agree', () => {
   let server: Awaited<ReturnType<typeof dev>>
   beforeAll(async () => {
     write('index.html', '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
-    write('src/main.js', "import { render } from '@qat/core'\nimport C from './c.qx'\nrender(C, document.body)\n")
+    write('src/main.js', "import { render } from '@qatjs/core'\nimport C from './c.qx'\nrender(C, document.body)\n")
     write('src/c.qx', component)
     server = await dev({ root, port: 0, log: null })
   })
   afterAll(() => server?.close())
 
-  it('qat dev serves the preprocessed, scoped CSS', async () => {
+  it('qatjs dev serves the preprocessed, scoped CSS', async () => {
     const code = await (await fetch(server.url + '/src/c.qx')).text()
     expect(code).toMatch(/_hot\$css\.css\("q-\w+", "\.card \.link\[q-\w+\] \{\\n {2}color: blue;\\n\}"\)/)
   })
 
-  it('qat compress extracts the same rule, minified', async () => {
+  it('qatjs compress extracts the same rule, minified', async () => {
     await compress({ root, log: null })
     const html = readFileSync(join(root, 'dist/index.html'), 'utf8')
     expect(html).toMatch(/<style nonce="__QAT_CSP_NONCE__">\.card \.link\[q-\w+\]\{color:#00f\}<\/style>/)
@@ -141,7 +141,7 @@ describe('a package’s theme: its CSS imported, its fonts emitted, a preload of
   let server: Awaited<ReturnType<typeof dev>>
   beforeAll(async () => {
     rmSync(at, { recursive: true, force: true })
-    write('package.json', JSON.stringify({ name: 'css-theme', private: true, type: 'module', dependencies: { '@qat/core': '*', 'theme-pkg': '*' } }), at)
+    write('package.json', JSON.stringify({ name: 'css-theme', private: true, type: 'module', dependencies: { '@qatjs/core': '*', 'theme-pkg': '*' } }), at)
     write('node_modules/theme-pkg/package.json', JSON.stringify({ name: 'theme-pkg', version: '1.0.0', exports: { './theme.css': './theme.css', './*': './*' } }), at)
     write('node_modules/theme-pkg/theme.css', "@import './fonts.css';\n:root { --accent: #36c; }\n", at)
     write('node_modules/theme-pkg/fonts.css', "@font-face { font-family: 'T'; src: url(./f/t.woff2) format('woff2'); }\n", at)
@@ -154,13 +154,13 @@ describe('a package’s theme: its CSS imported, its fonts emitted, a preload of
   })
   afterAll(() => server?.close())
 
-  it('qat dev: the import and the preload point at /@modules/, which serves the files', async () => {
+  it('qatjs dev: the import and the preload point at /@modules/, which serves the files', async () => {
     expect(await (await fetch(server.url + '/src/app.css')).text()).toContain("@import '/@modules/theme-pkg/theme.css';")
     expect(await (await fetch(server.url + '/')).text()).toContain('<link rel="preload" href="/@modules/theme-pkg/f/t.woff2"')
     expect(Buffer.from(await (await fetch(server.url + '/@modules/theme-pkg/f/t.woff2')).arrayBuffer()).equals(font)).toBe(true)
   })
 
-  it('qat compress: the imports inlined, the font emitted once by its content, the sheet and the preload naming it', async () => {
+  it('qatjs compress: the imports inlined, the font emitted once by its content, the sheet and the preload naming it', async () => {
     await compress({ root: at, log: null })
     const fonts = readdirSync(join(at, 'dist/assets')).filter((f) => f.endsWith('.woff2'))
     expect(fonts).toHaveLength(1)
@@ -179,9 +179,9 @@ describe('a component’s plain CSS import (qat/ui’s theme files) in a build',
   it('compresses: Rolldown is not handed CSS to bundle, and the rules reach dist/', async () => {
     const at = join(process.cwd(), 'packages/toolchain/test/.out/css-plain')
     rmSync(at, { recursive: true, force: true })
-    write('package.json', JSON.stringify({ name: 'css-plain', private: true, type: 'module', dependencies: { '@qat/core': '*' } }), at)
+    write('package.json', JSON.stringify({ name: 'css-plain', private: true, type: 'module', dependencies: { '@qatjs/core': '*' } }), at)
     write('index.html', '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>', at)
-    write('src/main.js', "import { render } from '@qat/core'\nimport B from './ui/b.qx'\nrender(B, document.body)\n", at)
+    write('src/main.js', "import { render } from '@qatjs/core'\nimport B from './ui/b.qx'\nrender(B, document.body)\n", at)
     write('src/ui/b.qx', "import './b.css'\nexport default function B() {\n  return <button class=\"ui-b\">b</button>\n}\n", at)
     write('src/ui/b.css', '.ui-b { color: rgb(1, 2, 3); }\n', at)
     await compress({ root: at, log: null })

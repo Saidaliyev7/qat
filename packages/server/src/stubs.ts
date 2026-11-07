@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
  * Server stand-ins for browser-only runtime entries (a server build resolves them here):
- * `@qat/core/style` collects scoped CSS for the page's <head> instead of adopting a stylesheet, and
+ * `@qatjs/core/style` collects scoped CSS for the page's <head> instead of adopting a stylesheet, and
  * `<Portal>` renders nothing (its content is the browser's).
  */
 import { current } from './context'

@@ -1,12 +1,12 @@
 # Field vitals
 
-`@qat/vitals` measures how your app performs for real visitors: TTFB, LCP, CLS and INP, per route,
+`@qatjs/vitals` measures how your app performs for real visitors: TTFB, LCP, CLS and INP, per route,
 sent to an endpoint you own. It is off until you call it.
 
 ```js
 // src/main.js
-import { render } from '@qat/core'
-import { vitals } from '@qat/vitals'
+import { render } from '@qatjs/core'
+import { vitals } from '@qatjs/vitals'
 import routes from './routes.js'
 
 vitals({ endpoint: '/vitals', router: routes })
@@ -23,7 +23,7 @@ render(routes, document.getElementById('app'))
   visitor comes back to the page, the rest of the visit becomes a new entry.
 - **Your endpoint only.** `endpoint` must be a relative path or a URL on the page's own origin.
   Anything else throws when `vitals()` runs:
-  `@qat/vitals: the endpoint must be same-origin: https://collector.example/vitals`. There is no
+  `@qatjs/vitals: the endpoint must be same-origin: https://collector.example/vitals`. There is no
   default endpoint. Qat never sends data to Qat.
 - **Identifier-free.** A beacon holds the route pattern, the metric values and the format version.
   There are no user or session ids, no URLs and no query strings, and vitals reads no cookies. (The
@@ -33,7 +33,7 @@ render(routes, document.getElementById('app'))
   already recorded (`buffered`), so the page load's TTFB and LCP are never missed.
 
 **Qat never sends data to Qat.** Any endpoint is the project's own; production collection is opt-in,
-identifier-free, counters only. A build profile (`qat dev --count`, `qat compress --profile`) is a
+identifier-free, counters only. A build profile (`qatjs dev --count`, `qatjs compress --profile`) is a
 file of the project's: nothing reads it but its own toolchain.
 
 ## What is measured
@@ -69,40 +69,40 @@ because `sendBeacon` sends a string that way.
 
 | Key | Type | |
 |---|---|---|
-| `$schema` | `https://qat.dev/schema/vitals/v1.json` | the format, as in every Qat output (`@qat/schemas`) |
+| `$schema` | `https://qat.dev/schema/vitals/v1.json` | the format, as in every Qat output (`@qatjs/schemas`) |
 | `version` | `1` | the format version. A change to this table is a new version. (Beacons sent before 0.9.0-rc.2 carry `v: 1` instead; `readManifest(body, 'vitals')` reads both.) |
 | `route` | string | the route pattern (`'*'` for the router's not-found route) |
 | `TTFB`, `LCP`, `CLS`, `INP` | number, optional | present when measured during the visit |
 
-There are no other keys. The TypeScript type is `VitalsPayload`, exported by `@qat/vitals`.
+There are no other keys. The TypeScript type is `VitalsPayload`, exported by `@qatjs/vitals`.
 
-**The data source for `qat budget`.** [`qat budget`](compress.md#build-and-field-side-by-side-qat-budget)
+**The data source for `qatjs budget`.** [`qatjs budget`](compress.md#build-and-field-side-by-side-qat-budget)
 reads these entries back from your endpoint. It computes p75 LCP, INP and CLS per `route` over a
 time window and puts them beside each route's build size and `page(…, { budget })`. Store each
 beacon as a row with the time you received it (`t`, ms since the epoch); that time is the only
 thing your endpoint adds. The p75 of a metric is over the entries that have that metric. The
-endpoint below answers `GET` with the stored rows, one per line; `qat budget --endpoint` reads
+endpoint below answers `GET` with the stored rows, one per line; `qatjs budget --endpoint` reads
 that, or the file itself.
 
-## Where `qat budget` and the devtools read it: `package.json#qat.vitals`
+## Where `qatjs budget` and the devtools read it: `package.json#qat.vitals`
 
 ```json
 { "qat": { "site": "https://shop.example/", "vitals": { "endpoint": "/vitals", "window": "28d" } } }
 ```
 
-`qat budget` and `qat dev --devtools` (the Routes tab's p75 columns) read the rows from
+`qatjs budget` and `qatjs dev --devtools` (the Routes tab's p75 columns) read the rows from
 `vitals.endpoint` over `vitals.window` (`28d` by default; `12h`, `2w` or milliseconds). The flags
 `--endpoint` and `--window` win over the key. It is a project setting beside `qat.site`, not a
 config file, and it configures no code: `vitals({ endpoint })` in your app is still where the
 beacons go.
 
-- **A path** (`/vitals`) is on the app's own server. `qat budget` reads it from the origin of
-  `qat.site`; `qat dev` reads it from itself, so `qat dev --proxy /vitals=http://localhost:3000`
+- **A path** (`/vitals`) is on the app's own server. `qatjs budget` reads it from the origin of
+  `qat.site`; `qatjs dev` reads it from itself, so `qatjs dev --proxy /vitals=http://localhost:3000`
   reaches the endpoint below.
 - **A file** (`vitals.ndjson`, `fixtures/vitals.ndjson`) is read from the project: a copy of the
   stored rows, or a fixture. A file that exists wins over a path of the same name.
 - **A URL** must be on the app's origin (`qat.site`'s; in dev, the dev server's). Any other origin
-  is the warning `QX-VITALS-FOREIGN-ENDPOINT` in `qat check`, `qat budget` and `qat dev`, and Qat
+  is the warning `QX-VITALS-FOREIGN-ENDPOINT` in `qatjs check`, `qatjs budget` and `qatjs dev`, and Qat
   does not contact it: field data is read only from the app's own server. (`--endpoint <url>` on
   the command line is read as asked, with the same warning.)
 
@@ -131,7 +131,7 @@ export async function handleVitals(req, res) {
   }
 }
 
-// for `qat budget --endpoint`: the stored rows since `?since=<ms>` (protect it as you would any
+// for `qatjs budget --endpoint`: the stored rows since `?since=<ms>` (protect it as you would any
 // internal report)
 export async function readVitals(req, res) {
   const since = Number(new URL(req.url, 'http://x').searchParams.get('since')) || 0
@@ -148,11 +148,11 @@ createServer((req, res) => {
 }).listen(3000)
 ```
 
-In development, `qat dev --proxy /vitals=http://localhost:3000` sends the beacons to it, and with
+In development, `qatjs dev --proxy /vitals=http://localhost:3000` sends the beacons to it, and with
 `"vitals": { "endpoint": "/vitals" }` in `package.json#qat` the devtools' Routes tab shows the
-p75s it has stored (after a `qat compress`, for the build columns).
+p75s it has stored (after a `qatjs compress`, for the build columns).
 
 ## Size
 
-`@qat/vitals` is 0.6 kB gzip (CI-enforced in size-limit). It uses `watch` from `@qat/core` for the
+`@qatjs/vitals` is 0.6 kB gzip (CI-enforced in size-limit). It uses `watch` from `@qatjs/core` for the
 router's route and has no other dependency.

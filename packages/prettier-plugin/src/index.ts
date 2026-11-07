@@ -1,5 +1,5 @@
 /**
- * @qat/prettier-plugin — Prettier for `.qx` files.
+ * @qatjs/prettier-plugin — Prettier for `.qx` files.
  *
  * The code and JSX are formatted by Prettier's own TypeScript printer, so a `.qx` file looks like a
  * `.tsx` file formatted with the same options; blocks are indented like elements, directives and
@@ -8,7 +8,7 @@
  *
  * @example
  * // .prettierrc
- * { "plugins": ["@qat/prettier-plugin"] }
+ * { "plugins": ["@qatjs/prettier-plugin"] }
  */
 import type { AstPath, Parser, Plugin, Printer, SupportLanguage } from 'prettier'
 import { doc } from 'prettier'

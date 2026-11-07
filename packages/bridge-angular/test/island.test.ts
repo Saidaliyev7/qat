@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// @qat/bridge-angular/island (Phase 10 B1): an Angular standalone component inside a Qat tree —
+// @qatjs/bridge-angular/island (Phase 10 B1): an Angular standalone component inside a Qat tree —
 // zoneless, compiled JIT here — signal inputs in and updated, other props as host attributes (a11y
 // included), outputs as the Qat handler and as a CustomEvent, children projected by ng-content
 // selector, bind:value as a model() and as a ControlValueAccessor, destroyed with its owner.
 import '@angular/compiler'
 import { Component, DestroyRef, Input, Output, inject, input, model, output } from '@angular/core'
-import { component, render, signal } from '@qat/core'
+import { component, render, signal } from '@qatjs/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { angular } from '../src/island'
 
@@ -62,7 +62,7 @@ const Text = Component({ selector: 'app-text', template: `<input class="field" [
 const BCard = angular(Card as any)
 const BText = angular(Text as any)
 
-describe('@qat/bridge-angular/island', () => {
+describe('@qatjs/bridge-angular/island', () => {
   it('inputs in and updated; other props are host attributes; the host is the selector’s tag', async () => {
     const title = signal('Orders')
     const { el } = mount(() => component(BCard, { get title() { return title() }, class: 'wide', 'aria-label': 'Orders card', role: 'region' }))

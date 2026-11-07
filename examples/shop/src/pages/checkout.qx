@@ -1,11 +1,11 @@
 // Checkout: a form from the backend's contract (`form(api.orders.create)`, Phase 9a B2): the
 // fields, required, length and pattern come from openapi.json's OrderRequest; the shop's own
 // messages; a 422 from the backend lands on its field. qat/ui's <Field> (copied into src/ui by
-// `qat add form`) gives each field its label, its error and the required marker. What is typed is
+// `qatjs add form`) gives each field its label, its error and the required marker. What is typed is
 // the session's draft (stores/checkout.js): it outlives a deploy (11b B2).
-import { t } from '@qat/core/i18n'
-import { Head } from '@qat/head'
-import { form } from '@qat/form'
+import { t } from '@qatjs/core/i18n'
+import { Head } from '@qatjs/head'
+import { form } from '@qatjs/form'
 import routes, { to } from '../routes.js'
 import { api } from '../contract/index.ts'
 import { cart } from '../stores/cart.js'
@@ -40,8 +40,8 @@ export default function Checkout() {
     }
   }
   // (a second submit while the order is out — Enter in a field, with the button disabled — placed a
-  // second order until @qat/form's submit() ignored it: `qat check --explore` found it, D261, D266)
-  // the rules `qat check --explore` holds the page to (9c B6)
+  // second order until @qatjs/form's submit() ignored it: `qatjs check --explore` found it, D261, D266)
+  // the rules `qatjs check --explore` holds the page to (9c B6)
   invariant(placing <= 1, 'one order at a time')
   invariant(!f.submitting || placing > 0 || placed, 'submitting only while an order is being placed')
   invariant(!placed || cart.count() === 0, 'the cart is empty once the order is placed')

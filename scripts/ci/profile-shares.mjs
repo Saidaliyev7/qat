@@ -17,8 +17,8 @@ const CATEGORIES = [
   ['child processes', (f, u) => /spawn|ChildProcess|exec/i.test(f) || /child_process/.test(u)],
   ['module loading', (f, u) => /node:internal\/(modules|bootstrap|deps\/cjs-module-lexer)|esm\/|loader/i.test(u) || /compileFunction|compileSourceTextModule|compileForInternalLoader|wrapSafe|^dlopen$/.test(f)],
   ['file system', (f, u) => /node:fs|internal\/fs/.test(u) || /readFileSync|statSync|readdirSync|existsSync|openSync|^(read|readFileUtf8|readdir|stat|lstat|open|close|access|realpath)$/.test(f)],
-  ['parse/compile (oxc, compiler)', (f, u) => /oxc|@qat\/compiler|compiler\/dist|parseSync/.test(u + f)],
-  ['qat toolchain (other)', (f, u) => /packages\/toolchain|@qat\//.test(u)],
+  ['parse/compile (oxc, compiler)', (f, u) => /oxc|@qatjs\/compiler|compiler\/dist|parseSync/.test(u + f)],
+  ['qat toolchain (other)', (f, u) => /packages\/toolchain|@qatjs\//.test(u)],
   ['GC and idle', (f) => /\(garbage collector\)|\(idle\)|\(program\)/.test(f)],
 ]
 const shares = new Map()

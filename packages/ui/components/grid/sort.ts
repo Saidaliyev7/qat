@@ -3,7 +3,7 @@
 // a third time: removes it). Each sorted header shows its direction and, with more than one, its
 // priority (a badge: 1, 2, …); aria-sort says the direction.
 //   <DataGrid use={[multiSort({ sort: [{ key: 'status', dir: 'asc' }] })]} … />
-import { computed, signal, type Signal } from '@qat/core'
+import { computed, signal, type Signal } from '@qatjs/core'
 import { el } from './dom.ts'
 import type { GridOption } from './types.ts'
 

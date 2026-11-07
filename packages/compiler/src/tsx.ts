@@ -1,7 +1,7 @@
 /**
  * The standard `.tsx` surface (additions prompt §3). A `.tsx`/`.jsx` file has no macros, blocks or
  * `<style>`: it uses the explicit runtime API (`const n = state(0)`, `n()`, `n.set(v)`) and
- * control-flow components imported from `@qat/core`. Those imports are *compile targets*: the compiler
+ * control-flow components imported from `@qatjs/core`. Those imports are *compile targets*: the compiler
  * lowers them to exactly what the `.qx` macro or block compiles to, so both surfaces produce the
  * same output. `<If>/<For>/<Switch>/<Try>` become the `Qx*` block nodes here, before scope analysis,
  * so a `<For>` callback's parameters become the block's item and index bindings.
@@ -22,11 +22,11 @@ const CONTROL = new Set(['If', 'For', 'Switch', 'Try'])
 /** `.tsx`/`.jsx` (not `.qx`, `.qx.ts`): compiled with the explicit-API rules */
 export const isTsx = (file: string) => /\.[jt]sx$/.test(file) && !/\.qx\.[jt]sx?$/.test(file)
 
-/** compile targets imported from `@qat/core`: import binding → exported name */
+/** compile targets imported from `@qatjs/core`: import binding → exported name */
 export function tsxTargets(program: Node, info: ScopeInfo): Map<Binding, string> {
   const out = new Map<Binding, string>()
   for (const s of program.body as Node[]) {
-    if (s.type !== 'ImportDeclaration' || s.source.value !== '@qat/core' || s.importKind === 'type') continue
+    if (s.type !== 'ImportDeclaration' || s.source.value !== '@qatjs/core' || s.importKind === 'type') continue
     for (const sp of s.specifiers) {
       if (sp.type !== 'ImportSpecifier' || sp.importKind === 'type') continue
       const name = sp.imported.name ?? sp.imported.value
@@ -37,11 +37,11 @@ export function tsxTargets(program: Node, info: ScopeInfo): Map<Binding, string>
   return out
 }
 
-/** local names of the control-flow components imported from `@qat/core` (local → exported) */
+/** local names of the control-flow components imported from `@qatjs/core` (local → exported) */
 function controlImports(program: Node): Map<string, string> {
   const m = new Map<string, string>()
   for (const s of program.body as Node[])
-    if (s.type === 'ImportDeclaration' && s.source.value === '@qat/core' && s.importKind !== 'type')
+    if (s.type === 'ImportDeclaration' && s.source.value === '@qatjs/core' && s.importKind !== 'type')
       for (const sp of s.specifiers) {
         const name = sp.type === 'ImportSpecifier' ? (sp.imported.name ?? sp.imported.value) : null
         if (name && (CONTROL.has(name) || name === 'Case' || name === 'Default')) m.set(sp.local.name, name)

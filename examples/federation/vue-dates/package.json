@@ -4,11 +4,11 @@
   "type": "module",
   "description": "A second Vue remote (Phase 10 B3): a third-party Vue component (@vuepic/vue-datepicker); with vue-widgets on one page, Vue loads once.",
   "dependencies": {
-    "@qat/bridge-vue": "workspace:*",
+    "@qatjs/bridge-vue": "workspace:*",
     "@vuepic/vue-datepicker": "14.0.0",
     "vue": "3.5.44"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*"
+    "@qatjs/toolchain": "workspace:*"
   }
 }

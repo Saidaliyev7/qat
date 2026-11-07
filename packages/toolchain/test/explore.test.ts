@@ -1,4 +1,4 @@
-// `qat check --explore` (9c B6): an app's components with invariant() rules, explored in its Vitest.
+// `qatjs check --explore` (9c B6): an app's components with invariant() rules, explored in its Vitest.
 // A finding is QX-INVARIANT-VIOLATED with the minimized sequence, its fix, a generated test and a
 // replay file (a sequence, v1); the generated test fails while the bug is there and passes once it
 // is fixed; a rule no event can change is QX-INVARIANT-UNMODELED.
@@ -14,7 +14,7 @@ const app = join(repo, 'packages/toolchain/test/.out/explore-app')
 const corpus = join(repo, 'packages/test/test/explore')
 const req = createRequire(join(repo, 'package.json'))
 const pkg = (name: string) => dirname(req.resolve(`${name}/package.json`))
-const qat = (...args: string[]) => spawnSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), ...args], { encoding: 'utf8', env: { ...process.env, CI: '1' } })
+const qat = (...args: string[]) => spawnSync(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), ...args], { encoding: 'utf8', env: { ...process.env, CI: '1' } })
 const pay = (kind: 'races' | 'clean') => readFileSync(join(corpus, kind, '03-double-submit.qx'), 'utf8').replace("'../api.js'", "'./api.js'")
 
 describe('what a component awaits from the app (its mocks)', () => {
@@ -28,7 +28,7 @@ describe('what a component awaits from the app (its mocks)', () => {
   })
 })
 
-describe('qat check --explore', () => {
+describe('qatjs check --explore', () => {
   it('finds the double submit; the generated test fails until the fix, then passes', () => {
     rmSync(app, { recursive: true, force: true })
     mkdirSync(join(app, 'src'), { recursive: true })
@@ -36,8 +36,8 @@ describe('qat check --explore', () => {
     copyFileSync(join(corpus, 'api.js'), join(app, 'src/api.js'))
     writeFileSync(join(app, 'src/pay.qx'), pay('races'))
     writeFileSync(join(app, 'src/clock.qx'), `export default function Clock() {\n  let n = state(0)\n  invariant(document.title !== 'x' || n >= 0, 'never negative')\n  return <button on:click={() => n++}>{n}</button>\n}\n`)
-    mkdirSync(join(app, 'node_modules/@qat'), { recursive: true })
-    for (const [name, at] of [['qat', join(repo, 'packages/qat')], ['@qat/test', join(repo, 'packages/test')], ['vitest', pkg('vitest')], ['happy-dom', pkg('happy-dom')]] as const) symlinkSync(at, join(app, 'node_modules', name), 'dir')
+    mkdirSync(join(app, 'node_modules/@qatjs'), { recursive: true })
+    for (const [name, at] of [['qat', join(repo, 'packages/qat')], ['@qatjs/test', join(repo, 'packages/test')], ['vitest', pkg('vitest')], ['happy-dom', pkg('happy-dom')]] as const) symlinkSync(at, join(app, 'node_modules', name), 'dir')
 
     const r = qat('check', '--explore', app, '--walks', '50', '--seed', '7', '--json')
     expect(r.status, r.stderr).toBe(1)
@@ -74,8 +74,8 @@ describe('what a component is explored with: from the app', () => {
   it('the calls it awaits from the app’s modules, a load’s and a form’s, by their paths', () => {
     mkdirSync(join(app, 'src'), { recursive: true })
     writeFileSync(join(app, 'src/api.js'), 'export const api = {}\n')
-    writeFileSync(join(app, 'src/routes.js'), `import { page, router } from '@qat/router'\nimport { api } from './api.js'\nexport default router({ '/': page('./pay.qx', { load: () => Promise.reject(redirect('/x')) }), '/x': page('./pay.qx', { load: ({ signal }) => api.list(signal), keep: true }) })\n`)
-    const code = `import { api } from './api.js'\nimport routes from './routes.js'\nimport { form } from '@qat/form'\nexport default function A() {\n  let f = form(api.orders.create)\n  let l = load(() => api.list())\n  const go = async () => { await api.pay({}); await routes.navigate('/'); api.log() }\n  return <p />\n}`
+    writeFileSync(join(app, 'src/routes.js'), `import { page, router } from '@qatjs/router'\nimport { api } from './api.js'\nexport default router({ '/': page('./pay.qx', { load: () => Promise.reject(redirect('/x')) }), '/x': page('./pay.qx', { load: ({ signal }) => api.list(signal), keep: true }) })\n`)
+    const code = `import { api } from './api.js'\nimport routes from './routes.js'\nimport { form } from '@qatjs/form'\nexport default function A() {\n  let f = form(api.orders.create)\n  let l = load(() => api.list())\n  const go = async () => { await api.pay({}); await routes.navigate('/'); api.log() }\n  return <p />\n}`
     expect(awaitedImports(join(app, 'src/a.qx'), code)).toEqual([
       { local: 'api', paths: ['orders.create', 'list', 'pay'], file: join(app, 'src/api.js'), name: 'api' },
       { local: 'routes', paths: ['navigate'], file: join(app, 'src/routes.js'), name: 'default' },
@@ -94,9 +94,9 @@ describe('what a component is explored with: from the app', () => {
     mkdirSync(join(dir, 'src'), { recursive: true })
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'explore-roles', private: true, type: 'module' }))
     writeFileSync(join(dir, 'policy.json'), JSON.stringify({ permissions: { 'doc.edit': 'Edit the document' }, roles: { viewer: [], editor: ['doc.edit'] } }))
-    writeFileSync(join(dir, 'src/doc.qx'), `import { can } from '@qat/policy'\nexport default function Doc() {\n  let edits = state(0)\n  invariant(edits < 2, 'at most one edit')\n  return <main>{if (can('doc.edit'))}<button class="edit" on:click={() => edits++}>edit</button>{/if}<p>{edits}</p></main>\n}\n`)
-    mkdirSync(join(dir, 'node_modules/@qat'), { recursive: true })
-    for (const [name, at] of [['qat', join(repo, 'packages/qat')], ['@qat/test', join(repo, 'packages/test')], ['@qat/policy', join(repo, 'packages/policy')], ['vitest', pkg('vitest')], ['happy-dom', pkg('happy-dom')]] as const) symlinkSync(at, join(dir, 'node_modules', name), 'dir')
+    writeFileSync(join(dir, 'src/doc.qx'), `import { can } from '@qatjs/policy'\nexport default function Doc() {\n  let edits = state(0)\n  invariant(edits < 2, 'at most one edit')\n  return <main>{if (can('doc.edit'))}<button class="edit" on:click={() => edits++}>edit</button>{/if}<p>{edits}</p></main>\n}\n`)
+    mkdirSync(join(dir, 'node_modules/@qatjs'), { recursive: true })
+    for (const [name, at] of [['qat', join(repo, 'packages/qat')], ['@qatjs/test', join(repo, 'packages/test')], ['@qatjs/policy', join(repo, 'packages/policy')], ['vitest', pkg('vitest')], ['happy-dom', pkg('happy-dom')]] as const) symlinkSync(at, join(dir, 'node_modules', name), 'dir')
     const r = qat('check', '--explore', dir, '--walks', '20', '--json')
     expect(r.status, r.stderr).toBe(1)
     const report = JSON.parse(r.stdout)

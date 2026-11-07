@@ -95,7 +95,7 @@ export default function Product() {
 ```
 
 - `<Tabs.Tab>` is an ordinary component reference (a member expression), in `.qx` and `.tsx`.
-- `Tabs.Tab = Tab` types the part: `qat check` checks `<Tabs.Tab>`'s props and the editor goes to
+- `Tabs.Tab = Tab` types the part: `qatjs check` checks `<Tabs.Tab>`'s props and the editor goes to
   its definition.
 - **Controlled or uncontrolled**: with `bind:value` the parent owns the selection (`value` is set,
   `update:value` reports changes); without it the component keeps its own.
@@ -129,7 +129,7 @@ export default function Booking() {
 }
 ```
 
-| In the tag | Vue (`@qat/bridge-vue/island`) | Angular (`@qat/bridge-angular/island`) |
+| In the tag | Vue (`@qatjs/bridge-vue/island`) | Angular (`@qatjs/bridge-angular/island`) |
 |---|---|---|
 | a prop | a Vue prop; what Vue does not declare falls through to its root | an input (`input()` or `@Input`); anything else is an attribute of the host |
 | `on:x={fn}` | its emit `x` | its output `x` |
@@ -138,16 +138,16 @@ export default function Booking() {
 
 - **Events.** The handler gets the emitted value. The host element also dispatches it as a
   `CustomEvent` with that value as `detail`.
-- **Types.** `qat check` types each tag from the component's own types: Vue's `$props`, an
+- **Types.** `qatjs check` types each tag from the component's own types: Vue's `$props`, an
   Angular class's input, model and output fields. An event the component does not emit is an
   error, as is a value of the wrong type.
 - **Angular.** It runs zoneless, one application for the page. A local Angular component compiles
   for Angular's JIT, as the Angular CLI compiles one for JIT: `typescript` and
   `@angular/compiler-cli` are the app's dev dependencies.
 
-**The cost is said.** `qat compress` prints each framework's runtime and the components that bring
+**The cost is said.** `qatjs compress` prints each framework's runtime and the components that bring
 it (`bridged: Vue 32.15 kB gzip for src/app.qx#VueDatePicker`), and writes it to `report.json`
-(`bridges`). `qat check --impact` shows its change. A route whose only interactive content is
+(`bridges`). `qatjs check --impact` shows its change. A route whose only interactive content is
 bridged gets `QX-BRIDGE-ONLY`: it carries a framework for one component, and migrating it may pay.
 Every bridged tag is noted `QX-BRIDGE-ISLAND` (info).
 
@@ -158,16 +158,16 @@ Every bridged tag is noted `QX-BRIDGE-ISLAND` (info).
 - **Angular:** the server writes its host, with the attributes it was given, `aria-busy`, and
   Angular renders it in the browser.
 
-Streaming is not supported inside a bridged subtree. In `qat dev`, an edit of a local bridged
+Streaming is not supported inside a bridged subtree. In `qatjs dev`, an edit of a local bridged
 component swaps its island; the page does not reload, and Qat's state stays.
 
 What comes along, measured on `examples/bridge-vue` and `examples/bridge-angular`:
 
 - **Vue's runtime:** about 32 kB gzip.
-- **Angular's:** about 98 kB, compiled ahead of time. `qat compress` compiles the app's Angular
+- **Angular's:** about 98 kB, compiled ahead of time. `qatjs compress` compiles the app's Angular
   components with ngtsc and links partially compiled packages (Material) with Angular's linker,
   as the Angular CLI does. No template is compiled in the browser, and `@angular/compiler` is not
-  in the bundle (it was 275 kB with it). `qat dev` keeps JIT: it compiles one file at a time.
+  in the bundle (it was 275 kB with it). `qatjs dev` keeps JIT: it compiles one file at a time.
 - The components' own code comes on top: a date picker, a Material table.
 
 ## Accessibility: checked at compile time
@@ -175,7 +175,7 @@ What comes along, measured on `examples/bridge-vue` and `examples/bridge-angular
 The compiler checks the accessibility of what it can see in the markup, in `.qx` and in `.tsx`/
 `.jsx` alike. The checks are conservative: anything it cannot see (a dynamic child `{label}`, a
 component, a custom element, a spread) counts as possibly accessible, so a check fires only on a
-certain problem. Each diagnostic comes with a fix-it (`qat check --json`, the editor's quick fix,
+certain problem. Each diagnostic comes with a fix-it (`qatjs check --json`, the editor's quick fix,
 `eslint --fix`).
 
 | diagnostic | when | fix-it |

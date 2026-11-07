@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// @qat/core/sync (Phase 12 B1, D312), against @qat/sync-server's relay, in process: a WebSocket stand-in
+// @qatjs/core/sync (Phase 12 B1, D312), against @qatjs/sync-server's relay, in process: a WebSocket stand-in
 // carries each message a task later, and can go offline. Two clients merge (lists and maps,
 // concurrently); writes made offline queue and merge on reconnect; presence; a refused join; an
 // older version (outdated) and a migration; the server's seed; what a reload keeps; and the gate —
 // 1,000 concurrent operations merged in ≤ 50 ms, both orders giving one document.
 import { afterEach, describe, expect, it } from 'vitest'
-import { effect } from '@qat/core'
+import { effect } from '@qatjs/core'
 import { relay } from '../../sync-server/src/index'
 
 const { shared, room, replica } = await import('../src/sync')
@@ -61,7 +61,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('@qat/core/sync: shared()', () => {
+describe('@qatjs/core/sync: shared()', () => {
   it('two clients: each write reaches the other; concurrent inserts and sets merge into one document', async () => {
     const a = shared([] as { text: string; done: boolean }[], { room: 'todos' })
     const b = shared([] as { text: string; done: boolean }[], { room: 'todos' })
@@ -198,7 +198,7 @@ describe('@qat/core/sync: shared()', () => {
   })
 })
 
-describe('@qat/core/sync: the CRDT', () => {
+describe('@qatjs/core/sync: the CRDT', () => {
   /** n random writes on a doc of its own (no relay): its operations */
   const writes = (room: string, n: number, seed: number) => {
     let x = seed

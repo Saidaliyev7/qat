@@ -49,16 +49,16 @@ describe('parseArgs', () => {
   })
 
   it('errors: an option the command does not take, a missing value, two directories', () => {
-    expect(parseArgs(['compress', '--port', '3000']).error).toBe('qat compress: unknown option --port')
+    expect(parseArgs(['compress', '--port', '3000']).error).toBe('qatjs compress: unknown option --port')
     expect(parseArgs(['dev', '--port']).error).toBe('--port needs a value')
     expect(parseArgs(['dev', '--mode', '--no-hmr']).error).toBe('--mode needs a value')
-    expect(parseArgs(['preview', 'a', 'b']).error).toBe('qat preview: one directory, got a b')
+    expect(parseArgs(['preview', 'a', 'b']).error).toBe('qatjs preview: one directory, got a b')
   })
 })
 
 describe('the binary', () => {
-  const bin = join(cwd, 'packages/toolchain/bin/qat.js')
-  it('qat init --shell <dir> creates <dir>, a shell', () => {
+  const bin = join(cwd, 'packages/toolchain/bin/qatjs.js')
+  it('qatjs init --shell <dir> creates <dir>, a shell', () => {
     const dir = join(cwd, 'packages/toolchain/test/.out/args-shell')
     rmSync(dir, { recursive: true, force: true })
     execFileSync(process.execPath, [bin, 'init', '--shell', dir], { encoding: 'utf8' })
@@ -71,7 +71,7 @@ describe('the binary', () => {
       throw new Error('did not fail')
     } catch (e: any) {
       expect(e.status).toBe(2)
-      expect(String(e.stderr)).toContain('qat preview: unknown option --prot')
+      expect(String(e.stderr)).toContain('qatjs preview: unknown option --prot')
     }
   })
 })

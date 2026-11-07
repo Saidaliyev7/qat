@@ -1,5 +1,5 @@
 {
-  "$comment": "Three roles (@qat/policy): a viewer reads, a clerk works the orders, an admin does everything. can() is typed against these and checked at compile time.",
+  "$comment": "Three roles (@qatjs/policy): a viewer reads, a clerk works the orders, an admin does everything. can() is typed against these and checked at compile time.",
   "permissions": {
     "orders.read": "See the orders",
     "orders.move": "Move orders to a courier",

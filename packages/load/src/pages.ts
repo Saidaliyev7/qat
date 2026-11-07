@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `@qat/load/pages` (Phase 11a A3, D295): a paged or endless list. `fetch(cursor)` answers
+// `@qatjs/load/pages` (Phase 11a A3, D295): a paged or endless list. `fetch(cursor)` answers
 // `{ items, next?, prev? }`; the first page is an ordinary load (cached by `key`, rendered on a
 // server, resumed), the pages after it — and before it, with `prev` — are added to `items`, a deep
 // store, so a page is element changes, not a new list (a virtual window, a delta-mode chain over it,
@@ -9,9 +9,9 @@
 // A later page's failure rejects its `next()`/`prev()`; `error()` is the first page's.
 //   let orders = pages(['orders', q], (cursor, { signal }) => api.orders.list({ cursor, q, signal }))   (a third argument: the first page's cursor)
 //   const v = virtual(orders.items, { size: 48 })
-import { effect, signal, untrack } from '@qat/core'
-import { deep } from '@qat/core/deep'
-import { createLoad } from '@qat/load'
+import { effect, signal, untrack } from '@qatjs/core'
+import { deep } from '@qatjs/core/deep'
+import { createLoad } from '@qatjs/load'
 
 export interface Page<T, C> {
   items: T[]

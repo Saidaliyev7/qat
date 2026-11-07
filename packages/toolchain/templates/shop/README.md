@@ -45,7 +45,7 @@ There is no config file. The files are the configuration.
 
    Then add a route inside the layout in `src/routes.js`:
    `'/about': page('./pages/about.qx', { mode: 'island' })`. Links are typed: `href={to.about()}`.
-4. **More components.** `npx qat add tabs dialog` copies them into `src/ui/`. `npx qat add --list`
+4. **More components.** `npx qatjs add tabs dialog` copies them into `src/ui/`. `npx qatjs add --list`
    lists all of them.
 
 ## How the pieces talk
@@ -61,7 +61,7 @@ There is no config file. The files are the configuration.
 ## Words and languages
 
 Every text is a message: `t('cart.heading', 'Your cart')`. The English after the key is the default.
-`npm run i18n` (`qat i18n extract`) writes new keys into `locales/en.json` and adds them to every
+`npm run i18n` (`qatjs i18n extract`) writes new keys into `locales/en.json` and adds them to every
 other locale as `TODO`.
 
 - **Translate:** replace the `TODO`s in `locales/az.json`. The language menu switches between

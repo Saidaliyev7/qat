@@ -3,7 +3,7 @@
 // variant — and run each in a fresh module graph (vi.resetModules), as a server and a browser would.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { compile, compileRoutes } from '@qat/compiler'
+import { compile, compileRoutes } from '@qatjs/compiler'
 import { vi } from 'vitest'
 
 const pkg = process.cwd() + '/packages/server/'
@@ -14,16 +14,16 @@ const dist = (f: string) => JSON.stringify(pathToFileURL(pkg + 'dist/' + f).href
 
 /** what a server build resolves differently */
 export const SERVER_ALIASES: Record<string, string> = {
-  '@qat/resume': dist('resume.js'),
-  '@qat/resume/later': dist('resume.js'),
-  '@qat/resume/delta': dist('resume.js'),
-  '@qat/resume/element': dist('stubs.js'),
-  '@qat/router': JSON.stringify('@qat/router/server'),
-  '@qat/head': dist('head.js'),
-  '@qat/core/element': dist('element.js'),
-  '@qat/core/style': dist('stubs.js'),
-  '@qat/core/portal': dist('stubs.js'),
-  '@qat/federate': dist('federate.js'),
+  '@qatjs/resume': dist('resume.js'),
+  '@qatjs/resume/later': dist('resume.js'),
+  '@qatjs/resume/delta': dist('resume.js'),
+  '@qatjs/resume/element': dist('stubs.js'),
+  '@qatjs/router': JSON.stringify('@qatjs/router/server'),
+  '@qatjs/head': dist('head.js'),
+  '@qatjs/core/element': dist('element.js'),
+  '@qatjs/core/style': dist('stubs.js'),
+  '@qatjs/core/portal': dist('stubs.js'),
+  '@qatjs/federate': dist('federate.js'),
 }
 
 let n = 0
@@ -53,7 +53,7 @@ function write(files: Record<string, string>, side: 'server' | 'client', id: str
 /** compile `files` (the first is the entry) for both sides; `client`: the browser side's further options, by file */
 export function build(files: Record<string, string>, client?: (file: string) => Record<string, unknown>) {
   const id = `${process.pid}-${Date.now().toString(36)}-${++n}`
-  // (as `qat compress` builds the server side: a recording or live client keeps a never-written
+  // (as `qatjs compress` builds the server side: a recording or live client keeps a never-written
   // state a signal, and a derived one — the server makes the same choice, so the same markup)
   const same = (f: string) => (client?.(f)?.record ? { optimize: { constState: false, inlineDerived: false } } : {})
   return { server: write(files, 'server', id, same), client: write(files, 'client', id, client) }
@@ -64,7 +64,7 @@ export const TEMPLATE = '<!doctype html><html><head><title>Test</title></head><b
 /** render `entry`'s default export on the server: the whole streamed page */
 export async function serverRender(entry: string, url = 'http://localhost/', o: Record<string, unknown> = {}) {
   vi.resetModules()
-  const server = await import('@qat/server')
+  const server = await import('@qatjs/server')
   const app = (await import(/* @vite-ignore */ entry)).default
   const handler = server.createHandler({ app, template: TEMPLATE, mode: 'server', ...o } as any)
   const res = await handler(new Request(url))
@@ -73,7 +73,7 @@ export async function serverRender(entry: string, url = 'http://localhost/', o: 
 
 /**
  * Put the server's page in the document and resume it: the client entry is imported (which loads
- * @qat/resume) and its default export rendered with `render()` from `@qat/core`, as main.js would.
+ * @qatjs/resume) and its default export rendered with `render()` from `@qatjs/core`, as main.js would.
  */
 export async function resume(html: string, entry: string, before?: () => void) {
   // (resume sets __qatr when its first pass ends; a test may trap it)
@@ -84,9 +84,9 @@ export async function resume(html: string, entry: string, before?: () => void) {
   document.body.innerHTML = body
   before?.()
   vi.resetModules()
-  const qat = await import('@qat/core')
-  // (a resumable build imports @qat/resume first, before the app's modules)
-  await import('@qat/resume')
+  const qat = await import('@qatjs/core')
+  // (a resumable build imports @qatjs/resume first, before the app's modules)
+  await import('@qatjs/resume')
   const mod = await import(/* @vite-ignore */ entry)
   const root = document.getElementById('app')!
   const dispose = qat.render(mod.default.navigate ? mod.default : () => qat.component(mod.default, {}), root)

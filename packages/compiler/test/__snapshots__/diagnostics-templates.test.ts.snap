@@ -97,9 +97,9 @@ QX-BRIDGE-ISLAND \`‹name›\` ‹framework› komponentidir: səhifədə ‹fr
 → Saxlayın və ya qiyməti vacibdirsə Qat komponentinə köçürün
 
 QX-BRIDGE-ONLY This route's only interactive content is ‹framework› (‹names›): the page carries ‹framework› for it
-→ Consider migrating it: \`qat migrate\`
+→ Consider migrating it: \`qatjs migrate\`
 QX-BRIDGE-ONLY Bu route-un yeganə interaktiv məzmunu ‹framework›-dur (‹names›): səhifə bunun üçün ‹framework› daşıyır
-→ Köçürməyi düşünün: \`qat migrate\`
+→ Köçürməyi düşünün: \`qatjs migrate\`
 
 QX-CACHE-LEAK \`‹target›\` is cached as '‹policy›', one copy for everyone, and reads \`‹source›\` from \`‹user›\`, a cache: 'user' load, so one user’s data would be served to all on the ‹mode› route \`‹route›\`
 → Cache \`‹target›\` per user, or stop reading \`‹source›\`
@@ -247,19 +247,19 @@ QX-HTML \`innerHTML\` markup-ı olduğu kimi, escape etmədən qoyur, etibarsız
 → Yalnız etibar etdiyiniz və ya təmizlədiyiniz markup-ı qoyun
 
 QX-I18N-BARE-TEXT Bare text in JSX, '‹text›', is not translated
-→ Write it with t('…') from @qat/core/i18n, or mark the element i18n-ignore
+→ Write it with t('…') from @qatjs/core/i18n, or mark the element i18n-ignore
 QX-I18N-BARE-TEXT JSX-dəki çılpaq mətn '‹text›' tərcümə olunmur
 → Onu qat/i18n-in t('…') funksiyası ilə yazın, ya da elementi i18n-ignore ilə işarələyin
 
 QX-I18N-DEFAULT-DRIFT The default text of '‹key›', "‹text›", is not locales/‹locale›.json’s "‹current›"
-→ Change one, or run \`qat i18n extract --defaults\`
+→ Change one, or run \`qatjs i18n extract --defaults\`
 QX-I18N-DEFAULT-DRIFT '‹key›' açarının defolt mətni "‹text›" locales/‹locale›.json-dakı "‹current›" deyil
-→ Birini dəyişin, ya da \`qat i18n extract --defaults\` işlədin
+→ Birini dəyişin, ya da \`qatjs i18n extract --defaults\` işlədin
 
 QX-I18N-MISSING-KEY The message key '‹key›' is missing in ‹where›
-→ Add it, or run \`qat i18n extract\`
+→ Add it, or run \`qatjs i18n extract\`
 QX-I18N-MISSING-KEY '‹key›' mesaj açarı burada yoxdur: ‹where›
-→ Onu əlavə edin, ya da \`qat i18n extract\` işlədin
+→ Onu əlavə edin, ya da \`qatjs i18n extract\` işlədin
 
 QX-INCREMENTAL-MISMATCH \`‹name›\`: delta mode gave another result than the chain as written, at ‹stage›, element ‹element›
 → Report it: the result shown is the chain as written
@@ -272,9 +272,9 @@ QX-INCREMENTAL-UNPROVED \`‹name›\` delta rejimini istəyir, zəncir isə yaz
 → Hər callback-i yerində yazın, yalnız öz elementini, siqnalları və sabitləri oxusun (docs/reactivity.md, "Large collections")
 
 QX-INVARIANT The rule '‹message›' does not hold (‹where›)
-→ Find the change that broke it: \`qat check --explore\` searches the event orders that do
+→ Find the change that broke it: \`qatjs check --explore\` searches the event orders that do
 QX-INVARIANT '‹message›' qaydası pozulub (‹where›)
-→ Onu pozan dəyişikliyi tapın: \`qat check --explore\` onu pozan hadisə ardıcıllıqlarını axtarır
+→ Onu pozan dəyişikliyi tapın: \`qatjs check --explore\` onu pozan hadisə ardıcıllıqlarını axtarır
 
 QX-INVARIANT-UNMODELED The rule '‹message›' reads ‹reads›, which no event changes: --explore evaluates it, but cannot drive it
 → Read a \`state\`, \`derived\`, \`load\`, \`form\` or store field instead (or \`now()\` for the time)
@@ -411,7 +411,7 @@ QX-ROUTE-MODE The render mode '‹mode›' is not one Qat knows
 QX-ROUTE-MODE '‹mode›' Qat-ın tanıdığı render rejimi deyil
 → 'client', 'server', 'static' və ya 'island' işlədin
 
-QX-SCENARIO-STATIC \`‹file›\` imports @qat/core/scenario on the static route \`‹route›\`: a static page is built once, and a scenario is a person’s branch of the page
+QX-SCENARIO-STATIC \`‹file›\` imports @qatjs/core/scenario on the static route \`‹route›\`: a static page is built once, and a scenario is a person’s branch of the page
 → Render the route with mode: 'server' or 'client'
 QX-SCENARIO-STATIC \`‹file›\` statik marşrutda \`‹route›\` qat/scenario-nu import edir: statik səhifə bir dəfə qurulur, ssenari isə bir şəxsin səhifə budağıdır
 → Marşrutu mode: 'server' və ya 'client' ilə render edin
@@ -422,9 +422,9 @@ QX-SCENARIO-UNTRACKED \`‹call›\` ssenari \`‹scenario›\` onu işə saldı
 → Onu mutate-in commit-inə köçürün — \`‹scenario›.mutate(target, apply, () => …)\` — o, ssenari commit olunanda işləyir
 
 QX-SECRET-ESCAPES-UNCHECKED \`‹path›\`: a secret goes where the compiler cannot follow it: ‹boundary›
-→ Reveal it there deliberately, or keep it out (\`qat check --strict-secrets\` makes this an error)
+→ Reveal it there deliberately, or keep it out (\`qatjs check --strict-secrets\` makes this an error)
 QX-SECRET-ESCAPES-UNCHECKED \`‹path›\`: sirr kompilyatorun izləyə bilmədiyi yerə gedir: ‹boundary›
-→ Orada bilərəkdən reveal() edin, ya da kənarda saxlayın (\`qat check --strict-secrets\` bunu xətaya çevirir)
+→ Orada bilərəkdən reveal() edin, ya da kənarda saxlayın (\`qatjs check --strict-secrets\` bunu xətaya çevirir)
 
 QX-SECRET-IN-CACHE \`‹path›\`: a secret would be in a cache everyone shares
 → Cache it per user (cache: 'user'), or not at all
@@ -536,7 +536,7 @@ QX-STYLE-UNCLOSED <style> is never closed, so the rest of the file is read as CS
 QX-STYLE-UNCLOSED <style> bağlanmır, faylın qalanı CSS kimi oxunur
 → </style> əlavə edin
 
-QX-SYNC-STATIC \`‹file›\` imports @qat/core/sync on the static route \`‹route›\`: a static page is built once, and a shared document changes after it
+QX-SYNC-STATIC \`‹file›\` imports @qatjs/core/sync on the static route \`‹route›\`: a static page is built once, and a shared document changes after it
 → Render the route with mode: 'server' (its pages are seeded from the relay) or 'client'
 QX-SYNC-STATIC \`‹file›\` statik marşrutda \`‹route›\` qat/sync-i import edir: statik səhifə bir dəfə qurulur, paylaşılan sənəd isə ondan sonra dəyişir
 → Marşrutu mode: 'server' (səhifələri relay-dən toxumlanır) və ya 'client' ilə render edin
@@ -556,10 +556,10 @@ QX-TS-UNSUPPORTED ‹what› is not supported in .qx files
 QX-TS-UNSUPPORTED ‹what› .qx fayllarında dəstəklənmir
 → Onu .ts moduluna keçirib import edin
 
-QX-TS7-NO-PLUGIN This project’s TypeScript ‹version› loads no plugins, so @qat/typescript-plugin gives an editor no .qx support
-→ Use the Qat language server: \`qat lsp\`, the VS Code extension
-QX-TS7-NO-PLUGIN Layihənin TypeScript ‹version› versiyası plugin yükləmir, @qat/typescript-plugin redaktora .qx dəstəyi vermir
-→ Qat language server-ini işlədin: \`qat lsp\`, VS Code extension-ı
+QX-TS7-NO-PLUGIN This project’s TypeScript ‹version› loads no plugins, so @qatjs/typescript-plugin gives an editor no .qx support
+→ Use the Qat language server: \`qatjs lsp\`, the VS Code extension
+QX-TS7-NO-PLUGIN Layihənin TypeScript ‹version› versiyası plugin yükləmir, @qatjs/typescript-plugin redaktora .qx dəstəyi vermir
+→ Qat language server-ini işlədin: \`qatjs lsp\`, VS Code extension-ı
 
 QX-TSX-MODIFIERS \`withModifiers\` lacks its handler or its array of modifier names
 → Write \`withModifiers(handler, ['prevent', …])\`

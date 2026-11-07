@@ -1,6 +1,6 @@
 // A compile worker of compile-pool.js: the compiler, behind a message port.
 import { parentPort } from 'node:worker_threads'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 
 parentPort?.on('message', (/** @type {{ id: number, code: string, options: any }} */ m) => {
   try {

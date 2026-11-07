@@ -2,13 +2,13 @@
   "name": "federation-example",
   "private": true,
   "type": "module",
-  "description": "Federation demo: a Qat shell (shell/), Qat remotes exposing routes (payments/, account/), and a React remote through @qat/bridge-react (widgets/). Playwright tests in e2e/.",
+  "description": "Federation demo: a Qat shell (shell/), Qat remotes exposing routes (payments/, account/), and a React remote through @qatjs/bridge-react (widgets/). Playwright tests in e2e/.",
   "scripts": {
     "build": "node build.js",
     "e2e": "playwright test && playwright test -c playwright.dev.config.js"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@playwright/test": "1.64.1"
   }
 }

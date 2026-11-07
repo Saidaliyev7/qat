@@ -1,9 +1,9 @@
 // The Agent Benchmark leaderboard, from data/agents.json (benchmarks/agent-benchmark/scripts/
 // report.mjs writes it; shape: data/README.md). Until a model has run: "results pending".
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 import data from '~docs/data/agents'
 import { agentsView, pp } from '../data/views.js'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 import './benchmark.css'
 
 const rate = (r) => (r == null ? '—' : r.toFixed(1) + '%')

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/bridge-vue/island`: a Vue 3 component inside a Qat app (Phase 10 B1). The compiler wraps it for
+ * `@qatjs/bridge-vue/island`: a Vue 3 component inside a Qat app (Phase 10 B1). The compiler wraps it for
  * you: a component imported from a Vue package (its `vue` peer) and used as a JSX tag becomes
  * `vue(Component)` from here, a Qat component that renders it with the app's Vue into
  * `<qat-vue style="display:contents">`. (Its own entry, apart from the shell side, since 14 C: a
- * federation shell imports `@qat/bridge-vue` on every page for its Vue remotes, and that must not
+ * federation shell imports `@qatjs/bridge-vue` on every page for its Vue remotes, and that must not
  * load Vue.)
  *
  *   - props (any value) pass as Vue props; what Vue does not declare falls through as attributes
@@ -16,14 +16,14 @@
  *
  * A change of a prop updates Vue's props in place (Vue re-renders what reads it). Removed with its
  * owner, the app unmounts. On a server-rendered page, the server writes Vue's own SSR of it
- * (`@qat/bridge-vue/server`) and the island renders again when the page resumes.
+ * (`@qatjs/bridge-vue/server`) and the island renders again when the page resumes.
  *
  *   import DatePicker from '@vuepic/vue-datepicker'
  *   <DatePicker bind:modelValue={day} on:closed={() => saved = true} />
  */
 import { createApp, defineComponent, h, onMounted, ref, shallowReactive } from 'vue'
-import { effect, onCleanup, template, untrack } from '@qat/core'
-import { createLoad } from '@qat/load'
+import { effect, onCleanup, template, untrack } from '@qatjs/core'
+import { createLoad } from '@qatjs/load'
 
 type Props = Record<string, any>
 

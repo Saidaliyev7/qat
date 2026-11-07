@@ -11,10 +11,10 @@ import Plain from './lib/plain.qx'
 import Tabs from './lib/tabs.qx'
 import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
-import type { Expose } from '@qat/core/jsx-runtime'
+import type { Expose } from '@qatjs/core/jsx-runtime'
 `
 /** the two loads by another name (declared in lib/load-like.d.ts) */
-const loadLike = `import { query } from '@qat/tanstack-query'\nimport { pages } from '@qat/load/pages'\n`
+const loadLike = `import { query } from '@qatjs/tanstack-query'\nimport { pages } from '@qatjs/load/pages'\n`
 /** a component around `body` (statements) returning `jsx` */
 const c = (body: string, jsx = '<p/>') => `${imports}export default function Case() {\n${body}\nreturn (${jsx})\n}\n`
 

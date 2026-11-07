@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/report/v1.json",
   "title": "report.json (the build regression report)",
-  "description": "Per route: its chunk set, sizes, runtime units, dependencies, i18n keys and env names (additions §6.2.1, 'Build regression gate'). Written by `qat compress` into dist/; `--compare prev/report.json` diffs two of them. This schema fixes the envelope and the per-route fields §6.2.1 names; further fields are allowed.",
+  "description": "Per route: its chunk set, sizes, runtime units, dependencies, i18n keys and env names (additions §6.2.1, 'Build regression gate'). Written by `qatjs compress` into dist/; `--compare prev/report.json` diffs two of them. This schema fixes the envelope and the per-route fields §6.2.1 names; further fields are allowed.",
   "type": "object",
   "required": ["$schema", "version"],
   "properties": {

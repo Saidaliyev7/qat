@@ -2,7 +2,7 @@
 
 ```jsx
 // product.qx
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 
 export default function Product({ data }) {
   return (
@@ -31,7 +31,7 @@ export default function Product({ data }) {
 
 ```jsx
 // doc.qx
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 
 export default function Doc({ data }) {
   return (

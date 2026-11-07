@@ -52,7 +52,7 @@ function dispatch(e: Event) {
 }
 
 /**
- * The default renderer: real DOM. In a trimmed core (`qat compress`) the methods of units the app
+ * The default renderer: real DOM. In a trimmed core (`qatjs compress`) the methods of units the app
  * does not use are left out (`__QAT_*__` flags; the full core has them all).
  */
 export const dom: Renderer = {

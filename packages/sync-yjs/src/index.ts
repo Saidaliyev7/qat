@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/sync-yjs` (Phase 12 B4, D316): rich text for @qat/core/sync. @qat/core/sync's own CRDT covers lists
+ * `@qatjs/sync-yjs` (Phase 12 B4, D316): rich text for @qatjs/core/sync. @qatjs/core/sync's own CRDT covers lists
  * and maps; for text that several people edit at once, use Yjs. This adapter carries a Yjs
- * document through the same relay — `qat dev`, `qat preview`, `@qat/sync-server` — as operations
+ * document through the same relay — `qatjs dev`, `qatjs preview`, `@qatjs/sync-server` — as operations
  * of a room of its own: each Yjs update is one, its id fresh, its content base64 (the relay never
  * reads it). Updates merge in any order, so a reconnect sends what is pending and takes what it
- * missed, as @qat/core/sync does. Texts and maps read as signals.
+ * missed, as @qatjs/core/sync does. Texts and maps read as signals.
  * @example const notes = yjs('notes-7'); const body = notes.text('body'); effect(() => console.log(body.value())); body.y.insert(0, 'Hi')
  */
-import { type Signal, signal } from '@qat/core'
+import { type Signal, signal } from '@qatjs/core'
 import * as Y from 'yjs'
 
 export interface YjsRoom {

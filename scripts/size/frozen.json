@@ -3,17 +3,17 @@
   "sizes": {
     "qat core (entry every component loads)": 4131,
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6486,
-    "@qat/head": 397,
-    "@qat/router": 2876,
-    "@qat/resume (server-rendered routes only; outside the first-party total, D165)": 2494,
-    "@qat/resume + /later (prioritized resume, islands)": 3054,
-    "@qat/resume + /delta (delta navigation between server-rendered routes)": 3039,
-    "@qat/resume/element (Declarative Shadow DOM), over @qat/resume": 2536,
-    "@qat/server (server-only: never shipped to the browser)": 7977,
-    "@qat/server/delta (server-only; with the render core it shares with @qat/server)": 6050,
-    "@qat/load": 1369,
-    "@qat/store": 590,
-    "@qat/form": 1204,
-    "@qat/federate": 1947
+    "@qatjs/head": 397,
+    "@qatjs/router": 2871,
+    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2488,
+    "@qatjs/resume + /later (prioritized resume, islands)": 3046,
+    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3032,
+    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2529,
+    "@qatjs/server (server-only: never shipped to the browser)": 7966,
+    "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6033,
+    "@qatjs/load": 1369,
+    "@qatjs/store": 588,
+    "@qatjs/form": 1201,
+    "@qatjs/federate": 1940
   }
 }

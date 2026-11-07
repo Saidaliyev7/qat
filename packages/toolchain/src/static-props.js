@@ -12,7 +12,7 @@
 // one in a .tsx file (compiled on its own terms), one with a bridge, and one no site renders.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { compile, moduleEdges } from '@qat/compiler'
+import { compile, moduleEdges } from '@qatjs/compiler'
 import { modules, resolveFile } from './unused.js'
 
 const COMPONENT = /\.(qx|tsx|jsx)$/
@@ -27,7 +27,7 @@ const COMPONENT = /\.(qx|tsx|jsx)$/
  */
 export async function staticPropsPlan(root, o = {}) {
   root = resolve(root)
-  /** @type {Map<string, import('@qat/compiler').FileGraph>} */ const graphs = new Map()
+  /** @type {Map<string, import('@qatjs/compiler').FileGraph>} */ const graphs = new Map()
   /** files that must keep every prop dynamic, with what imports them */
   /** @type {Set<string>} */ const off = new Set((o.exposes ?? []).map((f) => resolve(root, f)))
   const files = modules(root)

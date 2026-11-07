@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/federate` (main spec §8): federation without a build step. `federate()` (the boot, see
+ * `@qatjs/federate` (main spec §8): federation without a build step. `federate()` (the boot, see
  * ./boot.ts) runs before the app; then a Qat remote's routes mount with `remote()` in the route
  * table, and any exposed module loads with `expose()`.
  *
@@ -9,8 +9,8 @@
  *     '/admin/**': guard(() => isAdmin(), remote('admin', './routes'), { redirect: '/' }),
  *   })
  */
-import { inject, insert, provide, template } from '@qat/core'
-import { layout } from '@qat/router'
+import { inject, insert, provide, template } from '@qatjs/core'
+import { layout } from '@qatjs/router'
 
 export { type Expose, type FederateOptions, type ImportMap, type Manifest, type Remote, type Shared, QatFederationError, federate, plan } from './boot'
 
@@ -34,7 +34,7 @@ const Outlet = () => {
   return el
 }
 
-/** how the shell's server renders a remote's routes (`@qat/server/federate`; ignored in the browser) */
+/** how the shell's server renders a remote's routes (`@qatjs/server/federate`; ignored in the browser) */
 export interface RemoteOptions {
   /**
    * `'import'`: the shell's server imports the remote's server entry (its qat.json `server`) and

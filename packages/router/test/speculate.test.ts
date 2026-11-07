@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Speculative navigation (additions §6.2): `@qat/router/speculate`.
-import { effect, inject, insert, onCleanup, onMount, provide, render, template } from '@qat/core'
+// Speculative navigation (additions §6.2): `@qatjs/router/speculate`.
+import { effect, inject, insert, onCleanup, onMount, provide, render, template } from '@qatjs/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { layout, page, router } from '../src'
 import { speculate } from '../src/speculate'

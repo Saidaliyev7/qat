@@ -1,4 +1,4 @@
-// @qat/store/version (11b B2 level 2, D300): `store({ version, migrate })`. A state saved by an
+// @qatjs/store/version (11b B2 level 2, D300): `store({ version, migrate })`. A state saved by an
 // older version is migrated before the store reads it — the written migrations in order, then the
 // fields as this version has them — and the version is kept beside it; a live switch's handoff the
 // same way.
@@ -13,7 +13,7 @@ class Memory {
 }
 afterEach(() => delete (globalThis as any).__qat_handoff)
 
-describe('@qat/store/version', () => {
+describe('@qatjs/store/version', () => {
   it('migrate: the written steps from the saved version, in order; then the fields as this version has them', () => {
     const def = { state: { fullName: '', address: null as null | string, items: [] as string[] }, version: 3, migrate: { 2: (s: any) => ({ ...s, fullName: s.name }), 3: (s: any) => ({ ...s, items: s.items.map((x: string) => x.toUpperCase()) }) } }
     expect(migrate(def, { name: 'Ada', items: ['a'], gone: 1 }, 1)).toEqual({ fullName: 'Ada', address: null, items: ['A'] })

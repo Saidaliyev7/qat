@@ -1,60 +1,60 @@
-# Developing: `qat init`, `qat dev`, env, plugins
+# Developing: `qatjs init`, `qatjs dev`, env, plugins
 
-Three commands, no config file: `qat dev` while you work, `qat compress` to ship
-([compress.md](compress.md)), `qat check` for diagnostics. The file structure and `package.json`
+Three commands, no config file: `qatjs dev` while you work, `qatjs compress` to ship
+([compress.md](compress.md)), `qatjs check` for diagnostics. The file structure and `package.json`
 are the configuration.
 
 ## A new app
 
 ```sh
-npm create qat my-app
+npm create qatjs my-app
 ```
 
-`npm create qat` (or `pnpm create qat`, `yarn create qat`) needs no global install. npm fetches
-`create-qat`, which runs `qat init` from its own `@qat/toolchain` and prints the next steps:
+`npm create qatjs` (or `pnpm create qat`, `yarn create qat`) needs no global install. npm fetches
+`create-qatjs`, which runs `qatjs init` from its own `@qatjs/toolchain` and prints the next steps:
 `cd my-app`, `npm install`, `npm run dev`. With npm, flags go after `--`:
-`npm create qat my-shell -- --shell`, `npm create qat payments -- --remote payments`.
+`npm create qatjs my-shell -- --shell`, `npm create qatjs payments -- --remote payments`.
 
-Inside a project that already has `@qat/toolchain`, `qat init` does the same:
+Inside a project that already has `@qatjs/toolchain`, `qatjs init` does the same:
 
 ```sh
-qat init my-app
+qatjs init my-app
 cd my-app
-qat dev
+qatjs dev
 ```
 
-`qat init` writes `package.json`, `index.html`, `src/main.js`, `src/routes.js`, two pages and a
+`qatjs init` writes `package.json`, `index.html`, `src/main.js`, `src/routes.js`, two pages and a
 stylesheet — no config file — and `AGENTS.md` (with a `CLAUDE.md` that includes it). That file
 gives coding agents the React → Qat dictionary, the reserved names, the rules (one way per
-concept, the closure rule, the two surfaces) and `qat check --json`. `qat init --agents` writes
+concept, the closure rule, the two surfaces) and `qatjs check --json`. `qatjs init --agents` writes
 both again in an existing project. (`npm install` first if you are outside this repository.)
-`qat init my-shell --shell` and `qat init payments --remote payments` add `qat.federate.js` for
+`qatjs init my-shell --shell` and `qatjs init payments --remote payments` add `qat.federate.js` for
 [federation](federation.md).
 
-## Upgrading: `qat upgrade`
+## Upgrading: `qatjs upgrade`
 
 ```sh
-qat upgrade --dry
-qat upgrade
+qatjs upgrade --dry
+qatjs upgrade
 ```
 
-`qat upgrade` moves the project from its version to the toolchain's. It reads the project's version
+`qatjs upgrade` moves the project from its version to the toolchain's. It reads the project's version
 from `package.json` (the oldest of its qat packages' ranges), then runs, in order, each codemod the
-upgrade ledger (`@qat/toolchain/upgrade-ledger.json`) has between the two versions. Then it
+upgrade ledger (`@qatjs/toolchain/upgrade-ledger.json`) has between the two versions. Then it
 moves the ranges; `npm install` follows. A codemod edits only what it can prove:
 
-- **qat/ui copies** (`src/ui/`, from `qat add`): a file byte for byte one qat/ui shipped is
+- **qat/ui copies** (`src/ui/`, from `qatjs add`): a file byte for byte one qat/ui shipped is
   replaced by the current one, and a file it now imports is added. A copy you changed is left as
-  it is, for review (`qat add <name> --update` shows the difference). A copy that nothing in `src/`
+  it is, for review (`qatjs add <name> --update` shows the difference). A copy that nothing in `src/`
   or `index.html` imports is named, never deleted.
 - **a name that moved** (Calendar out of `date`, Combobox out of `select`): your import is
   pointed at the one copy that exports it now, copied in if you had none.
-- **a renamed flag** (`qat check --json=0`): rewritten in `package.json` scripts and
+- **a renamed flag** (`qatjs check --json=0`): rewritten in `package.json` scripts and
   `.github/workflows`, and left for review, since whatever reads the output must change too.
 
 The report says what changed, what needs review and why, what was unchanged, and what the new
 version adds (nothing to adapt for those). `--dry` writes nothing; `--json` prints the report as
-`upgrade` v1 (`@qat/schemas`); `--from <version>` gives the version when `package.json` cannot.
+`upgrade` v1 (`@qatjs/schemas`); `--from <version>` gives the version when `package.json` cannot.
 
 No breaking change ships without its ledger entry and its codemod. CI holds the public surface:
 every name each published entry point and each qat/ui file exports
@@ -63,8 +63,8 @@ TypeScript's checker). A pull request that removes a name, or changes its signat
 ledger entry lists it. The check prints a signature change as a `.d.ts` diff of its entry point:
 
 ```diff
---- @qat/router.d.ts
-+++ @qat/router.d.ts
+--- @qatjs/router.d.ts
++++ @qatjs/router.d.ts
 - export navigate: { (to: string) => Promise<void> }
 + export navigate: { (to: string, options?: { replace?: boolean | undefined; } | undefined) => Promise<void> }
 ```
@@ -72,11 +72,11 @@ ledger entry lists it. The check prints a signature change as a `.d.ts` diff of 
 The ledger entry's kind is `addition` when old code still compiles, `breaking` (with its codemod)
 when it does not.
 
-## `qat dev`
+## `qatjs dev`
 
 ```sh
-qat dev --port 5180 --proxy /api=http://localhost:3000
-qat dev --https
+qatjs dev --port 5180 --proxy /api=http://localhost:3000
+qatjs dev --https
 ```
 
 - **No bundle.** Each file is transformed when the browser asks for it: `.qx`, `.tsx` and `.jsx`
@@ -90,8 +90,8 @@ qat dev --https
   they import — so the browser does not discover the graph one level at a time; the server starts
   compiling all of them when the page is requested. Still no bundle: every module is its own
   request.
-- **Compiled components are kept** in `node_modules/.qat/transform`, so a restart of `qat dev`
-  compiles only what changed (`qat dev --force` starts over). A large project compiles in worker
+- **Compiled components are kept** in `node_modules/.qat/transform`, so a restart of `qatjs dev`
+  compiles only what changed (`qatjs dev --force` starts over). A large project compiles in worker
   threads.
 - **`--https`** serves HTTP/2 over TLS (with a certificate in `node_modules/.qat/dev-cert`, made with
   openssl on first use — or put `mkcert`'s there): hundreds of module requests share one connection
@@ -134,7 +134,7 @@ remap a remote's newer `qat` minor (versions are still checked); the override to
 not a secret (set it in staging builds only).
 
 ```sh
-qat dev --no-hmr
+qatjs dev --no-hmr
 ```
 
 reloads the page on every change instead (for debugging HMR itself). Federation remotes in dev
@@ -143,13 +143,13 @@ hot-swap inside the shell too: [Developing a remote](federation.md#developing-a-
 ### Devtools
 
 ```sh
-qat dev --devtools
+qatjs dev --devtools
 ```
 
 opens the devtools in a drawer at the bottom of every page (Alt+Shift+D toggles it). A bug from
 the element to a test, with screenshots, is walked through in [debug.md](debug.md). The same panel
 is a Chrome extension (`packages/devtools-panel`, built to `dist/extension/`, loaded unpacked; it
-works on any `qat dev` page on localhost). It reads the [program graph](graph.md) — loaded when the
+works on any `qatjs dev` page on localhost). It reads the [program graph](graph.md) — loaded when the
 panel opens, never before — and the page's dev hooks:
 
 | Tab | What it shows |
@@ -160,7 +160,7 @@ panel opens, never before — and the page's dev hooks:
 | Stores | each store's state; the action log; time travel over it; edit a value (a snapshot patch); load a snapshot |
 | Loads | the `load` cache by key: age, pending, stale, subscribers |
 | Federation | the remotes, the versions they share, the import map's scopes, which shell routes import each remote (graph edges) |
-| Routes | each route's chunks and sizes (the production view in dev, `graph.json` and `report.json` after a build) and the budget table: `qat budget`'s, after a `qat compress`, with the field p75s from `package.json#qat.vitals` ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)) |
+| Routes | each route's chunks and sizes (the production view in dev, `graph.json` and `report.json` after a build) and the budget table: `qatjs budget`'s, after a `qatjs compress`, with the field p75s from `package.json#qat.vitals` ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)) |
 
 When a component's unmounts leave more resources open each time — three times in a row — the
 console says so:
@@ -182,17 +182,17 @@ export default function Clock() {
 }
 ```
 
-Nothing of the devtools is in a build: `qat compress` writes none of it unless `--devtools` is
+Nothing of the devtools is in a build: `qatjs compress` writes none of it unless `--devtools` is
 passed (then the drawer, with the build's graph and report; the app's own chunks are unchanged).
 
 ### Snapshot, replay, repro
 
-With `@qat/devtools` among the app's dependencies (a devDependency is enough for `qat dev`), the
+With `@qatjs/devtools` among the app's dependencies (a devDependency is enough for `qatjs dev`), the
 page's whole reactive state is one JSON object, every signal named by its [program graph](graph.md)
 id:
 
 ```js
-import { lastWriter, patch, report, restore, snapshot } from '@qat/devtools'
+import { lastWriter, patch, report, restore, snapshot } from '@qatjs/devtools'
 
 const s = snapshot() // stores (global and scoped), component state, form values, loads, the router, <Head>
 s.signals['src/stores/cart.js#cart.items'] // [{ id: '1', qty: 2, … }]
@@ -218,22 +218,22 @@ const bug = report() // the snapshot + the last 50 errors + the user agent + the
 - **Redaction:** `store({ …, redact: ['token'] })` and `report({ redact: [ids] | (id) => boolean })`
   keep values out of the snapshot, the log and the report; their ids are listed in `redacted`.
   What is typed into a password field is never kept.
-- **In production:** `qat compress --report` is a recording build (the compiler names state and
-  handlers by graph id through `@qat/devtools/hot`), so `report()` is the bug-report path there.
+- **In production:** `qatjs compress --report` is a recording build (the compiler names state and
+  handlers by graph id through `@qatjs/devtools/hot`), so `report()` is the bug-report path there.
   Without the flag a build has nothing of it.
-- **Formats:** `snapshot` v1 and `sequence` v1 in `@qat/schemas`.
+- **Formats:** `snapshot` v1 and `sequence` v1 in `@qatjs/schemas`.
 
 (These need a recorded file; `packages/toolchain/test/devtools-*.test.ts` run them on the shop.)
 
 ```text
-qat replay snapshot.json          # qat dev, every page starting in that state
-qat replay bug.json               # … and the recorded steps replayed with their timing, paused on the first onError
-qat replay bug.json --to-test     # tests/replay/bug.spec.ts: a Playwright test of the same steps (marked for review)
-qat repro bug.json                # tests/repro/<n>.test.ts: the replay in happy-dom (Vitest), asserting the final values
+qatjs replay snapshot.json          # qatjs dev, every page starting in that state
+qatjs replay bug.json               # … and the recorded steps replayed with their timing, paused on the first onError
+qatjs replay bug.json --to-test     # tests/replay/bug.spec.ts: a Playwright test of the same steps (marked for review)
+qatjs repro bug.json                # tests/repro/<n>.test.ts: the replay in happy-dom (Vitest), asserting the final values
 ```
 
 `--to-test` asserts the nodes the handlers' write sets reach in the program graph (the cart link
-after an "Add to cart"), not the whole page; run it against `qat dev`. `qat repro` needs no browser.
+after an "Add to cart"), not the whole page; run it against `qatjs dev`. `qatjs repro` needs no browser.
 
 ## Env
 
@@ -243,11 +243,11 @@ Variables come from, highest first:
 .env.<mode>.local > .env.<mode> > .env.local > .env > the process environment (QAT_PUBLIC_X)
 ```
 
-The mode is `development` in `qat dev` and `production` in `qat compress`, or `--mode`:
+The mode is `development` in `qatjs dev` and `production` in `qatjs compress`, or `--mode`:
 
 ```sh
-qat dev --mode staging
-qat compress --mode staging
+qatjs dev --mode staging
+qatjs compress --mode staging
 ```
 
 ```ini
@@ -263,19 +263,19 @@ const res = await fetch(`${import.meta.env.PUBLIC_API_URL}/users`)
 
 - Only `PUBLIC_` variables reach the browser, as `import.meta.env.NAME`. Reading another one in
   client code is a compile error (`QX-ENV-PRIVATE`), and so is a name that no `.env` file defines
-  (`QX-ENV-UNKNOWN`). `env.d.ts` is written from the files (by `qat dev` and `qat check`), so
+  (`QX-ENV-UNKNOWN`). `env.d.ts` is written from the files (by `qatjs dev` and `qatjs check`), so
   `import.meta.env` is typed.
 - **Mode flags**: `MODE` is the mode's name; `DEV` and `PROD` follow the command, not the name —
-  `qat compress --mode staging` is `MODE === 'staging'`, `PROD === true`. `qat compress` inlines
+  `qatjs compress --mode staging` is `MODE === 'staging'`, `PROD === true`. `qatjs compress` inlines
   build-time values and drops dead branches (`if (import.meta.env.DEV)`). `BASE_URL` is the path
-  the app is served from: `/`, or `qat compress --base` ([compress](compress.md#serving-from-a-subdirectory---base)).
+  the app is served from: `/`, or `qatjs compress --base` ([compress](compress.md#serving-from-a-subdirectory---base)).
 - **CI**: a process variable `QAT_PUBLIC_X` gives `PUBLIC_X` when no file does (the prefix keeps
   the machine's own environment out of the browser). `.env.local` and `.env.*.local` are for one
-  machine; `qat init` puts them in `.gitignore`.
+  machine; `qatjs init` puts them in `.gitignore`.
 
 ### Runtime variables: one build for every deployment
 
-`PUBLIC_X=runtime` marks `X` as supplied at deploy time. `qat compress` does not inline it: the
+`PUBLIC_X=runtime` marks `X` as supplied at deploy time. `qatjs compress` does not inline it: the
 page reads it, before any module runs, from one element of `dist/index.html`:
 
 ```html
@@ -288,8 +288,8 @@ file hashes and SRI integrity values — is promoted from staging to production 
 hashes is unaffected). A runtime variable that is missing or empty at boot stops the app before
 it starts: a `QatEnvError` naming it, in the console and at the top of the page. `dist/env.json`
 lists every variable the build uses — build-time ones with their value and source file, runtime
-ones as `runtime` — to check a deployment against. In `qat dev`, the element is filled from the
-process environment (`QAT_PUBLIC_API_URL=http://localhost:3000 qat dev`).
+ones as `runtime` — to check a deployment against. In `qatjs dev`, the element is filled from the
+process environment (`QAT_PUBLIC_API_URL=http://localhost:3000 qatjs dev`).
 
 nginx, with `sub_filter`:
 
@@ -335,60 +335,60 @@ The reader is the toolchain's inline bootstrap in `index.html` (a few hundred by
 that have a runtime variable); nothing of it is in the runtime packages. A federation remote
 cannot have runtime variables — its shell passes values to it ([federation](federation.md#env)).
 
-### `qat env`
+### `qatjs env`
 
 ```sh
-qat env
-qat env --mode production --build
+qatjs env
+qatjs env --mode production --build
 ```
 
 prints every variable of a mode, its value and where it came from; non-public values are masked
 unless `--show`, and `--json` prints the rows as data:
 
 ```
-qat env — mode production (qat compress); precedence: .env.production.local > .env.production > .env.local > .env > process env (QAT_PUBLIC_*)
-MODE            production            qat compress --mode production
-DEV             false                 qat compress --mode production
-PROD            true                  qat compress --mode production
-BASE_URL        /                     qat compress --mode production
+qatjs env — mode production (qatjs compress); precedence: .env.production.local > .env.production > .env.local > .env > process env (QAT_PUBLIC_*)
+MODE            production            qatjs compress --mode production
+DEV             false                 qatjs compress --mode production
+PROD            true                  qatjs compress --mode production
+BASE_URL        /                     qatjs compress --mode production
 PUBLIC_TITLE    Production title      .env.production
 PUBLIC_API_URL  runtime               .env  (supplied at deploy time (#qat-env))
 DATABASE_URL    ••••••                .env  (not public: never reaches the browser)
 ```
 
-## `qat check` and the editor
+## `qatjs check` and the editor
 
 ```sh
-qat check
-qat check --json
+qatjs check
+qatjs check --json
 ```
 
-`qat check` reports the compiler's diagnostics (syntax, macros, lints, styles) and TypeScript's, at
+`qatjs check` reports the compiler's diagnostics (syntax, macros, lints, styles) and TypeScript's, at
 `.qx` locations; `--json` prints `{ $schema, version, diagnostics: [{ file, line, col, code,
 severity, message, fix? }] }` for tools and agents (every JSON file and output Qat writes carries
 `$schema` and `version`: see [compress.md](compress.md#machine-readable-files)).
 Until 0.10.0, `--json=0` still prints the bare diagnostics array of 0.9.0-rc.1 and before, with a
-deprecation notice on stderr; `readManifest(json, 'check')` from `@qat/schemas` reads either.
+deprecation notice on stderr; `readManifest(json, 'check')` from `@qatjs/schemas` reads either.
 TypeScript is whichever the project installs:
 
-| Project's TypeScript | `qat check`, `qat dts` | `.qx` in the editor | `.ts`/`.tsx` importing `.qx` |
+| Project's TypeScript | `qatjs check`, `qatjs dts` | `.qx` in the editor | `.ts`/`.tsx` importing `.qx` |
 |---|---|---|---|
-| 5.x – 6.x | its compiler API, in worker threads | `qat lsp` | `@qat/typescript-plugin` in the editor's TypeScript |
-| 7.x (native) | the native compiler (its API server; `tsc` for declarations): about twice as fast on the scale app | `qat lsp` (with the TypeScript 6 it brings for language features) | `qat dts` declarations (`x.qx.d.ts`): TypeScript 7 has no plugin API |
+| 5.x – 6.x | its compiler API, in worker threads | `qatjs lsp` | `@qatjs/typescript-plugin` in the editor's TypeScript |
+| 7.x (native) | the native compiler (its API server; `tsc` for declarations): about twice as fast on the scale app | `qatjs lsp` (with the TypeScript 6 it brings for language features) | `qatjs dts` declarations (`x.qx.d.ts`): TypeScript 7 has no plugin API |
 
 The diagnostics find the same problems at the same places under both (the type-check corpus reports
 identically under 6 and 7), but a few of TypeScript's own codes differ between the two compilers:
 a route link missing a param is TS2345 from TypeScript 6 and TS2741 from 7, both saying the property
 is missing. A tool that reads `--json` should match on what an error says, not on one compiler's code.
 
-**`@qat/typescript-plugin` does nothing under TypeScript 7.** It is a tsserver plugin, and TypeScript
+**`@qatjs/typescript-plugin` does nothing under TypeScript 7.** It is a tsserver plugin, and TypeScript
 7's native server loads no plugins. With TypeScript 7, `.qx` support in the editor is the Qat
-language server (`qat lsp`, which the VS Code extension runs); `.ts` files importing `.qx` get their
-types from `qat dts`. `qat check` says so when a TypeScript 7 project still configures the plugin,
+language server (`qatjs lsp`, which the VS Code extension runs); `.ts` files importing `.qx` get their
+types from `qatjs dts`. `qatjs check` says so when a TypeScript 7 project still configures the plugin,
 with `QX-TS7-NO-PLUGIN` — an `info`, not a warning: nothing in the code is wrong.
 
 ```sh
-qat check --unused
+qatjs check --unused
 ```
 
 lists dead code across the app, and deletes nothing:
@@ -403,7 +403,7 @@ Each entry is grouped by package and is `certain` (static reachability says so) 
 (a component only passed on as a value, as to `<Dynamic>`; class names built at runtime; no
 shell in the workspace). `--json` gives the same as data.
 
-`qat check` also reads `import.meta.env` against the `.env` files, as `qat dev` and `qat compress`
+`qatjs check` also reads `import.meta.env` against the `.env` files, as `qatjs dev` and `qatjs compress`
 do: an unknown name is `QX-ENV-UNKNOWN`, and a variable without the `PUBLIC_` prefix is
 `QX-ENV-PRIVATE` in every route mode, because every module a route reaches is part of the browser
 bundle.
@@ -411,9 +411,9 @@ bundle.
 ### Render modes: the server/client boundary
 
 There is no `"use client"`. A route's mode (`page('./pages/home.qx', { mode: 'server' })`; the
-default is `'client'`) decides, and `qat check` reports the boundary as errors. The mode is the
-one `qat compress` builds: the literal `mode`, else `QAT_MODE`, else `'client'`. So
-`QAT_MODE=server qat check` checks every route without a `mode` as a server route. The files a
+default is `'client'`) decides, and `qatjs check` reports the boundary as errors. The mode is the
+one `qatjs compress` builds: the literal `mode`, else `QAT_MODE`, else `'client'`. So
+`QAT_MODE=server qatjs check` checks every route without a `mode` as a server route. The files a
 route renders are the page, its layouts and `catch:` pages, the route table and everything they
 import (the reachability of `--unused`).
 
@@ -430,8 +430,8 @@ browser, and so does code under `typeof window !== 'undefined'`.
 | `QX-SERVER-DOM` | server, static, island | `window`, `document`, `localStorage`, … in code that runs on the server; fix-it: move a setup statement into `mount` |
 | `QX-SERVER-INTERACTIVE` (warning) | server, static | the route resumes pure components (no state, handlers, effects, loads, context or children) that `'island'` would not run in the browser; names them, at the route's mode, fix-it `'island'` (from `QAT_MODE`: at the `page()` call, no fix-it) |
 | `QX-SERVER-GLOBAL` | server, static, island | a module-scope `store()`, `signal()` or `state()` that code the route runs on the server reads; use `store.scoped(…)` with `provide`/`inject` |
-| `QX-SYNC-STATIC` | static | code the route reaches imports `@qat/core/sync`: a static page is built once, a shared document changes after it; render it `'server'` (seeded from the relay) or `'client'` |
-| `QX-SCENARIO-STATIC` | static | code the route reaches imports `@qat/core/scenario`: a static page is built once, and a scenario is one person's branch of the page |
+| `QX-SYNC-STATIC` | static | code the route reaches imports `@qatjs/core/sync`: a static page is built once, a shared document changes after it; render it `'server'` (seeded from the relay) or `'client'` |
+| `QX-SCENARIO-STATIC` | static | code the route reaches imports `@qatjs/core/scenario`: a static page is built once, and a scenario is one person's branch of the page |
 | `QX-CACHE-LEAK` | server, static, island | a `cache: 'user'` load whose data reaches a load cached for everyone (`'static'`, `'5m'`), through derived values, keys and props; fix-it `'user'` |
 | `QX-ROUTE-MODE` | — | a mode that is not `client`, `server`, `static` or `island` |
 
@@ -445,42 +445,42 @@ or `"server-dom": "off"` in `package.json#qat.lint`.
 
 In the editor, each `state`, `derived` and `load` shows what updates with it, as an inlay hint
 (`1 derived · 3 nodes · 2 components`, or "nothing updates with it"). Hovering its name lists
-each reader and its line. The hints come from the compiler's reactive graph, as in `qat explain`.
+each reader and its line. The hints come from the compiler's reactive graph, as in `qatjs explain`.
 They are on in `.qx`; turn them on for `.tsx` with the setting `qat.inlayHints.tsx`.
 
-## For agents: `qat mcp`, `qat explain`
+## For agents: `qatjs mcp`, `qatjs explain`
 
 ```sh
-qat explain src/pages/home.qx
+qatjs explain src/pages/home.qx
 ```
 
-`qat explain <file> [component]` prints a component's reactive graph. For each `state`, `derived`,
+`qatjs explain <file> [component]` prints a component's reactive graph. For each `state`, `derived`,
 `load` and prop it lists what reads it: DOM positions, other derived values, effects, and child
 components' props. Handlers are listed apart: they read a value when they run and do not re-run
 when it changes. `--json` gives the same data. The compiler computes it statically; nothing runs.
 
-In the page, under `qat dev`, `__qat.explain(element)` answers the same question for what is
+In the page, under `qatjs dev`, `__qat.explain(element)` answers the same question for what is
 on screen. It returns the component that rendered the element, its file and line, its state with
 the last five updates of each value, its props, and the components around it. `__qat.explain()`
 gives the route and its params, the module stores and signals, and the load cache. It is meant
 for agents that drive a browser (Claude in Chrome and the like) and for you at the console.
-Nothing of it is in a build. Each component and signal also has its `id` in the program graph that `qat dev` keeps in
-`.qat/graph.json` ([graph.md](graph.md)): `qat graph --component Cart` shows the same component's
+Nothing of it is in a build. Each component and signal also has its `id` in the program graph that `qatjs dev` keeps in
+`.qat/graph.json` ([graph.md](graph.md)): `qatjs graph --component Cart` shows the same component's
 readers and writers across the app.
 
-`qat mcp` is a Model Context Protocol server on stdio, so an agent can run Qat's own commands:
+`qatjs mcp` is a Model Context Protocol server on stdio, so an agent can run Qat's own commands:
 `check` (diagnostics with fix-its), `compile` (one file → output and source map), `explain`,
 `migrate_audit` and `docs_search`. To connect it:
 
-- Claude Code: `claude mcp add qat -- npx qat mcp`
-- Cursor: in `.cursor/mcp.json`, `{ "mcpServers": { "qat": { "command": "npx", "args": ["qat", "mcp"] } } }`
+- Claude Code: `claude mcp add qatjs -- npx qatjs mcp`
+- Cursor: in `.cursor/mcp.json`, `{ "mcpServers": { "qat": { "command": "npx", "args": ["qatjs", "mcp"] } } }`
 
-It keeps no state, reads the files as they are, and sends nothing anywhere. `qat migrate --ai`
+It keeps no state, reads the files as they are, and sends nothing anywhere. `qatjs migrate --ai`
 uses it to put each remaining TODO to the connected agent ([migrate.md](migrate.md#what-is-left)).
 
 ## Plugins
 
-Vite and Rollup plugins run unmodified in `qat dev` and in `qat compress`, listed in
+Vite and Rollup plugins run unmodified in `qatjs dev` and in `qatjs compress`, listed in
 `package.json` (a convention, not a config file):
 
 ```json
@@ -503,12 +503,12 @@ Tailwind CSS v4 and unplugin-icons.
   so. `<style lang="postcss">` runs the project's `postcss.config.js`.
 - `@apply` inside `<style>` works when Tailwind v4 is installed — no `@reference` needed.
 - Preprocessing runs before scoping, so nesting and mixins are scoped like plain CSS.
-- `qat compress` finishes every stylesheet with Lightning CSS: minified, prefixed for the
+- `qatjs compress` finishes every stylesheet with Lightning CSS: minified, prefixed for the
   project's `browserslist`.
 
 ## Formatting: Prettier
 
-`@qat/prettier-plugin` formats `.qx` files: the code and JSX through Prettier's own TypeScript
+`@qatjs/prettier-plugin` formats `.qx` files: the code and JSX through Prettier's own TypeScript
 printer (a `.qx` file looks like a `.tsx` file formatted with the same options), blocks indented like
 elements, `on:click|prevent`, `bind:`, `class:`, `style:`, `transition:` and `ref` kept as written,
 and the top-level `<style>` through Prettier's CSS printer (`lang="scss"` and `lang="less"` with
@@ -516,7 +516,7 @@ theirs). Install it next to `prettier` and list it in your Prettier config (your
 Qat's):
 
 ```json
-{ "plugins": ["@qat/prettier-plugin"] }
+{ "plugins": ["@qatjs/prettier-plugin"] }
 ```
 
 ```jsx
@@ -553,18 +553,18 @@ Block heads are formatted on one line; a short block around text stays inline
 
 ## Linting: ESLint
 
-`@qat/eslint-plugin` reports `qat check`'s compiler diagnostics in ESLint: one rule, `qat/check`,
-for `.qx` files and for `.tsx`/`.jsx` files that import `@qat/core`. Each message has the Qat code
+`@qatjs/eslint-plugin` reports `qatjs check`'s compiler diagnostics in ESLint: one rule, `qat/check`,
+for `.qx` files and for `.tsx`/`.jsx` files that import `@qatjs/core`. Each message has the Qat code
 (`QX-REACT-ATTR: …`) and the diagnostic's position and severity. `eslint --fix` applies the
-compiler's fix-its, and `package.json#qat.lint` applies as in `qat check`.
+compiler's fix-its, and `package.json#qat.lint` applies as in `qatjs check`.
 
 ```js
 // eslint.config.js
-import qat from '@qat/eslint-plugin'
+import qat from '@qatjs/eslint-plugin'
 
 export default [...qat.configs.recommended]
 ```
 
 TypeScript errors and the project stylesheet checks (`QX-CLASS-UNKNOWN`, `QX-TOKEN-UNKNOWN`) stay
-in `qat check` and in the editor. The plugin's
+in `qatjs check` and in the editor. The plugin's
 [README](../packages/eslint-plugin/README.md) explains why.

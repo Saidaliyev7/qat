@@ -1,14 +1,14 @@
 {
-  "name": "create-qat",
+  "name": "create-qatjs",
   "version": "0.9.0-rc.2",
-  "description": "npm create qat my-app: a new Qat app (qat init), with no global install.",
+  "description": "npm create qatjs my-app: a new Qat app (qatjs init), with no global install.",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"
   },
   "bin": {
-    "create-qat": "./bin/create-qat.js"
+    "create-qatjs": "./bin/create-qatjs.js"
   },
   "files": [
     "bin",
@@ -21,6 +21,6 @@
     "scaffold"
   ],
   "dependencies": {
-    "@qat/toolchain": "workspace:*"
+    "@qatjs/toolchain": "workspace:*"
   }
 }

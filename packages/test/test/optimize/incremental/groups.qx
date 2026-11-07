@@ -1,6 +1,6 @@
 // (10b B6) groupBy, and a filter reading a signal: a row moving between groups, the threshold every
 // callback reads (the whole chain invalidated), a group emptied
-import { groupBy } from '@qat/core/collections'
+import { groupBy } from '@qatjs/core/collections'
 
 export default function Groups() {
   let rows = state(Array.from({ length: 600 }, (_, i) => ({ id: i, cat: 'abc'[i % 3], size: i % 9 })))

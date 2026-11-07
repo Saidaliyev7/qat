@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { effect, inject, onError, provide, root, u } from '@qat/core'
-import '@qat/core/deep/collections'
+import { effect, inject, onError, provide, root, u } from '@qatjs/core'
+import '@qatjs/core/deep/collections'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { store } from '../src'
 

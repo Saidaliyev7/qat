@@ -19,8 +19,8 @@ jobs:
         id: chrome
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
-      # the .qx benchmark app stays typed: qat check (compiler + TypeScript) must pass
-      - run: node packages/toolchain/bin/qat.js check benchmarks/js-framework-benchmark/src/qat-qx
+      # the .qx benchmark app stays typed: qatjs check (compiler + TypeScript) must pass
+      - run: node packages/toolchain/bin/qatjs.js check benchmarks/js-framework-benchmark/src/qat-qx
       # the .tsx benchmark app type-checks with plain tsc (additions §3.3)
       - run: pnpm exec tsc -p benchmarks/js-framework-benchmark/src/qat-tsx
       - run: pnpm --filter js-framework-benchmark bench -- --runs 15 --strict

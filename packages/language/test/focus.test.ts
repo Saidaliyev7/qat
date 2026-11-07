@@ -1,4 +1,4 @@
-// `qat check` runs QX-UI-FOCUS-REMOVED over the project's own stylesheets (9b B2): not
+// `qatjs check` runs QX-UI-FOCUS-REMOVED over the project's own stylesheets (9b B2): not
 // node_modules, dist, dist-<name> (another build's output) or a dot-directory; the lint key `ui-focus-removed` turns it down or off.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,7 +24,7 @@ for (const [f, text] of Object.entries(files)) {
 const found = async (lint?: Record<string, 'off' | 'warn' | 'error'>) =>
   (await checkAll(dir, { lint })).filter((d) => d.code === 'QX-UI-FOCUS-REMOVED').map((d) => `${d.file}:${d.line}:${d.col} ${d.severity}`)
 
-describe('qat check: QX-UI-FOCUS-REMOVED', () => {
+describe('qatjs check: QX-UI-FOCUS-REMOVED', () => {
   it('flags the project’s own sheet only, as an error', async () => {
     expect(await found()).toEqual(['src/app.css:2:1 error'])
   })

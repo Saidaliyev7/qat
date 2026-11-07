@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // The devtools panel (Phase 8 B5): eight tabs over the program graph and the page's agent (Sync: 12 B1). The same
-// code renders in the drawer (`qat dev --devtools`, in the page) and in the browser extension's
+// code renders in the drawer (`qatjs dev --devtools`, in the page) and in the browser extension's
 // DevTools panel; only the bridge differs (bridge.js). Plain DOM, no framework: the panel must not
 // show up in the app it inspects (its listeners and timers have no owner, so the agent does not
 // count them; its DOM is not written through the runtime's renderer).
@@ -24,9 +24,9 @@ const TITLES = { signals: 'Signals', explain: 'Explain', resources: 'Resources',
 
 /** @type {(() => Promise<any[] | null>) | null} */ let budgetSource = null
 /**
- * The seam for `qat budget` (additions §6.3): a function returning the per-route rows
+ * The seam for `qatjs budget` (additions §6.3): a function returning the per-route rows
  * (`{ route, build, limit, lcp, inp, target, status }[]`). Until one is set the Routes tab asks the
- * dev server's `/@qat/budget`, then falls back to the build numbers alone.
+ * dev server's `/@qatjs/budget`, then falls back to the build numbers alone.
  */
 export function setBudgetSource(/** @type {(() => Promise<any[] | null>) | null} */ fn) {
   budgetSource = fn
@@ -381,7 +381,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
       return h(
         'div',
         null,
-        h('p', { class: 'note' }, `action log: ${s.source}${s.source === 'local' ? ' (component state writes and store actions; @qat/devtools replaces it when the app has it)' : ''}`),
+        h('p', { class: 'note' }, `action log: ${s.source}${s.source === 'local' ? ' (component state writes and store actions; @qatjs/devtools replaces it when the app has it)' : ''}`),
         s.stores.map((/** @type {any} */ st) =>
           group(
             'store:' + st.id,
@@ -449,7 +449,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
     // ---------------------------------------------------------------- Sync
     async sync() {
       const rooms = await bridge.call('sync')
-      if (!rooms?.length) return note('This page opened no shared room (@qat/core/sync).')
+      if (!rooms?.length) return note('This page opened no shared room (@qatjs/core/sync).')
       return h(
         'div',
         null,
@@ -489,13 +489,13 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
     // ---------------------------------------------------------------- Routes
     async routes() {
       const g = await graph(true)
-      if (!g) return note('No program graph: run qat dev (.qat/graph.json) or qat compress (graph.json).')
+      if (!g) return note('No program graph: run qatjs dev (.qat/graph.json) or qatjs compress (graph.json).')
       const report = (await bridge.get('/report.json')) ?? null
       const hasChunks = g.nodes.some((/** @type {any} */ n) => n.kind === 'chunk')
       const sizes = reportSizes(report)
       const rows = routeTable(g, sizes)
       /** @type {Record<string, any>} the dev server's production view of each route (dev only) */ const views = {}
-      if (!hasChunks) await Promise.all(rows.map(async (r) => (views[r.path] = keep.views?.[r.path] ?? (await bridge.get(`/@qat/prod?path=${encodeURIComponent(samplePath(r.path))}`)))))
+      if (!hasChunks) await Promise.all(rows.map(async (r) => (views[r.path] = keep.views?.[r.path] ?? (await bridge.get(`/@qatjs/prod?path=${encodeURIComponent(samplePath(r.path))}`)))))
       keep.views = views
       const fetched = await budgetRows()
       const budget = budgetTable({ rows: fetched.rows, report, views })
@@ -515,11 +515,11 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
         ),
         hasChunks
           ? h('div', null, h('h3', null, 'Chunks'), table(['chunk', 'size', 'modules', 'imports', 'routes'], chunkTable(g, sizes).map((c) => [c.name, kB(c.gzip), c.modules.join(', '), c.imports.join(', '), c.routes.join(', ')]), 'chunks'))
-          : note('qat dev: each route’s chunks as qat compress would ship them (the production view); after a build the chunk table comes from graph.json'),
+          : note('qatjs dev: each route’s chunks as qatjs compress would ship them (the production view); after a build the chunk table comes from graph.json'),
         h('h3', null, 'Budget'),
         note(`from ${budget.source}`),
         // (the field data: package.json#qat.vitals, D207)
-        field && budget.source === 'qat budget' ? h('p', { class: 'note', 'data-field': field.source ?? '' }, field.source ? (field.error ? `field: — (${field.error})` : `field: ${field.samples} visit${field.samples === 1 ? '' : 's'} from ${field.source}`) : 'field: no endpoint (package.json#qat.vitals)') : null,
+        field && budget.source === 'qatjs budget' ? h('p', { class: 'note', 'data-field': field.source ?? '' }, field.source ? (field.error ? `field: — (${field.error})` : `field: ${field.samples} visit${field.samples === 1 ? '' : 's'} from ${field.source}`) : 'field: no endpoint (package.json#qat.vitals)') : null,
         ...(field?.warnings ?? []).map((/** @type {any} */ w) => h('p', { class: 'bad', 'data-warning': w.code }, `${w.code}: ${w.message}`)),
         table(['route', 'build', 'limit', 'p75 LCP', 'p75 INP', 'target', 'status'], budget.rows.map((r) => [r.route, kB(r.build), kB(r.limit), r.lcp == null ? '—' : ms(r.lcp), r.inp == null ? '—' : ms(r.inp), r.target ?? '—', h('span', { class: r.status === 'over' ? 'bad' : r.status === 'ok' ? 'ok' : '' }, r.status)]), 'budget'),
       )
@@ -527,14 +527,14 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
   }
 
   /**
-   * the `qat budget` rows: the seam's function, else the dev server's endpoint, else none; with the
+   * the `qatjs budget` rows: the seam's function, else the dev server's endpoint, else none; with the
    * field data's source, visits, why it is missing and its warnings when the dev server says
    * @returns {Promise<{ rows: any[] | null, field: { source: string | null, samples: number, error: string | null, warnings: { code: string, message: string }[] } | null }>}
    */
   async function budgetRows() {
     try {
       if (budgetSource) return { rows: await budgetSource(), field: null }
-      const r = await bridge.get('/@qat/budget')
+      const r = await bridge.get('/@qatjs/budget')
       const rows = Array.isArray(r?.rows) ? r.rows : null
       return { rows, field: rows && 'source' in r ? { source: r.source ?? null, samples: r.samples ?? 0, error: r.error ?? null, warnings: r.warnings ?? [] } : null }
     } catch {

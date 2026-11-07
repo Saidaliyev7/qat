@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/form/offline` (additions §6.2): a `form(schema, options)` that sends itself, and with
+ * `@qatjs/form/offline` (additions §6.2): a `form(schema, options)` that sends itself, and with
  * `offline: true` keeps a submission that failed for lack of network in IndexedDB, then replays
  * the queue in order when the network returns. A separate entry: an app that does not import it
  * pays 0 B.
@@ -8,12 +8,12 @@
  *   let f = form(schema, { action: '/api/messages', offline: true, onSubmitted, onFailed })
  *   <form novalidate on:submit={f.submit()}> … {if (f.queued)}<p>{f.queued} queued</p>{/if}
  *
- * The queue protocol is shared with the service worker `qat compress --pwa` writes (it replays on
+ * The queue protocol is shared with the service worker `qatjs compress --pwa` writes (it replays on
  * Background Sync): database `qat-form` (version 1), object store `queue` (auto-increment `id`),
  * items `{ id, form, url, method, headers, body }`; Web Lock `qat-form` around a replay; results
  * and count changes on the BroadcastChannel `qat-form` as `{ form, status?, text?, body? }`.
  */
-import { onCleanup, signal } from '@qat/core'
+import { onCleanup, signal } from '@qatjs/core'
 import { form as base, type Form, type Schema, type Values } from './index'
 
 /** a queued submission (what goes to `fetch(url, item)` again) */
@@ -112,7 +112,7 @@ const drain = async (q: QueueAdapter) => {
 }
 
 /**
- * `form(schema, options)` of `@qat/form` that sends itself to `action`; with `offline: true` a
+ * `form(schema, options)` of `@qatjs/form` that sends itself to `action`; with `offline: true` a
  * submission without network is queued (IndexedDB) and replayed in order when it returns.
  */
 export function form<S extends Schema>(schema: S, options: OfflineOptions<S>): OfflineForm<S> {

@@ -1,6 +1,6 @@
-// `qat api`'s client in the compiler (Phase 9a B1): a load of an operation is keyed by the operation
+// `qatjs api`'s client in the compiler (Phase 9a B1): a load of an operation is keyed by the operation
 // and its params unless `key` is written; the generated module's operations are program-graph
-// nodes, and the handlers and loads that call them have `calls` to them (`qat check --api-drift`
+// nodes, and the handlers and loads that call them have `calls` to them (`qatjs check --api-drift`
 // names the callers from these).
 import { describe, expect, it } from 'vitest'
 import { compile, moduleGraph } from '../src/index'
@@ -86,9 +86,9 @@ export default function User({ id }) {
   })
 })
 
-describe('form(api.x.y) and form({ schema }): written as formFor from @qat/form/contract', () => {
+describe('form(api.x.y) and form({ schema }): written as formFor from @qatjs/form/contract', () => {
   it('an operation: its generated form passed along; a Standard Schema alone; any other form untouched', () => {
-    const out = code(`import { form } from '@qat/form'
+    const out = code(`import { form } from '@qatjs/form'
 import { api } from './api'
 import { z } from 'zod'
 const S = z.object({ name: z.string() })
@@ -100,7 +100,7 @@ export default function Signup() {
   let m = form({ schema: { type: 'text' } })
   return <form on:submit={f.submit()}><input ref={f.field('email')} />{g.valid}{h.valid}{k.valid}{m.valid}</form>
 }`)
-    expect(out).toContain(`import { formFor } from '@qat/form/contract'`)
+    expect(out).toContain(`import { formFor } from '@qatjs/form/contract'`)
     expect(out).toContain(`import { UsersCreateForm, UsersFindOneForm } from './api'`)
     expect(out).toContain('let f = formFor(api.users.create, UsersCreateForm)')
     expect(out).toContain('let g = formFor(api.users.findOne, UsersFindOneForm, { schema: S })')
@@ -111,7 +111,7 @@ export default function Signup() {
   })
   it('the graph: the form calls the operation and binds its fields; the operation carries its contract', () => {
     const r = compile(
-      `import { form } from '@qat/form'
+      `import { form } from '@qatjs/form'
 import { api } from './api'
 export default function Signup() {
   let f = form(api.users.create)

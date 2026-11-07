@@ -1,4 +1,4 @@
-// The screenshots of docs/debug.md, from the running shop: `qat dev --devtools` on examples/shop,
+// The screenshots of docs/debug.md, from the running shop: `qatjs dev --devtools` on examples/shop,
 // driven by Playwright in the local Chrome, each one encoded as WebP by Chrome itself (canvas; no
 // image tool needed) and written to docs/assets/.
 //

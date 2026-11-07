@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/server/live` (Phase 12 B2, D313): the server side of live loads (`@qat/core/live`). A hub keeps
+ * `@qatjs/server/live` (Phase 12 B2, D313): the server side of live loads (`@qatjs/core/live`). A hub keeps
  * each page's session — one Server-Sent Events stream (or WebSocket) per page — and the keys its
  * live loads subscribe to. A key names what the server pushes: `['stock', '5']` is resolved by
  * `resolve.stock(['5'], request)`, with the session's own request (its cookies: the auth is the
@@ -8,8 +8,8 @@
  * it covers again, per session, and pushes those whose value differs — at most once per `every` ms
  * (50) per session, together. A session has at most `cap` keys (50).
  *
- *   // server/live.js — qat dev and qat preview serve it at /__qat/live
- *   import { live, sqlite } from '@qat/server/live'
+ *   // server/live.js — qatjs dev and qatjs preview serve it at /__qat/live
+ *   import { live, sqlite } from '@qatjs/server/live'
  *   const hub = live({ resolve: { stock: ([id]) => db.prepare('select n from stock where id = ?').get(id).n } })
  *   sqlite(hub, db)
  *   export default hub
@@ -19,7 +19,7 @@
  * what it subscribes to; `GET ?k=<key>` reads a key once (a live load's first read, and the server
  * render's, through `withLive`). Standard Request and Response only: Node, workerd, any edge.
  */
-// (built apart: a server entry of its own; @qat/server's bytes do not move)
+// (built apart: a server entry of its own; @qatjs/server's bytes do not move)
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 type Resolver = (args: unknown[], req: Request) => unknown
@@ -112,7 +112,7 @@ export function live(o: LiveOptions) {
     get sessions() {
       return sessions.size
     },
-    /** a session over another transport (a WebSocket: `@qat/sync-server`'s `attach(…, { live })`) */
+    /** a session over another transport (a WebSocket: `@qatjs/sync-server`'s `attach(…, { live })`) */
     connect: session,
     /** the endpoint: a Response for `/__qat/live`, else null */
     async handle(req: Request): Promise<Response | null> {

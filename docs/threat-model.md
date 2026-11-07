@@ -14,7 +14,7 @@ If every passkey and the recovery code are lost, the data is lost.
   operator holds one share, and opens nothing without this device's share.
 - **Backups and logs.** They hold what the server holds: ciphertext. The server never logs a
   blob's content, and it has none to log.
-- **The relay** (`qat dev`, `@qat/sync-server`). It passes and keeps sealed operations; it cannot
+- **The relay** (`qatjs dev`, `@qatjs/sync-server`). It passes and keeps sealed operations; it cannot
   read one, and one it changes does not open.
 - **A rolled-back or swapped blob.** A blob is bound to its store and its version. The server
   cannot pass an older version, or another store's blob, for the current one.

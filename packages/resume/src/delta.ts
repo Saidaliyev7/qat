@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/resume/delta`: delta navigation (packages/server/DESIGN.md §7). A build with server-rendered
+ * `@qatjs/resume/delta`: delta navigation (packages/server/DESIGN.md §7). A build with server-rendered
  * routes imports its route table's wrappers from here. On a client-side navigation to a
  * server-rendered page, the route loads of the chain ask the server once, with
  * `Accept: application/qat-delta`, for what changed: the route data the client does not have yet,
@@ -12,7 +12,7 @@
  * Without a delta (no server state, a 204, an error, a page that is `keep` or `speculate`, a
  * navigation that is not the one the delta was for) the route loads run as they always do.
  */
-import { dom, onCleanup, untrack } from '@qat/core'
+import { dom, onCleanup, untrack } from '@qatjs/core'
 import { F, H, S, begin, claim, claimingNow, close as shut, doomed, finish, isC, mine, peek, routeLoad as first, setPut, take } from './claim'
 
 export { route } from './claim'
@@ -145,7 +145,7 @@ function commit(d: Delta, f: () => unknown) {
     nodes = [...t.content.childNodes]
     for (const n of nodes) c.insertBefore(n, old[0] ?? end)
   }
-  // (the first page's state stays for what resumes later: @qat/resume/later)
+  // (the first page's state stays for what resumes later: @qatjs/resume/later)
   const { l, p } = S
   S.l = d.l
   S.p = []
@@ -184,7 +184,7 @@ function shadow() {
 
 // ---------------------------------------------------------------- the request
 
-/** the hash @qat/server computes over a value's JSON */
+/** the hash @qatjs/server computes over a value's JSON */
 const hash = (s: string) => {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0

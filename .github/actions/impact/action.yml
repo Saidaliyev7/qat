@@ -1,4 +1,4 @@
-# qat check --impact as a pull-request comment (9c B4): what the change reaches — per changed file
+# qatjs check --impact as a pull-request comment (9c B4): what the change reaches — per changed file
 # its renderers, listeners, readers and importers; the routes whose chunks or size changed; the pages
 # whose links changed. Both sides are built; the comment is updated on each push.
 #
@@ -22,7 +22,7 @@ runs:
       run: |
         base="${{ inputs.base }}"
         [ -z "$base" ] && base="origin/${{ github.base_ref }}"
-        npx qat check "${{ inputs.app }}" --impact "$base" > "$RUNNER_TEMP/impact.md"
+        npx qatjs check "${{ inputs.app }}" --impact "$base" > "$RUNNER_TEMP/impact.md"
     - shell: bash
       env:
         GH_TOKEN: ${{ github.token }}

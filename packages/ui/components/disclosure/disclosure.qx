@@ -8,7 +8,7 @@
 //   <Accordion items={[{ id: 'time', title: 'How long does delivery take?' }]}>{(id) => <p>{answers[id]}</p>}</Accordion>
 //   <Tree label="Files" items={files} bind:selected={file} />
 //   <Disclosure>They are kept for seven years, then deleted.</Disclosure>
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { step, typeahead, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './disclosure.css'

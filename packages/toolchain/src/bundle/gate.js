@@ -1,11 +1,11 @@
-// The end of `qat compress` (additions §6.2.1): dist/report.json, the diff against the previous
+// The end of `qatjs compress` (additions §6.2.1): dist/report.json, the diff against the previous
 // report and the `--fail-on` verdict, then dist/proof.json. compress.js calls these two; the
 // formats are in report.js and proof.js.
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { decide } from '../units.js'
 import { VERSION } from '../version.js'
 import { diffReports, failures, formatDiff, makeReport } from './report.js'
@@ -28,7 +28,7 @@ export function previousReport(outDir, compare, cacheDir) {
     try {
       return { file: f, report: JSON.parse(readFileSync(f, 'utf8')) }
     } catch {
-      if (compare) throw new Error(`qat compress --compare: cannot read ${compare}`)
+      if (compare) throw new Error(`qatjs compress --compare: cannot read ${compare}`)
     }
   }
   return null
@@ -73,7 +73,7 @@ export async function regression(o) {
   // (the bridges' runtime, when the app has any: Phase 10 B1)
   // (and what the build decided and why — the plan's, the profile's: 10b B4, D289)
   const report = stamp('report', { ...body, ...(o.bridges?.length ? { bridges: o.bridges } : {}), ...(o.decisions?.length ? { decisions: o.decisions } : {}) })
-  // (one line: on a large app the report is megabytes, and its readers are programs and `qat compare`)
+  // (one line: on a large app the report is megabytes, and its readers are programs and `qatjs compare`)
   const text = JSON.stringify(report) + '\n'
   writeFileSync(join(o.outDir, 'report.json'), text)
   try {

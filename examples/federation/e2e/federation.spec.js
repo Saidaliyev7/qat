@@ -1,5 +1,5 @@
 // Federation (main spec §8, fix prompt B7), on the built apps: a Qat shell, two Qat remotes that
-// expose route tables, and a React remote through @qat/bridge-react.
+// expose route tables, and a React remote through @qatjs/bridge-react.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { origin, port } from '../ports.js'
@@ -11,7 +11,7 @@ const workspaceQat = JSON.parse(readFileSync(new URL('../../../packages/qat/pack
 async function qatVersion(page, remote, version) {
   await page.route(`${origin(remote)}/qat.json`, async (route) => {
     const m = await (await route.fetch()).json()
-    m.shared['@qat/core'].version = version
+    m.shared['@qatjs/core'].version = version
     await route.fulfill({ json: m })
   })
 }
@@ -33,14 +33,14 @@ test('singleton merge: qat@1.2 and qat@1.5 remotes (shell 1.3) → the shell’s
   await page.goto('/pay')
   await expect(page.locator('.payer')).toHaveText('Paying as Ada')
   const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
-  expect(map.imports['@qat/core']).toMatch(new RegExp(`^${origin('shell')}/assets/shared/qat-[\\w-]{8}\\.js$`))
+  expect(map.imports['@qatjs/core']).toMatch(new RegExp(`^${origin('shell')}/assets/shared/qat-[\\w-]{8}\\.js$`))
   expect(map.scopes).toEqual({})
   await page.locator('header a', { hasText: 'Account' }).click()
   await expect(page.locator('.profile .name')).toHaveText('Profile of Ada')
   await page.locator('.switch').click()
   await expect(page.locator('.profile .name')).toHaveText('Profile of Grace')
   await expect(page.locator('.who')).toHaveText('Signed in as Grace')
-  expect(await qatLoads(page)).toEqual([map.imports['@qat/core']]) // one runtime for the shell and both remotes
+  expect(await qatLoads(page)).toEqual([map.imports['@qatjs/core']]) // one runtime for the shell and both remotes
 })
 
 test('major mismatch: a remote on qat@2 → QatFederationError naming each app and version; the app does not start', async ({ page }) => {

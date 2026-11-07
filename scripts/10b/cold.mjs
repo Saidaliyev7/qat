@@ -38,7 +38,7 @@ for (const [name, cold] of [
   writeFileSync(
     join(app, 'src/stores/catalog.js'),
     `// 10b B3's scale row: 50 pages' data in one store${cold ? ', cold' : ''}
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 export const catalog = store({
   name: 'catalog',
@@ -70,7 +70,7 @@ export default function Catalog() {
   )
   const routes = join(app, 'src/routes.js')
   writeFileSync(routes, readFileSync(routes, 'utf8').replace(`'/': page('./pages/p0.qx'`, `'/catalog': page('./pages/catalog.qx'),\n    '/': page('./pages/p0.qx'`))
-  execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'compress', app], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })
+  execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'compress', app], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })
   const dist = join(app, 'dist')
   const server = createServer((req, res) => {
     let f = join(dist, decodeURIComponent(req.url.split('?')[0]))

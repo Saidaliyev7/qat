@@ -1,9 +1,9 @@
 // The docs layout, inside the site layout (design: "Docs v2"): where the page is (its group, then
 // the page), the page (<qat-outlet />), the previous/next pages in reading order, and "On this
 // page" — its h2/h3, the layout's data (routes.js) — with "Edit this page" and "Report a problem".
-import { params } from '@qat/router'
+import { params } from '@qatjs/router'
 import { type Heading, pages } from '~docs'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 import { pageName } from '../i18n.js'
 
 const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/docs' : `/${slug}`)

@@ -9,7 +9,7 @@
  * while it revalidates, and `mutate` updates every subscriber. The cache is per root via
  * `provide(LoadCache, createCache())` (one `inject` per load), global by default.
  */
-import { type Signal, batch, effect, inject, onCleanup, provide, signal, u, untrack } from '@qat/core'
+import { type Signal, batch, effect, inject, onCleanup, provide, signal, u, untrack } from '@qatjs/core'
 
 export interface LoadOptions {
   /**
@@ -46,7 +46,7 @@ export interface LoadOptions {
  */
 export type Seed = [0, unknown, unknown] | [1, (ctx: LoadContext) => unknown] | [2] | [3, unknown]
 let seeds: ((fn: (ctx: LoadContext) => unknown, options: LoadOptions) => Seed | undefined) | undefined
-/** @internal the server renderer and `@qat/resume` give loads their starting state */
+/** @internal the server renderer and `@qatjs/resume` give loads their starting state */
 export const resumeLoads = (source: typeof seeds) => (seeds = source)
 
 export interface LoadContext {
@@ -91,7 +91,7 @@ export type LoadCache = Map<string, Entry>
 export const LoadCache = Symbol('qat.load.cache')
 export const createCache = (): LoadCache => new Map()
 const globalCache = createCache()
-// (dev, under `qat dev`: the page's `__qat.explain()` lists the cache; 0 B in builds)
+// (dev, under `qatjs dev`: the page's `__qat.explain()` lists the cache; 0 B in builds)
 // (its own fields are mangled in the build, so it reads them here)
 if (import.meta.env?.DEV && (globalThis as any).__qat_dev)
   (globalThis as any).__qat_dev_load = () =>
@@ -107,7 +107,7 @@ export const keyOf = (key: unknown): string =>
 function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0, force?: boolean) {
   e._ctrl?.abort()
   const ctrl = (e._ctrl = new AbortController())
-  // (`qat compress --pwa`: the page's fetch passes it to the service worker, whose runtime cache
+  // (`qatjs compress --pwa`: the page's fetch passes it to the service worker, whose runtime cache
   // for this request follows it; 0 B of behavior otherwise)
   ;(ctrl.signal as any).qatStale = e._stale || 0
   // (only `fn` is tracked: the load refetches when what it reads changes)

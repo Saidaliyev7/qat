@@ -1,4 +1,4 @@
-// `qat migrate <dir> --config <file>` (Phase 7b): a webpack or Vite config (or Create React App's,
+// `qatjs migrate <dir> --config <file>` (Phase 7b): a webpack or Vite config (or Create React App's,
 // built into react-scripts: `--config react-scripts`) mapped onto Qat's conventions, since Qat has
 // no config file (D175). The config is read, never run: its AST is evaluated as far as it is
 // literal (strings, objects, arrays, `path.resolve(__dirname, …)`, `JSON.stringify(…)`, the
@@ -19,7 +19,7 @@
 // row is manual; it is never removed otherwise.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 
 
 const UNKNOWN = Symbol('unknown')
@@ -300,8 +300,8 @@ function mapConfig(root, tool, config) {
     /** @type {Record<string, string>} */ env: {},
     /** @type {Record<string, string>} */ envRewrites: {}, // source expression → import.meta.env.X
     /** @type {Record<string, { name: string, target: string }>} */ aliasRewrites: {}, // specifier prefix → #name and the path it stands for
-    /** @type {string[]} */ dev: [], // flags for `qat dev`
-    /** @type {string[]} */ compress: [], // flags for `qat compress`
+    /** @type {string[]} */ dev: [], // flags for `qatjs dev`
+    /** @type {string[]} */ compress: [], // flags for `qatjs compress`
     /** @type {Record<string, any>} */ qat: {}, // package.json#qat
     /** @type {any[]} */ plugins: [], // package.json#qat.plugins
     /** @type {{ entry: string | null, template: string | null, title: string | null }} */ html: { entry: null, template: null, title: null },
@@ -359,7 +359,7 @@ function mapConfig(root, tool, config) {
       const target = typeof t === 'string' ? t : t?.target
       const rewrite = plain(t) && (t.pathRewrite || t.rewrite || t.router)
       if (typeof path !== 'string' || typeof target !== 'string' || !path.startsWith('/')) {
-        row({ section: `${section} ${show(path)}`, value: show(t), becomes: 'manual', status: 'manual', note: 'not a literal path and target: qat dev --proxy /path=http://host' })
+        row({ section: `${section} ${show(path)}`, value: show(t), becomes: 'manual', status: 'manual', note: 'not a literal path and target: qatjs dev --proxy /path=http://host' })
         continue
       }
       if (rewrite) {
@@ -388,7 +388,7 @@ function mapConfig(root, tool, config) {
     }
     if (plain(o.exposes)) fed.exposes = Object.fromEntries(Object.entries(o.exposes).map(([k, v]) => [k, typeof v === 'string' ? v : (v?.import ?? show(v))]))
     const shared = Array.isArray(o.shared) ? o.shared : plain(o.shared) ? Object.keys(o.shared) : []
-    // (qat and @qat/* are always shared singletons; React goes with the migration)
+    // (qat and @qatjs/* are always shared singletons; React goes with the migration)
     const kept = shared.filter((/** @type {any} */ s) => typeof s === 'string' && !/^(react|react-dom|react\/jsx-runtime)$/.test(s))
     if (kept.length) fed.shared = kept
     out.federation = fed
@@ -450,12 +450,12 @@ function mapConfig(root, tool, config) {
             if (k === 'proxy') proxy(x, 'devServer.proxy')
             else if (k === 'port' && typeof x === 'number') out.dev.push(`--port ${x}`), row({ section: 'devServer.port', value: x, becomes: `--port ${x} in the dev script`, status: 'mapped' })
             else if (k === 'https' || k === 'server') x && x !== 'http' ? (out.dev.push('--https'), row({ section: `devServer.${k}`, value: show(x), becomes: '--https in the dev script', status: 'mapped' })) : row({ section: `devServer.${k}`, value: show(x), becomes: 'nothing', status: 'convention' })
-            else if (['historyApiFallback', 'hot', 'liveReload', 'compress', 'open', 'client', 'host', 'allowedHosts', 'headers'].includes(k)) row({ section: `devServer.${k}`, value: show(x), becomes: k === 'historyApiFallback' ? 'nothing: qat dev serves index.html for any other path' : k === 'hot' || k === 'liveReload' ? 'nothing: qat dev has HMR' : 'nothing (qat dev)', status: 'convention' })
+            else if (['historyApiFallback', 'hot', 'liveReload', 'compress', 'open', 'client', 'host', 'allowedHosts', 'headers'].includes(k)) row({ section: `devServer.${k}`, value: show(x), becomes: k === 'historyApiFallback' ? 'nothing: qatjs dev serves index.html for any other path' : k === 'hot' || k === 'liveReload' ? 'nothing: qatjs dev has HMR' : 'nothing (qatjs dev)', status: 'convention' })
             else if (k === 'static' || k === 'contentBase') {
               const dirs = /** @type {any[]} */ ([]).concat(x).map((s) => (typeof s === 'string' ? s : s?.directory)).filter(Boolean)
               const pub = dirs.every((s) => rel(resolve(root, s)) === 'public')
               row({ section: `devServer.${k}`, value: show(x), becomes: pub ? 'nothing: public/ is served at the root' : 'manual', status: pub ? 'convention' : 'manual', ...(pub ? {} : { note: 'put those files in public/' }) })
-            } else row({ section: `devServer.${k}`, value: show(x), becomes: 'manual', status: 'manual', note: `devServer.${k}: no qat dev equivalent` })
+            } else row({ section: `devServer.${k}`, value: show(x), becomes: 'manual', status: 'manual', note: `devServer.${k}: no qatjs dev equivalent` })
           }
           break
         }
@@ -471,12 +471,12 @@ function mapConfig(root, tool, config) {
         case 'infrastructureLogging':
         case 'bail':
         case 'snapshot':
-          row({ section: key, value: show(v), becomes: key === 'mode' ? 'nothing: qat dev is development, qat compress production (--mode for .env.<mode>)' : 'nothing', status: 'convention' })
+          row({ section: key, value: show(v), becomes: key === 'mode' ? 'nothing: qatjs dev is development, qatjs compress production (--mode for .env.<mode>)' : 'nothing', status: 'convention' })
           break
         case 'devtool': {
           const d = String(v)
           if (/^(hidden-)?(nosources-)?source-map$/.test(d)) out.compress.push(d.startsWith('hidden') ? '--sourcemap hidden' : '--sourcemap')
-          row({ section: 'devtool', value: show(v), becomes: /source-map$/.test(d) && !d.startsWith('eval') && !d.includes('cheap') ? `${d.startsWith('hidden') ? '--sourcemap hidden' : '--sourcemap'} in the compress script` : 'nothing: qat dev always has source maps', status: /^(hidden-)?(nosources-)?source-map$/.test(d) ? 'mapped' : 'convention' })
+          row({ section: 'devtool', value: show(v), becomes: /source-map$/.test(d) && !d.startsWith('eval') && !d.includes('cheap') ? `${d.startsWith('hidden') ? '--sourcemap hidden' : '--sourcemap'} in the compress script` : 'nothing: qatjs dev always has source maps', status: /^(hidden-)?(nosources-)?source-map$/.test(d) ? 'mapped' : 'convention' })
           break
         }
         case 'target':
@@ -521,7 +521,7 @@ function mapConfig(root, tool, config) {
           for (const [k, x] of Object.entries(b)) {
             if (k === 'outDir' && typeof x === 'string') x !== 'dist' && out.compress.push(`--out ${x}`), row({ section: 'build.outDir', value: x, becomes: x === 'dist' ? 'nothing' : `--out ${x} in the compress script`, status: x === 'dist' ? 'convention' : 'mapped' })
             else if (k === 'sourcemap') x && out.compress.push(x === 'hidden' ? '--sourcemap hidden' : '--sourcemap'), row({ section: 'build.sourcemap', value: show(x), becomes: x ? `${x === 'hidden' ? '--sourcemap hidden' : '--sourcemap'} in the compress script` : 'nothing', status: x ? 'mapped' : 'convention' })
-            else if (k === 'lib') row({ section: 'build.lib', value: show(x), becomes: 'qat compress --lib (src/index → ESM, .d.ts, custom-elements.json)', status: 'mapped' }), out.compress.push('--lib')
+            else if (k === 'lib') row({ section: 'build.lib', value: show(x), becomes: 'qatjs compress --lib (src/index → ESM, .d.ts, custom-elements.json)', status: 'mapped' }), out.compress.push('--lib')
             else if (k === 'rollupOptions') {
               const ro = plain(x) ? x : {}
               const only = Object.keys(ro).every((k) => k === 'output') && Object.keys(plain(ro.output) ? ro.output : {}).every((k) => k === 'manualChunks')
@@ -545,7 +545,7 @@ function mapConfig(root, tool, config) {
           row({ section: 'publicDir', value: show(v), becomes: v === 'public' ? 'nothing: public/ is copied as it is' : 'manual', status: v === 'public' ? 'convention' : 'manual', ...(v === 'public' ? {} : { note: 'move those files to public/' }) })
           break
         case 'root':
-          row({ section: 'root', value: show(v), becomes: v === '.' || v === undefined ? 'nothing' : `the directory: qat dev ${v}`, status: v === '.' ? 'convention' : 'manual', ...(v === '.' ? {} : { note: `qat dev ${v} / qat compress ${v}` }) })
+          row({ section: 'root', value: show(v), becomes: v === '.' || v === undefined ? 'nothing' : `the directory: qatjs dev ${v}`, status: v === '.' ? 'convention' : 'manual', ...(v === '.' ? {} : { note: `qatjs dev ${v} / qatjs compress ${v}` }) })
           break
         case 'envPrefix':
           row({ section: 'envPrefix', value: show(v), becomes: 'manual', status: 'manual', note: 'Qat\'s public variables start with PUBLIC_: rename them in the .env files and the reads' })
@@ -604,7 +604,7 @@ function mapConfig(root, tool, config) {
       case 'TerserPlugin':
       case 'CssMinimizerPlugin':
       case 'ReactRefreshWebpackPlugin':
-        return row({ section, becomes: /** @type {Record<string, string>} */ ({ MiniCssExtractPlugin: 'nothing: compress extracts CSS per chunk', CleanWebpackPlugin: 'nothing: compress starts from an empty dist/', HotModuleReplacementPlugin: 'nothing: qat dev has HMR', ReactRefreshWebpackPlugin: 'nothing: qat dev has HMR (state kept)', WebpackManifestPlugin: 'nothing: dist/manifest.json', CompressionPlugin: 'nothing: qat preview and your server compress', TerserPlugin: 'nothing: compress minifies', CssMinimizerPlugin: 'nothing: Lightning CSS minifies' })[name] ?? 'nothing', status: 'convention' })
+        return row({ section, becomes: /** @type {Record<string, string>} */ ({ MiniCssExtractPlugin: 'nothing: compress extracts CSS per chunk', CleanWebpackPlugin: 'nothing: compress starts from an empty dist/', HotModuleReplacementPlugin: 'nothing: qatjs dev has HMR', ReactRefreshWebpackPlugin: 'nothing: qatjs dev has HMR (state kept)', WebpackManifestPlugin: 'nothing: dist/manifest.json', CompressionPlugin: 'nothing: qatjs preview and your server compress', TerserPlugin: 'nothing: compress minifies', CssMinimizerPlugin: 'nothing: Lightning CSS minifies' })[name] ?? 'nothing', status: 'convention' })
       case 'CopyWebpackPlugin':
       case 'CopyPlugin': {
         const pats = plain(opts) && Array.isArray(opts.patterns) ? opts.patterns : []
@@ -612,17 +612,17 @@ function mapConfig(root, tool, config) {
         return row({ section, value: show(pats), becomes: pub ? 'nothing: public/ is copied as it is' : 'manual', status: pub ? 'convention' : 'manual', ...(pub ? {} : { note: 'put those files in public/: compress copies it as it is' }) })
       }
       case 'ForkTsCheckerWebpackPlugin':
-        return row({ section, becomes: 'qat check (TypeScript and the compiler, --json for tools)', status: 'convention' })
+        return row({ section, becomes: 'qatjs check (TypeScript and the compiler, --json for tools)', status: 'convention' })
       case 'BundleAnalyzerPlugin':
-        return row({ section, becomes: 'qat compress --analyze', status: 'convention' })
+        return row({ section, becomes: 'qatjs compress --analyze', status: 'convention' })
       case 'GenerateSW':
       case 'InjectManifest':
         out.compress.push('--pwa')
-        return row({ section, becomes: 'qat compress --pwa (a route-aware service worker)', status: 'mapped' })
+        return row({ section, becomes: 'qatjs compress --pwa (a route-aware service worker)', status: 'mapped' })
       case 'ESLintPlugin':
       case 'ESLintWebpackPlugin':
       case 'StylelintPlugin':
-        return row({ section, becomes: 'nothing: linting is not part of the build (run the linter as its own script; qat check covers the compiler and types)', status: 'convention' })
+        return row({ section, becomes: 'nothing: linting is not part of the build (run the linter as its own script; qatjs check covers the compiler and types)', status: 'convention' })
       default:
         return row({ section, value: show(opts), becomes: 'manual', status: 'manual', note: `${name}${p.module ? ` (${p.module})` : ''}: no Qat equivalent known` })
     }
@@ -635,7 +635,7 @@ function mapConfig(root, tool, config) {
     const section = `plugins ${mod}`
     if (/^@vitejs\/plugin-react(-swc)?$|^@preact\/preset-vite$/.test(mod)) return row({ section, becomes: 'nothing: qat compiles JSX (delete with the plugin)', status: 'convention' })
     if (/^@module-federation\/vite$|^@originjs\/vite-plugin-federation$/.test(mod)) return federation(p.args?.[0], section)
-    if (mod === 'vite-plugin-pwa') return out.compress.push('--pwa'), row({ section, becomes: 'qat compress --pwa (a route-aware service worker)', status: 'mapped' })
+    if (mod === 'vite-plugin-pwa') return out.compress.push('--pwa'), row({ section, becomes: 'qatjs compress --pwa (a route-aware service worker)', status: 'mapped' })
     if (/^vite-tsconfig-paths$/.test(mod)) return row({ section, becomes: 'manual', status: 'manual', note: 'tsconfig paths: write them as package.json#imports (#name/*), which TypeScript reads too' })
     if (/^@vitejs\/plugin-legacy$/.test(mod)) return row({ section, becomes: 'manual', status: 'manual', note: 'Qat ships modern ESM only (browserslist sets the CSS targets)' })
     if (/svgr/.test(mod)) return row({ section, becomes: 'manual', status: 'manual', note: 'SVGs as React components: an <img src={…}> of the import, or the SVG inline in a component' })
@@ -691,9 +691,9 @@ function craConfig(root) {
   if (typeof pkg.proxy === 'string') {
     const t = new URL(pkg.proxy)
     out.dev.push(`--proxy /api=${t.origin}`)
-    rows.push({ section: 'proxy (package.json)', value: pkg.proxy, becomes: 'manual', status: 'manual', note: `CRA proxies every unknown request; qat dev proxies a prefix: --proxy /api=${t.origin} (set the prefix your API uses)` })
+    rows.push({ section: 'proxy (package.json)', value: pkg.proxy, becomes: 'manual', status: 'manual', note: `CRA proxies every unknown request; qatjs dev proxies a prefix: --proxy /api=${t.origin} (set the prefix your API uses)` })
   } else rows.push({ section: 'proxy', value: 'none', becomes: 'nothing', status: 'convention' })
-  if (existsSync(join(root, 'src/setupProxy.js'))) rows.push({ section: 'proxy (src/setupProxy.js)', becomes: 'manual', status: 'manual', note: 'a middleware: qat dev --proxy /path=http://host per prefix' })
+  if (existsSync(join(root, 'src/setupProxy.js'))) rows.push({ section: 'proxy (src/setupProxy.js)', becomes: 'manual', status: 'manual', note: 'a middleware: qatjs dev --proxy /path=http://host per prefix' })
   rows.push({ section: 'splitChunks, runtimeChunk, minimizers', becomes: 'convention, delete: page() boundaries are the chunks; compress minifies', status: 'convention' })
   // the loaders CRA configures, by what the sources use
   const src = projectSources(root).map((f) => readFileSync(f, 'utf8')).join('\n')
@@ -705,10 +705,10 @@ function craConfig(root) {
   if (/ReactComponent\s+as\s+\w+\s*\}\s*from\s*['"][^'"]+\.svg['"]/.test(src)) rows.push({ section: 'loaders: svgr (ReactComponent)', becomes: 'manual', status: 'manual', note: 'SVGs as React components: an <img src={…}> of the import, or the SVG inline in a component' })
   rows.push({ section: 'plugins: HtmlWebpackPlugin, InterpolateHtmlPlugin', becomes: 'index.html', status: 'mapped' })
   rows.push({ section: 'plugins: MiniCssExtract, WebpackManifest, ModuleScope, CaseSensitivePaths', becomes: 'nothing: compress extracts CSS and writes manifest.json', status: 'convention' })
-  rows.push({ section: 'plugins: ForkTsChecker', becomes: 'qat check', status: 'convention' })
+  rows.push({ section: 'plugins: ForkTsChecker', becomes: 'qatjs check', status: 'convention' })
   rows.push({ section: 'plugins: ESLint', becomes: pkg.scripts?.lint ? 'nothing: the project has its own lint script' : 'nothing: linting is not part of the build (run ESLint as its own script)', status: 'convention' })
-  if (existsSync(join(root, 'src/service-worker.js')) || existsSync(join(root, 'src/service-worker.ts'))) out.compress.push('--pwa'), rows.push({ section: 'plugins: Workbox (src/service-worker)', becomes: 'qat compress --pwa', status: 'mapped' })
-  rows.push({ section: 'devServer (port 3000, history fallback, HTTPS env)', becomes: 'nothing: qat dev (port 5173; --port 3000 to keep it)', status: 'convention' })
+  if (existsSync(join(root, 'src/service-worker.js')) || existsSync(join(root, 'src/service-worker.ts'))) out.compress.push('--pwa'), rows.push({ section: 'plugins: Workbox (src/service-worker)', becomes: 'qatjs compress --pwa', status: 'mapped' })
+  rows.push({ section: 'devServer (port 3000, history fallback, HTTPS env)', becomes: 'nothing: qatjs dev (port 5173; --port 3000 to keep it)', status: 'convention' })
   return { rows, out }
 }
 
@@ -768,13 +768,13 @@ function rewriteSources(/** @type {string} */ root, /** @type {Record<string, { 
 
 /** a package script with flags added (once each) */
 function withFlags(/** @type {string | undefined} */ script, /** @type {string} */ command, /** @type {string[]} */ flags) {
-  let s = script && script.includes(`qat ${command}`) ? script : `qat ${command}`
+  let s = script && script.includes(`qatjs ${command}`) ? script : `qatjs ${command}`
   for (const f of flags) if (!s.includes(f.split(/[ =]/)[0] + ' ' + f.split(' ')[1]) && !s.includes(f)) s += ' ' + f
   return s
 }
 
 /**
- * `qat migrate <dir> --config <file>`.
+ * `qatjs migrate <dir> --config <file>`.
  * @param {string} dir
  * @param {{ config: string, dry?: boolean }} o `config`: a path (relative to dir) or `react-scripts`
  */
@@ -791,7 +791,7 @@ export async function migrateConfig(dir, { config, dry = false }) {
     mapped = craConfig(root)
   } else {
     file = resolve(root, config)
-    if (!existsSync(file)) throw new Error(`qat migrate --config: ${config} not found in ${root}`)
+    if (!existsSync(file)) throw new Error(`qatjs migrate --config: ${config} not found in ${root}`)
     tool = /vite\.config\./.test(basename(file)) ? 'vite' : 'webpack'
     const read = await readConfig(readFileSync(file, 'utf8'), file)
     notes = read.notes
@@ -818,8 +818,8 @@ export async function migrateConfig(dir, { config, dry = false }) {
   if (Object.keys(out.imports).length) pkg.imports = { ...(pkg.imports ?? {}), ...out.imports }
   if (Object.keys(out.qat).length || out.plugins.length) pkg.qat = { ...(pkg.qat ?? {}), ...out.qat, ...(out.plugins.length ? { plugins: [...(pkg.qat?.plugins ?? []), ...out.plugins] } : {}) }
   pkg.scripts ??= {}
-  const devKey = ['dev', 'start', 'serve'].find((k) => pkg.scripts[k] && /webpack|vite(?!st)|react-scripts start|qat dev/.test(pkg.scripts[k])) ?? 'dev'
-  const buildKey = ['build', 'compress'].find((k) => pkg.scripts[k] && /webpack|vite(?!st)|react-scripts build|qat compress/.test(pkg.scripts[k])) ?? 'build'
+  const devKey = ['dev', 'start', 'serve'].find((k) => pkg.scripts[k] && /webpack|vite(?!st)|react-scripts start|qatjs dev/.test(pkg.scripts[k])) ?? 'dev'
+  const buildKey = ['build', 'compress'].find((k) => pkg.scripts[k] && /webpack|vite(?!st)|react-scripts build|qatjs compress/.test(pkg.scripts[k])) ?? 'build'
   if (out.dev.length || pkg.scripts[devKey]) pkg.scripts[devKey] = withFlags(pkg.scripts[devKey], 'dev', out.dev)
   if (out.compress.length || pkg.scripts[buildKey]) pkg.scripts[buildKey] = withFlags(pkg.scripts[buildKey], 'compress', out.compress)
   if (JSON.stringify(pkg) !== before) {
@@ -832,7 +832,7 @@ export async function migrateConfig(dir, { config, dry = false }) {
     const text = existsSync(envFile) ? readFileSync(envFile, 'utf8') : ''
     const add = Object.entries(out.env).filter(([k]) => !new RegExp(`^\\s*${k}\\s*=`, 'm').test(text))
     if (add.length) {
-      if (!dry) writeFileSync(envFile, text + (text && !text.endsWith('\n') ? '\n' : '') + `# from ${file ? basename(file) : tool} (qat migrate --config)\n` + add.map(([k, v]) => `${k}=${/[\s#"']/.test(v) ? JSON.stringify(v) : v}`).join('\n') + '\n')
+      if (!dry) writeFileSync(envFile, text + (text && !text.endsWith('\n') ? '\n' : '') + `# from ${file ? basename(file) : tool} (qatjs migrate --config)\n` + add.map(([k, v]) => `${k}=${/[\s#"']/.test(v) ? JSON.stringify(v) : v}`).join('\n') + '\n')
       written.push('.env')
     }
   }
@@ -847,7 +847,7 @@ export async function migrateConfig(dir, { config, dry = false }) {
   if (out.federation) {
     if (existsSync(join(root, 'qat.federate.js'))) rows.push({ section: 'qat.federate.js', becomes: 'manual', status: 'manual', note: 'qat.federate.js exists: merge by hand' })
     else {
-      if (!dry) writeFileSync(join(root, 'qat.federate.js'), `// Module Federation, from ${file ? basename(file) : tool} (qat migrate --config): docs/federation.md\nexport default ${JSON.stringify(out.federation, null, 2)}\n`)
+      if (!dry) writeFileSync(join(root, 'qat.federate.js'), `// Module Federation, from ${file ? basename(file) : tool} (qatjs migrate --config): docs/federation.md\nexport default ${JSON.stringify(out.federation, null, 2)}\n`)
       written.push('qat.federate.js')
     }
   }
@@ -886,6 +886,6 @@ export function formatConfigReport(/** @type {Awaited<ReturnType<typeof migrateC
   const rw = Object.entries(r.rewritten)
   if (rw.length) lines.push(`rewritten in the sources: ${rw.reduce((n, [, c]) => n + c, 0)} reads/imports in ${rw.length} files`)
   for (const n of r.notes) lines.push('note: ' + n)
-  lines.push(r.removed ? `${r.config} removed: everything mapped${r.dry ? ' (dry run: kept)' : ''}` : r.kept ? `${r.config} kept: ${r.manual} section${r.manual === 1 ? '' : 's'} to do by hand` : "react-scripts' config is inside the package: qat migrate --write-package removes it")
+  lines.push(r.removed ? `${r.config} removed: everything mapped${r.dry ? ' (dry run: kept)' : ''}` : r.kept ? `${r.config} kept: ${r.manual} section${r.manual === 1 ? '' : 's'} to do by hand` : "react-scripts' config is inside the package: qatjs migrate --write-package removes it")
   return lines.join('\n')
 }

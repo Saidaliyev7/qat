@@ -3,7 +3,7 @@
 // (`@angular/compiler-cli/private/tooling`), which downlevels the decorators and declares what JIT
 // cannot see in a field's initializer (signal inputs, models, outputs, queries). The page then
 // compiles the template with `@angular/compiler` when the component is first created; the bridge
-// (@qat/bridge-angular/island) loads it. TypeScript and @angular/compiler-cli are the app's own.
+// (@qatjs/bridge-angular/island) loads it. TypeScript and @angular/compiler-cli are the app's own.
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'

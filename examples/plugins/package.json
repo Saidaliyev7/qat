@@ -2,10 +2,10 @@
   "name": "plugins-example",
   "private": true,
   "type": "module",
-  "description": "Vite plugins, unmodified, in qat dev and qat compress: Tailwind CSS v4 (@tailwindcss/vite) and icons (unplugin-icons). vite is installed only because @tailwindcss/vite imports it (a peer); qat does not run it.",
+  "description": "Vite plugins, unmodified, in qatjs dev and qatjs compress: Tailwind CSS v4 (@tailwindcss/vite) and icons (unplugin-icons). vite is installed only because @tailwindcss/vite imports it (a peer); qat does not run it.",
   "scripts": {
-    "dev": "qat dev",
-    "compress": "qat compress"
+    "dev": "qatjs dev",
+    "compress": "qatjs compress"
   },
   "qat": {
     "plugins": [
@@ -19,10 +19,10 @@
     ]
   },
   "dependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@tailwindcss/vite": "4.3.3",
     "tailwindcss": "4.3.3",
     "unplugin-icons": "24.0.0",

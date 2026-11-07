@@ -1,6 +1,6 @@
 // (10b B6, not touched) a chain not asked for and not known large, and one asked for that is not
 // proved (it reads the clock): both stay the derived as written
-import { sum } from '@qat/core/collections'
+import { sum } from '@qatjs/core/collections'
 
 export default function Plain() {
   let rows = state([{ id: 1, price: 2, at: 0, open: true }])

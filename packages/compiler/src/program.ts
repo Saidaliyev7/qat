@@ -8,7 +8,7 @@
  *
  * A file's graph is local: ids have no file part ('' is the module, `Cart`, `Cart.count`), and what
  * another file declares is a `Ref` (an import specifier, the imported name and a member path).
- * `@qat/toolchain` joins the files (src/graph/build.js): it resolves the refs, prefixes each id
+ * `@qatjs/toolchain` joins the files (src/graph/build.js): it resolves the refs, prefixes each id
  * with the file's path from the app (`src/cart.qx#Cart.count`) and writes `graph.json`.
  *
  * **Ids** are names, never positions: a component is its name, a signal `<component>.<name>`, a
@@ -81,9 +81,9 @@ export interface FileNode {
   remote?: string
   /** route: its render mode, when written */
   mode?: string
-  /** form: the fields it binds; operation (`qat api`): its body's fields */
+  /** form: the fields it binds; operation (`qatjs api`): its body's fields */
   fields?: string[]
-  /** component, route: the permissions it asks for (`can('…')`, @qat/policy) */
+  /** component, route: the permissions it asks for (`can('…')`, @qatjs/policy) */
   permissions?: string[]
   /** operation: each body field's type, whether required, its enum (QX-FORM-SCHEMA-DRIFT) */
   contract?: Record<string, { type: string; required: boolean; enum?: unknown[] }>
@@ -119,7 +119,7 @@ export interface FileGraph {
   reexports: { spec: string; name: string; imported: string }[]
   /** every import, re-export source and literal `import()` */
   imports: { spec: string; dynamic?: true }[]
-  /** 10a (f): each component call site (not in graph.json: `qat compress` reads it from the file graphs) */
+  /** 10a (f): each component call site (not in graph.json: `qatjs compress` reads it from the file graphs) */
   sites?: PropSite[]
   /** 10a (f): the components used other than as a tag (`<Dynamic component={C}>`, `define('x', C)`) */
   values?: Endpoint[]
@@ -571,7 +571,7 @@ function moduleScope(env: Env, program: Node, g: Builder, exportName: (b: Bindin
     env.local.set(d.b, { id: node.id, deep: false, kind })
     if (k === 'computed' && c.arguments[0]) later.push(() => reads(env, c.arguments[0]).forEach((r) => epKey(r) !== node.id && g.edge(node.id, 'reads', r)))
   }
-  // a generated client (`qat api`): `export const api = { users: { get: operation('users.get', 'GET',
+  // a generated client (`qatjs api`): `export const api = { users: { get: operation('users.get', 'GET',
   // '/users/{id}', …) } }` — each operation a node (`api.users.get`), what handlers and loads call
   for (const d of decls) {
     const o = unwrap(d.init)
@@ -732,7 +732,7 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
   for (const [fn, meta] of ctx.components) {
     const name = compName(fn)
     const node = g.add(name, 'component', fn, { in: '', ...(meta.exported ? { exported: meta.exported } : {}) })
-    // (the permissions it asks for, `can('orders.cancel')`: `qat check --policy`)
+    // (the permissions it asks for, `can('orders.cancel')`: `qatjs check --policy`)
     const perms = [...new Set(policyUses(ctx.program).filter((u) => u.node.start >= fn.start && u.node.end <= fn.end).map((u) => u.name))]
     if (perms.length) node.permissions = perms
     compId.set(fn, node.id)
@@ -829,9 +829,9 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
       let kind: NodeKind | null = role === 'state' || role === 'derived' || role === 'load' || role === 'prop' ? role : null
       if (!kind && init?.type === 'CallExpression') {
         const imp = importOf(init.callee.type === 'Identifier' ? ctx.info.refs.get(init.callee) : null)
-        if (imp?.spec === '@qat/form' && imp.name === 'form') kind = 'form'
+        if (imp?.spec === '@qatjs/form' && imp.name === 'form') kind = 'form'
         // (the router's `query('page', 1)`: a signal bound to the URL)
-        else if (imp?.spec === '@qat/router' && imp.name === 'query') kind = 'state'
+        else if (imp?.spec === '@qatjs/router' && imp.name === 'query') kind = 'state'
       }
       if (!kind) continue
       const at = role === 'prop' ? b.id : (parent(b.id) ?? b.id)

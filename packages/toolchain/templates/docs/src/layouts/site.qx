@@ -1,8 +1,8 @@
 // The frame of every page: the top bar (the name, search, the language), the pages in the sidebar
 // (a sheet behind "Menu" on a phone), and the page in <qat-outlet>. Search is qat/ui's command
 // palette over the page titles: ⌘K or Ctrl+K, or the button.
-import { navigate } from '@qat/router'
-import { locale, setLocale, t } from '@qat/core/i18n'
+import { navigate } from '@qatjs/router'
+import { locale, setLocale, t } from '@qatjs/core/i18n'
 import { pages } from '~content'
 import routes from '../routes.js'
 import { TopBar } from '../ui/shell/shell.qx'

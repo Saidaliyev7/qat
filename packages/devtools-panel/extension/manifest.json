@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Qat devtools",
-  "description": "Signals, element-first explain, resources, stores, loads, federation and routes for Qat apps served by qat dev.",
+  "description": "Signals, element-first explain, resources, stores, loads, federation and routes for Qat apps served by qatjs dev.",
   "version": "0.9.0",
   "devtools_page": "devtools.html",
   "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],

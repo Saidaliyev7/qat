@@ -1,10 +1,10 @@
-// The admin's live hub (Phase 12 B2, D313): `qat preview` serves it at /__qat/live. Each order's
+// The admin's live hub (Phase 12 B2, D313): `qatjs preview` serves it at /__qat/live. Each order's
 // status, as the backend holds it, lives in SQLite; another session's change (the courier's app, the
 // warehouse, another admin) is a write by another connection, and every open orders page is pushed
 // the statuses that changed.
 import { mkdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
-import { live, sqlite } from '@qat/server/live'
+import { live, sqlite } from '@qatjs/server/live'
 import { orders } from '../src/data.js'
 
 const file = process.env.QAT_ADMIN_DB ?? new URL('../node_modules/.qat/orders.db', import.meta.url).pathname

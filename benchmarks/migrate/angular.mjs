@@ -1,4 +1,4 @@
-// `qat migrate` on Angular apps (Phase 10 B2): three open-source Angular 17+ standalone apps, each at
+// `qatjs migrate` on Angular apps (Phase 10 B2): three open-source Angular 17+ standalone apps, each at
 // a pinned commit, cloned as data into a temporary folder (nothing installed, nothing run), mapped
 // (the DI graph) and converted (dry); the numbers — per category, and every unconverted construct
 // by the Angular feature or RxJS pattern it is — go to angular-<app>.json here.

@@ -1,4 +1,4 @@
-// HMR across federation (Phase 4 addition), against `qat dev` for the shell and the payments
+// HMR across federation (Phase 4 addition), against `qatjs dev` for the shell and the payments
 // remote (each on a port the system picks, ../ports.js): the shell's one client listens to both servers; a remote's update is two hops
 // (remote server → shell page), applied by the same swap mechanism over the one shared runtime.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -93,7 +93,7 @@ test('add an expose to the remote: a full reload, and the overlay says why', asy
   expect(map.imports['payments/receipt']).toBe(`${origin('payments-dev')}/src/pages/receipt.qx`)
 })
 
-test.describe('qat dev --shell (a local remote inside the built shell)', () => {
+test.describe('qatjs dev --shell (a local remote inside the built shell)', () => {
   let remote
   test.beforeAll(async () => {
     remote = await dev({ root: file('payments'), port: port['payments-local'], shell: `${origin('shell')}/`, token: 'demo-override', log: null })
@@ -125,7 +125,7 @@ test.describe('qat dev --shell (a local remote inside the built shell)', () => {
   })
 })
 
-test('edit a Vue remote’s component (a bridged remote in qat dev): remounted with its props, the shell’s state kept, no reload (B3)', async ({ page }) => {
+test('edit a Vue remote’s component (a bridged remote in qatjs dev): remounted with its props, the shell’s state kept, no reload (B3)', async ({ page }) => {
   await page.goto('/bridged')
   const stars = page.locator('vuewidgets-stars')
   await stars.locator('button').nth(3).click() // shell state, passed in as a prop

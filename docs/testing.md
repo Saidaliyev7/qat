@@ -1,13 +1,13 @@
 # Testing
 
-`qat test` runs your tests in [Vitest](https://vitest.dev) with no config file: `.qx` and `.tsx`
-components compile as they do in `qat dev`, the document is happy-dom, and `@qat/test` holds the
+`qatjs test` runs your tests in [Vitest](https://vitest.dev) with no config file: `.qx` and `.tsx`
+components compile as they do in `qatjs dev`, the document is happy-dom, and `@qatjs/test` holds the
 test helpers.
 
 ```sh
-npm i -D vitest happy-dom @qat/test
-qat test            # once
-qat test --watch    # on every save
+npm i -D vitest happy-dom @qatjs/test
+qatjs test            # once
+qatjs test --watch    # on every save
 ```
 
 Every test on this page is a file of `examples/shop`, and runs there: the page is tested as the
@@ -16,14 +16,14 @@ shop is.
 ## Reactive-graph tests: what one action updates
 
 In Qat a component runs once. After that, an action updates only the nodes that show what it
-changed. `@qat/test` turns that into an assertion. `render()` mounts a component, and each action
+changed. `@qatjs/test` turns that into an assertion. `render()` mounts a component, and each action
 returns what it did: the elements whose text, attributes or children changed, and how many effects
 ran.
 
 ```ts
 // src/components/likes.test.ts
 import { expect, it } from 'vitest'
-import { render } from '@qat/test'
+import { render } from '@qatjs/test'
 import Likes from './likes.qx'
 
 it('a like updates its count, and runs the effect that reads it', () => {
@@ -56,7 +56,7 @@ those two, and nothing else on the page:
 ```ts
 // src/pages/cart.test.ts
 import { expect, it } from 'vitest'
-import { render } from '@qat/test'
+import { render } from '@qatjs/test'
 import { cart } from '../stores/cart.js'
 import Cart from './cart.tsx'
 
@@ -90,7 +90,7 @@ that waits for the test to settle it:
 ```ts
 // src/pages/checkout.test.ts
 import { expect, it } from 'vitest'
-import { render } from '@qat/test'
+import { render } from '@qatjs/test'
 import '../routes.js'
 import { api } from '../contract/index.ts'
 import Checkout from './checkout.qx'
@@ -112,7 +112,7 @@ table first, as the app does.)
 ### Replay a failure
 
 Every action is recorded. `r.sequence()` returns the actions as a sequence (v1), the format that
-`qat replay` opens in a browser and `qat repro` runs again in happy-dom
+`qatjs replay` opens in a browser and `qatjs repro` runs again in happy-dom
 ([debug](debug.md#3-replay-back-into-a-running-app)):
 
 ```js
@@ -135,7 +135,7 @@ to a snapshot named by the state that produced it:
 ```ts
 // src/ui/input/search.test.ts
 import { expect, it } from 'vitest'
-import { golden } from '@qat/test'
+import { golden } from '@qatjs/test'
 import { SearchField } from './input.qx'
 
 it('every state of the search field', async () => {
@@ -149,7 +149,7 @@ An optional prop counts its absence as one more value: four sizes (`sm`, `md`, `
 three for `disabled` (`true`, `false`, none) are the twelve states. A change shows as a diff for
 each combination that changed, named by its state:
 `SearchField {"prop:disabled":true,"prop:size":"lg"}`. When the change is the one you meant,
-`qat test --update` accepts it. `states: [{ open: true }]` replaces the automatic set with the ones
+`qatjs test --update` accepts it. `states: [{ open: true }]` replaces the automatic set with the ones
 you name; `extra: [...]` adds to it; `answers: { 'api.stats': data }` is what an answered call
 returns.
 
@@ -182,14 +182,14 @@ export default function Save() {
 ```
 
 `invariant(condition, message)` is a macro: no import is needed in `.qx`
-(`import { invariant } from '@qat/core/invariant'` in `.tsx`). What happens to it depends on where it
+(`import { invariant } from '@qatjs/core/invariant'` in `.tsx`). What happens to it depends on where it
 runs:
 
-- **`qat dev`:** checked after each change, once the change's handler has returned. A broken rule
+- **`qatjs dev`:** checked after each change, once the change's handler has returned. A broken rule
   is a `QX-INVARIANT` error in the overlay.
-- **@qat/test:** checked after each action. A broken rule fails the test.
-- **`qat check --explore`:** the property the explorer searches against.
-- **`qat compress`:** the rule is removed. Nothing of it ships.
+- **@qatjs/test:** checked after each action. A broken rule fails the test.
+- **`qatjs check --explore`:** the property the explorer searches against.
+- **`qatjs compress`:** the rule is removed. Nothing of it ships.
 
 In the condition, `now()` is the time, which the explorer controls; a `load`'s `pending` is its
 `loading`. A rule that reads what no event changes is `QX-INVARIANT-UNMODELED`, a warning, with its
@@ -197,12 +197,12 @@ own gutter mark in VS Code. Above, the first rule reads the document: the explor
 but no event it drives changes `document.querySelector`. Read a `state`, a `derived`, a `load`, a
 `form` or a store field instead.
 
-### `qat check --explore`
+### `qatjs check --explore`
 
 ```sh
-qat check --explore              # every component with rules; Markdown
-qat check --explore --json       # { schema: 1, components, diagnostics, written }
-qat check --explore --only src/pages/checkout.qx --depth 5 --walk 10
+qatjs check --explore              # every component with rules; Markdown
+qatjs check --explore --json       # { schema: 1, components, diagnostics, written }
+qatjs check --explore --only src/pages/checkout.qx --depth 5 --walk 10
 ```
 
 For each component with rules, it searches the event orders that break one. Each sequence runs in
@@ -246,13 +246,13 @@ src/pages/checkout.qx:36:1 error QX-INVARIANT-VIOLATED 'one order at a time' bre
 ```
 
 The button was disabled while submitting, but Enter in a field submits the form anyway, and the
-order was placed twice. The cause was in `@qat/form` itself, so every form had it: its `submit()`
+order was placed twice. The cause was in `@qatjs/form` itself, so every form had it: its `submit()`
 now ignores a submit while one is pending, and the checkout explores clean. Each finding writes two
 files:
 
 - **`tests/explore/<component>-<n>.test.ts`** replays the sequence and asserts the rule. It fails
   while the bug is there and passes once it is fixed.
-- **`<component>-<n>.json`** is the sequence (v1), which `qat replay` opens in the browser.
+- **`<component>-<n>.json`** is the sequence (v1), which `qatjs replay` opens in the browser.
 
 The fix names a known pattern when it sees one: a cleanup missing on dispose, a stale response not
 discarded, a failure that leaves its state behind, a timer that outlived its state, a double
@@ -263,12 +263,12 @@ finish the search at depth 5 within its 15 s; the report says so (`capped`).
 
 ### `explore()` in a test
 
-The explorer is a function of @qat/test too. The checkout's rules, held in a test:
+The explorer is a function of @qatjs/test too. The checkout's rules, held in a test:
 
 ```ts
 // src/pages/checkout.explore.test.ts
 import { expect, it } from 'vitest'
-import { explore } from '@qat/test/explore'
+import { explore } from '@qatjs/test/explore'
 import routes from '../routes.js'
 import { api } from '../contract/index.ts'
 import Checkout from './checkout.qx'
@@ -285,8 +285,8 @@ sequence)` runs one sequence and returns the rules it broke.
 
 ## Impact in pull requests
 
-`qat check --impact <ref>` builds the app at `<ref>` and as it is now. It prints what the change
-reaches. That is reach, not breakage, which `qat check` reports.
+`qatjs check --impact <ref>` builds the app at `<ref>` and as it is now. It prints what the change
+reaches. That is reach, not breakage, which `qatjs check` reports.
 
 - **For each changed file:** the components that render it, the parents that listen to its events,
   the readers of its signals and store fields, and the modules and federation exposes that import
@@ -296,8 +296,8 @@ reaches. That is reach, not breakage, which `qat check` reports.
   package) shows here too, in what each page is built to.
 
 ```sh
-qat check --impact main            # Markdown
-qat check --impact main --json     # { schema: 1, files, routes, pages }
+qatjs check --impact main            # Markdown
+qatjs check --impact main --json     # { schema: 1, files, routes, pages }
 ```
 
 `.github/actions/impact` posts it as one comment on a pull request, edited on each push. Check out
@@ -306,12 +306,12 @@ with `fetch-depth: 0`, so that the base is in the history.
 ## Before the tests: the state flow of a React app
 
 A React app being moved to Qat has its state in Contexts, slices and props passed down.
-`qat migrate --map` draws that flow and proposes the Qat shape (a `store()`, `provide`/`inject`,
+`qatjs migrate --map` draws that flow and proposes the Qat shape (a `store()`, `provide`/`inject`,
 component `state`) before the code is converted, so that the converted code has its tests' shape
 from the start. See [migrate](migrate.md#the-state-flow-first---map).
 
 ## Messages
 
-When the app has `locales/`, `qat test` serves its catalogs to `@qat/core/i18n`, so `t()` reads the
-messages it would read in `qat dev`. Outside `qat test`, call
+When the app has `locales/`, `qatjs test` serves its catalogs to `@qatjs/core/i18n`, so `t()` reads the
+messages it would read in `qatjs dev`. Outside `qatjs test`, call
 `messages({ en: compiledCatalog })` before importing a component that reads `t()`.

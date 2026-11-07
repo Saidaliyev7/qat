@@ -44,13 +44,13 @@ There is no config file. The files are the configuration.
 
    Then add a route in `src/routes.js`: `'/customers': page('./pages/customers.qx', { mode: 'island' })`.
    Links are typed: `import { to } from '../routes.js'` and `href={to.customers()}`.
-4. **More components.** `npx qat add date tabs` copies them into `src/ui/`. `npx qat add --list`
+4. **More components.** `npx qatjs add date tabs` copies them into `src/ui/`. `npx qatjs add --list`
    lists all of them.
 
 ## Words and languages
 
 Every text is a message: `t('orders.heading', 'Orders')`. The English after the key is the default.
-`npm run i18n` (`qat i18n extract`) writes new keys into `locales/en.json` and adds them to every
+`npm run i18n` (`qatjs i18n extract`) writes new keys into `locales/en.json` and adds them to every
 other locale as `TODO`.
 
 - **Translate:** replace the `TODO`s in `locales/az.json`. The language menu in the top bar switches

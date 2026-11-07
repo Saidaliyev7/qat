@@ -1,7 +1,7 @@
-// `qat mcp` (additions §6.1): a Model Context Protocol server on stdio, so an agent (Claude Code,
+// `qatjs mcp` (additions §6.1): a Model Context Protocol server on stdio, so an agent (Claude Code,
 // Cursor, …) can call Qat's own commands — check, compile, explain, migrate --audit — and search
 // the docs. Stateless: each call reads the files as they are. While it runs it also listens on a
-// local socket, through which `qat migrate --ai` asks the connected agent for proposals (MCP
+// local socket, through which `qatjs migrate --ai` asks the connected agent for proposals (MCP
 // sampling) without being its server itself. JSON-RPC 2.0, one message per line (the MCP stdio
 // transport); no SDK.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
@@ -19,7 +19,7 @@ const here = import.meta.dirname
 const SOCKET_MAX = 100
 
 /**
- * Where `qat migrate --ai` finds a running `qat mcp` for a project: a named pipe on Windows, else
+ * Where `qatjs migrate --ai` finds a running `qatjs mcp` for a project: a named pipe on Windows, else
  * node_modules/.qat/mcp.sock — or, in a project too deep for that path to fit a socket address, a
  * socket in the temp directory named after the project's path (Node 24 refuses a path that does not
  * fit; Node 22 cut it short, so a second server found the first one's leftover and failed).
@@ -70,10 +70,10 @@ export function searchDocs(/** @type {string} */ query, limit = 5) {
 }
 
 const TOOLS = [
-  { name: 'check', description: 'qat check: compiler and TypeScript diagnostics for the project ({ file, line, col, code, severity, message, fix? }).', inputSchema: { type: 'object', properties: { dir: { type: 'string', description: 'project directory (default: the server’s)' }, types: { type: 'boolean', description: 'include TypeScript (default true)' } } } },
+  { name: 'check', description: 'qatjs check: compiler and TypeScript diagnostics for the project ({ file, line, col, code, severity, message, fix? }).', inputSchema: { type: 'object', properties: { dir: { type: 'string', description: 'project directory (default: the server’s)' }, types: { type: 'boolean', description: 'include TypeScript (default true)' } } } },
   { name: 'compile', description: 'Compile one .qx/.tsx file (or a source string) to the JavaScript Qat emits, with diagnostics and the source map.', inputSchema: { type: 'object', properties: { file: { type: 'string' }, source: { type: 'string' }, filename: { type: 'string', description: 'with source: its name (default input.qx)' } } } },
-  { name: 'explain', description: 'qat explain: a component’s reactive graph — each state, derived, load and prop, and what reads it (DOM positions, derived values, effects, child props).', inputSchema: { type: 'object', properties: { file: { type: 'string' }, component: { type: 'string' } }, required: ['file'] } },
-  { name: 'migrate_audit', description: 'qat migrate --audit: each dependency of a React app classified (works as is, replaced by, keep via bridge-react, no equivalent).', inputSchema: { type: 'object', properties: { dir: { type: 'string' } } } },
+  { name: 'explain', description: 'qatjs explain: a component’s reactive graph — each state, derived, load and prop, and what reads it (DOM positions, derived values, effects, child props).', inputSchema: { type: 'object', properties: { file: { type: 'string' }, component: { type: 'string' } }, required: ['file'] } },
+  { name: 'migrate_audit', description: 'qatjs migrate --audit: each dependency of a React app classified (works as is, replaced by, keep via bridge-react, no equivalent).', inputSchema: { type: 'object', properties: { dir: { type: 'string' } } } },
   { name: 'docs_search', description: 'Search the Qat documentation (the React → Qat dictionary, the language, the toolchain). Returns matching sections.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, limit: { type: 'number' } }, required: ['query'] } },
 ]
 
@@ -81,7 +81,7 @@ const TOOLS = [
 async function call(/** @type {string} */ root, /** @type {string} */ name, /** @type {any} */ args = {}) {
   const at = (/** @type {string | undefined} */ p) => resolve(root, p ?? '.')
   if (name === 'check') {
-    const { check, toJSON } = await import('@qat/compiler')
+    const { check, toJSON } = await import('@qatjs/compiler')
     const dir = at(args.dir)
     const lint = (() => {
       try {
@@ -89,18 +89,18 @@ async function call(/** @type {string} */ root, /** @type {string} */ name, /** 
       } catch {}
     })()
     let ds
-    const mode = (await import('./server-build.js')).defaultMode() // (QAT_MODE, as `qat check` reads it)
+    const mode = (await import('./server-build.js')).defaultMode() // (QAT_MODE, as `qatjs check` reads it)
     if (args.types === false) {
       ds = check(Object.fromEntries(listSources(dir).map((f) => [relativeURL(dir, f), readFileSync(f, 'utf8')])), { lint, mode })
     } else {
-      const { checkAll } = await import('@qat/language')
+      const { checkAll } = await import('@qatjs/language')
       ds = await checkAll(dir, { lint, mode })
     }
     const { checkFederationEnv } = await import('./federation.js')
     return [...ds, ...(await checkFederationEnv(dir))].map(toJSON)
   }
   if (name === 'compile') {
-    const { compile } = await import('@qat/compiler')
+    const { compile } = await import('@qatjs/compiler')
     const filename = args.file ? relativeURL(root, at(args.file)) : (args.filename ?? 'input.qx')
     const source = args.source ?? readFileSync(at(args.file), 'utf8')
     const r = compile(source, { filename })
@@ -151,7 +151,7 @@ export async function serveMCP({ root = process.cwd(), input = process.stdin, ou
     })
   /** ask the agent: the text of its answer */
   const sample = async (/** @type {string} */ system, /** @type {string} */ prompt, maxTokens = 4000) => {
-    if (!client.capabilities?.sampling) throw new Error('the connected MCP client does not support sampling: qat migrate --ai needs an agent that does (Claude Code, Cursor, …)')
+    if (!client.capabilities?.sampling) throw new Error('the connected MCP client does not support sampling: qatjs migrate --ai needs an agent that does (Claude Code, Cursor, …)')
     const r = /** @type {any} */ (await request('sampling/createMessage', { messages: [{ role: 'user', content: { type: 'text', text: prompt } }], systemPrompt: system, maxTokens, includeContext: 'none' }))
     return r?.content?.type === 'text' ? r.content.text : String(r?.content?.text ?? '')
   }
@@ -187,7 +187,7 @@ export async function serveMCP({ root = process.cwd(), input = process.stdin, ou
     if (m.method?.startsWith('notifications/')) return
     fail(-32601, `method not found: ${m.method}`)
   })
-  // the local socket for `qat migrate --ai`: one JSON request per line, { system, prompt } → { text } | { error }
+  // the local socket for `qatjs migrate --ai`: one JSON request per line, { system, prompt } → { text } | { error }
   /** @type {import('node:net').Server | null} */
   let sock = null
   if (socket) {

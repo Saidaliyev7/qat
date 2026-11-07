@@ -1,4 +1,4 @@
-import { guard, page, redirect, router } from '@qat/router'
+import { guard, page, redirect, router } from '@qatjs/router'
 
 /** a route load that counts its calls (globalThis.__loads) and takes 50 ms */
 const heavy = (kind, id) => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `@qat/core/props`: prop utilities (imported by compiled spreads and `...rest` props; fix prompt A6).
+// `@qatjs/core/props`: prop utilities (imported by compiled spreads and `...rest` props; fix prompt A6).
 
 type Props = Record<PropertyKey, any>
 const keys = Reflect.ownKeys

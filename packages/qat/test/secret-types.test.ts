@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// (TypeScript's classic API, a program per case: @qat/language's copy, which the TS 7 job leaves on
+// (TypeScript's classic API, a program per case: @qatjs/language's copy, which the TS 7 job leaves on
 // TS 6 — TS 7 has no such API; its checker is the job's typecheck and scripts/ci/ts7.mjs, 14)
 const ts: typeof import('typescript') = createRequire(join(import.meta.dirname, '../../language/package.json'))('typescript')
 

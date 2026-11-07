@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/router/server` (Phase 7): the router for a server render. The same table and the same
- * exports as `@qat/router`; a server build resolves `@qat/router` to this entry.
+ * `@qatjs/router/server` (Phase 7): the router for a server render. The same table and the same
+ * exports as `@qatjs/router`; a server build resolves `@qatjs/router` to this entry.
  *
  * `resolve(routes, url)` does what a client navigation does before it commits — guards, the chain's
  * loads in parallel (`parent()` joins), the modules — and returns the levels to render, or a
@@ -9,7 +9,7 @@
  * nodes as the client router (`dynamic(slot(0))`, each layout's `<qat-outlet>` showing the next
  * level), so the browser can resume them.
  */
-import { type Signal, component, computed, dynamic, provide, signal, untrack } from '@qat/core'
+import { type Signal, component, computed, dynamic, provide, signal, untrack } from '@qatjs/core'
 import type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table } from './index'
 
 export type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table }
@@ -90,11 +90,11 @@ export function query<T extends string | number>(name: string, fallback: T): Sig
 
 /**
  * Nothing to do while rendering; a form's submit handler run on the server (a progressive form
- * posted without JavaScript, `@qat/server/form`) navigates by redirecting: the hook says where.
+ * posted without JavaScript, `@qatjs/server/form`) navigates by redirecting: the hook says where.
  */
 let went: ((to: string) => void) | undefined
 export const navigate = (to?: string): Promise<void> => (to && went?.(to), Promise.resolve())
-/** (@qat/server/form) where `navigate(to)` reports, while a handler runs on the server */
+/** (@qatjs/server/form) where `navigate(to)` reports, while a handler runs on the server */
 export const navigateHook = (fn: typeof went) => void (went = fn)
 
 const modOf = async (l: Loader) => {
@@ -279,7 +279,7 @@ export interface Entry {
 }
 
 /**
- * Every page route of the table with its concrete paths, for `qat compress --static` and the
+ * Every page route of the table with its concrete paths, for `qatjs compress --static` and the
  * sitemap: a pattern without params is its own path; a pattern with params has one path per entry
  * of its page's `paths` option (none without it). `'*'`, remote mounts (`/**`) and lazy child
  * tables are left out.

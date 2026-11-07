@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Phase 11a A1, D293: `virtual()` (@qat/ui/virtual) and the compiler's recycler over it. happy-dom
+// Phase 11a A1, D293: `virtual()` (@qatjs/ui/virtual) and the compiler's recycler over it. happy-dom
 // lays nothing out, so the scroller's size and the rows' measured sizes are given here (a
 // ResizeObserver stub that reports what the test says). What is checked is what the browser would
 // see: the window of rows, their offsets and places, which nodes a scroll writes, anchoring, a kept

@@ -1,5 +1,5 @@
 {
-  "name": "@qat/load",
+  "name": "@qatjs/load",
   "version": "0.9.0-rc.2",
   "description": "Async data for Qat: `load()` with a shared keyed cache, stale-while-revalidate, dedupe, retry and optimistic mutate.",
   "type": "module",
@@ -34,9 +34,9 @@
     "build": "node ../../scripts/build.js load && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   }
 }

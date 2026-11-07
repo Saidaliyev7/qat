@@ -17,4 +17,4 @@ export const stripTypes = (): string => {
   throw new Error('TypeScript syntax the compiler does not erase itself (no stripper in the browser)')
 }
 /** the shadows' environment declarations: the playground serves them under this name */
-export const QX_ENV = '@qat/compiler/qx-env.d.ts'
+export const QX_ENV = '@qatjs/compiler/qx-env.d.ts'

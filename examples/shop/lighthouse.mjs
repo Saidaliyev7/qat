@@ -1,6 +1,6 @@
 // Lighthouse on the server-rendered shop (Phase 7a DoD: ≥ 98 on throttled mobile), locally, the way
-// examples/docs/lighthouse.mjs does it: `qat compress` with every route rendered on the server
-// (QAT_MODE, default 'server'), `qat preview` of it, the local Chrome through Playwright,
+// examples/docs/lighthouse.mjs does it: `qatjs compress` with every route rendered on the server
+// (QAT_MODE, default 'server'), `qatjs preview` of it, the local Chrome through Playwright,
 // Lighthouse's default profile — mobile (Moto G Power), simulated throttling (slow 4G, 4× CPU) —
 // all four categories. Writes results/lighthouse.json; fails under 98.
 //
@@ -10,7 +10,7 @@ import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import lighthouse from 'lighthouse'
-import { compress } from '@qat/toolchain/src/compress.js'
+import { compress } from '@qatjs/toolchain/src/compress.js'
 
 const here = import.meta.dirname
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo']
@@ -21,7 +21,7 @@ const freePort = () => new Promise((r) => { const s = createServer().listen(0, (
 process.env.QAT_MODE ??= 'server'
 const routes = process.argv.slice(2).length ? process.argv.slice(2) : ['/']
 await compress({ root: here, log: null })
-const { preview } = await import('@qat/toolchain/src/preview.js')
+const { preview } = await import('@qatjs/toolchain/src/preview.js')
 const server = await preview({ root: here, port: await freePort(), log: null })
 const port = await freePort()
 const browser = await chromium.launch({ channel: 'chrome', args: [`--remote-debugging-port=${port}`] })
@@ -46,7 +46,7 @@ const low = pages.filter((p) => CATEGORIES.some((c) => p[c] < MIN))
 mkdirSync(join(here, 'results'), { recursive: true })
 writeFileSync(
   join(here, 'results/lighthouse.json'),
-  JSON.stringify({ date: new Date().toISOString(), lighthouse: version, profile: 'Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)', served: `qat preview of the ${process.env.QAT_MODE}-rendered build, localhost`, minimum: MIN, pages, pass: !low.length }, null, 2) + '\n',
+  JSON.stringify({ date: new Date().toISOString(), lighthouse: version, profile: 'Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)', served: `qatjs preview of the ${process.env.QAT_MODE}-rendered build, localhost`, minimum: MIN, pages, pass: !low.length }, null, 2) + '\n',
 )
 console.log(low.length ? `lighthouse: under ${MIN}: ${low.map((p) => p.route).join(', ')}` : `lighthouse: ${pages.length} page(s) ≥ ${MIN} in all four categories`)
 process.exit(low.length ? 1 : 0)

@@ -18,7 +18,7 @@ import { chromium } from 'playwright-core'
 
 const here = import.meta.dirname
 const app = join(here, 'app')
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
 const RUNS = Number(arg('--runs', 3))
 const REQUESTS = Number(arg('--requests', 300))
@@ -39,7 +39,7 @@ const out = { $schema: 'https://qat.dev/schemas/benchmark-result.v1.json', versi
 const routes = Array.from({ length: REQUESTS }, (_, i) => '/p' + ((i * 7919) % 1000))
 
 for (const mode of MODES) {
-  console.log(`\n== ${mode}: qat compress (QAT_MODE=${mode})`)
+  console.log(`\n== ${mode}: qatjs compress (QAT_MODE=${mode})`)
   execFileSync(process.execPath, [qat, 'compress', app], { env: { ...process.env, QAT_MODE: mode }, stdio: ['ignore', 'ignore', 'inherit'] })
   const res = (out.modes[mode] = {})
 

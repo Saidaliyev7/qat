@@ -1,11 +1,11 @@
-// @qat/report-otel (Phase 9a B5): exception.* attributes, the OTLP/HTTP JSON log body, and the
+// @qatjs/report-otel (Phase 9a B5): exception.* attributes, the OTLP/HTTP JSON log body, and the
 // tracer path (an `exception` span with the event of that name).
 import { describe, expect, it } from 'vitest'
 import { attributes, capture, logs, otel } from '../src/index'
 
 const r = { type: 'Error', message: 'boom', frames: [{ fn: 'f', file: '/node_modules/qat/x.js', line: 1, col: 1, mapped: false, app: false }, { fn: 'explode', file: '/src/boom.qx', line: 6, col: 11, mapped: true, app: true }] }
 
-describe('@qat/report-otel', () => {
+describe('@qatjs/report-otel', () => {
   it('attributes: the semantic conventions’ exception.* and code.* (the app’s first frame), qat.report when present', () => {
     const a = attributes(r, { version: 1 })
     expect(a).toMatchObject({ 'exception.type': 'Error', 'exception.message': 'boom', 'code.filepath': '/src/boom.qx', 'code.lineno': '6', 'code.function': 'explode', 'qat.report': '{"version":1}' })

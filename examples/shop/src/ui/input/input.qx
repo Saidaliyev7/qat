@@ -9,7 +9,7 @@
 //   <NumberField label="Weight" unit="kg" step={0.1} bind:value={kg} />
 //   <PasswordField label="New password" strength={2} strengthText="Fair. Add a number or a symbol." bind:value={pw} />
 //   <SearchField label="Search orders" hint="⌘K" bind:value={q} />
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './input.css'

@@ -1,6 +1,6 @@
-// The tests' servers: the three remotes of examples/federation (`qat federate`, then `qat preview`,
-// each on the port ports.js picks), then this shell built in QAT_MODE's mode (`qat compress`: it
-// reads the remotes' qat.json) and served by `qat preview`, with its live hub and its relay; and
+// The tests' servers: the three remotes of examples/federation (`qatjs federate`, then `qatjs preview`,
+// each on the port ports.js picks), then this shell built in QAT_MODE's mode (`qatjs compress`: it
+// reads the remotes' qat.json) and served by `qatjs preview`, with its live hub and its relay; and
 // the vault's notes (examples/vault-notes), on an origin of their own.
 import { execFileSync, spawn } from 'node:child_process'
 import { join } from 'node:path'
@@ -8,7 +8,7 @@ import { port } from './ports.js'
 
 const here = join(import.meta.dirname, '..')
 const fed = join(here, '../federation')
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 const REMOTES = { payments: 'PAYMENTS', 'ng-orders': 'NG_ORDERS', 'vue-widgets': 'VUE_WIDGETS' }
 const env = { ...process.env, QAT_PUBLIC_NOTES_URL: `http://localhost:${port.notes}/`, ...Object.fromEntries(Object.entries(REMOTES).map(([app, key]) => [`QAT_TEST_PORT_FED_${key}`, String(port[app])])) }
 for (const app of Object.keys(REMOTES)) execFileSync(process.execPath, [qat, 'federate', app], { cwd: fed, stdio: 'inherit', env })

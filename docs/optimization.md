@@ -8,7 +8,7 @@ it, and the two models must be equal. And none of them sends anything anywhere
 
 ## Automatic: nothing to write
 
-**The compiler, on every component** (`qat dev` keeps the ones that would hide a value from the
+**The compiler, on every component** (`qatjs dev` keeps the ones that would hide a value from the
 debugger off; a build has them all):
 
 | What it sees | What it emits |
@@ -17,11 +17,11 @@ debugger off; a build has them all):
 | `class:sel={sel === r.id}` (or `style:`, `{if}`) in a `{for}` row | one `selector` for the list: a selection costs two rows, not all |
 | several bindings of one element on the same signals | one effect for them |
 | a `{for}` row whose bindings are cheap reads (signals, props, getter calls without arguments, comparisons) | one effect for the row, each value written only when it changed: one computation per row, not one per binding |
-| a `state` nothing writes | a constant; a literal folds into the template ([`qat check --unused`](compress.md) lists them) |
+| a `state` nothing writes | a constant; a literal folds into the template ([`qatjs check --unused`](compress.md) lists them) |
 | a prop every call site passes a value that never changes | the component compiled with that prop constant (from every call site in the app) |
 | a `derived` read in exactly one place | its body, inlined there: one node, not two |
 
-**`qat compress`, over the whole app:**
+**`qatjs compress`, over the whole app:**
 
 - **What nothing has opened yet is not in the first load.** A component shown only behind a
   closed `{if}` (a dialog, a calendar's picker) is loaded on its first render: a render one tick
@@ -37,15 +37,15 @@ debugger off; a build has them all):
 - **Exact route sets, the core trimmed to the units the app uses, content-addressed chunks**
   ([compress](compress.md)).
 
-Every decision `qat compress` takes is in `dist/report.json` under `decisions`, with its reason;
+Every decision `qatjs compress` takes is in `dist/report.json` under `decisions`, with its reason;
 `--analyze` prints them.
 
 ## From a profile: counted on your machine
 
 ```sh
-qat dev --count               # counters of your own sessions → qat.profile.json (git-ignored)
-qat compress --profile qat.profile.json
-qat check --suggest           # what the profile and the graph say could be cheaper
+qatjs dev --count               # counters of your own sessions → qat.profile.json (git-ignored)
+qatjs compress --profile qat.profile.json
+qatjs check --suggest           # what the profile and the graph say could be cheaper
 ```
 
 A profile is counters only: route visits and `from → to` transitions by pattern, each component's
@@ -77,7 +77,7 @@ states nothing writes, components rarely seen, and each collection chain left as
 ## Nothing is sent anywhere
 
 **Qat never sends data to Qat.** Any endpoint is the project's own; production collection is
-opt-in, identifier-free, counters only. `qat dev --count` posts its counters to its own dev server,
+opt-in, identifier-free, counters only. `qatjs dev --count` posts its counters to its own dev server,
 which writes `qat.profile.json` in your project, and nowhere else. A test holds every code path of
 this layer to that: no network call outside the app's own endpoints
 (`packages/toolchain/test/no-network.test.ts`). The same rule is on [vitals](vitals.md) and

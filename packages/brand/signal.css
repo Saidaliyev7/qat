@@ -1,4 +1,4 @@
-/* @qat/brand: the signal — once, on the docs landing only. Light passes through the bands top to bottom and leaves them as they were. */
+/* @qatjs/brand: the signal — once, on the docs landing only. Light passes through the bands top to bottom and leaves them as they were. */
 @keyframes qat-signal { 0% { fill: currentColor } 20% { fill: var(--accent) } 100% { fill: currentColor } }
 .qat-signal path { animation: qat-signal 320ms ease-out 1 both }
 .qat-signal path:nth-child(2) { animation-delay: 80ms }

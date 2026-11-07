@@ -1,4 +1,4 @@
-// `window.__qat.explain()` (additions §6.1, D137): in `qat dev`, what rendered an element, its
+// `window.__qat.explain()` (additions §6.1, D137): in `qatjs dev`, what rendered an element, its
 // state with the last updates, its props and owners; with no argument, the route, the stores and
 // the load cache. Nothing of it in a build.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -42,7 +42,7 @@ test('dev: explain(element) and explain()', async ({ page }) => {
 })
 
 test('build: no __qat, and no trace of explain in dist/', async ({ page }) => {
-  test.skip(process.env.QAT_SERVER !== 'preview' && !process.env.QAT_MODE, 'what qat compress wrote')
+  test.skip(process.env.QAT_SERVER !== 'preview' && !process.env.QAT_MODE, 'what qatjs compress wrote')
   await page.goto('/products/1')
   await expect(page.locator('.detail h1')).toHaveText('Kettle')
   expect(await page.evaluate(() => typeof globalThis.__qat)).toBe('undefined')

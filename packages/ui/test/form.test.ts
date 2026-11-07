@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// <Form>, <Field> (9c B1), both surfaces, over a real form() (@qat/form, run against the same runtime
+// <Form>, <Field> (9c B1), both surfaces, over a real form() (@qatjs/form, run against the same runtime
 // sources the components are compiled to): the label, the required marker and the type from the
 // schema; the error after a submit, as the input's description; the values to the handler; a
 // control given as the child; a field bound by `of` outside a <Form>.
@@ -14,10 +14,10 @@ const STARTED = `${Date.now().toString(36)}${Math.random().toString(36).slice(2,
 
 let form: (schema: any, o?: any) => any
 beforeAll(async () => {
-  // (@qat/form's source on the runtime sources: one reactive graph with the compiled components)
+  // (@qatjs/form's source on the runtime sources: one reactive graph with the compiled components)
   const out = join(process.cwd(), 'packages/ui/test/.out/form-src')
   mkdirSync(out, { recursive: true })
-  const code = transformSync(readFileSync(join(process.cwd(), 'packages/form/src/index.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code.replace(/from (['"])(@qat\/core[^'"]*)\1/g, (m, _q, spec) => (ENTRIES[spec] ? `from ${ENTRIES[spec]}` : m))
+  const code = transformSync(readFileSync(join(process.cwd(), 'packages/form/src/index.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code.replace(/from (['"])(@qatjs\/core[^'"]*)\1/g, (m, _q, spec) => (ENTRIES[spec] ? `from ${ENTRIES[spec]}` : m))
   const file = join(out, `index-${process.pid}-${STARTED}.mjs`)
   writeFileSync(file, code)
   form = (await import(file)).form

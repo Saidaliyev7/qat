@@ -1,6 +1,6 @@
 # DataGrid options
 
-qat/ui's DataGrid (`qat add grid`) is a headless core: rows on [`virtual()`](virtual.md), sorting
+qat/ui's DataGrid (`qatjs add grid`) is a headless core: rows on [`virtual()`](virtual.md), sorting
 by one column, selection, resizing, the WAI-APG grid keys. Everything else is an option, a module of
 its own, put in `use` and paid for only when used:
 
@@ -79,7 +79,7 @@ means drawn and working.
 | row selection | yes (core) | yes |
 | row expanding (sub-rows) | different: a group's rows open and close; nested sub-rows are not built | yes |
 | row pinning | no: not asked of qat/ui yet; a pinned row is a row above the grid | yes |
-| pagination | different: the grid virtualizes (100k rows in the page); paging is the data's (`@qat/load/pages`) | yes |
+| pagination | different: the grid virtualizes (100k rows in the page); paging is the data's (`@qatjs/load/pages`) | yes |
 | cell selection | no: the grid's cell is the keyboard's focus (one active cell), not a range; a range is a later item | yes |
 | cell spanning | no: the rows are a recycled pool of one shape; a group's row is the one that differs | yes |
 | virtualization | yes (core: `virtual()`) | separate (TanStack Virtual) |

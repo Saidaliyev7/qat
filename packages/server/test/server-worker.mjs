@@ -3,8 +3,8 @@
 import { pathToFileURL } from 'node:url'
 import { parentPort, workerData } from 'node:worker_threads'
 
-const { createHandler } = await import('@qat/server')
-const { withDelta } = await import('@qat/server/delta')
+const { createHandler } = await import('@qatjs/server')
+const { withDelta } = await import('@qatjs/server/delta')
 // (a file URL: a Windows path is not an import specifier)
 const app = (await import(pathToFileURL(workerData.entry).href)).default
 const options = { app, template: workerData.template, mode: 'server' }

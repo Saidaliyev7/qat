@@ -1,5 +1,5 @@
 /**
- * The `.qx` language server (`qat lsp`): the TypeScript language service over the shadow TSX
+ * The `.qx` language server (`qatjs lsp`): the TypeScript language service over the shadow TSX
  * (completion, hover, diagnostics, navigation, rename, …) plus the compiler's own diagnostics.
  */
 import { existsSync } from 'node:fs'
@@ -9,7 +9,7 @@ import { createConnection, createServer, createTypeScriptProject, loadTsdkByPath
 import { create as createTypeScriptServices } from 'volar-service-typescript'
 import { createQatLanguagePlugin } from './plugin'
 import { createQatServicePlugin } from './service'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { readFileSync } from 'node:fs'
 import ts from './ts'
 

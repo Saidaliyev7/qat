@@ -1,11 +1,11 @@
-// The HMR matrix (additions §2.4, fix prompt B10/B11) against `qat dev` (QAT_SERVER=dev): each test
+// The HMR matrix (additions §2.4, fix prompt B10/B11) against `qatjs dev` (QAT_SERVER=dev): each test
 // edits a source file, waits for the update the page applied (`__qat_hmr`), checks what survived,
 // and restores the file. Latency is measured from the file write to the applied update.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
-test.skip(process.env.QAT_SERVER !== 'dev', 'HMR runs against qat dev')
+test.skip(process.env.QAT_SERVER !== 'dev', 'HMR runs against qatjs dev')
 
 const src = (f) => fileURLToPath(new URL(`../src/${f}`, import.meta.url))
 const originals = new Map()

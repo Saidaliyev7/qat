@@ -1,4 +1,4 @@
-// @qat/brand from the design (9b B1; Claude Design "Qat frontend framework identity",
+// @qatjs/brand from the design (9b B1; Claude Design "Qat frontend framework identity",
 // `Brand Mark v2.dc.html` etag 1792672861014017, `svg/v2/` etag 1792672869944764):
 //   svg/  the mark (currentColor, black, white, 16 px grid, three bands for the signal), favicons,
 //         app icons (light, dark), the wordmark and lockups (horizontal, stacked, mark-for-q) with
@@ -75,7 +75,7 @@ export function build() {
     'svg/favicon.svg': readFileSync(join(repo, 'design/svg/v2/qat-favicon.svg'), 'utf8'),
     'svg/favicon-16.svg': readFileSync(join(repo, 'design/svg/v2/qat-favicon-16.svg'), 'utf8'),
     'svg/app-icon.svg': readFileSync(join(repo, 'design/svg/v2/qat-app-icon.svg'), 'utf8'),
-    // (the favicon `qat init` writes: the toolchain is published and @qat/brand is not, so it carries a copy)
+    // (the favicon `qatjs init` writes: the toolchain is published and @qatjs/brand is not, so it carries a copy)
     '../toolchain/templates/favicon.svg': readFileSync(join(repo, 'design/svg/v2/qat-favicon.svg'), 'utf8'),
     // (Brand Mark v2 "Favicon and app icon": the dark app icon, light tile on dark)
     'svg/app-icon-dark.svg': tile('#F2F2F0', '#0E0E0F', ' width="512" height="512"'),
@@ -91,7 +91,7 @@ export function build() {
     'svg/lockup-stacked.svg': stacked('currentColor'),
     'svg/lockup-mark-for-q.svg': replacesQ('currentColor'),
     // the signal (Brand Mark v2 "The signal"): once, top to bottom, the layers light and return; still with reduced motion
-    'signal.css': `/* @qat/brand: the signal — once, on the docs landing only. Light passes through the bands top to bottom and leaves them as they were. */
+    'signal.css': `/* @qatjs/brand: the signal — once, on the docs landing only. Light passes through the bands top to bottom and leaves them as they were. */
 @keyframes qat-signal { 0% { fill: currentColor } 20% { fill: var(--accent) } 100% { fill: currentColor } }
 .qat-signal path { animation: qat-signal 320ms ease-out 1 both }
 .qat-signal path:nth-child(2) { animation-delay: 80ms }
@@ -142,11 +142,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.error(`brand --check: out of date, run node packages/brand/scripts/build.mjs: ${[...drift, ...missing].join(', ')}`)
       process.exit(1)
     }
-    console.log('@qat/brand: in step with design/')
+    console.log('@qatjs/brand: in step with design/')
   } else {
     for (const [rel, text] of Object.entries(files)) mkdirSync(dirname(join(brand, rel)), { recursive: true }), writeFileSync(join(brand, rel), text)
     mkdirSync(join(brand, 'png'), { recursive: true })
     await renderPngs()
-    console.log(`@qat/brand: ${Object.keys(files).length} files, ${PNGS.length + 1} PNGs`)
+    console.log(`@qatjs/brand: ${Object.keys(files).length} files, ${PNGS.length + 1} PNGs`)
   }
 }

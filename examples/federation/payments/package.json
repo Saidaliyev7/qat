@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/federate": "workspace:*",
-    "@qat/resume": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/federate": "workspace:*",
+    "@qatjs/resume": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*"
+    "@qatjs/toolchain": "workspace:*"
   }
 }

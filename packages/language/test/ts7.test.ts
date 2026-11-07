@@ -2,7 +2,7 @@
 // its declarations are emitted by it. The Phase 2b corpus must give the same diagnostics as with
 // TypeScript 6 (file, line, column, code), and the declarations the same files.
 import { cpSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { renderDiagnostic } from '@qat/compiler'
+import { renderDiagnostic } from '@qatjs/compiler'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { checkAll, emitDeclarations } from '../src'
@@ -65,16 +65,16 @@ describe('QX-TS7-NO-PLUGIN', () => {
     mkdirSync(dir + 'node_modules', { recursive: true })
     symlinkSync(ts, dir + 'node_modules/typescript', 'junction')
     writeFileSync(dir + 'package.json', '{ "name": "plugin-app", "private": true }\n')
-    writeFileSync(dir + 'tsconfig.json', '{\n  "compilerOptions": {\n    "strict": true,\n    "plugins": [{ "name": "@qat/typescript-plugin" }]\n  }\n}\n')
+    writeFileSync(dir + 'tsconfig.json', '{\n  "compilerOptions": {\n    "strict": true,\n    "plugins": [{ "name": "@qatjs/typescript-plugin" }]\n  }\n}\n')
     writeFileSync(dir + 'app.qx', 'export default function App() {\n  return <p>hi</p>\n}\n')
   }
-  it('TypeScript 7 with the plugin configured: an info at the plugin, pointing to qat lsp; TypeScript 6: nothing', async () => {
+  it('TypeScript 7 with the plugin configured: an info at the plugin, pointing to qatjs lsp; TypeScript 6: nothing', async () => {
     project(here + '.ts7-plugin/', ts7)
     const [d] = (await checkAll(here + '.ts7-plugin/')).filter((x) => x.code === 'QX-TS7-NO-PLUGIN')
     expect(d).toMatchObject({ file: 'tsconfig.json', line: 4, col: 27, severity: 'info' })
     expect(d.message).toMatch(/TypeScript 7\.\d+\.\d+ loads no plugins/)
     // (what to use instead: the fix line, B6)
-    expect(renderDiagnostic(d)).toContain('`qat lsp`')
+    expect(renderDiagnostic(d)).toContain('`qatjs lsp`')
     project(here + '.ts6-plugin/', ts6)
     expect((await checkAll(here + '.ts6-plugin/')).filter((x) => x.code === 'QX-TS7-NO-PLUGIN')).toEqual([])
   }, 120_000)

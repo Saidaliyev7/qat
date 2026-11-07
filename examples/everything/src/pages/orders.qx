@@ -1,11 +1,11 @@
 // The orders: a table, a scenario on it ("try moving the new ones to a courier": the page as it
 // would be, beside the page as it is, until committed or discarded), the comments on the open order
-// shared by everyone looking at it (@qat/core/sync), and what the role may do (can()).
-import { t } from '@qat/core/i18n'
-import { can } from '@qat/policy'
-import { shared } from '@qat/core/sync'
-import { Compare, type Scenario, scenario, scoped } from '@qat/core/scenario'
-import { invariant } from '@qat/core/invariant'
+// shared by everyone looking at it (@qatjs/core/sync), and what the role may do (can()).
+import { t } from '@qatjs/core/i18n'
+import { can } from '@qatjs/policy'
+import { shared } from '@qatjs/core/sync'
+import { Compare, type Scenario, scenario, scoped } from '@qatjs/core/scenario'
+import { invariant } from '@qatjs/core/invariant'
 import Table from '../ui/table/table.qx'
 import Button from '../ui/button/button.qx'
 import { orders as all } from '../data.js'
@@ -19,7 +19,7 @@ export default function Orders() {
   let text = state('')
   const comments = shared([] as { text: string }[], { room: 'everything-comments' })
   const onTheWay = (list: Order[]) => list.filter((o) => o.status === 'On the way').length
-  // the rules `qat check --explore` holds the page to (9c B6)
+  // the rules `qatjs check --explore` holds the page to (9c B6)
   invariant(orders.length === 24, 'no order is lost or doubled by a move')
   invariant(!trial || can('orders.move'), 'only a role that may move orders tries a move')
   const tryMove = () => {

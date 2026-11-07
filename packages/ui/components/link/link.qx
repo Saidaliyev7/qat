@@ -3,7 +3,7 @@
 // screen readers. Every on: handler it receives goes onto the <a>.
 //
 //   <Link href="/docs">Read the docs</Link>   <Link href="https://github.com/…" external>GitHub</Link>
-import type { QatHref, QatNode } from '@qat/core'
+import type { QatHref, QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import './link.css'
 import { say } from '../_core/core.ts'

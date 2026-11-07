@@ -1,14 +1,14 @@
-// The local build profile (10b B4, D289): `qat dev --count` writes it (qat.profile.json, profile/v1),
-// `qat compress --profile <file>` reads it. What a build decides from it — and from the program graph
+// The local build profile (10b B4, D289): `qatjs dev --count` writes it (qat.profile.json, profile/v1),
+// `qatjs compress --profile <file>` reads it. What a build decides from it — and from the program graph
 // alone, without one — goes into dist/report.json as `decisions`, each with the reason: the 10a (f)
 // plan's static props, 10b B1's deferred components and route data left out of the seed, and the
 // profile's own (the likely next route, the components rarely seen, the routes visited together).
 // Qat never sends a profile anywhere: it is a file of the project's own, counters only.
 import { readFileSync } from 'node:fs'
 import { relative } from 'node:path'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { findUnused, modules } from './unused.js'
-import { readManifest } from '@qat/schemas'
+import { readManifest } from '@qatjs/schemas'
 
 /** @typedef {{ by: 'plan' | 'profile' | 'graph', kind: string, target: string, applied: boolean, reason: string, file?: string, routes?: string[] }} Decision */
 
@@ -57,7 +57,7 @@ export function decisions(root, plan, profile) {
 }
 
 /**
- * `qat check --suggest` (D289): what could be cheaper — from the graph (a state nothing writes:
+ * `qatjs check --suggest` (D289): what could be cheaper — from the graph (a state nothing writes:
  * QX-STATE-NEVER-WRITTEN's fix-it, `const`), and, with a profile, from what the sessions did (a
  * component mostly unseen; a state the sessions never wrote).
  * @param {string} root

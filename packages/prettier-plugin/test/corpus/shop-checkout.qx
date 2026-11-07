@@ -1,6 +1,6 @@
 // Checkout: form(schema) on native validation, with the shop's own messages.
-import { Head } from "@qat/head";
-import { form } from "@qat/form";
+import { Head } from "@qatjs/head";
+import { form } from "@qatjs/form";
 import routes, { to } from "../routes.js";
 import { api } from "../api.js";
 import { cart } from "../stores/cart.js";

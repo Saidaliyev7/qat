@@ -23,20 +23,20 @@ export const NOT_AVAILABLE = new Set(['visible', 'resize', 'lazy'])
 
 /** runtime entry points (DECISIONS D1/D2) */
 export const ENTRY = {
-  core: '@qat/core',
-  deep: '@qat/core/deep',
-  collections: '@qat/core/deep/collections',
-  boundary: '@qat/core/boundary',
-  transition: '@qat/core/transition',
-  element: '@qat/core/element',
-  props: '@qat/core/props',
-  portal: '@qat/core/portal',
-  dynamic: '@qat/core/dynamic',
-  style: '@qat/core/style',
-  schedule: '@qat/core/schedule',
-  load: '@qat/load',
-  events: '@qat/core/events',
-  delta: '@qat/core/collections/delta',
+  core: '@qatjs/core',
+  deep: '@qatjs/core/deep',
+  collections: '@qatjs/core/deep/collections',
+  boundary: '@qatjs/core/boundary',
+  transition: '@qatjs/core/transition',
+  element: '@qatjs/core/element',
+  props: '@qatjs/core/props',
+  portal: '@qatjs/core/portal',
+  dynamic: '@qatjs/core/dynamic',
+  style: '@qatjs/core/style',
+  schedule: '@qatjs/core/schedule',
+  load: '@qatjs/load',
+  events: '@qatjs/core/events',
+  delta: '@qatjs/core/collections/delta',
 } as const
 
 /** an `invariant(cond, message)` rule of the file (9c B6) */
@@ -74,7 +74,7 @@ export interface CompileOptions {
    * compress` gives the path relative to the app, so a build does not depend on where the app is
    */
   scopeKey?: string
-  /** also return the components' reactive graph (`meta.graph`: `qat explain`, inlay hints) */
+  /** also return the components' reactive graph (`meta.graph`: `qatjs explain`, inlay hints) */
   graph?: boolean
   /**
    * also return the file's program graph (`meta.program`: its nodes and edges, with what other files
@@ -95,14 +95,14 @@ export interface CompileOptions {
    */
   optimize?: Partial<Record<Optimization, boolean>>
   /**
-   * 10a (f), D280: the components of this file that only call sites `qat compress` sees render, by
+   * 10a (f), D280: the components of this file that only call sites `qatjs compress` sees render, by
    * graph id, with the props some site passes a value that may change. Every other prop of theirs
    * is static: read once, never an effect
    */
   staticProps?: Record<string, { dynamic: string[] }>
   /**
    * 10b B1, D284: the imported components this file renders only where nothing is open yet (a closed
-   * `{if}`, a component only such places render): `qat compress`'s plan. Each is loaded on first
+   * `{if}`, a component only such places render): `qatjs compress`'s plan. Each is loaded on first
    * render — its module, and its CSS, a chunk of their own — not with the page
    */
   deferred?: string[]
@@ -118,38 +118,38 @@ export interface CompileOptions {
    * branches it chooses fold)
    */
   statics?: Record<string, { code: string; value?: unknown }>
-  /** also report the file's share of `qat check --unused`: a state nothing writes, `QX-STATE-NEVER-WRITTEN` (D279) */
+  /** also report the file's share of `qatjs check --unused`: a state nothing writes, `QX-STATE-NEVER-WRITTEN` (D279) */
   unused?: boolean
   /** dev build: extra runtime checks (children inserted once) */
   dev?: boolean
   /**
-   * keep `invariant()` rules in the output (default: `dev`): what qat dev asserts, qat/test checks
-   * and `qat check --explore` searches; a build without it drops each call (9c B6)
+   * keep `invariant()` rules in the output (default: `dev`): what qatjs dev asserts, qat/test checks
+   * and `qatjs check --explore` searches; a build without it drops each call (9c B6)
    */
   invariant?: boolean
-  /** the app uses secrets (@qat/core/secret, a vault store: 13.1): what the markup shows is revealed there */
+  /** the app uses secrets (@qatjs/core/secret, a vault store: 13.1): what the markup shows is revealed there */
   secrets?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */
   lint?: Record<string, 'off' | 'warn' | 'error'>
   /** the .env variables: enables QX-ENV-UNKNOWN and QX-ENV-PRIVATE */
   env?: import('./env').EnvNames
-  /** the catalogs' keys per locale (locales/*.json): enables QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (@qat/core/i18n) */
+  /** the catalogs' keys per locale (locales/*.json): enables QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (@qatjs/core/i18n) */
   i18n?: import('./i18n').I18nKeys
-  /** the permissions policy.json declares: enables QX-POLICY-UNKNOWN on `can('…')` (@qat/policy) */
+  /** the permissions policy.json declares: enables QX-POLICY-UNKNOWN on `can('…')` (@qatjs/policy) */
   policy?: readonly string[]
   /** production build: leave the scoped CSS to the bundler (`result.css`), no runtime registration */
   extractCss?: boolean
-  /** dev server: emit hot-reload metadata (calls into /@qat/hmr.js) */
+  /** dev server: emit hot-reload metadata (calls into /@qatjs/hmr.js) */
   hmr?: boolean
   /**
-   * a recording build (`qat compress --report`, `qat repro`; Phase 8 §6.3): the file's path in the
+   * a recording build (`qatjs compress --report`, `qatjs repro`; Phase 8 §6.3): the file's path in the
    * program graph (`src/cart.qx`). The output names its state, loads, forms, handlers and bound
-   * nodes by graph id, through `@qat/devtools/hot` — the same calls `hmr` makes into the dev client.
+   * nodes by graph id, through `@qatjs/devtools/hot` — the same calls `hmr` makes into the dev client.
    */
   record?: string
   /**
-   * 11b B2, D302: where a recording build's `hot` comes from: `@qat/core/version/live` for a live build
-   * (one that can switch a newer deploy in place); `@qat/devtools/hot` by default
+   * 11b B2, D302: where a recording build's `hot` comes from: `@qatjs/core/version/live` for a live build
+   * (one that can switch a newer deploy in place); `@qatjs/devtools/hot` by default
    */
   hotFrom?: string
   /** the project's global styles and Tailwind (from `check`): enables QX-CLASS-UNKNOWN and QX-TOKEN-UNKNOWN */
@@ -157,15 +157,15 @@ export interface CompileOptions {
   /** reads a file imported by the module (`.css` with `{ scope: 'component' }`); default: node:fs */
   readFile?: (path: string) => string | undefined
   /**
-   * a build with server-rendered routes (Phase 7): `define()` brings `@qat/resume/element`; with
+   * a build with server-rendered routes (Phase 7): `define()` brings `@qatjs/resume/element`; with
    * `'later'` (a page with `resume: [...]`, or island mode) components are created through
-   * `@qat/resume/later` and pure ones are marked (`Comp.qp`)
+   * `@qatjs/resume/later` and pure ones are marked (`Comp.qp`)
    */
   resume?: boolean | 'later'
   /**
    * also return the file's server/client boundary facts (`meta.boundary`: browser APIs and where
    * they run, interactive syntax, module-scope state, load cache policies), for the render-mode
-   * checks of `qat check`. Nothing in the output changes.
+   * checks of `qatjs check`. Nothing in the output changes.
    */
   boundary?: boolean
 }
@@ -225,7 +225,7 @@ export class Ctx {
     readonly printer: Printer,
     readonly options: CompileOptions,
     readonly scanned: ScanResult,
-    /** `.tsx`/`.jsx` (additions §3): compile targets imported from `@qat/core` (binding → name); null for `.qx` */
+    /** `.tsx`/`.jsx` (additions §3): compile targets imported from `@qatjs/core` (binding → name); null for `.qx` */
     readonly tsx: Map<Binding, string> | null = null,
   ) {
     // compile targets' import bindings disappear from the output: their names are free
@@ -237,7 +237,7 @@ export class Ctx {
 
   /**
    * The compiler-known name `id` stands for, if any: in `.qx` an unbound macro global (`state`,
-   * `Portal`, …); in `.tsx` an import of a compile target from `@qat/core` (`state`, `If`, …).
+   * `Portal`, …); in `.tsx` an import of a compile target from `@qatjs/core` (`state`, `If`, …).
    */
   target(id: Node | null | undefined): string | null {
     if (!id || (id.type !== 'Identifier' && id.type !== 'JSXIdentifier')) return null
@@ -265,9 +265,9 @@ export class Ctx {
   /** every name the user's code declares or refers to */
   private userNames: Set<string>
 
-  /** the file's `invariant()` rules (meta.invariants: what `qat check --explore` reports on) */
+  /** the file's `invariant()` rules (meta.invariants: what `qatjs check --explore` reports on) */
   invariants: Invariant[] = []
-  /** 10b B6: each `derived` collection chain — run in delta mode or not, and why (`qat check --suggest`) */
+  /** 10b B6: each `derived` collection chain — run in delta mode or not, and why (`qatjs check --suggest`) */
   incremental: { name: string; line: number; col: number; applied: boolean; reason: string }[] = []
   /** 10b B6: the length of each `static()` whose result is an array (a collection known large) */
   staticSizes = new Map<Node, number>()
@@ -329,9 +329,9 @@ export class Ctx {
   get instrumented(): boolean {
     return !!(this.options.hmr || this.options.record)
   }
-  /** the `hot` object's import (the dev client, or @qat/devtools/hot in a recording build) */
+  /** the `hot` object's import (the dev client, or @qatjs/devtools/hot in a recording build) */
   hot(): string {
-    return this.use(this.options.record ? (this.options.hotFrom ?? '@qat/devtools/hot') : '/@qat/hmr.js', 'hot')
+    return this.use(this.options.record ? (this.options.hotFrom ?? '@qatjs/devtools/hot') : '/@qatjs/hmr.js', 'hot')
   }
   /** what names the file in `hot.*` calls: its URL in dev, its graph path in a recording build */
   get fileRef(): string {
@@ -395,7 +395,7 @@ export class Ctx {
     if (b.kind === 'function' || b.kind === 'class' || b.kind === 'for-item') return true
     if (b.kind === 'import') {
       const src = String(b.decl.source?.value ?? '')
-      return src.startsWith('@qat/')
+      return src.startsWith('@qatjs/')
     }
     if (b.kind === 'const' && b.init) {
       const t = b.init.type

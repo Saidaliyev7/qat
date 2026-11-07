@@ -1,12 +1,12 @@
 // The build under its own strict Content-Security-Policy (D132): dist/csp.json's policy sent as
 // the header, the shop used end to end, no violation; and SRI: a tampered chunk does not run.
-// Runs against `qat compress` + `qat preview` (QAT_SERVER=preview).
+// Runs against `qatjs compress` + `qatjs preview` (QAT_SERVER=preview).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BASE, expect, test } from './test.js'
 
 // (QAT_MODE: the server-rendered build, under the same policy)
-test.skip(process.env.QAT_SERVER !== 'preview' && !process.env.QAT_MODE, 'the CSP and SRI are what qat compress writes')
+test.skip(process.env.QAT_SERVER !== 'preview' && !process.env.QAT_MODE, 'the CSP and SRI are what qatjs compress writes')
 
 const dist = join(import.meta.dirname, '../dist')
 const csp = () => JSON.parse(readFileSync(join(dist, 'csp.json'), 'utf8'))

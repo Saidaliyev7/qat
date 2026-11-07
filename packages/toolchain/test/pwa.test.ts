@@ -1,4 +1,4 @@
-// qat compress --pwa (additions §6.2): the shop built with the service worker, app.webmanifest and
+// qatjs compress --pwa (additions §6.2): the shop built with the service worker, app.webmanifest and
 // offline.html; the page's registration under SRI/CSP; without --pwa nothing of it. Then the
 // generated worker itself, run in a VM against a fake Cache Storage: the precache, navigations
 // (route-aware offline), assets (cache first, fetched with SRI) and load GETs (their stale).
@@ -21,7 +21,7 @@ beforeAll(async () => {
   await compress({ root: shop, out: '.out/compress-plain', log: null })
 }, 30_000)
 
-describe('qat compress --pwa on examples/shop', () => {
+describe('qatjs compress --pwa on examples/shop', () => {
   it('writes sw.js, app.webmanifest and offline.html; reports the worker', () => {
     for (const f of ['sw.js', 'app.webmanifest', 'offline.html']) expect(existsSync(join(dist, f))).toBe(true)
     expect(r.pwa).toMatchObject({ routes: r.routes!.length })

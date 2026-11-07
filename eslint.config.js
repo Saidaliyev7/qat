@@ -5,17 +5,17 @@ import tseslint from 'typescript-eslint'
 
 const LAYERS = [
   ['qat'],
-  // (@qat/stack and the report adapters: errors out of the page; @qat/policy: permissions)
+  // (@qatjs/stack and the report adapters: errors out of the page; @qatjs/policy: permissions)
   ['router', 'store', 'load', 'form', 'vitals', 'policy', 'stack', 'report-sentry', 'report-otel', 'vault'],
   ['federate', 'resume', 'devtools'],
-  // (@qat/server is server-only code: Node built-ins, beside the toolchain)
-  // (@qat/schemas: the JSON Schemas of the toolchain's files, and their reader; it imports nothing)
-  ['server', 'schemas', 'graph', 'devtools-panel', 'compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin', 'eslint-plugin', 'create-qat'],
-  // (@qat/tanstack-query: an adapter over a third-party library, as a bridge is)
+  // (@qatjs/server is server-only code: Node built-ins, beside the toolchain)
+  // (@qatjs/schemas: the JSON Schemas of the toolchain's files, and their reader; it imports nothing)
+  ['server', 'schemas', 'graph', 'devtools-panel', 'compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin', 'eslint-plugin', 'create-qatjs'],
+  // (@qatjs/tanstack-query: an adapter over a third-party library, as a bridge is)
   ['bridge-react', 'bridge-angular', 'ui', 'tanstack-query'],
 ]
-// (the runtime's folder is packages/qat; its package is @qat/core)
-const spec = (pkg) => (pkg === 'qat' ? '@qat/core' : pkg === 'create-qat' ? pkg : `@qat/${pkg}`)
+// (the runtime's folder is packages/qat; its package is @qatjs/core)
+const spec = (pkg) => (pkg === 'qat' ? '@qatjs/core' : pkg === 'create-qatjs' ? pkg : `@qatjs/${pkg}`)
 const RUNTIME = new Set(LAYERS.slice(0, 3).flat())
 
 const layerRules = LAYERS.flatMap((layer, level) =>
@@ -25,11 +25,11 @@ const layerRules = LAYERS.flatMap((layer, level) =>
       group: [spec(p), `${spec(p)}/*`],
       message: `layer violation: ${pkg} (layer ${level}) must not import ${spec(p)} (a higher layer)`,
     }))
-    // (@qat/core/i18n is over the runtime, built apart: it may import `@qat/core` itself, and nothing else;
-    // @qat/core/cold, built apart too, also `@qat/core/deep` — its own package's entries, external in its build)
-    if (pkg === 'qat') patterns.push({ regex: '^(?!\\.|@qat/core$|@qat/core/deep$|@qat/core/version$)', message: 'the qat runtime has no dependencies' })
+    // (@qatjs/core/i18n is over the runtime, built apart: it may import `@qatjs/core` itself, and nothing else;
+    // @qatjs/core/cold, built apart too, also `@qatjs/core/deep` — its own package's entries, external in its build)
+    if (pkg === 'qat') patterns.push({ regex: '^(?!\\.|@qatjs/core$|@qatjs/core/deep$|@qatjs/core/version$)', message: 'the qat runtime has no dependencies' })
     else if (RUNTIME.has(pkg))
-      patterns.push({ regex: '^(?!\\.|@qat/)', message: 'runtime packages take no third-party dependencies' })
+      patterns.push({ regex: '^(?!\\.|@qatjs/)', message: 'runtime packages take no third-party dependencies' })
     return {
       files: [`packages/${pkg}/src/**/*.{ts,tsx,js}`],
       rules: { 'no-restricted-imports': ['error', { patterns }] },

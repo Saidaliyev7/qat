@@ -1,5 +1,5 @@
 // The .qx app with {for} over chunked(data, 500) (fix prompt B8: frames stay under 16 ms).
-import { selector, signal, type Signal } from '@qat/core'
+import { selector, signal, type Signal } from '@qatjs/core'
 import { buildData } from '../shared/data.js'
 import Button from './button.qx'
 

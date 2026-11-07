@@ -3,7 +3,7 @@
 //   select — a 10k-row table (src/pages/table.qx, written here): the script time of one row
 //            selection (median of 20 batches of 50) (`class:sel={sel === r.id}`: per row an effect before (c), a selector after);
 //   create — /p500, the header's 300-component subtree: script duration and JS heap after a GC;
-//   plan   — `qat compress` cold (--no-cache) and warm: what (f)'s plan costs a build.
+//   plan   — `qatjs compress` cold (--no-cache) and warm: what (f)'s plan costs a build.
 // The app is HEAD's generated scale app (benchmarks/scale/app: `node generate.js` first), copied into
 // the tree's benchmarks/scale/ (its packages resolve the imports), built there, served, measured.
 //   node scripts/10a/scale.mjs [--tree <checkout>] [--label x] [--runs 7] [--only select|create|plan]
@@ -52,7 +52,7 @@ export default function Table() {
 )
 const routes = join(app, 'src/routes.js')
 writeFileSync(routes, readFileSync(routes, 'utf8').replace(`'/': page('./pages/p0.qx'`, `'/table': page('./pages/table.qx'),\n    '/': page('./pages/p0.qx'`))
-const qat = join(tree, 'packages/toolchain/bin/qat.js')
+const qat = join(tree, 'packages/toolchain/bin/qatjs.js')
 const out = { tree, label, commit: execFileSync('git', ['-C', tree, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() }
 
 /** one compress; the ms of the process */

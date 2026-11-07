@@ -1,5 +1,5 @@
 // @vitest-environment node
-// @qat/core/sync's fuzz gate (Phase 14 B): N clients ∈ {2, 3, 5, 8} on one room through @qat/sync-server's
+// @qatjs/core/sync's fuzz gate (Phase 14 B): N clients ∈ {2, 3, 5, 8} on one room through @qatjs/sync-server's
 // relay, in process, driven by a seeded list of events — a client's write (list insert, remove,
 // move, a field set or deleted, a map key set or deleted), one message delivered on a connection
 // chosen at random (each connection keeps its order, as a WebSocket does; across connections any
@@ -233,7 +233,7 @@ afterEach(() => {
   delete G.WebSocket
 })
 
-describe('@qat/core/sync fuzz', () => {
+describe('@qatjs/core/sync fuzz', () => {
   const cases = (() => {
     try {
       return readdirSync(corpus).filter((f) => f.endsWith('.json')).map((f) => ({ file: f, ...JSON.parse(readFileSync(join(corpus, f), 'utf8')) }))

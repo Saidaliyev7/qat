@@ -1,6 +1,6 @@
-// @qat/report-sentry and @qat/report-otel (Phase 9a B5) in Chrome: an error thrown in boom.qx
-// reaches both, each frame at the .qx line — in `qat dev` (inline maps; report() from
-// @qat/devtools attached) and in a `qat compress --sourcemap` build (no devtools: nothing attached).
+// @qatjs/report-sentry and @qatjs/report-otel (Phase 9a B5) in Chrome: an error thrown in boom.qx
+// reaches both, each frame at the .qx line — in `qatjs dev` (inline maps; report() from
+// @qatjs/devtools attached) and in a `qatjs compress --sourcemap` build (no devtools: nothing attached).
 import { expect, test } from '@playwright/test'
 
 const dev = (process.env.QAT_SERVER ?? 'dev') === 'dev'
@@ -45,7 +45,7 @@ test('a click handler’s error: Sentry’s frames and OpenTelemetry’s stack p
   expect(otel[0].resourceLogs[0].resource.attributes).toContainEqual({ key: 'service.name', value: { stringValue: 'report-cases' } })
   expect(otel[0].resourceLogs[0].scopeLogs[0].logRecords[0]).toMatchObject({ severityNumber: 17, severityText: 'ERROR' })
 
-  // report() from @qat/devtools: with each event in dev (the attachment, `qat.report`), absent in the build
+  // report() from @qatjs/devtools: with each event in dev (the attachment, `qat.report`), absent in the build
   if (dev) {
     expect(rest[0]).toMatchObject({ type: 'attachment', filename: 'qat-report.json', content_type: 'application/json' })
     expect(rest[1]).toMatchObject({ version: expect.any(Number), instances: expect.any(Array), sequence: expect.any(Object) })

@@ -1,5 +1,5 @@
-// The devtools panel is never in a build that did not ask for it (Phase 8 B5): `qat compress`
-// writes nothing of @qat/devtools-panel — its drawer, its agent, the dev hooks it reads — unless
+// The devtools panel is never in a build that did not ask for it (Phase 8 B5): `qatjs compress`
+// writes nothing of @qatjs/devtools-panel — its drawer, its agent, the dev hooks it reads — unless
 // `--devtools` is passed; with it, the drawer loads before the app's first module, and the app's
 // own chunks still carry no dev hook.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -20,7 +20,7 @@ beforeAll(async () => {
   on = (await compress({ root: app, out: '.out/compress-devtools-on', devtools: true, log: null })).outDir
 }, 60_000)
 
-describe('qat compress and the devtools panel', () => {
+describe('qatjs compress and the devtools panel', () => {
   it('without --devtools: no file of dist/ holds the panel, its agent or a dev hook', () => {
     expect(existsSync(join(off, 'assets/qat-devtools'))).toBe(false)
     const hits = files(off).flatMap((f) => MARKERS.filter((m) => m.test(text(off, f))).map((m) => `${relative(off, f)}: ${m}`))

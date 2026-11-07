@@ -23,7 +23,7 @@ pushes, opens a pull request or publishes. Qat's implementation is not submitted
 
 | name | harness dir | version (package-lock) | why this variant |
 |---|---|---|---|
-| qat | `qat` (ours, copied in) | the workspace's (0.9.0-rc.1) | the `.qx` app, built by `qat compress` |
+| qat | `qat` (ours, copied in) | the workspace's (0.9.0-rc.1) | the `.qx` app, built by `qatjs compress` |
 | solid | `solid` | solid-js 1.9.3 | the only plain Solid one (`solid-store` uses stores) |
 | svelte | `svelte` | svelte 5.42.1 | Svelte 5 with runes (`$state`); `svelte-classic` is the Svelte 4 syntax on Svelte 5 |
 | vue | `vue` | vue 3.5.39 | Vue 3 SFC + vite, the plain keyed variant (not jsx, vapor or pinia) |
@@ -48,13 +48,13 @@ The source lives here, at `frameworks/keyed/qat/`, laid out as the harness expec
   harness reads the version from `package-lock.json`), `customURL: "/dist"` (the page is
   `frameworks/keyed/qat/dist/index.html`, as for `vue`), `includeInBuild: "dist"`, and
   `build-prod`.
-- `index.html` — the page `qat compress` builds from; it links the harness's shared
+- `index.html` — the page `qatjs compress` builds from; it links the harness's shared
   `/css/currentStyle.css` (bootstrap) like every implementation.
 - `src/app.qx`, `src/button.qx`, `src/main.js` — the idiomatic `.qx` app of
   `benchmarks/js-framework-benchmark/src/qat-qx` (only the data import path and the `<h1>`
   differ). `src/data.js` is krausest's row generator (ids from 1, the same word lists).
 - `package.json#qat.base` is `"./"`: the harness serves the page under
-  `/frameworks/keyed/qat/dist/`, so `qat compress` writes relative URLs (`./assets/…`, the import
+  `/frameworks/keyed/qat/dist/`, so `qatjs compress` writes relative URLs (`./assets/…`, the import
   map's integrity keys too; docs/compress.md, "Serving from a subdirectory"). The harness's shared
   `/css/currentStyle.css` is not a file of the app, so it stays as written.
 
@@ -62,13 +62,13 @@ Qat is not on npm, so `run.mjs` **vendors** it: it runs `pnpm install && pnpm bu
 then `pnpm pack` for `packages/qat`, `compiler`, `language`, `toolchain`, `server`, `resume`, `load`
 and `router` into `frameworks/keyed/qat/vendor/` in the harness checkout, named without their
 version (`vendor/qat-compiler.tgz`). `package.json` depends on them as `file:vendor/<name>.tgz` (`qat`
-a dependency; the rest dev dependencies: the toolchain depends on `@qat/server` and `@qat/resume`,
-and they on `@qat/load` and `@qat/router`), so no `@qat` package ever comes from a registry, `npm
+a dependency; the rest dev dependencies: the toolchain depends on `@qatjs/server` and `@qatjs/resume`,
+and they on `@qatjs/load` and `@qatjs/router`), so no `@qatjs` package ever comes from a registry, `npm
 install` installs what `npm install qat` would once it is published, and the rest (rolldown,
 oxc-parser, lightningcss, …) comes from npm.
 The Qat directory uses `npm install` rather than `npm ci`: the tarballs' integrity hashes change
 with every build, so the lockfile is written at install time (the harness needs it to exist and
-reads the version from it). `build-prod` is `qat compress`: Rolldown,
+reads the version from it). `build-prod` is `qatjs compress`: Rolldown,
 minified, content-hashed, two chunks (`qat` as the shared chunk, the app), SRI and `modulepreload`
 in `index.html`, about 4.9 kB gzip of JS.
 
@@ -143,7 +143,7 @@ while the harness server runs (`cd <harness> && npm start`).
 | Frameworks | Qat, Solid, Svelte 5, Vue, React (hooks; React Compiler), Angular | Qat (raw API, `.qx`, `.tsx`), Solid |
 | Timed | Chrome trace: the click event to the end of the paint (layout and paint included) | in-page `performance.now()` around the click plus a forced layout; paint excluded |
 | CSS | the real bootstrap 3 (`/css/currentStyle.css`) | a small stand-in |
-| Qat build | `qat compress` (Rolldown, 2 chunks, SRI, modulepreload), from packed tarballs | esbuild, one bundle, from the workspace |
+| Qat build | `qatjs compress` (Rolldown, 2 chunks, SRI, modulepreload), from packed tarballs | esbuild, one bundle, from the workspace |
 | Solid build | the harness's (rollup + babel, solid-js 1.9.3) | esbuild + babel-preset-solid, solid-js 1.9.x |
 | Statistic | median (factor), mean, 95% CI; weighted geometric mean | median, budget ratios vs. Solid |
 | Memory | `measureUserAgentSpecificMemory`, 1 sample | `Runtime.getHeapUsage`, 5 samples |
@@ -157,7 +157,7 @@ while the harness server runs (`cd <harness> && npm start`).
   are headed; the harness README notes that paint events may be skipped when the window is hidden.
   `--headed` matches the official setup.
 - Memory and size are 1 sample each (the harness defaults).
-- `qat check` is not run on this copy of the app (it has no node_modules or bootstrap stylesheet
+- `qatjs check` is not run on this copy of the app (it has no node_modules or bootstrap stylesheet
   outside the harness); the same source is checked in the CI bench job
   (`benchmarks/js-framework-benchmark/src/qat-qx`). The harness's own `isKeyed` check (keyed
   behaviour and HTML identical to vanillajs) runs before every bench.

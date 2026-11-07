@@ -1,7 +1,7 @@
 // The live version transition on the shop (11b B2, D302), a live build (the copy imports
-// @qat/core/version/live): the checkout open with what the customer
+// @qatjs/core/version/live): the checkout open with what the customer
 // typed, a deploy, and the page switched in place — or not, and why. Each scenario builds a copy of
-// the shop with `qat compress`, serves it with `qat preview`, opens the checkout, changes the copy,
+// the shop with `qatjs compress`, serves it with `qatjs preview`, opens the checkout, changes the copy,
 // builds it again into the same dist/ (the earlier build kept), and lets the page see the newer one.
 //   (a) a validation changed → switched in place, what was typed intact, the newer rule in force
 //   (b) the draft store gains `address: null` → migrated by itself, switched, intact
@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const shop = join(import.meta.dirname, '..')
-const qat = join(shop, '../../packages/toolchain/bin/qat.js')
+const qat = join(shop, '../../packages/toolchain/bin/qatjs.js')
 test.describe.configure({ mode: 'serial' })
 // (it builds and serves copies of its own: one run is enough, whatever the suite's mode)
 test.skip(!!process.env.QAT_MODE || !!process.env.QAT_SERVER || !!process.env.QAT_BASE, 'the live transition builds and serves its own copies')
@@ -41,7 +41,7 @@ function copy(name) {
     }
   }
   // (a live build: the deploy opts in, and its draft is a versioned store — D302)
-  writeFileSync(join(to, 'src/main.js'), "import '@qat/core/version/live'\n" + readFileSync(join(to, 'src/main.js'), 'utf8'))
+  writeFileSync(join(to, 'src/main.js'), "import '@qatjs/core/version/live'\n" + readFileSync(join(to, 'src/main.js'), 'utf8'))
   const store = join(to, 'src/stores/checkout.js')
   writeFileSync(store, readFileSync(store, 'utf8').replace("  persist: 'session',", "  version: 1,\n  persist: 'session',"))
   return to
@@ -59,7 +59,7 @@ const edit = (dir, file, from, to) => {
   expect(text, `${file} has ${from}`).toContain(from)
   writeFileSync(join(dir, file), text.replace(from, to))
 }
-/** `qat preview` of the copy's dist/: its URL, and how to stop it */
+/** `qatjs preview` of the copy's dist/: its URL, and how to stop it */
 const serve = (dir, port = 0) =>
   new Promise((resolve, reject) => {
     const p = spawn(process.execPath, [qat, 'preview', '.', '--port', String(port)], { cwd: dir, env: { ...process.env, QAT_NO_OPEN: '1' } })
@@ -69,7 +69,7 @@ const serve = (dir, port = 0) =>
       const m = /on (http:\/\/\S+)/.exec(out)
       if (m) resolve({ url: m[1].replace(/\/$/, ''), stop: () => p.kill(), exited: new Promise((r) => p.on('exit', r)) })
     })
-    p.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${out}`)))
+    p.on('exit', (code) => reject(new Error(`qatjs preview exited (${code}): ${out}`)))
   })
 let server
 test.afterEach(() => server?.stop())
@@ -103,7 +103,7 @@ async function checkout(page, url) {
 let jitterSeed = 1
 const jitter = (page) => (process.env.QAT_VERSION_JITTER ? page.waitForTimeout(((jitterSeed = (jitterSeed * 16807) % 2147483647) % 1500)) : Promise.resolve())
 test.beforeEach(({}, info) => void (jitterSeed = 1 + info.repeatEachIndex * 7919))
-/** the tab comes back: @qat/core/version reads versions.json */
+/** the tab comes back: @qatjs/core/version reads versions.json */
 const back = async (page) => (await jitter(page), page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))))
 const status = (page) => page.evaluate(() => globalThis.__qat?.explain?.('version'))
 const typed = async (page) => [await page.locator('input[name=email]').inputValue(), await page.locator('input[name=name]').inputValue(), await page.locator('input[name=zip]').inputValue()]

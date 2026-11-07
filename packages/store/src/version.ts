@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// `@qat/store/version` (11b B2 level 2, D300): `store({ version: 3, migrate: { 2: (s) => …, 3: … } })`.
-// The compiler routes a module whose store literal says `version:` here (@qat/store is frozen, as
-// `cold:` routes to @qat/core/cold). A snapshot from an older version — what `persist` saved, or the
-// running build's store at a live switch (@qat/core/version/live hands it over) — is migrated before the
+// `@qatjs/store/version` (11b B2 level 2, D300): `store({ version: 3, migrate: { 2: (s) => …, 3: … } })`.
+// The compiler routes a module whose store literal says `version:` here (@qatjs/store is frozen, as
+// `cold:` routes to @qatjs/core/cold). A snapshot from an older version — what `persist` saved, or the
+// running build's store at a live switch (@qatjs/core/version/live hands it over) — is migrated before the
 // store reads it: the written migrations from its version to this one, in order, then its fields as
 // this version has them (one it no longer has dropped, a new one at its initial value). What the
 // build cannot migrate by itself (a rename, a split, a type change) is QX-STORE-MIGRATION-NEEDED
 // there, so a written migration covers it.
-// (built apart: it imports @qat/store, external in its build, and must not move its bytes)
-import { type StoreDef, store } from '@qat/store'
+// (built apart: it imports @qatjs/store, external in its build, and must not move its bytes)
+import { type StoreDef, store } from '@qatjs/store'
 
 const g: any = globalThis
 /** a snapshot `s` of version `from`, as version `def.version` has it */

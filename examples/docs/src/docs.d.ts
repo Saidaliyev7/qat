@@ -1,4 +1,4 @@
-// The modules plugins/docs.js makes (typed for `qat check` and the editor).
+// The modules plugins/docs.js makes (typed for `qatjs check` and the editor).
 declare module '~docs' {
   export interface Heading {
     level: 2 | 3
@@ -69,7 +69,7 @@ declare module '~docs/ui' {
     add: string
     keys: [string, string][]
     components: UIComponent[]
-    /** the example's source and the `qat add` command, as code blocks (HTML) */
+    /** the example's source and the `qatjs add` command, as code blocks (HTML) */
     source: string
     addCode: string
   }

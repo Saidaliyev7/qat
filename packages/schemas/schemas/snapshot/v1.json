@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/snapshot/v1.json",
-  "title": "@qat/devtools snapshot() and report(), and qat replay's input",
+  "title": "@qatjs/devtools snapshot() and report(), and qatjs replay's input",
   "description": "The app's whole reactive state (Phase 8, additions §6.3): module signals and global store fields by program-graph id, each live component instance's state, scoped store fields, form values and keyless loads, the load cache, route loads, the router (URL, params, the URLs of kept instances) and <Head>. `redacted` lists the ids whose values were left out (vault awareness: present from v1). A patch (`patch: true`) holds only what a devtools edit changes, applied by restore(). report() adds `userAgent`, `errors` (the last 50 that reached onError) and `sequence` (the action log, schema `sequence` v1).",
   "type": "object",
   "required": ["$schema", "version"],

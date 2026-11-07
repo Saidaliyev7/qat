@@ -1,9 +1,9 @@
 // The owner's three questions after D217, on the heavy page (benchmarks/devtools/app, /p0):
 //
-//   heap      what `package` mode (@qat/devtools recording) adds to the heap after load: two heap
+//   heap      what `package` mode (@qatjs/devtools recording) adds to the heap after load: two heap
 //             snapshots (none, package), aggregated by node type and constructor/closure name,
 //             diffed; then the heap after 0/200/400/800 loop iterations in one page (stable or not)
-//   blocking  what @qat/devtools runs at startup: a CPU profile from navigation to ready + 1 s
+//   blocking  what @qatjs/devtools runs at startup: a CPU profile from navigation to ready + 1 s
 //             (none, package), self time by script and the devtools' top functions
 //   owned     the `--devtools` agent's cost per owned listener/timer, by owner depth (1, 10, 50,
 //             200 nested roots) and by how many resources are open (0, 5,000)
@@ -14,7 +14,7 @@ import { writeFileSync } from 'node:fs'
 import { loadavg } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
-import { dev } from '@qat/toolchain/src/dev.js'
+import { dev } from '@qatjs/toolchain/src/dev.js'
 
 const here = import.meta.dirname
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
@@ -32,7 +32,7 @@ const out = { env: { uptimeBefore: execFileSync('uptime', { encoding: 'utf8' }).
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const servers = { plain: await dev({ root: app, port: 0, log: null }), devtools: await dev({ root: app, port: 0, devtools: true, log: null }) }
 const html = await (await fetch(new URL('/p0', servers.plain.url))).text()
-const devtoolsURL = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]).imports['@qat/devtools']
+const devtoolsURL = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]).imports['@qatjs/devtools']
 
 async function open(config, before) {
   const server = config === 'closed' ? servers.devtools : servers.plain
@@ -164,7 +164,7 @@ if (ONLY.includes('blocking')) {
         const t = (dt.get(n.id) ?? 0) / 1000
         if (!t) continue
         const url = n.callFrame.url.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '') || `(${n.callFrame.functionName || 'native'})`
-        const script = /devtools/.test(url) ? url : /\/@qat\/hmr|hmr\.js/.test(url) ? 'dev client (hmr)' : /node_modules|\/@modules\//.test(url) ? 'packages' : /\/src\//.test(url) ? 'app' : url.startsWith('(') ? url : 'other'
+        const script = /devtools/.test(url) ? url : /\/@qatjs\/hmr|hmr\.js/.test(url) ? 'dev client (hmr)' : /node_modules|\/@modules\//.test(url) ? 'packages' : /\/src\//.test(url) ? 'app' : url.startsWith('(') ? url : 'other'
         byScript.set(script, (byScript.get(script) ?? 0) + t)
         if (/devtools|hmr/.test(url)) {
           const k = `${n.callFrame.functionName || '(anonymous)'} ${url.split('/').pop()}:${n.callFrame.lineNumber + 1}`

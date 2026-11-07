@@ -1,4 +1,4 @@
-// `qat compress`, Phase 7b (additions §6.2.1), on copies of examples/shop:
+// `qatjs compress`, Phase 7b (additions §6.2.1), on copies of examples/shop:
 // - the chunks Rolldown writes are the plan's (exact per-route sets);
 // - module-level content addressing: chunks import stable names, the import map maps them to
 //   hashed files, and an edit re-addresses only the chunk that holds the module;
@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { validate } from '@qat/schemas'
+import { validate } from '@qatjs/schemas'
 import { compress } from '../src/compress.js'
 import { packageOf, verify } from '../src/bundle/graph.js'
 import { diffReports, formatDiff } from '../src/bundle/report.js'
@@ -20,7 +20,7 @@ import { buildTwice } from '../../../scripts/ci/deterministic.mjs'
 const repo = join(import.meta.dirname, '../../..')
 const shop = join(repo, 'examples/shop')
 const tmp = join(import.meta.dirname, '.out/bundle')
-const bin = join(import.meta.dirname, '../bin/qat.js')
+const bin = join(import.meta.dirname, '../bin/qatjs.js')
 
 /** a copy of the shop (its packages linked) that a test may edit */
 function copy(name: string) {
@@ -31,7 +31,7 @@ function copy(name: string) {
   // (each package linked, not node_modules itself: the copy keeps its own node_modules/.qat, the
   // incremental cache — shared, it raced with the tests that build the shop at the same time;
   // junctions: no symlink privilege needed on Windows, symlinks elsewhere)
-  // (a scope, @qat, is a folder of links: each of its packages is linked to its real folder, one
+  // (a scope, @qatjs, is a folder of links: each of its packages is linked to its real folder, one
   // link deep — a link to the scope's folder put two junctions in a row, which Rolldown's resolver
   // on Windows did not follow: the scoped packages were left unbundled, D233)
   mkdirSync(join(to, 'node_modules'))
@@ -82,9 +82,9 @@ describe('exact per-route sets', () => {
     expect(verify(p, [{ fileName: 'a.js', moduleIds: ['x', 'y'] }, { fileName: 'c.js', moduleIds: ['z'] }]).length).toBe(2)
   })
 
-  /** what packageOf says of @qat/form's entry, by its real path and by its path through the app's node_modules (Windows triage) */
+  /** what packageOf says of @qatjs/form's entry, by its real path and by its path through the app's node_modules (Windows triage) */
   const probe = () => {
-    const linked = join(app, 'node_modules/@qat/form/dist/index.js')
+    const linked = join(app, 'node_modules/@qatjs/form/dist/index.js')
     const of = packageOf(app)
     return JSON.stringify({ real: [realpathSync(linked), of(realpathSync(linked))], linked: [linked, of(linked)], modules: Object.entries(first.report.modules).slice(0, 12), chunks: first.report.chunks.map((c: any) => [c.name, c.file, c.rule, c.modules]) })
   }
@@ -212,7 +212,7 @@ describe('incremental compress: new chunks, the route table unchanged', () => {
     mkdirSync(join(app, 'src/lib'), { recursive: true })
     writeFileSync(lib, "export const stamp = (s) => '#' + s\n")
     const uses = ['src/pages/done.qx', 'src/pages/contact.qx']
-    const line = "import { Head } from '@qat/head'\n"
+    const line = "import { Head } from '@qatjs/head'\n"
     const shared = line + "import { stamp } from '../lib/stamp.js'\nglobalThis.__stamp = stamp\n"
     for (const f of uses) edit(join(app, f), line, shared)
     try {
@@ -257,7 +257,7 @@ describe('deterministic output', () => {
     const proof = JSON.parse(readFileSync(join(dist, 'proof.json'), 'utf8'))
     expect(validate(proof, 'proof')).toEqual([])
     expect(proof.files['index.html']).toMatch(/^sha256-/)
-    expect(proof.toolchain.name).toBe('@qat/toolchain')
+    expect(proof.toolchain.name).toBe('@qatjs/toolchain')
     expect(verifyProof(dist)).toEqual({ valid: true, problems: [], signed: null })
     const html = readFileSync(join(dist, 'index.html'), 'utf8')
     writeFileSync(join(dist, 'index.html'), html + '<!-- x -->')
@@ -274,7 +274,7 @@ describe('deterministic output', () => {
     expect(signed.signature.alg).toBe('ed25519')
     expect(verifyProof(dist, { key: join(tmp, 'k.pub.pem') }).valid).toBe(true)
     expect(verifyProof(dist, { key: keygen().public }).problems).toEqual(['signature: signed by another key'])
-    // the CLI: qat verify dist/proof.json
+    // the CLI: qatjs verify dist/proof.json
     expect(execFileSync(process.execPath, [bin, 'verify', join(dist, 'proof.json'), '--key', join(tmp, 'k.pub.pem')], { encoding: 'utf8' })).toMatch(/files match[\s\S]*signed by/)
   }, 60_000)
 })
@@ -288,17 +288,17 @@ describe('report.json and the regression gate', () => {
     const detail = report.routes.find((r: any) => r.path === '/products/:id')
     expect(detail.chunks).toEqual(expect.arrayContaining(['main.js', 'qat.js', 'detail.js', 'catalog.js', 'shell.js']))
     expect(detail.units).toEqual(expect.arrayContaining(['core', 'branch', 'events.direct']))
-    expect(detail.dependencies).toEqual(expect.arrayContaining([expect.stringMatching(/^@qat\/router@/), expect.stringMatching(/^@qat\/core@/)]))
+    expect(detail.dependencies).toEqual(expect.arrayContaining([expect.stringMatching(/^@qatjs\/router@/), expect.stringMatching(/^@qatjs\/core@/)]))
     expect(report.totals.js).toBe(report.chunks.reduce((n: number, c: any) => n + c.gzip, 0))
   })
 
   it('a sample change: --compare shows the size delta, the unit it brings and the new dependency; --fail-on sets the verdict', async () => {
     const prev = join(tmp, 'prev-report.json')
     cpSync(join(app, 'dist/report.json'), prev)
-    // the cart page starts to use <Portal> and @qat/form
+    // the cart page starts to use <Portal> and @qatjs/form
     const cart = join(app, 'src/pages/cart.tsx')
     const text = readFileSync(cart, 'utf8')
-    writeFileSync(join(app, 'src/sample.js'), `import { Portal } from '@qat/core/portal'\nimport { form } from '@qat/form'\nexport const sample = [Portal, form]\n`)
+    writeFileSync(join(app, 'src/sample.js'), `import { Portal } from '@qatjs/core/portal'\nimport { form } from '@qatjs/form'\nexport const sample = [Portal, form]\n`)
     writeFileSync(cart, `import { sample } from '../sample.js'\nexport const __sample = sample\n` + text)
     const r = await compress({ root: app, compare: prev, failOn: ['size', 'deps'], log: null })
     writeFileSync(cart, text)
@@ -306,8 +306,8 @@ describe('report.json and the regression gate', () => {
     expect(r.diff.sizes.find((s: any) => s.path === '/cart').delta).toBeGreaterThan(0)
     expect(r.diff.units.map((u: any) => u.unit)).toContain('portal')
     expect(r.diff.units.find((u: any) => u.unit === 'portal').bytes).toBeGreaterThan(0)
-    expect(r.diff.dependencies.map((d: any) => d.dependency.replace(/@[^@]*$/, '')), JSON.stringify({ deps: r.diff.dependencies, routes: r.report?.routes?.find((x: any) => x.path === '/cart') })).toEqual(['@qat/form'])
-    expect(r.failed).toEqual([expect.stringMatching(/^size: /), expect.stringMatching(/^deps: @qat\/form@/)])
+    expect(r.diff.dependencies.map((d: any) => d.dependency.replace(/@[^@]*$/, '')), JSON.stringify({ deps: r.diff.dependencies, routes: r.report?.routes?.find((x: any) => x.path === '/cart') })).toEqual(['@qatjs/form'])
+    expect(r.failed).toEqual([expect.stringMatching(/^size: /), expect.stringMatching(/^deps: @qatjs\/form@/)])
     const md = formatDiff(r.diff, { markdown: true })
 
     expect(md).toContain('| `/cart` |')

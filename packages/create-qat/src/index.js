@@ -1,10 +1,10 @@
-// `npm create qat my-app` (= `npx create-qat my-app`): `qat init` from @qat/toolchain, which npm
+// `npm create qatjs my-app` (= `npx create-qatjs my-app`): `qatjs init` from @qatjs/toolchain, which npm
 // installs with this package — no global install. `--shell` and `--remote <name>` pass through.
 import { relative, resolve } from 'node:path'
-import { init } from '@qat/toolchain/src/init.js'
+import { init } from '@qatjs/toolchain/src/init.js'
 
-const USAGE = `usage: npm create qat <dir> [-- --shell | --remote <name>]
-       npx create-qat <dir> [--shell | --remote <name>]
+const USAGE = `usage: npm create qatjs <dir> [-- --shell | --remote <name>]
+       npx create-qatjs <dir> [--shell | --remote <name>]
 
   a new Qat app in <dir> (empty or new), with no config file
   --shell          a federation shell (adds qat.federate.js)
@@ -33,19 +33,19 @@ export function main(args, { cwd = process.cwd(), log = console.log, error = con
     else if (a === '--shell') shell = true
     else if (a === '--remote' || a.startsWith('--remote=')) {
       remote = a.includes('=') ? a.slice(a.indexOf('=') + 1) : (args[++i] ?? '')
-      if (!remote || remote.startsWith('-')) return error('create-qat: --remote needs a name: --remote payments'), 1
-    } else if (a.startsWith('-')) return error(`create-qat: unknown option ${a}\n\n${USAGE}`), 1
+      if (!remote || remote.startsWith('-')) return error('create-qatjs: --remote needs a name: --remote payments'), 1
+    } else if (a.startsWith('-')) return error(`create-qatjs: unknown option ${a}\n\n${USAGE}`), 1
     else if (dir === undefined) dir = a
-    else return error(`create-qat: one directory, got ${dir} and ${a}`), 1
+    else return error(`create-qatjs: one directory, got ${dir} and ${a}`), 1
   }
-  if (dir === undefined) return error(`create-qat: which directory? npm create qat my-app\n\n${USAGE}`), 1
-  if (shell && remote) return error('create-qat: --shell or --remote, not both'), 1
+  if (dir === undefined) return error(`create-qatjs: which directory? npm create qatjs my-app\n\n${USAGE}`), 1
+  if (shell && remote) return error('create-qatjs: --shell or --remote, not both'), 1
 
   const target = resolve(cwd, dir)
   try {
     init(target, { shell, remote, log: null })
   } catch (e) {
-    return error(String(/** @type {Error} */ (e).message).replace(/^qat init:/, 'create-qat:')), 1
+    return error(String(/** @type {Error} */ (e).message).replace(/^qatjs init:/, 'create-qatjs:')), 1
   }
   const pm = packageManager(agent)
   const at = relative(cwd, target)

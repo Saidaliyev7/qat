@@ -26,7 +26,7 @@ describe('toURLPath: `\\` → `/` on Windows only', () => {
   })
 })
 
-describe('relative paths as URLs and import specifiers (manifest keys, qat migrate, qat check keys)', () => {
+describe('relative paths as URLs and import specifiers (manifest keys, qatjs migrate, qatjs check keys)', () => {
   it('relativeURL', () => {
     expect(relativeURL('C:\\app', 'C:\\app\\src\\pages\\home.qx', win32)).toBe('src/pages/home.qx')
     expect(relativeURL('C:\\app\\src\\pages', 'C:\\app\\src\\lib\\api.js', win32)).toBe('../lib/api.js')
@@ -49,7 +49,7 @@ describe('relative paths as URLs and import specifiers (manifest keys, qat migra
   })
 })
 
-describe('inside: the dev server and qat preview stay in the project', () => {
+describe('inside: the dev server and qatjs preview stay in the project', () => {
   it('Windows: drive letters, mixed separators, siblings', () => {
     expect(inside('C:\\app', 'C:\\app\\src\\a.qx', win32)).toBe(true)
     expect(inside('C:\\app', 'C:\\app', win32)).toBe(true)
@@ -70,7 +70,7 @@ describe('inside: the dev server and qat preview stay in the project', () => {
   })
 })
 
-describe('fileOfURL: URL path → file (the dev server, qat preview)', () => {
+describe('fileOfURL: URL path → file (the dev server, qatjs preview)', () => {
   it('Windows: `/` in the URL becomes `\\`', () => {
     expect(fileOfURL('C:\\app', '/src/main.qx', win32)).toBe('C:\\app\\src\\main.qx')
     expect(fileOfURL('C:\\app', '/', win32)).toBe('C:\\app\\')
@@ -109,7 +109,7 @@ describe('servedPath: a plugin-resolved id → its dev URL (resolveSpecs)', () =
   })
 })
 
-describe('import-map keys (qat dev, CommonJS packages)', () => {
+describe('import-map keys (qatjs dev, CommonJS packages)', () => {
   it('`name` + subpath with `/` on every platform (path.join gave `react\\jsx-runtime` on Windows)', () => {
     expect(win32.join('react', './jsx-runtime')).toBe('react\\jsx-runtime') // (the bug)
     expect(subpathSpec('react', './jsx-runtime')).toBe('react/jsx-runtime')
@@ -118,7 +118,7 @@ describe('import-map keys (qat dev, CommonJS packages)', () => {
   })
 })
 
-describe('the MCP socket (`qat migrate --ai` → `qat mcp`)', () => {
+describe('the MCP socket (`qatjs migrate --ai` → `qatjs mcp`)', () => {
   it('Windows: a named pipe, one per project', () => {
     const a = socketPath('C:\\app', { platform: 'win32' })
     expect(a).toMatch(/^\\\\\.\\pipe\\qat-mcp-[0-9a-f]{16}$/)
@@ -134,7 +134,7 @@ describe('the MCP socket (`qat migrate --ai` → `qat mcp`)', () => {
   })
 })
 
-describe('diagnostics name files with `/` (@qat/language)', () => {
+describe('diagnostics name files with `/` (@qatjs/language)', () => {
   it('relativePosix and toPosix', () => {
     expect(relativePosix('C:\\app', 'C:/app/src/a.qx', win32)).toBe('src/a.qx')
     expect(relativePosix('C:\\app', 'C:\\app\\src\\a.qx', win32)).toBe('src/a.qx')
@@ -166,7 +166,7 @@ describe('relativeUnder and ownFile: is a module the app’s own (compress: chun
   })
 })
 
-describe('matchesGlob: a file added or removed re-runs the import.meta.glob calls it matches (qat dev)', () => {
+describe('matchesGlob: a file added or removed re-runs the import.meta.glob calls it matches (qatjs dev)', () => {
   const globs = [{ patterns: ['./pages/*.qx', '!./pages/_*.qx'] }, { patterns: '/content/**/*.md' }]
   it('Windows paths (the watcher names files with a backslash)', () => {
     expect(matchesGlob(globs, 'C:\\app\\src\\main.js', 'C:\\app', 'C:\\app\\src\\pages\\home.qx', win32)).toBe(true)

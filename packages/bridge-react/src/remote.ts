@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 /**
- * The remote side of `@qat/bridge-react`: what an exposed module of a `framework: 'react'` remote
- * exports. `qat federate` generates it for each expose; written by hand it is:
+ * The remote side of `@qatjs/bridge-react`: what an exposed module of a `framework: 'react'` remote
+ * exports. `qatjs federate` generates it for each expose; written by hand it is:
  *
  *   import { createElement } from 'react'
  *   import { createRoot } from 'react-dom/client'
- *   import { adapter } from '@qat/bridge-react/remote'
+ *   import { adapter } from '@qatjs/bridge-react/remote'
  *   import Rating from './Rating.jsx'
  *   export default adapter(Rating, { createElement, createRoot })
  *

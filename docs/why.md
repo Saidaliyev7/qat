@@ -7,13 +7,13 @@ check it. Machine for every timing: an 11-core Apple Silicon laptop, Node 22 (do
 
 | What | gzip | Budget | Source |
 |---|---|---|---|
-| `qat` core, the entry every component loads | **4,131 B** | 4,131 B | `npx size-limit`; DECISIONS.md D135, D254 |
-| the whole `@qat/core` package, all entry points | 6.47 kB | 6.5 kB | `npx size-limit` |
-| `@qat/router` | 2.86 kB | 2.9 kB | `npx size-limit`; raised in 6c for error routing, hash links and the route announcement (D156) |
-| `@qat/load` · `@qat/store` · `@qat/form` · `@qat/head` | 1.18 kB · 581 B · 1.14 kB · 393 B | 1.5 · 1.5 · 3 kB · 400 B | `npx size-limit` |
-| `@qat/federate` | 1.92 kB | 2 kB | `npx size-limit` |
-| **all first-party runtime packages together** | **14.50 kB** | 15 kB | `npx size-limit` (`scripts/size/first-party.js`) |
-| a new app from `npm create qat`, built: initial JS | 4.99 kB | — | `node scripts/release-verify.mjs` (the `qat compress` line) |
+| `@qatjs/core`, the entry every component loads | **4,131 B** | 4,131 B | `pnpm size`; DECISIONS.md D135, D254 |
+| the whole `@qatjs/core` package, all entry points | 6.47 kB | 6.5 kB | `pnpm size` |
+| `@qatjs/router` | 2.86 kB | 2.9 kB | `pnpm size`; raised in 6c for error routing, hash links and the route announcement (D156) |
+| `@qatjs/load` · `@qatjs/store` · `@qatjs/form` · `@qatjs/head` | 1.18 kB · 581 B · 1.14 kB · 393 B | 1.5 · 1.5 · 3 kB · 400 B | `pnpm size` |
+| `@qatjs/federate` | 1.92 kB | 2 kB | `pnpm size` |
+| **all first-party runtime packages together** | **14.50 kB** | 15 kB | `pnpm size` (`scripts/size/first-party.js`) |
+| a new app from `npm create qatjs`, built: initial JS | 4.99 kB | — | `node scripts/release-verify.mjs` (the `qatjs compress` line) |
 | examples/shop, built: first route's JS | 10.42 kB | — | docs/compress.md |
 
 The budgets fail CI when exceeded (`pnpm size`). Comments, license headers included, are stripped
@@ -60,8 +60,8 @@ samples per row, median of Qat divided by median of Solid; under 1.00 means Qat 
 
 | What | Measured | Source |
 |---|---|---|
-| `qat dev` cold start, examples/shop | about 15 ms (server ready) | docs/dev.md |
-| `qat dev` cold start, a 103,472-line app (1,000 routes) | 12 ms median (53 ms with Node's own start) | docs/scale.md; `benchmarks/scale/results/phase-5.json` |
+| `qatjs dev` cold start, examples/shop | about 15 ms (server ready) | docs/dev.md |
+| `qatjs dev` cold start, a 103,472-line app (1,000 routes) | 12 ms median (53 ms with Node's own start) | docs/scale.md; `benchmarks/scale/results/phase-5.json` |
 | first page in dev, that app, a later start | 182 ms (216 ms with the test driver) | docs/scale.md |
 | HMR, examples/shop, file write to DOM | 4–18 ms | docs/dev.md |
 | HMR, that app, a leaf / the shared header (300 components) | 18 ms / 38 ms median | docs/scale.md |
@@ -86,19 +86,19 @@ error of the output (docs/migrate.md, "On an app we did not write").
 
 | What | Measured | Source |
 |---|---|---|
-| `@qat/federate` runtime | 1.92 kB gzip of a 2 kB budget | `npx size-limit` |
+| `@qatjs/federate` runtime | 1.92 kB gzip of a 2 kB budget | `pnpm size` |
 | build step a shell needs for a remote | 0: manifests (`qat.json`) become one import map at boot | docs/federation.md |
 | copies of `qat` on a page with a shell and two Qat remotes | 1 | `examples/federation/e2e/federation.spec.js` ("singleton merge") |
-| React remote shell side · Angular remote shell side | 732 B · 732 B gzip | `npx size-limit` |
+| React remote shell side · Angular remote shell side | 732 B · 732 B gzip | `pnpm size` |
 | a remote with its own Angular (zoneless, one component) | about 37 kB gzip | docs/federation.md |
 
-## `qat check`
+## `qatjs check`
 
 | Project | TypeScript 6 | TypeScript 7 | Source |
 |---|---|---|---|
 | the 103,472-line app, 1,301 files, compiler + types | 9.0 s | 4.6 s | DECISIONS.md D121 |
 | the same in Phase 5 (TypeScript 6) | 11.1 s (compiler checks alone: 2.3 s) | — | docs/scale.md |
-| a new app from `npm create qat` (2 files) | 1.0–1.4 s over 4 runs, with `npx` and Node's start | — | `node scripts/release-verify.mjs` (the timestamps around `npx qat check`) |
+| a new app from `npm create qatjs` (2 files) | 1.0–1.4 s over 4 runs, with `npx` and Node's start | — | `node scripts/release-verify.mjs` (the timestamps around `npx qatjs check`) |
 
 Under TypeScript 6 and 7 the 100-file corpus gives the same file, line, column and code for every
 diagnostic (`packages/language/test/ts7.test.ts`).
@@ -109,11 +109,11 @@ On the generated 103,472-line app (`benchmarks/scale`; docs/scale.md):
 
 | | Measured | Target |
 |---|---|---|
-| `qat dev` cold start | 12 ms | < 300 ms |
+| `qatjs dev` cold start | 12 ms | < 300 ms |
 | HMR, leaf · shared header | 18 ms · 38 ms | < 50 ms |
-| `qat compress`, 1,000 route chunks | 2.8 s | < 5 s |
-| `qat compress`, 10,000 lines (100 routes) | 0.35–0.5 s (docs/compress.md) | < 1 s |
-| `qat check` | 11.1 s (TS 6, Phase 5); 9.0 s (TS 6) and 4.6 s (TS 7), Phase 6a | < 15 s |
+| `qatjs compress`, 1,000 route chunks | 2.8 s | < 5 s |
+| `qatjs compress`, 10,000 lines (100 routes) | 0.35–0.5 s (docs/compress.md) | < 1 s |
+| `qatjs check` | 11.1 s (TS 6, Phase 5); 9.0 s (TS 6) and 4.6 s (TS 7), Phase 6a | < 15 s |
 | completion in VS Code, 2,045-line `.qx` | 98 ms median, p95 140 ms | < 200 ms |
 | first dev page, a later start · the first start on a machine | 182 ms · 385 ms | < 300 ms (the second missed) |
 

@@ -1,5 +1,5 @@
 // The compiler's side of Phase 7b's bundler mechanisms (additions §6.2.1): the bundle facts a
-// compile hands `qat compress` (package calls with constant arguments, `t()` keys, links), and
+// compile hands `qatjs compress` (package calls with constant arguments, `t()` keys, links), and
 // audience builds — the route table cut for one audience, links to routes it does not have
 // (QX-AUDIENCE-LINK) and unreadable `audience` values (QX-AUDIENCE-VALUE) in `check()`.
 import { describe, expect, it } from 'vitest'
@@ -48,8 +48,8 @@ use(d)`,
     ])
   })
 
-  it('qat, @qat/* and relative imports are not third-party calls; type imports are nothing', () => {
-    expect(calls(`import { signal } from '@qat/core'\nimport { store } from '@qat/store'\nimport { f } from './f.js'\nimport type { T } from 'tiny-date'\nsignal(1); store({}); f('x')`, 'a.ts')).toEqual([])
+  it('qat, @qatjs/* and relative imports are not third-party calls; type imports are nothing', () => {
+    expect(calls(`import { signal } from '@qatjs/core'\nimport { store } from '@qatjs/store'\nimport { f } from './f.js'\nimport type { T } from 'tiny-date'\nsignal(1); store({}); f('x')`, 'a.ts')).toEqual([])
   })
 
   it('.tsx reads the same', () => {
@@ -75,7 +75,7 @@ export default function A(p) {
 
 describe('bundle facts: links', () => {
   it('href literals and templates, navigate/redirect from the router, to.…() from a route table', () => {
-    const src = `import { navigate } from '@qat/router'
+    const src = `import { navigate } from '@qatjs/router'
 import { to } from '../routes.js'
 export default function A(p) {
   return <nav>
@@ -92,7 +92,7 @@ export default function A(p) {
   })
 })
 
-const routes = `import { guard, layout, page, remote, router } from '@qat/router'
+const routes = `import { guard, layout, page, remote, router } from '@qatjs/router'
 export default router({
   '/': layout('./layouts/shell.qx', {
     '/': page('./pages/home.qx'),
@@ -149,13 +149,13 @@ describe('audience: the route table', () => {
   })
 })
 
-describe('audience: qat check', () => {
+describe('audience: qatjs check', () => {
   const files = {
     'src/layouts/shell.qx': `export default function Shell() { return <main><a href="/">home</a><a href="/reports">r</a><qat-outlet /></main> }`,
     'src/layouts/admin.qx': `export default function A() { return <section><a href="/admin/users">all</a><qat-outlet /></section> }`,
     'src/pages/home.qx': `import Card from '../components/card.qx'\nexport default function H() { return <Card /> }`,
     'src/components/card.qx': `import { to } from '../routes.js'\nexport default function Card() {\n  return <a href={to.admin.users()}>admin</a>\n}`,
-    'src/pages/reports.qx': `import { navigate } from '@qat/router'\nexport default function R() { return <button on:click={() => navigate('/admin/users/1')}>u</button> }`,
+    'src/pages/reports.qx': `import { navigate } from '@qatjs/router'\nexport default function R() { return <button on:click={() => navigate('/admin/users/1')}>u</button> }`,
     'src/pages/admin/users.qx': `export default function U() { return <a href="/admin/users/2">u</a> }`,
     'src/pages/admin/user.qx': `export default function U() { return <p>u</p> }`,
     'src/pages/404.qx': `export default function N() { return <p>404</p> }`,
@@ -188,7 +188,7 @@ describe('audience: qat check', () => {
   })
 
   it('QX-AUDIENCE-VALUE: not a list of string literals, an empty list, an audience on a layout', () => {
-    const bad = `import { layout, page, router } from '@qat/router'
+    const bad = `import { layout, page, router } from '@qatjs/router'
 const who = ['admin']
 export default router({
   '/a': page('./a.qx', { audience: who }),

@@ -1,5 +1,5 @@
 // Phase 14 C: one app with every part at once, in the mode QAT_MODE gives (client, server, island;
-// static is refused by qat check — the last test says why). Each part is checked where it is: the
+// static is refused by qatjs check — the last test says why). Each part is checked where it is: the
 // dashboard (static() menu, live status, incremental revenue, cold archive), the orders (the role's
 // policy, a scenario on the table, shared comments between two people), the 100k virtual log, the
 // vault's notes — their own app, on their own origin (a passkey, in Chromium's virtual
@@ -97,7 +97,7 @@ test('the session token: only in the app’s own requests, as its header', async
 })
 
 test('static: refused where it cannot be — a shared document and a scenario change after the build', () => {
-  const r = spawnSync(process.execPath, [join(here, '../../packages/toolchain/bin/qat.js'), 'check', here, '--json'], { encoding: 'utf8', env: { ...process.env, QAT_MODE: 'static' } })
+  const r = spawnSync(process.execPath, [join(here, '../../packages/toolchain/bin/qatjs.js'), 'check', here, '--json'], { encoding: 'utf8', env: { ...process.env, QAT_MODE: 'static' } })
   const codes = JSON.parse(r.stdout).diagnostics.filter((d) => d.severity === 'error').map((d) => d.code).sort()
   expect(codes).toEqual(['QX-SCENARIO-STATIC', 'QX-SYNC-STATIC'])
 })

@@ -7,7 +7,7 @@
 //   bash benchmarks/official/run.sh --smoke     1 iteration per benchmark: proves the pipeline
 //
 // Steps: clone the harness at the pinned commit → install it → build Qat (pnpm build, pnpm pack,
-// npm install of the tarballs, `qat compress`) and the 6 reference implementations (npm ci,
+// npm install of the tarballs, `qatjs compress`) and the 6 reference implementations (npm ci,
 // npm run build-prod; every install we run is --ignore-scripts: the packages are not ours) → start the harness server → isKeyed check → benchmarkRunner (CPU, memory,
 // size) → createResultJS (the harness's results.json and results app) → our table:
 // examples/docs/data/benchmark.json and benchmarks/official/results/<date>.md.
@@ -52,8 +52,8 @@ export const BUILDS = {
 }
 /** the official weights of the CPU geometric mean (webdriver-ts-results/src/Common.ts), rows 01–09 */
 const CPU_WEIGHTS = [0.64280248137063, 0.5607178150466176, 0.5643800750716564, 0.1925635870170522, 0.13200612879341714, 0.5277091212292658, 0.5644449600965534, 0.5508359820582848, 0.4225836631419211]
-// runtime + what `qat compress` needs: the toolchain depends on @qat/server and @qat/resume, and they
-// on @qat/load and @qat/router (peers), so every @qat package comes from here, never from a registry
+// runtime + what `qatjs compress` needs: the toolchain depends on @qatjs/server and @qatjs/resume, and they
+// on @qatjs/load and @qatjs/router (peers), so every @qatjs package comes from here, never from a registry
 const QAT_PACKAGES = ['qat', 'compiler', 'language', 'toolchain', 'server', 'resume', 'load', 'router']
 
 const here = import.meta.dirname
@@ -303,7 +303,7 @@ async function computeTable(/** @type {{ started: Date, minutes?: number, load: 
         `Benchmarks: the harness defaults (CPU 01–09, memory 21/22/25, size 41–43; startup/lighthouse is not in its default set).`,
         'Values as the official results app computes them: CPU "total" duration; mean, median, 95% CI = 1.96·sd/√n; factor = median / the fastest median (the app\'s default display mode); geometricMean = the weighted geometric mean of the CPU factors (official weights); geometricMeanByType adds memory and size (unweighted).',
         `Load average at start: ${info.load.map((x) => x.toFixed(2)).join(' ')}.` + (info.minutes ? ` Bench duration: ${info.minutes.toFixed(1)} min.` : ''),
-        'Qat: the .qx app of benchmarks/js-framework-benchmark/src/qat-qx, built by `qat compress` from locally packed tarballs (Qat is not on npm).',
+        'Qat: the .qx app of benchmarks/js-framework-benchmark/src/qat-qx, built by `qatjs compress` from locally packed tarballs (Qat is not on npm).',
         ...(info.failed.length ? [`Failures: ${info.failed.join('; ')}`] : []),
       ].join(' '),
     },

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
  * Compile-time permissions (Phase 9a B3, additions §6.4). `policy.json` declares the permissions
- * (or `qat api` takes them from the OpenAPI security schemes); `can('orders.cancel')` is typed
- * against them (policy.d.ts, written by `qat dev` and `qat check`) and an unknown name is a compile
+ * (or `qatjs api` takes them from the OpenAPI security schemes); `can('orders.cancel')` is typed
+ * against them (policy.d.ts, written by `qatjs dev` and `qatjs check`) and an unknown name is a compile
  * error, QX-POLICY-UNKNOWN, with the nearest declared one. What a user may do is the app's: a
  * resolver, provided, so any auth backend fits — a role table, a token's scopes, a server call
  * cached in a signal. A resolver that reads signals makes `{if (can(…))}` reactive.
@@ -13,7 +13,7 @@
  * // anywhere below
  * {if (can('orders.cancel'))}<button on:click={cancel}>Cancel</button>{/if}
  */
-import { inject, provide } from '@qat/core'
+import { inject, provide } from '@qatjs/core'
 
 /** the declared permissions: policy.d.ts adds one key per permission */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- an interface for declaration merging

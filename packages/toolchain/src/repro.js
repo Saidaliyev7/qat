@@ -1,11 +1,11 @@
-// `qat repro` (Phase 8 §6.3): a recorded sequence replayed in the pure runtime — happy-dom, no
+// `qatjs repro` (Phase 8 §6.3): a recorded sequence replayed in the pure runtime — happy-dom, no
 // browser, no Playwright. The app is bundled as a recording build (the compiler names its state,
-// handlers and nodes by graph id through @qat/devtools/hot, as `qat compress --report` does), the
+// handlers and nodes by graph id through @qatjs/devtools/hot, as `qatjs compress --report` does), the
 // page starts in the sequence's start state, the steps run with their timing, and the result holds
 // the signals' final values (summaries, as the action log writes them) for the test to compare
 // with `sequence.expect`.
 //
-//   import { repro } from '@qat/toolchain/src/repro.js'
+//   import { repro } from '@qatjs/toolchain/src/repro.js'
 //   const r = await repro(new URL('../..', import.meta.url), bug)   // in a happy-dom test
 //   expect(r.values).toEqual(bug.sequence.expect)
 import { createHash } from 'node:crypto'
@@ -30,7 +30,7 @@ function entries(/** @type {string} */ root) {
  */
 export async function bundleRecording(root) {
   root = resolve(root)
-  const [{ build }, { compile, compileRoutes }] = await Promise.all([import('esbuild'), import('@qat/compiler')])
+  const [{ build }, { compile, compileRoutes }] = await Promise.all([import('esbuild'), import('@qatjs/compiler')])
   const env = loadEnv(root, 'test', { command: 'build' })
   const hash = createHash('sha1')
   /** @type {import('esbuild').Plugin} */
@@ -56,10 +56,10 @@ export async function bundleRecording(root) {
   }
   /** @type {Record<string, string>} */
   const define = { 'import.meta.env': JSON.stringify({ ...env.client, BASE_URL: '/', DEV: false, PROD: true, MODE: 'test' }), 'import.meta.env.DEV': 'false', 'import.meta.env.BASE_URL': '"/"', 'process.env.NODE_ENV': '"test"' }
-  // @qat/devtools first (it sees every registration), its replay, then the page's entries
-  // (then, with locales/, the catalogs — a build's, in one piece — before the app imports @qat/core/i18n)
+  // @qatjs/devtools first (it sees every registration), its replay, then the page's entries
+  // (then, with locales/, the catalogs — a build's, in one piece — before the app imports @qatjs/core/i18n)
   const { i18nPrelude } = await import('./i18n.js')
-  const stdin = ["import '@qat/devtools'", "import '@qat/devtools/replay'", i18nPrelude(root), ...entries(root).map((f) => `await import(${JSON.stringify('./' + relative(root, f).replace(/\\/g, '/'))})`)].join('\n')
+  const stdin = ["import '@qatjs/devtools'", "import '@qatjs/devtools/replay'", i18nPrelude(root), ...entries(root).map((f) => `await import(${JSON.stringify('./' + relative(root, f).replace(/\\/g, '/'))})`)].join('\n')
   const r = await build({ stdin: { contents: stdin, resolveDir: root, sourcefile: 'repro-entry.js' }, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', write: false, plugins: [qat], define, logLevel: 'silent' })
   const dir = join(root, 'node_modules/.qat/repro')
   mkdirSync(dir, { recursive: true })
@@ -85,7 +85,7 @@ export async function repro(root, bug, o = {}) {
   const html = readFileSync(join(root, 'index.html'), 'utf8')
   document.body.innerHTML = /<body[^>]*>([\s\S]*?)<\/body>/i.exec(html)?.[1].replace(/<script[\s\S]*?<\/script>/gi, '') ?? ''
   history.replaceState(null, '', seq.start?.url ?? seq.url ?? '/')
-  // (a fresh @qat/devtools for this bundle: it installs itself when these are free)
+  // (a fresh @qatjs/devtools for this bundle: it installs itself when these are free)
   delete G.__qat_devtools
   delete G.__qat_dev_reg
   if (seq.start) G.__qat_restore = seq.start

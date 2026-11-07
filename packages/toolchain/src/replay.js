@@ -1,19 +1,19 @@
-// `qat replay` and `qat repro` (Phase 8 §6.3): a snapshot or a bug report (@qat/devtools'
+// `qatjs replay` and `qatjs repro` (Phase 8 §6.3): a snapshot or a bug report (@qatjs/devtools'
 // snapshot() / report(): `snapshot` v1, its action log a `sequence` v1) back into a running app.
 //
-//   qat replay snapshot.json            qat dev, every page starting in that state
-//   qat replay bug.json                 … and the recorded steps replayed with their timing,
+//   qatjs replay snapshot.json            qatjs dev, every page starting in that state
+//   qatjs replay bug.json                 … and the recorded steps replayed with their timing,
 //                                       paused on the first onError
-//   qat replay bug.json --to-test       the replay headless, then a Playwright test of the same steps
+//   qatjs replay bug.json --to-test       the replay headless, then a Playwright test of the same steps
 //                                       that asserts the nodes the handlers' write sets reach (graph)
-//   qat repro bug.json                  tests/repro/<n>.test.ts: the replay in happy-dom (Vitest),
+//   qatjs repro bug.json                  tests/repro/<n>.test.ts: the replay in happy-dom (Vitest),
 //                                       asserting the signals' final values
 //
 // The structure comes from the program graph (.qat/graph.json, D194), never from the source.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { createRequire } from 'node:module'
-import { readManifest } from '@qat/schemas'
+import { readManifest } from '@qatjs/schemas'
 
 /**
  * A snapshot, a report (a snapshot with a sequence), or a bare sequence, as `{ snapshot, sequence }`.
@@ -30,9 +30,9 @@ export function readBug(file) {
 /** @param {string} root */
 function needDevtools(root) {
   try {
-    createRequire(join(root, 'package.json')).resolve('@qat/devtools')
+    createRequire(join(root, 'package.json')).resolve('@qatjs/devtools')
   } catch {
-    throw new Error(`qat replay: ${root} does not depend on @qat/devtools (it restores the state in the page): add it to devDependencies`)
+    throw new Error(`qatjs replay: ${root} does not depend on @qatjs/devtools (it restores the state in the page): add it to devDependencies`)
   }
 }
 
@@ -52,7 +52,7 @@ export async function replayCommand(file, root, o = {}) {
   const start = sequence?.url ?? snapshot?.url ?? '/'
   const url = new URL(start, server.url).href
   if (!o.toTest) {
-    log(`qat replay: ${relative(process.cwd(), file)} → ${url}${sequence ? ` (${sequence.steps.length} steps, paused on the first error)` : ''}`)
+    log(`qatjs replay: ${relative(process.cwd(), file)} → ${url}${sequence ? ` (${sequence.steps.length} steps, paused on the first error)` : ''}`)
     if (o.open) {
       const { spawn } = await import('node:child_process')
       spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [url], { stdio: 'ignore', detached: true }).unref()
@@ -60,12 +60,12 @@ export async function replayCommand(file, root, o = {}) {
     return new Promise(() => {})
   }
   try {
-    if (!sequence) throw new Error('qat replay --to-test: the file has no action log (a report() has one, a snapshot() has not)')
+    if (!sequence) throw new Error('qatjs replay --to-test: the file has no action log (a report() has one, a snapshot() has not)')
     const out = resolve(root, o.out ?? `tests/replay/${basename(file).replace(/\.json$/, '')}.spec.ts`)
     const test = await toTest({ root, server, url, file, sequence, snapshot, out })
     mkdirSync(dirname(out), { recursive: true })
     writeFileSync(out, test.code)
-    log(`qat replay --to-test: ${relative(process.cwd(), out)} (${sequence.steps.length} steps, ${test.asserts} assertions; review it)`)
+    log(`qatjs replay --to-test: ${relative(process.cwd(), out)} (${sequence.steps.length} steps, ${test.asserts} assertions; review it)`)
     return 0
   } finally {
     await server.close()
@@ -84,7 +84,7 @@ async function chromium(/** @type {string} */ root) {
   try {
     return (await import('playwright-core')).chromium
   } catch {
-    throw new Error('qat replay --to-test: it runs the replay in Chrome through Playwright: add @playwright/test (or playwright-core) to the app')
+    throw new Error('qatjs replay --to-test: it runs the replay in Chrome through Playwright: add @playwright/test (or playwright-core) to the app')
   }
 }
 
@@ -117,14 +117,14 @@ const q = (s) => JSON.stringify(s)
  * @param {{ root: string, server: any, url: string, file: string, sequence: any, snapshot: any, out: string }} a
  */
 async function toTest({ root, server, url, file, sequence, snapshot, out }) {
-  const { readGraph } = await import('@qat/graph')
+  const { readGraph } = await import('@qatjs/graph')
   const browser = await (await chromium(root)).launch({ channel: process.env.QAT_CHROME_CHANNEL ?? 'chrome' })
   try {
     const page = await browser.newPage()
     await page.goto(url)
     await page.waitForFunction(() => /** @type {any} */ (globalThis).__qat_devtools, null, { timeout: 30_000 })
     // (the replay itself: the page's import map resolves it)
-    await page.evaluate(() => import(/** @type {any} */ ('@qat/devtools/replay')))
+    await page.evaluate(() => import(/** @type {any} */ ('@qatjs/devtools/replay')))
     // (the page started in the start state; the steps run here, awaited, so the result is known)
     const result = await page.evaluate(async (/** @type {any} */ seq) => {
       const dt = /** @type {any} */ (globalThis).__qat_devtools
@@ -213,12 +213,12 @@ function writeTest({ file, sequence, steps, nodes, result, out }) {
   }
   const start = sequence.start
   const name = basename(file)
-  const code = `// REVIEW: generated by \`qat replay ${name} --to-test\` (Qat Phase 8). A starting point, not a
+  const code = `// REVIEW: generated by \`qatjs replay ${name} --to-test\` (Qat Phase 8). A starting point, not a
 // verdict: read each step and assertion before relying on it, then remove this line.
 //
 // It replays ${steps.length} recorded step${steps.length === 1 ? '' : 's'} from ${q(sequence.url)} and asserts the nodes the handlers'
 // write sets reach (from the program graph), not the whole page.${result.paused ? `\n// The recording reached onError at step ${result.paused.step + 1}: ${String(result.paused.error).replace(/\n/g, ' ')}` : ''}
-// Run it against \`qat dev\`: the page needs @qat/devtools to start in the recorded state.
+// Run it against \`qatjs dev\`: the page needs @qatjs/devtools to start in the recorded state.
 import { expect, test } from '@playwright/test'
 
 /** the state before the first step (${relative(dirname(out), file).replace(/\\/g, '/')}: sequence.start) */
@@ -237,13 +237,13 @@ ${checks.join('\n')}
 }
 
 /**
- * `qat repro bug.json`: tests/repro/<n>.test.ts (and the report beside it as <n>.json), a Vitest
+ * `qatjs repro bug.json`: tests/repro/<n>.test.ts (and the report beside it as <n>.json), a Vitest
  * test in happy-dom that replays the report and asserts the signals' final values.
  * @param {string} file @param {string} root @param {{ out?: string, log?: (s: string) => void }} o
  */
 export async function reproCommand(file, root, o = {}) {
   const { snapshot, sequence } = readBug(file)
-  if (!sequence) throw new Error('qat repro: the file has no action log (a report() has one, a snapshot() has not)')
+  if (!sequence) throw new Error('qatjs repro: the file has no action log (a report() has one, a snapshot() has not)')
   needDevtools(root)
   const dir = join(root, 'tests/repro')
   const taken = existsSync(dir) ? readdirSync(dir).map((f) => Number(/^(\d+)\.test\.ts$/.exec(f)?.[1] ?? 0)) : []
@@ -254,7 +254,7 @@ export async function reproCommand(file, root, o = {}) {
   writeFileSync(json, JSON.stringify({ ...(snapshot ?? {}), sequence }, null, 2) + '\n')
   const first = sequence.steps.find((/** @type {any} */ s) => s.error)?.error
   const code = `// @vitest-environment happy-dom
-// REVIEW: generated by \`qat repro ${basename(file)}\` (Qat Phase 8). A starting point, not a verdict: read
+// REVIEW: generated by \`qatjs repro ${basename(file)}\` (Qat Phase 8). A starting point, not a verdict: read
 // the expectations before relying on them, then remove this line.
 //
 // The recorded steps (${basename(json)}: ${sequence.steps.length} step${sequence.steps.length === 1 ? '' : 's'} from ${q(sequence.url)}) replayed in the pure
@@ -262,7 +262,7 @@ export async function reproCommand(file, root, o = {}) {
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { repro } from '@qat/toolchain/src/repro.js'
+import { repro } from '@qatjs/toolchain/src/repro.js'
 
 const bug = JSON.parse(readFileSync(join(import.meta.dirname, ${q(basename(json))}), 'utf8'))
 
@@ -273,6 +273,6 @@ ${first ? `  // the recording reached onError: the replay does too\n  expect(r.e
 }, 60_000)
 `
   writeFileSync(out, code)
-  ;(o.log ?? console.log)(`qat repro: ${relative(process.cwd(), out)} (${sequence.steps.length} steps, ${Object.keys(sequence.expect).length} signals; review it)`)
+  ;(o.log ?? console.log)(`qatjs repro: ${relative(process.cwd(), out)} (${sequence.steps.length} steps, ${Object.keys(sequence.expect).length} signals; review it)`)
   return 0
 }

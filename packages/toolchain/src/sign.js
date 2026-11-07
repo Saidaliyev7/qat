@@ -1,5 +1,5 @@
-// Signed manifests (Phase 7b): qat.json (`qat federate --sign <key>`) and proof.json
-// (`qat compress --sign <key>`, §6.2.1) carry an ed25519 signature, so a shell or an auditor can
+// Signed manifests (Phase 7b): qat.json (`qatjs federate --sign <key>`) and proof.json
+// (`qatjs compress --sign <key>`, §6.2.1) carry an ed25519 signature, so a shell or an auditor can
 // tell the file a party published from one changed on the way.
 //
 //   { "$schema": "https://qat.dev/schema/qat/v1.json", "version": 1, …,

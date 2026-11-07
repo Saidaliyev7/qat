@@ -1,4 +1,4 @@
-// `qat check --unused` (additions §6.1, D140): dead code at the app level, reported, never deleted.
+// `qatjs check --unused` (additions §6.1, D140): dead code at the app level, reported, never deleted.
 // - components no entry or route reaches (or that nothing imports);
 // - module stores and signals nothing imports or reads;
 // - states nothing writes (QX-STATE-NEVER-WRITTEN, Phase 10a (a): the build makes them constants),
@@ -12,7 +12,7 @@
 // the workspace — could still reach it). Grouped by package; JSON with --json.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
-import { compile, compileRoutes, indexCSS, moduleCandidates, moduleEdges } from '@qat/compiler'
+import { compile, compileRoutes, indexCSS, moduleCandidates, moduleEdges } from '@qatjs/compiler'
 import { parseSync } from 'oxc-parser'
 import { toURLPath } from './paths.js'
 
@@ -52,7 +52,7 @@ function scan(/** @type {string} */ file) {
     text = readFileSync(file, 'utf8')
   } catch {} // (gone since it was listed: nothing in it)
   // the edges are the compiler's (`moduleEdges`): imports, re-exports and literal `import()`s,
-  // the same ones the render-mode checks of `qat check` follow
+  // the same ones the render-mode checks of `qatjs check` follow
   /** @type {{ spec: string, names: { local: string, imported: string }[], dynamic: boolean }[]} */ const imports = moduleEdges(file, text)
   /** @type {Set<string>} */ const exports = new Set()
   /** @type {{ name: string, exported: string | null, line: number, emits: string[] }[]} */ let components = []
@@ -296,10 +296,10 @@ export function findUnused(root) {
   return { packages: [...groups.values()] }
 }
 
-/** the text `qat check --unused` prints */
+/** the text `qatjs check --unused` prints */
 export function formatUnused(/** @type {ReturnType<typeof findUnused>} */ r) {
   const all = r.packages.flatMap((p) => p.unused)
-  if (!all.length) return 'qat check --unused: nothing unused found'
+  if (!all.length) return 'qatjs check --unused: nothing unused found'
   const lines = []
   for (const p of r.packages) {
     lines.push(`${p.name} (${p.dir})`)

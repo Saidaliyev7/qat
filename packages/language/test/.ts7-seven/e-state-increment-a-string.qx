@@ -6,7 +6,7 @@ import Plain from './lib/plain.qx'
 import Tabs from './lib/tabs.qx'
 import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
-import type { Expose } from '@qat/core/jsx-runtime'
+import type { Expose } from '@qatjs/core/jsx-runtime'
 export default function Case() {
 let s = state('a')
 s++

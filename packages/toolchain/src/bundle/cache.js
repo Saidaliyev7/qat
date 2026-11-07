@@ -1,4 +1,4 @@
-// The incremental cache of `qat compress` (additions §6.2.1): node_modules/.qat/compress/.
+// The incremental cache of `qatjs compress` (additions §6.2.1): node_modules/.qat/compress/.
 //
 // Every entry is keyed by the content it was made from and the compiler that made it, so a stale
 // entry can only be unused, never wrong; the folder is safe to delete at any time (the next build
@@ -36,7 +36,7 @@ export function fingerprint(/** @type {string} */ root) {
   const parts = [VERSION, 'format ' + FORMAT]
   try {
     const req = createRequire(import.meta.url)
-    const main = req.resolve('@qat/compiler')
+    const main = req.resolve('@qatjs/compiler')
     parts.push(JSON.parse(readFileSync(join(dirname(main), '..', 'package.json'), 'utf8')).version, sha(readFileSync(main)))
   } catch {
     parts.push('compiler?')

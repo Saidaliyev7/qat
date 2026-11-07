@@ -20,7 +20,7 @@
  * route data) makes the response `private, no-store`; the per-signal cache is applied as on a full
  * render, so a `user` value never comes from a shared cache.
  */
-import { type Router, levelOf, peek, resolve } from '@qat/router/server'
+import { type Router, levelOf, peek, resolve } from '@qatjs/router/server'
 import { context } from './context'
 import { COMMENT, ELEMENT, type SNode, serialize } from './dom'
 import { pass, renderApp, settledOf } from './render'
@@ -55,7 +55,7 @@ function find(n: SNode, tag: string): SNode | null {
 
 /**
  * The nodes level `k` rendered: the router's range in the app container for level 0, else the
- * children of the k-th nested `<qat-outlet>` (the same walk @qat/resume/delta does in the browser).
+ * children of the k-th nested `<qat-outlet>` (the same walk @qatjs/resume/delta does in the browser).
  */
 export function levelNodes(root: SNode, k: number): SNode[] | null {
   let c: SNode | null = root
@@ -154,8 +154,8 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
 }
 
 /**
- * `handler` answering delta requests too (`qat compress`'s server entry wraps its handler with it;
- * `@qat/server`'s own entry stays as it is).
+ * `handler` answering delta requests too (`qatjs compress`'s server entry wraps its handler with it;
+ * `@qatjs/server`'s own entry stays as it is).
  * @example export const handler = withDelta(createHandler(options), options)
  */
 export const withDelta =

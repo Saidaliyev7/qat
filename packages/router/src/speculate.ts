@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/router/speculate` (additions §6.2, speculative navigation): an opt-in entry, outside the
+ * `@qatjs/router/speculate` (additions §6.2, speculative navigation): an opt-in entry, outside the
  * first-party total (D165). A route table with `page(p, { speculate: true })` is compiled to
  * `speculate(router, table)` in place of `router(table)`, so only such apps load it.
  *
  * On link hover or viewport entry, once the router's prefetch of the module and the `load` data has
  * completed and the main thread is idle, the target page is built into a detached tree: setup and
  * bindings run, under the owner of the layout it will render in (so `inject` sees the same
- * context); its `mount` hooks and effects wait (`hold` from @qat/core/schedule). On the click the router
+ * context); its `mount` hooks and effects wait (`hold` from @qatjs/core/schedule). On the click the router
  * navigates as always, its view renders the held tree instead of building one (the navigation is a
  * commit), and `mount` and the effects run then. Announcement, focus and view transitions are the
  * router's, unchanged.
@@ -20,8 +20,8 @@
  * intent, before any click: it must be idempotent. Not speculated: guarded routes, `prefetch:
  * false`, `defer`, routes rendered on the server (`mode`), lazy child tables.
  */
-import { component, effect, getOwner, onCleanup, onMount, root, runWithOwner, untrack } from '@qat/core'
-import { hold } from '@qat/core/schedule'
+import { component, effect, getOwner, onCleanup, onMount, root, runWithOwner, untrack } from '@qatjs/core'
+import { hold } from '@qatjs/core/schedule'
 import type { Def, Router, Table } from './index'
 
 type Owner = ReturnType<typeof getOwner>
@@ -50,7 +50,7 @@ const modOf = async (l: Def['_c']) => {
 
 /**
  * The router of `table`, with speculative navigation for its `speculate: true` pages. The
- * compiler writes this call for a route table that has one; `router` is `@qat/router`'s.
+ * compiler writes this call for a route table that has one; `router` is `@qatjs/router`'s.
  * @example export default speculate(router, { '/': page('./pages/home.qx'), '/p/:id': page('./pages/product.qx', { load, speculate: true }) })
  */
 export function speculate(router: (table: Table, options?: any) => Router, table: Table, options?: any): Router {

@@ -23,12 +23,12 @@ const files = {}
 let lines = 0
 const put = (f, text) => ((files[f] = text), (lines += text.split('\n').length))
 
-put('package.json', JSON.stringify({ name: 'scale-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*', '@qat/store': '*', ...(SSR ? { '@qat/load': '*' } : {}) } }, null, 2) + '\n')
-put('tsconfig.json', JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', target: 'es2022', noEmit: true, skipLibCheck: true }, include: ['src'] }, null, 2) + '\n')
+put('package.json', JSON.stringify({ name: 'scale-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*', '@qatjs/store': '*', ...(SSR ? { '@qatjs/load': '*' } : {}) } }, null, 2) + '\n')
+put('tsconfig.json', JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qatjs/core', module: 'esnext', moduleResolution: 'bundler', target: 'es2022', noEmit: true, skipLibCheck: true }, include: ['src'] }, null, 2) + '\n')
 put('index.html', '<!doctype html>\n<html lang="en">\n  <head><meta charset="utf-8" /><title>Scale</title><link rel="stylesheet" href="/src/global.css" /></head>\n  <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n')
 put('src/global.css', ':root { --gap: 8px; font-family: system-ui; }\n')
-put('src/main.js', "import { render } from '@qat/core'\nimport routes from './routes.js'\n\n" + (SSR ? "performance.mark('qat:main')\n" : '') + "render(routes, document.getElementById('app'))\n")
-put('src/stores/session.js', "import { store } from '@qat/store'\n\nexport const session = store({\n  name: 'session',\n  state: { user: 'Ada', visits: 0 },\n  derived: { greeting: (s) => `Hello, ${s.user}` },\n  actions: {\n    visit(s) {\n      s.visits++\n    },\n  },\n})\n")
+put('src/main.js', "import { render } from '@qatjs/core'\nimport routes from './routes.js'\n\n" + (SSR ? "performance.mark('qat:main')\n" : '') + "render(routes, document.getElementById('app'))\n")
+put('src/stores/session.js', "import { store } from '@qatjs/store'\n\nexport const session = store({\n  name: 'session',\n  state: { user: 'Ada', visits: 0 },\n  derived: { greeting: (s) => `Hello, ${s.user}` },\n  actions: {\n    visit(s) {\n      s.visits++\n    },\n  },\n})\n")
 
 const Name = (i) => `C${i}`
 for (let i = 0; i < COMPONENTS; i++) {
@@ -165,7 +165,7 @@ ${SSR ? '.search { width: 12rem; }\n' : ''}</style>
 put(
   'src/routes.js',
   `// ${ROUTES} routes, each a split point
-import { layout, page, router } from '@qat/router'${SSR ? "\nimport { rows } from './data.js'" : ''}
+import { layout, page, router } from '@qatjs/router'${SSR ? "\nimport { rows } from './data.js'" : ''}
 
 export default router({
   '/': layout('./layouts/main.qx', {

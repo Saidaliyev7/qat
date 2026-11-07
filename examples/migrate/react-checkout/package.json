@@ -2,7 +2,7 @@
   "name": "react-checkout",
   "private": true,
   "type": "module",
-  "description": "A sample React checkout (the input of qat migrate's coverage test): hooks, react-router, react-query, zustand, styled-components. Not installed: migrate reads the sources only.",
+  "description": "A sample React checkout (the input of qatjs migrate's coverage test): hooks, react-router, react-query, zustand, styled-components. Not installed: migrate reads the sources only.",
   "dependencies": {
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

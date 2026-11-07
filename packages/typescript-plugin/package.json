@@ -1,5 +1,5 @@
 {
-  "name": "@qat/typescript-plugin",
+  "name": "@qatjs/typescript-plugin",
   "version": "0.9.0-rc.2",
   "description": "TypeScript server plugin: .ts/.tsx files see .qx imports through their shadow TSX (editors' built-in TypeScript).",
   "license": "MIT",
@@ -15,14 +15,14 @@
     "build": "node build.mjs"
   },
   "dependencies": {
-    "@qat/compiler": "workspace:*",
-    "@qat/language": "workspace:*",
+    "@qatjs/compiler": "workspace:*",
+    "@qatjs/language": "workspace:*",
     "@volar/typescript": "2.4.28",
     "oxc-parser": "^0.154.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
-    "@qat/core": "workspace:*",
+    "@qatjs/core": "workspace:*",
     "typescript": "^6.0.3",
     "typescript-6": "npm:typescript@6.0.3"
   }

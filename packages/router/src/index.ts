@@ -18,8 +18,8 @@
  * child into `<qat-outlet>`; a layout instance survives navigations between its children. After a
  * client-side navigation, focus moves to the new page (its `[autofocus]` or `<h1>`, else the outlet).
  */
-import { type Signal, component, computed, dynamic, onCleanup, provide, report, root, signal, template, untrack } from '@qat/core'
-import { transition } from '@qat/core/schedule'
+import { type Signal, component, computed, dynamic, onCleanup, provide, report, root, signal, template, untrack } from '@qatjs/core'
+import { transition } from '@qatjs/core/schedule'
 
 type Comp = (props: any) => unknown
 type Module = Comp | { default: Comp }
@@ -45,7 +45,7 @@ export interface PageOptions {
   defer?: boolean
   /**
    * the most this route's initial JavaScript may weigh, gzip ('30kb', '1.5 kB', or bytes):
-   * `qat compress` fails beyond it and `--analyze` shows it. Read at build time only.
+   * `qatjs compress` fails beyond it and `--analyze` shows it. Read at build time only.
    */
   budget?: string | number
   /**
@@ -60,19 +60,19 @@ export interface PageOptions {
   /** server modes: these subtrees (CSS selectors) resume first, the rest in idle slices */
   resume?: string[]
   /**
-   * the audiences that have this route: `qat compress --audience <name>` builds `dist/<name>/`
+   * the audiences that have this route: `qatjs compress --audience <name>` builds `dist/<name>/`
    * without the routes that do not name it (their code is absent, not hidden). Without it, every
    * build has the route. Read at build time only; write it as a list of string literals.
    */
   audience?: string[]
   /**
    * build this page ahead, detached, on link hover or viewport entry, so the click is a commit
-   * (`@qat/router/speculate`, which the compiler imports for a table that has one). Its `load` runs
+   * (`@qatjs/router/speculate`, which the compiler imports for a table that has one). Its `load` runs
    * on intent, before any click: it must be idempotent. Default false.
    */
   speculate?: boolean
   /**
-   * the entries of a route with params: one params object per path that `qat compress --static`
+   * the entries of a route with params: one params object per path that `qatjs compress --static`
    * prerenders and `sitemap.xml` lists (`paths: () => posts.map((p) => ({ slug: p.slug }))`). A
    * route with params and no `paths` is neither prerendered nor listed. Read at build time only.
    */
@@ -127,7 +127,7 @@ let last: Router
 /** navigate with the app's router (the last one created): `navigate('/done')`, `{ replace: true }` */
 export const navigate = (to: string, options?: { replace?: boolean }) => last.navigate(to, options)
 /**
- * dev, with the `qat dev` HMR client on the page (`__qat_dev`): the router a re-executed routes.js
+ * dev, with the `qatjs dev` HMR client on the page (`__qat_dev`): the router a re-executed routes.js
  * swaps its table into (additions §2.2). Stripped from builds.
  */
 let hot: any

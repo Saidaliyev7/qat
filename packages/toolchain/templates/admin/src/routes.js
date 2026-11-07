@@ -2,7 +2,7 @@
 // filtered by the URL's ?q= and ?status=, so a shared link shows the same list); in the browser only
 // its interactive components resume ('island': the avatars and the timeline stay HTML). `to` (typed
 // links) and routes.d.ts are generated from this table.
-import { page, redirect, router } from '@qat/router'
+import { page, redirect, router } from '@qatjs/router'
 import { orders } from './data.js'
 
 export default router({

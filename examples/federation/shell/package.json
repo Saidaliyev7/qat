@@ -3,16 +3,16 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/federate": "workspace:*",
-    "@qat/bridge-react": "workspace:*",
-    "@qat/bridge-angular": "workspace:*",
-    "@qat/bridge-vue": "workspace:*",
-    "@qat/resume": "workspace:*",
-    "@qat/load": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/federate": "workspace:*",
+    "@qatjs/bridge-react": "workspace:*",
+    "@qatjs/bridge-angular": "workspace:*",
+    "@qatjs/bridge-vue": "workspace:*",
+    "@qatjs/resume": "workspace:*",
+    "@qatjs/load": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*"
+    "@qatjs/toolchain": "workspace:*"
   }
 }

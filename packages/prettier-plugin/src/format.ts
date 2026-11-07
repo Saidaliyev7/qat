@@ -20,7 +20,7 @@
  * the final text needs it.
  */
 import * as prettier from 'prettier'
-import { type BlockTag, type StyleBlock, layout } from '@qat/compiler'
+import { type BlockTag, type StyleBlock, layout } from '@qatjs/compiler'
 
 export type FormatOptions = prettier.Options
 
@@ -154,7 +154,7 @@ export async function formatQx(source: string, options: FormatOptions = {}): Pro
   let tsx = ''
   let at = 0
   for (const e of edits) {
-    if (e.start < at) throw new Error('@qat/prettier-plugin: overlapping placeholders (please report this file)')
+    if (e.start < at) throw new Error('@qatjs/prettier-plugin: overlapping placeholders (please report this file)')
     tsx += L.code.slice(at, e.start) + e.text
     at = e.end
   }

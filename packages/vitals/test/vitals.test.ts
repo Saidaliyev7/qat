@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { signal } from '@qat/core'
+import { signal } from '@qatjs/core'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { Router } from '../../router/src'
 import type { VitalsOptions } from '../src'
@@ -46,7 +46,7 @@ const pageView = () => {
   observer().emit({ entryType: 'first-input', interactionId: 1, duration: 8 }, { entryType: 'event', interactionId: 2, duration: 96 }, { entryType: 'event', interactionId: 0, duration: 400 }, { entryType: 'event', interactionId: 3, duration: 48 })
 }
 
-describe('@qat/vitals', () => {
+describe('@qatjs/vitals', () => {
   it('nothing runs until vitals() is called', async () => {
     // (the first test: the module is evaluated here, by this import)
     const add = vi.spyOn(window, 'addEventListener')
@@ -59,7 +59,7 @@ describe('@qat/vitals', () => {
   it('a cross-origin endpoint throws at setup; a relative path or the page’s own origin is accepted', async () => {
     const { vitals } = await import('../src')
     for (const bad of ['https://collector.example/vitals', '//collector.example/vitals', 'http://localhost:9999/vitals', 'data:text/plain,x'])
-      expect(() => vitals({ endpoint: bad }), bad).toThrow(/@qat\/vitals: the endpoint must be same-origin: /)
+      expect(() => vitals({ endpoint: bad }), bad).toThrow(/@qatjs\/vitals: the endpoint must be same-origin: /)
     expect(FakeObserver.all).toEqual([]) // (it threw before measuring anything)
     for (const ok of ['/vitals', 'vitals', './api/vitals', location.origin + '/vitals']) expect(() => vitals({ endpoint: ok }), ok).not.toThrow()
   })

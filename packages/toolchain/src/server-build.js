@@ -1,6 +1,6 @@
-// `qat compress`, the server half (Phase 7a): when a route renders on the server (`page(p, { mode })`
+// `qatjs compress`, the server half (Phase 7a): when a route renders on the server (`page(p, { mode })`
 // other than 'client', or QAT_MODE for tests), the client build is resumable (compiled components
-// and the route table go through @qat/resume) and a server build is written next to it:
+// and the route table go through @qatjs/resume) and a server build is written next to it:
 //
 //   dist/server/entry.mjs    the handler `(request) => Promise<Response>`; `node dist/server/entry.mjs` serves dist/
 //   dist/server/routes.json  loader number → client module (and its CSS), the default mode, prerendered paths
@@ -11,7 +11,7 @@
 // adapter's pages): the other adapters (src/adapters/) start from it.
 //
 // A federation remote whose qat.federate.js exposes server entries (`{ client, server }`) gets,
-// instead (buildRemote): each server entry as one ES module with its `qat`/`@qat/*` imports bare
+// instead (buildRemote): each server entry as one ES module with its `qat`/`@qatjs/*` imports bare
 // (the shell's server binds them to its own: `ssr: 'import'`), and dist/server/entry.mjs, its own
 // server — its fragment endpoint (`ssr: 'fragment'`) and its files.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -20,7 +20,7 @@ import { dirname, join, resolve } from 'node:path'
 import { urlOf } from './base.js'
 import { entriesOf, packageDir } from './modules.js'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 
 export const MODES = ['client', 'server', 'static', 'island']
 
@@ -34,7 +34,7 @@ export const PAGE = (/** @type {string} */ p) => 'server/pages' + (p.endsWith('/
  *   compile, when the caller remembers it (compress: its incremental cache)
  */
 export async function routeTablesOf(root, { routesOf } = {}) {
-  const { compileRoutes } = await import('@qat/compiler')
+  const { compileRoutes } = await import('@qatjs/compiler')
   const read = routesOf ?? ((/** @type {string} */ file, /** @type {string} */ source) => compileRoutes(source, { filename: file }).routes)
   return ['src/routes.js', 'src/routes.ts', 'routes.js']
     .map((f) => join(root, f))
@@ -44,20 +44,20 @@ export async function routeTablesOf(root, { routesOf } = {}) {
 
 /**
  * the default mode (QAT_MODE, for tests and trials; else 'client'): a page's mode is its literal
- * `mode`, else this (routeMode in @qat/compiler) — in compress, the server and `qat check`
+ * `mode`, else this (routeMode in @qatjs/compiler) — in compress, the server and `qatjs check`
  */
 export const defaultMode = () => (MODES.includes(String(process.env.QAT_MODE)) ? String(process.env.QAT_MODE) : 'client')
 
 /**
  * Does any route of the app render on the server? `'later'` when a page also resumes in parts
- * (`resume: [...]`, or island mode): its components then come through @qat/resume/later.
+ * (`resume: [...]`, or island mode): its components then come through @qatjs/resume/later.
  * @param {string} root
  * @param {{ routesOf?: (file: string, source: string) => any[] }} [options] (routeTablesOf's)
  * @returns {Promise<false | true | 'later'>}
  */
 export async function needsServer(root, options) {
   const routes = (await routeTablesOf(root, options)).flatMap((t) => t.routes)
-  const { routeMode } = await import('@qat/compiler')
+  const { routeMode } = await import('@qatjs/compiler')
   const mode = (/** @type {any} */ r) => routeMode(r.mode, defaultMode())
   if (!routes.some((r) => mode(r) !== 'client') && defaultMode() === 'client') return false
   return routes.some((r) => mode(r) === 'island' || (r.resume && mode(r) !== 'client')) || defaultMode() === 'island' ? 'later' : true
@@ -76,28 +76,28 @@ const bridgeAlias = (/** @type {string} */ root, /** @type {string} */ from, /**
 }
 export function serverAliases(root = process.cwd()) {
   return {
-    '@qat/resume': here('@qat/server/resume'),
-    '@qat/resume/later': here('@qat/server/resume'),
-    '@qat/resume/delta': here('@qat/server/resume'),
-    '@qat/resume/element': here('@qat/server/stubs'),
-    '@qat/head': here('@qat/server/head'),
-    '@qat/core/element': here('@qat/server/element'),
-    '@qat/core/style': here('@qat/server/stubs'),
-    '@qat/core/portal': here('@qat/server/stubs'),
-    '@qat/server': here('@qat/server'),
-    '@qat/server/node': here('@qat/server/node'),
-    '@qat/server/form': here('@qat/server/form'),
-    '@qat/server/delta': here('@qat/server/delta'),
-    '@qat/server/seeds': here('@qat/server/seeds'),
-    '@qat/server/federate': here('@qat/server/federate'),
-    '@qat/federate': here('@qat/server/federate'),
-    '@qat/server/styles': here('@qat/server/styles'),
+    '@qatjs/resume': here('@qatjs/server/resume'),
+    '@qatjs/resume/later': here('@qatjs/server/resume'),
+    '@qatjs/resume/delta': here('@qatjs/server/resume'),
+    '@qatjs/resume/element': here('@qatjs/server/stubs'),
+    '@qatjs/head': here('@qatjs/server/head'),
+    '@qatjs/core/element': here('@qatjs/server/element'),
+    '@qatjs/core/style': here('@qatjs/server/stubs'),
+    '@qatjs/core/portal': here('@qatjs/server/stubs'),
+    '@qatjs/server': here('@qatjs/server'),
+    '@qatjs/server/node': here('@qatjs/server/node'),
+    '@qatjs/server/form': here('@qatjs/server/form'),
+    '@qatjs/server/delta': here('@qatjs/server/delta'),
+    '@qatjs/server/seeds': here('@qatjs/server/seeds'),
+    '@qatjs/server/federate': here('@qatjs/server/federate'),
+    '@qatjs/federate': here('@qatjs/server/federate'),
+    '@qatjs/server/styles': here('@qatjs/server/styles'),
     // (a bridged component on the server: Vue's own SSR; an Angular one's host, rendered in the browser — Phase 10 B1)
-    ...bridgeAlias(root, '@qat/bridge-vue/island', '@qat/bridge-vue/server'),
-    ...bridgeAlias(root, '@qat/bridge-angular/island', '@qat/bridge-angular/server'),
+    ...bridgeAlias(root, '@qatjs/bridge-vue/island', '@qatjs/bridge-vue/server'),
+    ...bridgeAlias(root, '@qatjs/bridge-angular/island', '@qatjs/bridge-angular/server'),
   }
 }
-export const resumePath = (/** @type {string} */ entry = '@qat/resume') => here(entry)
+export const resumePath = (/** @type {string} */ entry = '@qatjs/resume') => here(entry)
 
 /**
  * Loader number → the client chunk of that module, what it imports, its stylesheets (URLs from
@@ -137,10 +137,10 @@ const rootModule = (/** @type {string} */ name, /** @type {string} */ root) => {
   return !!f && /\.([cm]?js|[cm]?ts)$/.test(f) && existsSync(join(dir, f))
 }
 
-/** the @qat/* packages `root` depends on */
+/** the @qatjs/* packages `root` depends on */
 const qatDeps = (/** @type {string} */ root) => {
   const pkg = existsSync(join(root, 'package.json')) ? JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) : {}
-  return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((d) => d.startsWith('@qat/'))
+  return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((d) => d.startsWith('@qatjs/'))
 }
 
 /** the adapters' shared run-time module (the runtime env, an edge platform's assets) */
@@ -152,10 +152,10 @@ export const RUNTIME = fileURLToPath(new URL('./adapters/runtime.js', import.met
 
 /**
  * Bundle a server entry (`code`, a virtual module that may import the app's routes file) with the
- * server's resolution: browser-only entries swapped for their server versions, `@qat/router` for
- * `@qat/router/server`, the app's own files through compress's transform, the app's plugins.
+ * server's resolution: browser-only entries swapped for their server versions, `@qatjs/router` for
+ * `@qatjs/router/server`, the app's own files through compress's transform, the app's plugins.
  * `external`: imports the platform provides (`node:async_hooks` under nodejs_compat); `aliases`:
- * a target's own versions of some entries (the edge build's `@qat/federate`).
+ * a target's own versions of some entries (the edge build's `@qatjs/federate`).
  * @param {ServerBundle & { code: string, dir: string, name: string, platform: 'node' | 'neutral', single?: boolean, fileName?: string, external?: string[], aliases?: Record<string, string> }} o
  */
 export async function bundleServer(o) {
@@ -174,8 +174,8 @@ export async function bundleServer(o) {
           if (id === ENTRY) return id
           if (id in aliases) return /** @type {any} */ (aliases)[id]
           // (the entry's own router import resolves as the app's does)
-          if (id === '@qat/router/server' && importer === ENTRY) return this.resolve(id, o.routesFile, { skipSelf: true })
-          if (id === '@qat/router' && importer) return this.resolve('@qat/router/server', importer, { skipSelf: true })
+          if (id === '@qatjs/router/server' && importer === ENTRY) return this.resolve(id, o.routesFile, { skipSelf: true })
+          if (id === '@qatjs/router' && importer) return this.resolve('@qatjs/router/server', importer, { skipSelf: true })
           return null
         },
         async load(/** @type {string} */ id) {
@@ -201,29 +201,29 @@ export async function bundleServer(o) {
 export const isShell = (/** @type {any} */ fed) => !!(fed && Object.keys(fed.remotes ?? {}).length)
 
 /**
- * What a server entry imports before `@qat/server`: the features that plug into it (context.ts
+ * What a server entry imports before `@qatjs/server`: the features that plug into it (context.ts
  * `ext`).
- * - A page's `style:` values (`@qat/server/styles`, D248), always.
- * - Progressive forms (`@qat/server/form`), when the app depends on `@qat/form`. They need
+ * - A page's `style:` values (`@qatjs/server/styles`, D248), always.
+ * - Progressive forms (`@qatjs/server/form`), when the app depends on `@qatjs/form`. They need
  *   AsyncLocalStorage (`node:async_hooks`), so `forms: false` leaves them out (the `edge` target).
  * - For a federated shell: its remotes, what it passes them, and the packages a remote's server
- *   entry may import (`@qat/server/federate`, which needs only `fetch`).
+ *   entry may import (`@qatjs/server/federate`, which needs only `fetch`).
  * The node adapter and both edge targets start with it (D207).
  * @param {{ root: string, fed?: any, shellEnv?: Record<string, unknown>, forms: boolean }} o
  */
 export function serverPreamble(o) {
   const deps = qatDeps(o.root)
-  const forms = o.forms && deps.includes('@qat/form')
-  // (only a package with a root module: @qat/ui is components by copy and stylesheets — Phase 14 C)
-  const more = deps.filter((d) => !['@qat/load', '@qat/router', '@qat/head', '@qat/resume', '@qat/federate', '@qat/server', '@qat/toolchain', '@qat/compiler'].includes(d) && !d.startsWith('@qat/bridge-') && rootModule(d, o.root))
+  const forms = o.forms && deps.includes('@qatjs/form')
+  // (only a package with a root module: @qatjs/ui is components by copy and stylesheets — Phase 14 C)
+  const more = deps.filter((d) => !['@qatjs/load', '@qatjs/router', '@qatjs/head', '@qatjs/resume', '@qatjs/federate', '@qatjs/server', '@qatjs/toolchain', '@qatjs/compiler'].includes(d) && !d.startsWith('@qatjs/bridge-') && rootModule(d, o.root))
   const federation = isShell(o.fed)
-    ? `import { configure, share } from '@qat/server/federate'
+    ? `import { configure, share } from '@qatjs/server/federate'
 ${more.map((d, i) => `import * as __s${i} from ${JSON.stringify(d)}\nshare(${JSON.stringify(d)}, __s${i})`).join('\n')}
 configure(${JSON.stringify({ remotes: o.fed.remotes, env: o.shellEnv ?? {} })})
 `
     : ''
   // (every server build: a page carries its `style:` values, D248 — a page without any is unchanged)
-  return `import '@qat/server/styles'\n${forms ? "import '@qat/server/form'\n" : ''}${federation}`
+  return `import '@qatjs/server/styles'\n${forms ? "import '@qatjs/server/form'\n" : ''}${federation}`
 }
 
 /**
@@ -246,18 +246,18 @@ export async function buildServer(o) {
   const routesFile = table?.file ?? join(root, 'src/routes.js')
   const env = o.env ?? { names: [], build: {} }
   const fed = isShell(o.fed)
-  // @qat/core/i18n on the server (Phase 9a B4): the catalogs registered before the app's modules run, so
+  // @qatjs/core/i18n on the server (Phase 9a B4): the catalogs registered before the app's modules run, so
   // a page renders its messages (in the default locale; a locale per request is not a server feature yet)
   const i18n = (await import('./i18n.js')).i18nPrelude(root)
   // the node adapter: the runtime env from process.env, set before the app's modules run (they
   // are imported after it); `options`, `shell` and `entries` are what a build renders with
-  const entry = `${serverPreamble({ root, fed: o.fed, shellEnv: o.shellEnv, forms: true })}import { createHandler } from '@qat/server'
-import { withDelta } from '@qat/server/delta'
-import { withSeedCheck } from '@qat/server/seeds'
-import { withStyles } from '@qat/server/styles'
-export { createHandler, dumpCache } from '@qat/server'
-export { entries } from '@qat/router/server'
-import { listen, serveStatic } from '@qat/server/node'
+  const entry = `${serverPreamble({ root, fed: o.fed, shellEnv: o.shellEnv, forms: true })}import { createHandler } from '@qatjs/server'
+import { withDelta } from '@qatjs/server/delta'
+import { withSeedCheck } from '@qatjs/server/seeds'
+import { withStyles } from '@qatjs/server/styles'
+export { createHandler, dumpCache } from '@qatjs/server'
+export { entries } from '@qatjs/router/server'
+import { listen, serveStatic } from '@qatjs/server/node'
 import { fillEnv, setEnv } from ${JSON.stringify(RUNTIME)}
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -290,7 +290,7 @@ export const options = {
   assets,${fed ? '\n  preload: false, // (the boot injects the import map the modules need)' : ''}
 }
 // (delta navigation, a warning for pages whose seeds are large, and a page's style: values linked —
-// all outside @qat/server's entry)
+// all outside @qatjs/server's entry)
 export const handler = withStyles(withSeedCheck(withDelta(createHandler(options), options)), { base: ${JSON.stringify(base)} })
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) listen(handler).then(({ url }) => console.log('qat server on ' + url))
 `
@@ -298,7 +298,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   // 'static' routes without params: rendered now; their 'static' loads cached for the server
   const mode = defaultMode()
-  const { routeMode } = await import('@qat/compiler')
+  const { routeMode } = await import('@qatjs/compiler')
   const statics = tables.flatMap((t) => (/** @type {any} */ (t).routes ?? [])).filter((/** @type {any} */ r) => routeMode(r.mode, mode) === 'static' && !r.params.length && r.path !== '*')
   const meta = { modules, mode, pages: /** @type {string[]} */ ([]) }
   writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
@@ -331,9 +331,9 @@ export function writePage(/** @type {string} */ serverDir, /** @type {string} */
 /**
  * A federation remote's server half (additions §6.2.0), for each expose with a `server` entry:
  * - `dist/server/<expose>-<hash>.mjs`: the entry as one ES module (its pages inlined), its `qat` and
- *   `@qat/*` imports bare, for a shell's server to import (`ssr: 'import'`);
+ *   `@qatjs/*` imports bare, for a shell's server to import (`ssr: 'import'`);
  * - `dist/server/entry.mjs`: the remote's own server — `/__qat/fragment` (`ssr: 'fragment'`) and
- *   its files — `node dist/server/entry.mjs`, or `qat preview`.
+ *   its files — `node dist/server/entry.mjs`, or `qatjs preview`.
  * Returns what qat.json says of each such expose: `{ client, server, fragment, modules }`.
  * @param {{ root: string, outDir: string, fed: any, tables: { file: string, loaders?: string[] }[], chunks: any[], cssOf: (c: any) => any, transform: (id: string) => Promise<any>, define: Record<string, string>, client: Record<string, string> }} o
  */
@@ -358,7 +358,7 @@ export async function buildRemote(o) {
       input: { [name]: file },
       cwd: root,
       platform: 'node',
-      external: (/** @type {string} */ id) => /^(qat|@qat\/[\w-]+)(\/|$)/.test(id),
+      external: (/** @type {string} */ id) => /^(qat|@qatjs\/[\w-]+)(\/|$)/.test(id),
       plugins: [{ name: 'qat-remote-server', load: (/** @type {string} */ id) => o.transform(id) }],
       transform: { define: o.define },
       experimental: { attachDebugInfo: 'none' },
@@ -371,8 +371,8 @@ export async function buildRemote(o) {
   }
   // its own server: the fragment endpoint and its files
   const entry = `${servers.map(([, e], i) => `import __r${i} from ${JSON.stringify(resolve(root, /** @type {any} */ (e).server))}`).join('\n')}
-import { fragmentHandler } from '@qat/server/federate'
-import { listen, serveStatic } from '@qat/server/node'
+import { fragmentHandler } from '@qatjs/server/federate'
+import { listen, serveStatic } from '@qatjs/server/node'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 const dist = fileURLToPath(new URL('..', import.meta.url))

@@ -1,5 +1,5 @@
 // A standalone Angular component on Angular Material's table: what a Qat page shows through
-// @qat/bridge-angular/island. Signal inputs (rows, picked), an output (select), projected content.
+// @qatjs/bridge-angular/island. Signal inputs (rows, picked), an output (select), projected content.
 import { Component, input, output } from '@angular/core'
 import { MatTableModule } from '@angular/material/table'
 

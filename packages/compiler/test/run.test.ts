@@ -297,7 +297,7 @@ describe('run: effects and lifecycle macros', () => {
   })
 })
 
-describe('run: load() with the real @qat/load refetches when a signal its function reads changes', () => {
+describe('run: load() with the real @qatjs/load refetches when a signal its function reads changes', () => {
   const g = globalThis as any
   /** a fake API: each call is recorded with its AbortSignal and resolved by hand */
   const api = () => {
@@ -334,7 +334,7 @@ describe('run: load() with the real @qat/load refetches when a signal its functi
   })
   it('const page = query(…): the signal is read as its value, and a write refetches once', async () => {
     const calls = api()
-    const { signal } = await import('@qat/core')
+    const { signal } = await import('@qatjs/core')
     const page = signal(1)
     g.__query = () => page
     const t = await app(
@@ -366,7 +366,7 @@ describe('run: load() with the real @qat/load refetches when a signal its functi
             globalThis.__next = () => id.set(id() + 1)
             return <p>{r.data}</p>
           }`,
-        'store.js': `import { signal } from '@qat/core'\nexport const id = signal(1)\n`,
+        'store.js': `import { signal } from '@qatjs/core'\nexport const id = signal(1)\n`,
       },
       {},
       undefined,

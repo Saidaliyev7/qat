@@ -28,7 +28,7 @@ const app = join(repo, 'benchmarks/scale/.m10b-app')
 rmSync(app, { recursive: true, force: true })
 cpSync(source, app, { recursive: true, filter: (s) => !/[\\/](dist|node_modules)$/.test(s) })
 const page = (options) => `// 10b B6's scale row: a 10k-row report, its total ${options ? 'in delta mode' : 'as written'}
-import { sum } from '@qat/core/collections'
+import { sum } from '@qatjs/core/collections'
 
 export default function Report() {
   let rows = state(Array.from({ length: 10000 }, (_, i) => ({ id: i, price: i % 97, qty: i % 5, open: i % 3 > 0 })))
@@ -51,7 +51,7 @@ writeFileSync(join(app, 'src/pages/report.qx'), page(', { incremental: true }'))
 writeFileSync(join(app, 'src/pages/report-plain.qx'), page(''))
 const routes = join(app, 'src/routes.js')
 writeFileSync(routes, readFileSync(routes, 'utf8').replace(`'/': page('./pages/p0.qx'`, `'/report': page('./pages/report.qx'),\n    '/report-plain': page('./pages/report-plain.qx'),\n    '/': page('./pages/p0.qx'`))
-execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'compress', app], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })
+execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'compress', app], { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 })
 
 const dist = join(app, 'dist')
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' }

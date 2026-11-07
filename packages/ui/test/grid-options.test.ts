@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { ENTRIES } from '../../compiler/test/harness'
 import { load, mount } from './harness'
 
-// (@qat/core/i18n's dev build fetches its catalog when it loads: here, an empty one)
+// (@qatjs/core/i18n's dev build fetches its catalog when it loads: here, an empty one)
 ;(globalThis as any).fetch = async () => new Response('{"messages":{}}')
 
 afterEach(() => (document.body.innerHTML = ''))
@@ -138,8 +138,8 @@ for (const surface of ['qx', 'tsx']) {
     })
     it('format: a column’s values in the locale, following a change of it', async () => {
       const { currency, number } = await opt('format')
-      // (the copy the harness maps `@qat/core/i18n` to: the one the formatters read)
-      const { locale } = await import(/* @vite-ignore */ JSON.parse(ENTRIES['@qat/core/i18n']))
+      // (the copy the harness maps `@qatjs/core/i18n` to: the one the formatters read)
+      const { locale } = await import(/* @vite-ignore */ JSON.parse(ENTRIES['@qatjs/core/i18n']))
       locale.set('en')
       const { default: DataGrid } = await load(`grid/grid.${surface}`)
       const t = await mount(DataGrid, { label: 'Orders', columns: [{ key: 'id', label: 'Order' }, { key: 'total', label: 'Total', format: currency('AZN') }, { key: 'n', label: 'N', format: number() }], rows: [{ id: 'a', total: 1234.5, n: 1234567 }], rowKey: (r: any) => r.id, height: 400 })

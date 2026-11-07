@@ -1,4 +1,4 @@
-import { params } from '@qat/router'
+import { params } from '@qatjs/router'
 import { shop } from '../shop.js'
 
 /** the levels down to the current page: Shop, then the category, then the item */

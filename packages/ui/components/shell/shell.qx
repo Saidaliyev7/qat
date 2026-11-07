@@ -7,7 +7,7 @@
 //
 //   <TopBar brand="Kassa" nav={[{ label: 'Orders', href: '/orders', current: true }]}><SearchField … /><Avatar name="Leyla Məmmədova" /></TopBar>
 //   <Sidebar label="Main" groups={[{ items: [{ label: 'Orders', href: '/orders', count: 12, current: true }] }]} bind:collapsed={narrow} />
-import type { QatHref, QatNode } from '@qat/core'
+import type { QatHref, QatNode } from '@qatjs/core'
 import Tooltip from '../tooltip/tooltip.qx'
 import '../_core/core.css'
 import './shell.css'

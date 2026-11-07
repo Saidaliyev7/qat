@@ -1,4 +1,4 @@
-// Records a dev profile of the shop (10b B4's gate, D289): `qat dev --count`, then a session — the
+// Records a dev profile of the shop (10b B4's gate, D289): `qatjs dev --count`, then a session — the
 // home page, a product, the cart, the checkout, back home — and the counters it posted, in
 // examples/shop/qat.profile.json (copied to the toolchain's test fixtures).
 //   node scripts/10b/profile-shop.mjs
@@ -11,7 +11,7 @@ const repo = join(import.meta.dirname, '../..')
 const shop = join(repo, 'examples/shop')
 const { chromium } = createRequire(join(repo, 'benchmarks/scale/package.json'))('playwright-core')
 rmSync(join(shop, 'qat.profile.json'), { force: true })
-const p = spawn(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'dev', shop, '--count', '--port', '0', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, QAT_NO_OPEN: '1' } })
+const p = spawn(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'dev', shop, '--count', '--port', '0', '--no-open'], { stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, QAT_NO_OPEN: '1' } })
 const url = await new Promise((done) => p.stdout.on('data', (d) => { const m = /http:\/\/localhost:\d+/.exec(String(d)); if (m) done(m[0]) }))
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage()

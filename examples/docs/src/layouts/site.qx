@@ -6,9 +6,9 @@
 // pays for it. The UI chrome speaks the chosen language (lang on it); the content stays English.
 import { groups, pages } from '~docs'
 import indexURL from '~docs/search'
-import { navigate } from '@qat/router'
+import { navigate } from '@qatjs/router'
 import routes from '../routes.js'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 import { pageName } from '../i18n.js'
 import type { prepare } from '../search/score.js'
 import { LANGS, prefs } from '../stores/prefs.js'

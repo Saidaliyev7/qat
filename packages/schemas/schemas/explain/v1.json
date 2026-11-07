@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/explain/v1.json",
-  "title": "qat explain --json",
+  "title": "qatjs explain --json",
   "description": "A file's components and their reactive graph: each state, derived, load and prop, and what reads it. v0 was the `components` array itself.",
   "type": "object",
   "required": ["$schema", "version", "components"],

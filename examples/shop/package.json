@@ -6,35 +6,35 @@
   "scripts": {
     "build": "node build.js",
     "serve": "node serve.js",
-    "check": "qat check .",
+    "check": "qatjs check .",
     "e2e": "node build.js && playwright test",
     "lighthouse": "node lighthouse.mjs"
   },
   "dependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/store": "workspace:*",
-    "@qat/load": "workspace:*",
-    "@qat/form": "workspace:*",
-    "@qat/head": "workspace:*",
-    "@qat/policy": "workspace:*",
-    "@qat/server": "workspace:*",
-    "@qat/ui": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/store": "workspace:*",
+    "@qatjs/load": "workspace:*",
+    "@qatjs/form": "workspace:*",
+    "@qatjs/head": "workspace:*",
+    "@qatjs/policy": "workspace:*",
+    "@qatjs/server": "workspace:*",
+    "@qatjs/ui": "workspace:*"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.64.1",
-    "@qat/compiler": "workspace:*",
-    "@qat/devtools": "workspace:*",
-    "@qat/report-otel": "workspace:*",
-    "@qat/report-sentry": "workspace:*",
-    "@qat/stack": "workspace:*",
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/compiler": "workspace:*",
+    "@qatjs/devtools": "workspace:*",
+    "@qatjs/report-otel": "workspace:*",
+    "@qatjs/report-sentry": "workspace:*",
+    "@qatjs/stack": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "esbuild": "^0.28.2",
     "lighthouse": "13.5.0",
     "typescript": "^6.0.3",
     "zod": "4.6.6",
-    "@qat/test": "workspace:*"
+    "@qatjs/test": "workspace:*"
   },
   "qat": {
     "api": {

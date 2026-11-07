@@ -21,7 +21,7 @@
     "playwright": "1.64.1"
   },
   "sizeMethod": "every .js, .css and .html file in dist/, each gzipped (zlib level 9), summed; 1 kB = 1000 B",
-  "lighthouseMethod": "one run each, performance only, formFactor mobile, throttling simulate ({\"rttMs\":150,\"throughputKbps\":1638.4,\"requestLatencyMs\":562.5,\"downloadThroughputKbps\":1474.5600000000002,\"uploadThroughputKbps\":675,\"cpuSlowdownMultiplier\":4}); React served by vite preview (gzip on), Qat by qat preview (no compression)",
+  "lighthouseMethod": "one run each, performance only, formFactor mobile, throttling simulate ({\"rttMs\":150,\"throughputKbps\":1638.4,\"requestLatencyMs\":562.5,\"downloadThroughputKbps\":1474.5600000000002,\"uploadThroughputKbps\":675,\"cpuSlowdownMultiplier\":4}); React served by vite preview (gzip on), Qat by qatjs preview (no compression)",
   "newApp": {
     "createMs": 1544,
     "compressMs": 467,
@@ -196,7 +196,7 @@
   "steps": [
     {
       "id": "create",
-      "cmd": "npm create qat my-app",
+      "cmd": "npm create qatjs my-app",
       "cwd": ".",
       "ms": 1544,
       "exit": 0,
@@ -204,7 +204,7 @@
     },
     {
       "id": "compress-new",
-      "cmd": "qat compress",
+      "cmd": "qatjs compress",
       "cwd": "my-app",
       "ms": 467,
       "exit": 0,
@@ -236,7 +236,7 @@
     },
     {
       "id": "migrate",
-      "cmd": "qat migrate . --write-package",
+      "cmd": "qatjs migrate . --write-package",
       "cwd": "react-checkout",
       "ms": 181,
       "exit": 0,
@@ -244,7 +244,7 @@
     },
     {
       "id": "compress-qat",
-      "cmd": "qat compress",
+      "cmd": "qatjs compress",
       "cwd": "react-checkout",
       "ms": 163,
       "exit": 0,
@@ -252,7 +252,7 @@
     },
     {
       "id": "qat-preview",
-      "cmd": "qat preview --port 64653",
+      "cmd": "qatjs preview --port 64653",
       "cwd": "react-checkout",
       "ms": 145,
       "exit": null,

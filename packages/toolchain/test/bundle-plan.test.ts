@@ -64,19 +64,19 @@ describe('plan', () => {
     expect(p.placement.get('/a/cfg.js')).toMatchObject({ rule: 'merged', into: '/a/routes.js' })
   })
 
-  it("a package's modules of one route set are one unit; qat and @qat/* count as one package", () => {
+  it("a package's modules of one route set are one unit; qat and @qatjs/* count as one package", () => {
     const mods = [
       m('/a/main.js', 100, ['/n/qat/a.js', '/n/router/b.js'], { entry: true, dynamicImports: ['/a/p.qx'] }),
       m('/n/qat/a.js', 2500, [], { pkg: 'qat', package: 'qat' }),
-      m('/n/router/b.js', 2500, ['/n/qat/a.js'], { pkg: 'qat', package: '@qat/router' }),
+      m('/n/router/b.js', 2500, ['/n/qat/a.js'], { pkg: 'qat', package: '@qatjs/router' }),
       m('/a/p.qx', 500, ['/n/form/c.js']),
-      m('/n/form/c.js', 4000, ['/n/qat/a.js'], { pkg: 'qat', package: '@qat/form' }),
+      m('/n/form/c.js', 4000, ['/n/qat/a.js'], { pkg: 'qat', package: '@qatjs/form' }),
     ]
     const p = plan(mods)
     expect(nameOf(p, '/n/qat/a.js')).toBe('qat')
     expect(nameOf(p, '/n/router/b.js')).toBe('qat')
     expect(rule(p, '/n/qat/a.js')).toBe('package')
-    // @qat/form: only the page's route, its own unit (named after its package)
+    // @qatjs/form: only the page's route, its own unit (named after its package)
     expect(nameOf(p, '/n/form/c.js')).toBe('form')
   })
 

@@ -2,7 +2,7 @@
 # Phase 10a's idle-machine window (D282): every timed row, in one run. Run nothing else meanwhile.
 #   sh scripts/10a/window.sh <dir with the worktrees 16d0899 810ddd5 7c6f363>
 # (each worktree: `git worktree add --detach <dir>/<commit> <commit>`, pnpm install --offline
-# --ignore-scripts, pnpm -r --filter "./packages/*" --filter "!@qat/toolchain" build)
+# --ignore-scripts, pnpm -r --filter "./packages/*" --filter "!@qatjs/toolchain" build)
 set -e
 WT=$1
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -17,8 +17,8 @@ node scripts/10a/scale.mjs --tree "$WT/16d0899" --label before-c --only select
 node scripts/10a/scale.mjs --tree "$WT/810ddd5" --label before-f
 node scripts/10a/scale.mjs --tree "$WT/7c6f363" --label with-f --only create
 node scripts/10a/scale.mjs --label head
-# qat check --explore per component (D262's CI-runner gate, ≤ 15 s; here on this machine)
+# qatjs check --explore per component (D262's CI-runner gate, ≤ 15 s; here on this machine)
 for app in shop admin; do
-  /usr/bin/time -p node packages/toolchain/bin/qat.js check "examples/$app" --explore > "benchmarks/scale/results/10a-explore-$app.txt" 2>&1 || true
+  /usr/bin/time -p node packages/toolchain/bin/qatjs.js check "examples/$app" --explore > "benchmarks/scale/results/10a-explore-$app.txt" 2>&1 || true
 done
 echo "window done"

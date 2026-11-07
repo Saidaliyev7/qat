@@ -1,5 +1,5 @@
 // Reached only from the admin page: absent from every build without /admin.
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 export const users = store({
   name: 'ADMIN_USERS_STORE',

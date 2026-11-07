@@ -1,9 +1,9 @@
 // The js-framework-benchmark table, from data/benchmark.json (shape: data/README.md). Each cell:
 // the mean (± the confidence interval) and the factor against the row's best.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 import data from '~docs/data/benchmark'
 import { benchmarkView, num } from '../data/views.js'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 import './benchmark.css'
 
 export default function Benchmark() {

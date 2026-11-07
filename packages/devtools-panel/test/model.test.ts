@@ -3,7 +3,7 @@
 // graph edges, explain joined to the graph down to the failing constraint, the signals graph, and
 // the lazy load of a build's route slice and chunk parts (D198).
 import { describe, expect, it } from 'vitest'
-import { readGraph } from '@qat/graph'
+import { readGraph } from '@qatjs/graph'
 import { budgetTable, chunkSet, chunkTable, failingConstraint, federationMap, joinExplain, joinSignals, loadGraph, reportSizes, routeTable, samplePath, signalGraph, spanOf } from '../src/model.js'
 
 const G = (nodes: any[], edges: any[] = []) => readGraph({ $schema: 'https://qat.dev/schema/graph/v1.json', version: 1, nodes, edges })
@@ -60,9 +60,9 @@ describe('Routes', () => {
     expect(t.find((c) => c.name === 'checkout')).toMatchObject({ modules: ['src/pages/checkout.qx'], imports: ['qat', 'form'] })
   })
 
-  it('the budget table: `qat budget`’s rows through the seam, else the build’s numbers', () => {
+  it('the budget table: `qatjs budget`’s rows through the seam, else the build’s numbers', () => {
     const rows = [{ route: '/', build: 4400, limit: 5000, lcp: 1800, inp: 90, target: 'p75', status: 'ok' }]
-    expect(budgetTable({ rows })).toEqual({ source: 'qat budget', rows })
+    expect(budgetTable({ rows })).toEqual({ source: 'qatjs budget', rows })
     expect(budgetTable({ report }).rows).toEqual([
       { route: '/', build: 4400, limit: 5000, lcp: null, inp: null, target: null, status: 'ok' },
       { route: '/checkout', build: 6000, limit: 5000, lcp: null, inp: null, target: null, status: 'over' },
@@ -87,7 +87,7 @@ describe('Federation', () => {
     )
     const m = federationMap(g, {
       remotes: [{ name: 'payments', url: 'http://localhost:4301/qat.json', versions: { qat: '0.9.0' }, framework: 'qat', mode: 'built', exposes: ['./routes'] }],
-      imports: { 'payments/./routes': 'http://localhost:4301/assets/routes-abc.js', '@qat/core': '/assets/qat.js' },
+      imports: { 'payments/./routes': 'http://localhost:4301/assets/routes-abc.js', '@qatjs/core': '/assets/qat.js' },
       scopes: { 'http://localhost:4301/': { qat: 'http://localhost:4301/assets/shared/qat.js' } },
     })
     expect(m.remotes[0].usedBy).toEqual([{ expose: './routes', from: 'src/routes.js#/pay/**', span: 'src/routes.js:9:5' }])

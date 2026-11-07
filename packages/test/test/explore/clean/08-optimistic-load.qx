@@ -1,6 +1,6 @@
-// Fixed with @qat/load/optimistic (Phase 11a A3, D295): the draft shows at once, and a failed save
+// Fixed with @qatjs/load/optimistic (Phase 11a A3, D295): the draft shows at once, and a failed save
 // undoes exactly its writes. (One save at a time: two drafts of one field cannot both be undone.)
-import { optimistic } from '@qat/load/optimistic'
+import { optimistic } from '@qatjs/load/optimistic'
 import { api } from '../api.js'
 
 export default function Like() {

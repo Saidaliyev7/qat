@@ -89,7 +89,7 @@ export function watch<T>(src: () => T, fn: (now: T, before: T) => void, o: { deb
 /**
  * Build `fn`'s DOM detached, now: setup and bindings run, while its `mount` hooks and effects wait
  * for the returned commit, called once the nodes are in the document. Used by the router's
- * speculative navigation (`@qat/router/speculate`); dispose the owner around it to abandon it.
+ * speculative navigation (`@qatjs/router/speculate`); dispose the owner around it to abandon it.
  * @example const [nodes, commit] = root(() => hold(() => component(Page, props))); insert(…, nodes); commit()
  */
 export { hold }

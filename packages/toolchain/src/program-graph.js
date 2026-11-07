@@ -16,8 +16,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import * as nodePath from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { moduleCandidates } from '@qat/compiler'
-import { CURRENT, schemaURL } from '@qat/schemas'
+import { moduleCandidates } from '@qatjs/compiler'
+import { CURRENT, schemaURL } from '@qatjs/schemas'
 import { relativeUnder } from './paths.js'
 
 const posix = nodePath.posix
@@ -58,8 +58,8 @@ const digest = (/** @type {string} */ s) => createHash('md5').update(s).digest('
 export const shapeText = (text) => digest(text.replace(/,"span":\[[\d,]*\]/g, ''))
 
 /**
- * @typedef {import('@qat/compiler').FileGraph} FileGraph
- * @typedef {import('@qat/compiler').Endpoint} Endpoint
+ * @typedef {import('@qatjs/compiler').FileGraph} FileGraph
+ * @typedef {import('@qatjs/compiler').Endpoint} Endpoint
  * @typedef {{
  *   key: string, iface: string, deps: [string, string][], nodeCount: number, edgeCount: number,
  *   tokens: { id: string, kind: string, token: string, value?: string }[], remotes: string[],
@@ -286,7 +286,7 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       out.span = n.span
       if (n.in !== undefined) out.in = graphId(file, n.in)
       for (const k of ATTRS) if (/** @type {any} */ (n)[k] !== undefined) out[k] = /** @type {any} */ (n)[k]
-      // (a compile knows the types written in the file; qat check --explore's checker writes 'checker')
+      // (a compile knows the types written in the file; qatjs check --explore's checker writes 'checker')
       if (n.domain !== undefined) out.domainSource = 'file'
       if (n.writes) {
         const w = [...new Set(n.writes.map((e) => endpoint(file, e, deps)).filter((x) => x !== null && WRITABLE.has(/** @type {string} */ (kindOf(x)))))]
@@ -403,7 +403,7 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
     if (s.nodes !== undefined) return /** @type {{ nodes: string, edges: string }} */ (s)
     prevText ??= previous?.text() ?? null
     const at = /** @type {[number, number, number, number]} */ (s.at)
-    if (prevText === null) throw new Error('qat compress: the last graph.json is gone (the graph cache is stale)')
+    if (prevText === null) throw new Error('qatjs compress: the last graph.json is gone (the graph cache is stale)')
     s.nodes = prevText.slice(at[0], at[0] + at[1])
     s.edges = prevText.slice(at[2], at[2] + at[3])
     return /** @type {{ nodes: string, edges: string }} */ (s)
@@ -752,7 +752,7 @@ export const gzipSize = (/** @type {string} */ t) => gzipSync(t).length
 export const digestOf = (/** @type {string} */ text) => createHash('sha256').update(text).digest('base64url')
 
 /**
- * The graph `qat dev` keeps (.qat/graph.json): each transform hands in its file's graph, which
+ * The graph `qatjs dev` keeps (.qat/graph.json): each transform hands in its file's graph, which
  * replaces that file's segment only (never a full rebuild); the file is written a moment after
  * the last update (`flush()` writes it now).
  * @param {string} root
@@ -809,7 +809,7 @@ export function fileGraph(compiler, file, code) {
 }
 
 /**
- * The graph of a whole app, read from its files (`qat graph` without a build, the tests' full
+ * The graph of a whole app, read from its files (`qatjs graph` without a build, the tests' full
  * rebuild): every module reachable from index.html's scripts (and a remote's exposes) through
  * imports, re-exports and split points, each compiled as dev compiles it.
  * @param {string} root
@@ -818,7 +818,7 @@ export function fileGraph(compiler, file, code) {
  */
 export async function buildGraph(root, o = {}) {
   root = nodePath.resolve(root)
-  const compiler = await import('@qat/compiler')
+  const compiler = await import('@qatjs/compiler')
   const b = graphBuilder({ root, name: o.name ?? null, remotes: o.remotes ?? [] })
   const read = (/** @type {string} */ f) => readFileSync(f, 'utf8')
   /** @param {string} file absolute @returns {FileGraph | null} */

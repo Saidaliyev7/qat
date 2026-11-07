@@ -1,5 +1,5 @@
 // <Banner>, <Callout> (qat/ui, 9b B2 wave 2), the .tsx twin of banner.qx: the same components, the same output.
-import { If, emits, state, type Events, type QatNode } from '@qat/core'
+import { If, emits, state, type Events, type QatNode } from '@qatjs/core'
 import '../button/button.css'
 import './banner.css'
 import { say } from '../_core/core.ts'

@@ -1,4 +1,4 @@
-// `qat check --impact` (9c B4): what a change reaches. On a small app in its own git repository: a
+// `qatjs check --impact` (9c B4): what a change reaches. On a small app in its own git repository: a
 // component, its parent, a store field and its readers, a new chunk on a route. And the gate: on
 // this repository's history, the shared-chunk CSS fix (b8fb243, D247 — a toolchain change) names the
 // docs pages whose links it changed, among them the four Lighthouse measured shifting.
@@ -11,7 +11,7 @@ import { impact, markdown } from '../src/impact.js'
 const repo = process.cwd()
 const sh = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 
-describe('qat check --impact on an app of its own', () => {
+describe('qatjs check --impact on an app of its own', () => {
   it('a changed child, store and route: its renderers, the store field’s readers, the route’s new chunk', async () => {
     const app = join(repo, 'packages/toolchain/test/.out/impact-app')
     rmSync(app, { recursive: true, force: true })
@@ -19,21 +19,21 @@ describe('qat check --impact on an app of its own', () => {
     const write = (f: string, s: string) => writeFileSync(join(app, f), s)
     write('package.json', JSON.stringify({ name: 'impact-app', private: true, type: 'module' }))
     write('index.html', '<!doctype html><html lang="en"><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-    write('src/main.js', "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
-    write('src/routes.js', "import { page, router } from '@qat/router'\nexport default router({ '/': page('./pages/home.qx'), '/about': page('./pages/about.qx') })\n")
-    write('src/cart.js', "import { signal } from '@qat/core'\nexport const count = signal(0)\n")
+    write('src/main.js', "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
+    write('src/routes.js', "import { page, router } from '@qatjs/router'\nexport default router({ '/': page('./pages/home.qx'), '/about': page('./pages/about.qx') })\n")
+    write('src/cart.js', "import { signal } from '@qatjs/core'\nexport const count = signal(0)\n")
     write('src/badge.qx', "export default function Badge(props) { return <b>{props.n}</b> }\n")
     write('src/pages/home.qx', "import Badge from '../badge.qx'\nimport { count } from '../cart.js'\nexport default function Home() { return <p><Badge n={count} /></p> }\n")
     write('src/pages/about.qx', "export default function About() { return <p>about</p> }\n")
-    mkdirSync(join(app, 'node_modules/@qat'), { recursive: true })
-    for (const [n, at] of [['qat', 'packages/qat'], ['@qat/router', 'packages/router'], ['@qat/toolchain', 'packages/toolchain']]) symlinkSync(join(repo, at), join(app, 'node_modules', n), 'dir')
+    mkdirSync(join(app, 'node_modules/@qatjs'), { recursive: true })
+    for (const [n, at] of [['qat', 'packages/qat'], ['@qatjs/router', 'packages/router'], ['@qatjs/toolchain', 'packages/toolchain']]) symlinkSync(join(repo, at), join(app, 'node_modules', n), 'dir')
     sh(app, 'init', '-q')
     sh(app, 'add', '-A')
     sh(app, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'base')
     // the change: the badge's markup, and the about page now uses the badge too (a chunk moves)
     write('src/badge.qx', "export default function Badge(props) { return <b class=\"badge\">{props.n}</b> }\n")
     write('src/pages/about.qx', "import Badge from '../badge.qx'\nimport { count } from '../cart.js'\nexport default function About() { return <p>about <Badge n={count} /></p> }\n")
-    write('src/cart.js', "import { signal } from '@qat/core'\nexport const count = signal(1)\n")
+    write('src/cart.js', "import { signal } from '@qatjs/core'\nexport const count = signal(1)\n")
     const r = await impact(app, 'HEAD')
     expect(r.schema).toBe(1)
     expect(r.changed.sort()).toEqual(['src/badge.qx', 'src/cart.js', 'src/pages/about.qx'])

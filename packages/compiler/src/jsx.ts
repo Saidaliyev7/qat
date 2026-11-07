@@ -543,7 +543,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (!ctx.options.secrets) return null
     const e = unparen(expr)
     if (isFunction(e) || e.type === 'JSXElement' || e.type === 'JSXFragment' || e.type === 'Literal') return null
-    return [gen(`() => ${ctx.use('@qat/core/secret', 'reveal')}(`, at), ...p.print(expr), gen(')', expr.end)]
+    return [gen(`() => ${ctx.use('@qatjs/core/secret', 'reveal')}(`, at), ...p.print(expr), gen(')', expr.end)]
   }
 
   /** the value inserted for a dynamic child */
@@ -946,7 +946,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   /**
    * An `on:` handler (9b B3): the plain modifiers in a wrapper, `|key:` as a test in it, `|debounce`
    * and `|throttle` around the handler (after the wrapper's checks, which run at the event: a
-   * `preventDefault` cannot wait), and the gestures through `@qat/core/events` — or, for a swipe and a
+   * `preventDefault` cannot wait), and the gestures through `@qatjs/core/events` — or, for a swipe and a
    * double tap, a test over `pointer` (D237).
    */
   function eventOp(el: string, event: string, handler: Node, mods: Mods, a: Node, native = false): Code {
@@ -986,7 +986,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (mods.plain.includes('prevent')) lines.push(`${E}.preventDefault();`)
     if (mods.plain.includes('stop')) lines.push(`${E}.stopPropagation();`)
     // dev: two mounted handlers of one |key: combination are a warning naming both components
-    if (mods.key && ctx.options.hmr) pre.push(`${ctx.core('onCleanup')}(${ctx.use('/@qat/hmr.js', 'hot')}.shortcut(${quote(mods.key.text)}, ${quote(componentName(a))}));`)
+    if (mods.key && ctx.options.hmr) pre.push(`${ctx.core('onCleanup')}(${ctx.use('/@qatjs/hmr.js', 'hot')}.shortcut(${quote(mods.key.text)}, ${quote(componentName(a))}));`)
     const h = unparen(handler)
     // (e, el, value) (9b B3): a handler that takes more than the event gets the element — bound
     // here, never currentTarget — and, for input/change, the field's typed value; none otherwise
@@ -1031,7 +1031,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       switch (native ? '' : event) {
         case 'drag':
           // (|threshold:8: the drag starts once the pointer has moved 8 px — a press that moves less is
-          // a click, and no drag event fires; tested inline, so @qat/core/events stays as it is)
+          // a click, and no drag event fires; tested inline, so @qatjs/core/events stays as it is)
           if (mods.threshold) {
             const [st, dh, D] = [ctx.uid('drag'), ctx.uid('dh'), name('d')]
             return [
@@ -1305,11 +1305,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return loader
   }
 
-  /** inside `<Head>` from @qat/head: its children are read once, for their elements */
+  /** inside `<Head>` from @qatjs/head: its children are read once, for their elements */
   let inHead = false
   function isHead(name: Node): boolean {
     const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
-    if (b?.kind !== 'import' || b.decl.source?.value !== '@qat/head') return false
+    if (b?.kind !== 'import' || b.decl.source?.value !== '@qatjs/head') return false
     const sp = (b.decl.specifiers as Node[]).find((x) => x.local === b.id)
     return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'Head'
   }
@@ -1329,7 +1329,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (current.length) groups.push(joinProps(current, el.start))
       current = []
     }
-    // (12 B3, D314: `<App scope={s} />` in a file that uses @qat/core/scenario — the component under the
+    // (12 B3, D314: `<App scope={s} />` in a file that uses @qatjs/core/scenario — the component under the
     // scenario `s`, its loads in the scenario's own cache)
     let scope: Node | null = null
     for (const a of el.openingElement.attributes as Node[]) {
@@ -1346,7 +1346,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (prop) current.push(...prop)
     }
     const kids = items(ctx, el.children)
-    // (Phase 12 A5: inside @qat/head's <Head>, blocks are plain values — Head keeps the elements its
+    // (Phase 12 A5: inside @qatjs/head's <Head>, blocks are plain values — Head keeps the elements its
     // children give, once, on the server and in the browser, D308)
     const outer = inHead
     inHead = isHead(name)
@@ -1354,8 +1354,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     inHead = outer
     flush()
     // (a resumable build with prioritized resume or islands, Phase 7: components the server left for
-    // later are claimed by @qat/resume/later)
-    const cc = ctx.options.resume === 'later' ? ctx.use('@qat/resume/later', 'component') : ctx.core('component')
+    // later are claimed by @qatjs/resume/later)
+    const cc = ctx.options.resume === 'later' ? ctx.use('@qatjs/resume/later', 'component') : ctx.core('component')
     let props: Code
     if (!groups.length) props = [gen('{}', el.start)]
     else if (groups.length === 1 && !el.openingElement.attributes.some((a: Node) => a.type === 'JSXSpreadAttribute')) props = groups[0]
@@ -1381,18 +1381,18 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const call: Code = [gen(cc + '(', el.start), ...callee, gen(', ', el.start), ...props, gen(')', el.end)]
     if (!scope) return call
     const cache = ctx.imports.has(ENTRY.load) || ctx.program.body.some((x: Node) => x.type === 'ImportDeclaration' && x.source.value === ENTRY.load) ? `, ${ctx.use(ENTRY.load, 'LoadCache')}` : ''
-    return [gen(`${ctx.use('@qat/core/scenario', 'within')}(`, el.start), ...p.print(scope), gen(', () => ', el.start), ...call, gen(`${cache})`, el.end)]
+    return [gen(`${ctx.use('@qatjs/core/scenario', 'within')}(`, el.start), ...p.print(scope), gen(', () => ', el.start), ...call, gen(`${cache})`, el.end)]
   }
 
-  /** a component of @qat/core/scenario itself (`<Compare scope={s}>` takes its scope as a prop) */
+  /** a component of @qatjs/core/scenario itself (`<Compare scope={s}>` takes its scope as a prop) */
   function fromScenario(name: Node) {
     const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
-    return b?.kind === 'import' && b.decl.source?.value === '@qat/core/scenario'
+    return b?.kind === 'import' && b.decl.source?.value === '@qatjs/core/scenario'
   }
 
-  /** does this file import @qat/core/scenario (a `scope` prop is the scenario's then) */
+  /** does this file import @qatjs/core/scenario (a `scope` prop is the scenario's then) */
   function usesScenario() {
-    return (ctx.program.body as Node[]).some((x) => x.type === 'ImportDeclaration' && x.source.value === '@qat/core/scenario')
+    return (ctx.program.body as Node[]).some((x) => x.type === 'ImportDeclaration' && x.source.value === '@qatjs/core/scenario')
   }
 
   function joinProps(entries: Code[], at: number): Code {

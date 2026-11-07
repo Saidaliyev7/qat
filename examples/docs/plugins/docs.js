@@ -1,5 +1,5 @@
 // The docs site's plugin (listed in package.json "qat.plugins"; a Rollup/Vite plugin, so it runs in
-// `qat dev` and in `qat compress` alike). The content stays Markdown in the repository's docs/; this
+// `qatjs dev` and in `qatjs compress` alike). The content stays Markdown in the repository's docs/; this
 // turns it into modules at build and dev time:
 //
 //   ~docs              the page index: slug, title, group, table of contents (the sidebar, the
@@ -14,17 +14,17 @@
 //   ~docs/home         the landing page's numbers and code, every one read or computed here: the
 //                      runtime's size (scripts/size/frozen.json), the server render's p95 (the
 //                      scale benchmark's result file), migrate's coverage (launch/out/numbers.json),
-//                      Bill.qx compiled, the .qx/.tsx pair compiled, a real `qat check` finding
+//                      Bill.qx compiled, the .qx/.tsx pair compiled, a real `qatjs check` finding
 //   ~docs/archive      the docs by minor: the previous one's (docs/archive/<minor>/, written by
 //                      scripts/docs/archive-docs.mjs when a minor starts) and the current one's,
 //                      each page at /v/<minor>/<page>: `paths`, `archived(minor, slug)` (each page its
 //                      own chunk: ~docs/archive/page/…, the current one's ~docs/page/…)
 //   ~docs/ui           `ui(slug)`: one qat/ui page's data (its own chunk)
 //   ~docs/ui/<slug>    { slug, name, add, keys, components, source } for one folder of qat/ui:
-//                      each component's props and events from @qat/ui's custom-elements.json,
+//                      each component's props and events from @qatjs/ui's custom-elements.json,
 //                      the live example's source (src/ui-examples/<slug>.qx) as a code block
 //
-// In `qat compress` the JSON and the playground files are emitted as hashed assets; in `qat dev`
+// In `qatjs compress` the JSON and the playground files are emitted as hashed assets; in `qatjs dev`
 // this plugin serves them under /@docs/.
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
@@ -61,7 +61,7 @@ export const GROUPS = [
 
 /**
  * An image of the docs (a file under docs/, the screenshots in docs/assets/): its size from the
- * file's header, and its URL — `/@docs/img/<path>` in `qat dev`, a content-hashed
+ * file's header, and its URL — `/@docs/img/<path>` in `qatjs dev`, a content-hashed
  * `assets/docs/<name>-<h8>.<ext>` in a build (emitted by the page module that shows it).
  */
 export function imageOf(src, { dir = DOCS, command = 'serve' } = {}) {
@@ -141,8 +141,8 @@ export function readData(name) {
 
 /** the playgrounds' files: [published name, file on disk] */
 function playFiles() {
-  const compiler = join(pkgDir('@qat/compiler'), 'dist/browser')
-  const toolchain = join(pkgDir('@qat/toolchain'), 'dist/browser')
+  const compiler = join(pkgDir('@qatjs/compiler'), 'dist/browser')
+  const toolchain = join(pkgDir('@qatjs/toolchain'), 'dist/browser')
   return {
     worker: ['play-worker.js', join(site, 'src/play/worker.js')],
     compiler: ['qat-compiler.js', join(compiler, 'qat-compiler.js')],
@@ -199,8 +199,8 @@ export function Orders({ userId }) {
 `
 
 async function samples() {
-  const { compile } = await import('@qat/compiler')
-  const { auditImports, convert, importsOf } = await import(pathToFileURL(join(pkgDir('@qat/toolchain'), 'src/migrate.js')).href) // (a URL: import() of C:\… fails on Windows)
+  const { compile } = await import('@qatjs/compiler')
+  const { auditImports, convert, importsOf } = await import(pathToFileURL(join(pkgDir('@qatjs/toolchain'), 'src/migrate.js')).href) // (a URL: import() of C:\… fails on Windows)
   const qx = compile(QX_SAMPLE, { filename: 'playground.qx' })
   const file = 'Orders.jsx'
   return {
@@ -215,8 +215,8 @@ const SSR_RESULT = 'benchmarks/scale/results/phase-9a-a1-server.json'
 
 /** the landing page's data: nothing typed, everything read from a result file or compiled here */
 export async function homeData() {
-  const { compile } = await import('@qat/compiler')
-  const { convert } = await import(pathToFileURL(join(pkgDir('@qat/toolchain'), 'src/migrate.js')).href)
+  const { compile } = await import('@qatjs/compiler')
+  const { convert } = await import(pathToFileURL(join(pkgDir('@qatjs/toolchain'), 'src/migrate.js')).href)
   const read = (f) => readFileSync(join(REPO, f), 'utf8')
   const sample = (f) => shown(readFileSync(join(site, f), 'utf8'))
   const gz = (code) => gzipSync(code).length
@@ -235,22 +235,22 @@ export async function homeData() {
   const norm = (code) => code.replace(/\n\s*\n/g, '\n')
   const qxCode = out(qx, 'Account.qx')
   const tsxCode = out(tsx, 'Account.tsx')
-  // a finding `qat check` reports, as it prints it
+  // a finding `qatjs check` reports, as it prints it
   const search = sample('samples/Search.qx')
   const found = compile(search, { filename: 'src/Search.qx' }).diagnostics
   const check = [
-    '$ qat check',
+    '$ qatjs check',
     ...found.flatMap((d) => [`src/Search.qx:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}`, ...(d.fix ? [`  fix: ${d.fix.message}`] : [])]),
     `1 files, ${found.filter((d) => d.severity === 'error').length} errors, ${found.filter((d) => d.severity === 'warning').length} warnings`,
   ].join('\n')
-  // React in, .qx out: qat migrate, run here
+  // React in, .qx out: qatjs migrate, run here
   const react = sample('samples/Total.jsx')
   const migrated = convert(react, { file: 'Total.jsx', to: 'qx' }).code
   return {
     slug: 'home',
     core: size('qat core'),
-    resume: size('@qat/resume (server'),
-    later: size('@qat/resume + /later'),
+    resume: size('@qatjs/resume (server'),
+    later: size('@qatjs/resume + /later'),
     ssr: { p95: ssr.p95, p50: ssr.p50, requests: ssr.requests, lines, file: SSR_RESULT },
     migrate: { ...numbers.qat.migrate, file: 'launch/out/numbers.json' },
     bill: { html: renderCode(bill, 'jsx Bill.qx'), gzip: gz(billCode) },
@@ -261,7 +261,7 @@ export async function homeData() {
 }
 
 /** qat/ui's manifest: its modules by folder */
-const manifest = () => JSON.parse(readFileSync(join(pkgDir('@qat/ui'), 'custom-elements.json'), 'utf8'))
+const manifest = () => JSON.parse(readFileSync(join(pkgDir('@qatjs/ui'), 'custom-elements.json'), 'utf8'))
 
 /** one qat/ui page: the folder's components (props, events) and its example's source, highlighted */
 export function uiPage(slug) {
@@ -276,9 +276,9 @@ export function uiPage(slug) {
     props: d.members.filter((m) => m.kind === 'field').map((m) => ({ name: m.name, type: m.type?.text ?? '', attribute: attrs(d).has(m.name) })),
     events: (d.events ?? []).map((e) => ({ name: e.name, type: e.type?.text ?? '' })),
   }))
-  // (shown as it reads in an app after `qat add`: the components in ./ui/)
+  // (shown as it reads in an app after `qatjs add`: the components in ./ui/)
   const source = shown(readFileSync(join(site, 'src/ui-examples', slug + '.qx'), 'utf8')).replace(/'\.\.\/ui\//g, "'./ui/")
-  return { slug, name: page.name, add: `qat add ${slug}`, keys: KEYS[slug] ?? [], components, source: renderCode(source, 'jsx Example.qx'), addCode: renderCode(`npx qat add ${slug}`, 'sh') }
+  return { slug, name: page.name, add: `qatjs add ${slug}`, keys: KEYS[slug] ?? [], components, source: renderCode(source, 'jsx Example.qx'), addCode: renderCode(`npx qatjs add ${slug}`, 'sh') }
 }
 
 /** @returns {any} */

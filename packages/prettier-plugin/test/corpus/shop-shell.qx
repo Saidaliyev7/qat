@@ -1,5 +1,5 @@
 // The app shell: header, progress bar while a navigation is pending, the page in <qat-outlet>.
-import { Head } from "@qat/head";
+import { Head } from "@qatjs/head";
 import routes, { to } from "../routes.js";
 import { cart } from "../stores/cart.js";
 

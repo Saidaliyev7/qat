@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
-// `@qat/core/version/live` (11b B2 level 1, D302): a newer deploy switched into the open page, in place,
+// `@qatjs/core/version/live` (11b B2 level 1, D302): a newer deploy switched into the open page, in place,
 // when that is provably safe — production HMR at a version boundary. A build that uses it (it is
 // imported, or a store says `version:`) is compiled as a recording build is, its `hot.*` calls
 // into this module: each component behind a wrapper between two markers, each state by name and
-// kind. When @qat/core/version finds a newer build, the switch is decided from versions.json:
+// kind. When @qatjs/core/version finds a newer build, the switch is decided from versions.json:
 //   - the changed modules: those whose chunk name changed (a name carries its content's hash);
 //   - every running component in one keeps its state signature (the graph's: its state, load, form,
 //     derived and prop names, kinds and domains); the runtime's chunk is the same (two cores would be
-//     two reactive graphs); the route table's paths are the same; every running `qat api`
+//     two reactive graphs); the route table's paths are the same; every running `qatjs api`
 //     operation is in the newer build unchanged (an added one is fine).
 // It then waits for a quiet moment — no request in flight, no focused input, no running animation,
 // the browser idle — imports the newer chunks of the changed component and store modules (the
@@ -18,8 +18,8 @@
 // build until the session moves on: its next navigation loads the newer build. The reason is in
 // `__qat.explain('version')`.
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { component, dynamic, effect, getOwner, onCleanup, onMount, root, runWithOwner } from '@qat/core'
-import { outdated } from '@qat/core/version'
+import { component, dynamic, effect, getOwner, onCleanup, onMount, root, runWithOwner } from '@qatjs/core'
+import { outdated } from '@qatjs/core/version'
 
 type Rec = { impl: (p: any) => any; next?: (p: any) => any; inst: Set<Inst> }
 type Inst = { rec: Rec; states: Map<string, { tag: string; v: unknown }>; prev?: Map<string, { tag: string; v: unknown }>; start: Comment; end: Comment; render(place?: (n: Node[]) => void): Node[]; dispose?: () => void }
@@ -220,7 +220,7 @@ async function live(v: any, base: string, running: string) {
 
 /**
  * Switch `v`'s newest build in at a quiet moment — the app's (`base` its BASE_URL), or a federation
- * remote's (`base` its directory, @qat/federate/live): the refusal, or null once switched. `wait`
+ * remote's (`base` its directory, @qatjs/federate/live): the refusal, or null once switched. `wait`
  * hears what the switch waits for.
  */
 export function into(v: any, base: string, running: string, wait: (why: string | null) => void = () => {}): Promise<string | null> {
@@ -247,7 +247,7 @@ const decide = (v: any) => {
 }
 let seen: string | null = null
 if (meta) {
-  // (read on each newer build @qat/core/version finds)
+  // (read on each newer build @qatjs/core/version finds)
   const check = () => {
     const v = outdated()
     if (v && v.current.id != seen) (seen = v.current.id), decide(v)

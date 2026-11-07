@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Core trimming (additions §6.2): each removable unit on its own. A trimmed core is the full
-// core's modules with some unit flags off (what `qat compress` builds from dist/units/): each test
+// core's modules with some unit flags off (what `qatjs compress` builds from dist/units/): each test
 // builds one from the sources with esbuild, imports it, and checks that the unit works with nothing
 // but the core around it, and that a unit left out leaves no code behind.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -55,7 +55,7 @@ describe('the catalogue and the builds', () => {
   })
   it('dist/ and dist/min/ are the full core (no flag left); dist/units/ keeps every flag free', () => {
     const read = (d: string) => readdirSync(join(pkg, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(pkg, d, f), 'utf8')).join('\n')
-    // (a unit flag left; `__QAT_DEVTOOLS__`, @qat/store's devtools global that @qat/core/cold writes too, is not one)
+    // (a unit flag left; `__QAT_DEVTOOLS__`, @qatjs/store's devtools global that @qatjs/core/cold writes too, is not one)
     const flags = (text: string) => [...new Set(text.match(/__QAT_[A-Z_]+__/g))].filter((f) => f in catalogue.flags)
     expect(flags(read('dist/min'))).toEqual([])
     expect(flags(read('dist'))).toEqual([])

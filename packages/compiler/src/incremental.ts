@@ -1,17 +1,17 @@
 // 10b B6, D291: a `derived` whose body is a collection chain, recognized and proved for delta mode
-// (`@qat/core/collections/delta`). The chain: a deep store collection (a `state([...])`, or a path into one),
+// (`@qatjs/core/collections/delta`). The chain: a deep store collection (a `state([...])`, or a path into one),
 // then `filter`, `map` and `sortBy` stages in any order, then at most one end — `length`, `reduce`,
 // `find`, `some`, `every` or `groupBy`. `sortBy`, `groupBy` and the reducers `sum`, `count`, `avg` are
-// @qat/core/collections', recognized by identity. Every callback is written in place, takes one parameter
+// @qatjs/core/collections', recognized by identity. Every callback is written in place, takes one parameter
 // (the reducer of a `reduce`, two) and is proved pure: it reads only its parameters, its own locals,
 // signals (state, derived, props: a change of one reruns what read it), constants and pure built-ins,
 // and writes nothing outside itself. Anything else is not a chain or not proved: the `derived` is
-// left as written, and the reason is what `qat check --suggest` says.
+// left as written, and the reason is what `qatjs check --suggest` says.
 import type { Node } from './ast'
 import { walk } from './ast'
 import type { Binding, ScopeInfo } from './scope'
 
-export const COLLECTIONS = '@qat/core/collections'
+export const COLLECTIONS = '@qatjs/core/collections'
 
 export interface Chain {
   /** the collection (an identifier or a member path rooted at a deep state) */
@@ -41,7 +41,7 @@ const PURE_STATICS: Record<string, Set<string> | null> = {
   JSON: new Set(['stringify']),
 }
 
-/** the name `callee` was imported as from @qat/core/collections, if it was */
+/** the name `callee` was imported as from @qatjs/core/collections, if it was */
 function fromCollections(callee: Node, info: ScopeInfo): string | null {
   if (callee.type !== 'Identifier') return null
   const b = info.refs.get(callee)

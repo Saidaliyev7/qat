@@ -1,9 +1,9 @@
 // The `qat` command. Phase 2b: `check` (compiler + TypeScript), `dts`, `lsp`; the rest arrive in Phase 4.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { check, compile, renderDiagnostic, toJSON } from '@qat/compiler'
+import { check, compile, renderDiagnostic, toJSON } from '@qatjs/compiler'
 import { relativeURL } from './paths.js'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 
 const IGNORE = new Set(['node_modules', 'dist', '.git'])
 
@@ -39,16 +39,16 @@ function lintConfig(/** @type {string} */ dir, strict = process.argv.includes('-
   return strict ? { ...lint, 'scenario-untracked': /** @type {'error'} */ ('error') } : lint
 }
 
-const USAGE = `usage: qat <command>
+const USAGE = `usage: qatjs <command>
 
   api [source] [--out src/api] [--header "Authorization: Bearer …"] [--validate]
           a typed client from an OpenAPI document (a file or a URL; OpenAPI 3.x, Swagger 2.0
           converted; JSON or YAML): one namespace per tag, one function per operation, fetch only.
-          Recorded in package.json#qat.api = { source, out }: \`qat api\` alone regenerates. A token
+          Recorded in package.json#qat.api = { source, out }: \`qatjs api\` alone regenerates. A token
           (--header, QAT_API_TOKEN) is used for the request and never written
           --validate   dev only: each response checked against its schema (QX-API-CONTRACT)
   i18n extract [dir] [--json] [--defaults]
-          the keys @qat/core/i18n's t() uses in the app, written into every locales/<locale>.json that
+          the keys @qatjs/core/i18n's t() uses in the app, written into every locales/<locale>.json that
           lacks them, valued TODO — in the source locale (index.html's lang) the call's default
           text, t('key', 'Default'); --defaults: a default that differs replaces the source message
   check [dir] [--json] [--no-types]
@@ -60,7 +60,7 @@ const USAGE = `usage: qat <command>
           --json=0     the bare diagnostics array of 0.9.0-rc.1 and before (deprecated: accepted
                        through 0.9.x, removed in 0.10.0; see packages/toolchain/upgrade-ledger.json)
           --no-types   skip TypeScript (no typescript install needed)
-          --policy     the permissions audit instead (@qat/policy): per route and component, what
+          --policy     the permissions audit instead (@qatjs/policy): per route and component, what
                        is used; the declared permissions nothing uses; the routes open to anyone
                        (Markdown; --json: the policy schema)
           --impact <ref> [--head <ref>]  what the change since <ref> reaches, both sides built:
@@ -69,7 +69,7 @@ const USAGE = `usage: qat <command>
                        (Markdown, a PR comment: .github/actions/impact; --json: { schema: 1 })
           --explore [--depth 5] [--walks 2000] [--seed 1] [--walk 10] [--only <file>] [--no-write]
                        the event orders that break each component's invariant() rules, explored in
-                       happy-dom (Vitest and @qat/test installed): QX-INVARIANT-VIOLATED with the
+                       happy-dom (Vitest and @qatjs/test installed): QX-INVARIANT-VIOLATED with the
                        minimized sequence, a test in tests/explore/ and a replay file beside it;
                        QX-INVARIANT-UNMODELED for a rule no event can change (--json: { schema: 1 });
                        the same seed explores the same way on any machine (--walk: a time cap, s)
@@ -84,7 +84,7 @@ const USAGE = `usage: qat <command>
       [--remote payments=http://localhost:5174] [--shell https://portal.example [--token t] [--no-open]] [--devtools]
           the dev server: per-file transforms, an import map over node_modules, HMR
           --devtools   the devtools drawer on every page (Alt+Shift+D): signals, explain, resources,
-                       stores, loads, federation, routes (@qat/devtools-panel; also a browser extension)
+                       stores, loads, federation, routes (@qatjs/devtools-panel; also a browser extension)
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
@@ -96,7 +96,7 @@ const USAGE = `usage: qat <command>
           build). Writes report.json (diffed with --compare, default the last build's; --fail-on
           sets the exit code) and proof.json (every file's hash; --sign: signed, ed25519)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
-          --report     a recording build: @qat/devtools' report() (snapshot + action log) works
+          --report     a recording build: @qatjs/devtools' report() (snapshot + action log) works
                        in production; state and handlers named by program-graph id
           --devtools   the devtools drawer in the build (never in one without the flag)
           --audience <name>   dist/<name>/ without the pages whose page(p, { audience }) does not
@@ -110,7 +110,7 @@ const USAGE = `usage: qat <command>
                        the deploy target is package.json#qat.adapter: node (default), edge,
                        edge-cloudflare (+ forms without JavaScript; nodejs_compat), static
   replay <snapshot.json | bug.json> [dir] [--port 5173] [--no-open] [--to-test [--out file]]
-          qat dev with the app restored to the snapshot (@qat/devtools: snapshot(), report()); a
+          qatjs dev with the app restored to the snapshot (@qatjs/devtools: snapshot(), report()); a
           report's action log is replayed with its timing, paused on the first onError
           --to-test    replay headless and write a Playwright test of the same steps that asserts
                        the nodes the handlers' write sets reach (program graph); marked for review
@@ -133,7 +133,7 @@ const USAGE = `usage: qat <command>
   budget [dir] [--endpoint <url | rows.ndjson>] [--window 28d] [--target LCP=2500,INP=200,CLS=0.1]
          [--fail-on build|field|both] [--json] [--out dist]
           per route, the build (initial JS from dist/graph.json and report.json, its page budget)
-          beside the field (p75 LCP, INP, CLS of the @qat/vitals rows in the window); missing
+          beside the field (p75 LCP, INP, CLS of the @qatjs/vitals rows in the window); missing
           field data is — and never fails; --fail-on: exit 1 when a route is over. The endpoint
           and window default to package.json#qat.vitals = { endpoint, window } (the flags win);
           it must be the app's own (a path, a file or the site's origin): QX-VITALS-FOREIGN-ENDPOINT
@@ -150,7 +150,7 @@ const USAGE = `usage: qat <command>
           differs from qat/ui, --force replaces it. Prints each component's size (gzip): own (over
           what it builds on, the gate) and as the first component (all it copies)
   test [dir] [--watch] [--update]
-          the app's tests in Vitest, no config: .qx/.tsx compiled for a test, qat/test (render,
+          the app's tests in Vitest, no config: .qx/.tsx compiled for a test, @qatjs/test (render,
           toUpdate, toRunEffects, golden), happy-dom; --update accepts the golden snapshots as they render
   init [dir] [--shell | --remote <name> | --template admin|shop|docs] | init [dir] --agents
           a new app with no config file; --shell / --remote add qat.federate.js (federation);
@@ -160,7 +160,7 @@ const USAGE = `usage: qat <command>
           and qat.json, the manifest other apps load
           --sign       sign qat.json with an ed25519 key (PEM; openssl genpkey -algorithm ed25519)
   verify <file.json> [--key public.pem]
-          read a file Qat wrote (any version) against its schema (@qat/schemas), and its signature:
+          read a file Qat wrote (any version) against its schema (@qatjs/schemas), and its signature:
           by --key when given, else only that it matches the key it names; for dist/proof.json,
           also that every file of the build is the one it lists
   migrate <dir> --map [--json] | migrate <dir> --apply-map [--to qx]   (React: the state flow; Angular: the DI graph)
@@ -173,8 +173,8 @@ const USAGE = `usage: qat <command>
           --to qx goes all the way to .qx. --audit classifies each dependency instead;
           --write-package rewrites package.json from it (replaced packages out, Qat's in)
           --keep-unconverted   what still holds React stays React, mounted as islands: it runs today
-          --ai                 each TODO:qat to the agent connected to qat mcp: a proposal as a diff,
-                               applied when you say yes (--yes: without asking), then qat check
+          --ai                 each TODO:qat to the agent connected to qatjs mcp: a proposal as a diff,
+                               applied when you say yes (--yes: without asking), then qatjs check
   migrate <dir> --config <webpack.config.js | vite.config.* | react-scripts> [--dry] [--json]
           the build config onto Qat's conventions (index.html, package.json#imports, .env, --proxy,
           qat.federate.js, …): each section mapped or marked manual; the file is removed only when
@@ -183,7 +183,7 @@ const USAGE = `usage: qat <command>
 /**
  * The options each command takes: those with a value, those without, and `--sourcemap` whose
  * value (`hidden`) is optional. A flag is never mistaken for the directory, nor a directory for a
- * flag's value: `qat init --shell my-app` and `qat init my-app --shell` are the same. `inline`
+ * flag's value: `qatjs init --shell my-app` and `qatjs init my-app --shell` are the same. `inline`
  * lists the flags that also take a value written `--flag=value`, and the values they take
  * (`check --json=0`: the v0 array, for one minor version).
  */
@@ -245,21 +245,21 @@ export function parseArgs(args) {
         else error ??= `${name}=${inline}: ${name} takes ${allowed.map((v) => `${name}=${v}`).join(' or ')}`
       }
     }
-    else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
+    else if (spec) error ??= `qatjs ${cmd}: unknown option ${a}`
   }
   const two = cmd === 'explain' || cmd === 'compare' || cmd === 'replay' || cmd === 'repro' || cmd === 'i18n'
-  if (positional.length > 1 && cmd !== 'migrate' && cmd !== 'add' && !(two && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
-  if ((cmd === 'replay' || cmd === 'repro') && !positional.length) error ??= `qat ${cmd}: which file? qat ${cmd} <${cmd === 'replay' ? 'snapshot' : 'bug'}.json> [dir]`
-  if (cmd === 'explain' && !positional.length) error ??= 'qat explain: which file? qat explain <file> [component]'
-  if (cmd === 'compare' && positional.length !== 2) error ??= 'qat compare: two reports, qat compare <prev/report.json> <next/report.json>'
+  if (positional.length > 1 && cmd !== 'migrate' && cmd !== 'add' && !(two && positional.length === 2)) error ??= `qatjs ${cmd}: one directory, got ${positional.join(' ')}`
+  if ((cmd === 'replay' || cmd === 'repro') && !positional.length) error ??= `qatjs ${cmd}: which file? qatjs ${cmd} <${cmd === 'replay' ? 'snapshot' : 'bug'}.json> [dir]`
+  if (cmd === 'explain' && !positional.length) error ??= 'qatjs explain: which file? qatjs explain <file> [component]'
+  if (cmd === 'compare' && positional.length !== 2) error ??= 'qatjs compare: two reports, qatjs compare <prev/report.json> <next/report.json>'
   const fail = values.get('--fail-on')?.at(-1)
   if (cmd === 'budget') {
-    if (fail && !['build', 'field', 'both'].includes(fail)) error ??= `qat budget --fail-on: build, field or both, got ${fail}`
+    if (fail && !['build', 'field', 'both'].includes(fail)) error ??= `qatjs budget --fail-on: build, field or both, got ${fail}`
   } else if (fail && fail.split(',').some((x) => !['size', 'deps', 'budget'].includes(x.trim()))) error ??= `--fail-on: size, deps or budget (comma-separated), got ${fail}`
   return {
     cmd,
-    // (`qat api <source>`: the source is a file or a URL; the app is the current directory)
-    // (`qat add <components…>`: the names are positional; the project is the current directory)
+    // (`qatjs api <source>`: the source is a file or a URL; the app is the current directory)
+    // (`qatjs add <components…>`: the names are positional; the project is the current directory)
     dir: resolve(cmd === 'api' || cmd === 'add' ? '.' : cmd === 'i18n' ? (positional[1] ?? '.') : (positional[0] ?? '.')),
     flag: (name) => flags.has(name),
     opt: (name) => values.get(name)?.at(-1),
@@ -296,7 +296,7 @@ export async function main(args) {
         r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools'), report: a.flag('--report'), profile: opt('--profile') ? resolve(/** @type {string} */ (opt('--profile'))) : null })
       } catch (e) {
         const { CSSError } = await import('./css.js')
-        if (!(e instanceof CSSError) && !/^qat compress:/.test(String(/** @type {any} */ (e)?.message))) throw e
+        if (!(e instanceof CSSError) && !/^qatjs compress:/.test(String(/** @type {any} */ (e)?.message))) throw e
         console.error(/** @type {any} */ (e).message)
         return 1
       }
@@ -343,10 +343,10 @@ export async function main(args) {
     }
   }
   if (cmd === 'i18n') {
-    // `qat i18n extract [dir]`: the keys the app's t() uses, into every locale that lacks them
+    // `qatjs i18n extract [dir]`: the keys the app's t() uses, into every locale that lacks them
     const [sub, at = '.'] = a.positional
     if (sub !== 'extract') {
-      console.error('qat i18n: extract — qat i18n extract [dir]')
+      console.error('qatjs i18n: extract — qatjs i18n extract [dir]')
       return 2
     }
     const root = resolve(at)
@@ -357,7 +357,7 @@ export async function main(args) {
       else {
         for (const [l, keys] of Object.entries(r.added)) console.log(`locales/${l}.json: +${keys.length} (${keys.join(', ')})${l === r.source ? ', the default texts where written, else TODO' : ', valued TODO'}`)
         if (r.replaced.length) console.log(`locales/${r.source}.json: ${r.replaced.length} replaced by their default texts (${r.replaced.join(', ')})`)
-        if (!Object.keys(r.added).length) console.log(`qat i18n extract: ${r.used.length} keys used, every locale has them`)
+        if (!Object.keys(r.added).length) console.log(`qatjs i18n extract: ${r.used.length} keys used, every locale has them`)
       }
       return 0
     } catch (e) {
@@ -373,7 +373,7 @@ export async function main(args) {
       const r = await api({ root: dir, source: a.positional[0], out: opt('--out'), headers: sourceHeaders(all('--header')), validate: a.flag('--validate') || undefined, graph: graph && { nodes: graph.nodes, edges: graph.edges } })
       for (const w of r.warnings) console.warn(w)
       for (const d of r.drift) console.warn(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}`)
-      console.log(`qat api: ${r.operations} operations → ${relativeURL(dir, r.out)}/ (sha256 ${r.hash.slice(0, 12)})`)
+      console.log(`qatjs api: ${r.operations} operations → ${relativeURL(dir, r.out)}/ (sha256 ${r.hash.slice(0, 12)})`)
       return 0
     } catch (e) {
       console.error(/** @type {Error} */ (e).message)
@@ -441,7 +441,7 @@ export async function main(args) {
     // the federated build: compress with qat.federate.js (exposes, shared packages, qat.json)
     const { readFederation } = await import('./federation.js')
     if (!(await readFederation(dir))) {
-      console.error(`qat federate: no qat.federate.js in ${dir}`)
+      console.error(`qatjs federate: no qat.federate.js in ${dir}`)
       return 1
     }
     const { compress } = await import('./compress.js')
@@ -450,7 +450,7 @@ export async function main(args) {
     // the remote's elements (B5): its define() calls, or the exposes a bridge defines, as the standard manifest
     const fed = await readFederation(dir)
     const { federationElements } = await import('./lib.js')
-    const { compile } = await import('@qat/compiler')
+    const { compile } = await import('@qatjs/compiler')
     const elements = /** @type {any} */ (r).elements ?? (await federationElements(dir, fed, (f) => compile(readFileSync(f, 'utf8'), { filename: f })))
     const { writeFileSync, existsSync } = await import('node:fs')
     const contract = elements.modules.length ? JSON.stringify(elements, null, 2) + '\n' : null
@@ -458,7 +458,7 @@ export async function main(args) {
       writeFileSync(join(r.outDir, 'custom-elements.json'), contract)
       console.log(`custom-elements.json → ${relative(process.cwd(), join(r.outDir, 'custom-elements.json'))} (${elements.modules.flatMap((/** @type {any} */ m) => m.declarations.map((/** @type {any} */ d) => '<' + d.tagName + '>')).join(', ')})`)
     }
-    // (12 A2, D311: the build's id and its elements' contract, for a shell's @qat/federate/live)
+    // (12 A2, D311: the build's id and its elements' contract, for a shell's @qatjs/federate/live)
     const versions = join(r.outDir, 'versions.json')
     if (existsSync(file)) {
       const { createHash } = await import('node:crypto')
@@ -519,7 +519,7 @@ export async function main(args) {
   }
   if (cmd === 'check') return checkCommand(dir, rest, opt('--json'), all('--header'), opt('--profile'))
   if (cmd === 'dts') {
-    const { emitDeclarations } = await import('@qat/language')
+    const { emitDeclarations } = await import('@qatjs/language')
     const out = opt('--out') ? resolve(/** @type {string} */ (opt('--out'))) : undefined
     const written = emitDeclarations(dir, out)
     for (const f of written) console.log(f)
@@ -547,7 +547,7 @@ export async function main(args) {
       return 0
     }
     const safe = map.proposals.filter((p) => p.safe).map((p) => p.id)
-    console.log(`qat migrate --apply-map: ${safe.length} safe proposal${safe.length === 1 ? '' : 's'}, made by the conversion${safe.length ? ` (${safe.join(', ')})` : ''}`)
+    console.log(`qatjs migrate --apply-map: ${safe.length} safe proposal${safe.length === 1 ? '' : 's'}, made by the conversion${safe.length ? ` (${safe.join(', ')})` : ''}`)
   } else if (cmd === 'migrate' && (a.flag('--map') || a.flag('--apply-map'))) {
     // the React app's state flow and the Qat-shaped proposals (9c B5); --apply-map: the safe ones, then the conversion
     const { applyMap, mapJSON, mapMarkdown, mapProject } = await import('./migrate-map.js')
@@ -557,26 +557,26 @@ export async function main(args) {
       return 0
     }
     const done = applyMap(map)
-    console.log(`qat migrate --apply-map: ${done.applied.length} safe proposal${done.applied.length === 1 ? '' : 's'} applied${done.applied.length ? ` (${done.applied.join(', ')})` : ''}${done.created.length ? `; ${done.created.join(', ')} created` : ''}`)
+    console.log(`qatjs migrate --apply-map: ${done.applied.length} safe proposal${done.applied.length === 1 ? '' : 's'} applied${done.applied.length ? ` (${done.applied.join(', ')})` : ''}${done.created.length ? `; ${done.created.join(', ')} created` : ''}`)
   }
   if (cmd === 'migrate') {
     const { migrate } = await import('./migrate.js')
     const to = opt('--to') ?? 'tsx'
-    if (to !== 'tsx' && to !== 'qx') return console.error(`qat migrate: --to tsx or --to qx (got ${to})`), 1
+    if (to !== 'tsx' && to !== 'qx') return console.error(`qatjs migrate: --to tsx or --to qx (got ${to})`), 1
     return migrate(dir, { to, audit: rest.includes('--audit'), json: rest.includes('--json'), dry: rest.includes('--dry'), writePackage: rest.includes('--write-package'), keepUnconverted: rest.includes('--keep-unconverted'), ai: rest.includes('--ai'), yes: rest.includes('--yes') })
   }
   if (cmd === 'lsp') {
     if (!process.argv.some((a) => a.startsWith('--stdio') || a.startsWith('--node-ipc') || a.startsWith('--socket'))) process.argv.push('--stdio')
-    await import('@qat/language/server')
+    await import('@qatjs/language/server')
     return new Promise(() => {}) // runs until the editor disconnects
   }
   console.log(USAGE)
   return cmd ? 1 : 0
 }
 
-/** `qat verify <file> [--key pub.pem]`: its schema (any version, @qat/schemas), then its signature */
+/** `qatjs verify <file> [--key pub.pem]`: its schema (any version, @qatjs/schemas), then its signature */
 async function verifyCommand(/** @type {string} */ file, /** @type {string | undefined} */ key) {
-  const { readManifest, identify } = await import('@qat/schemas')
+  const { readManifest, identify } = await import('@qatjs/schemas')
   const { verify } = await import('./sign.js')
   const name = relative(process.cwd(), file)
   let json
@@ -607,13 +607,13 @@ async function verifyCommand(/** @type {string} */ file, /** @type {string | und
 }
 
 /**
- * `qat check`. `--json` prints the versioned envelope (check v1, D176); `--json=0` prints the bare
+ * `qatjs check`. `--json` prints the versioned envelope (check v1, D176); `--json=0` prints the bare
  * array of v0, deprecated: accepted for one minor version (the upgrade ledger's first entry).
  */
 /** the program graph made from the files as they are now (not a build's or dev's, which may be older) */
 async function freshGraph(/** @type {string} */ dir) {
   const { buildGraph } = await import('./program-graph.js')
-  const { readGraph } = await import('@qat/graph')
+  const { readGraph } = await import('@qatjs/graph')
   return readGraph((await buildGraph(dir)).text())
 }
 
@@ -626,7 +626,7 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     const { suggest } = await import('./profile.js')
     const prof = profileArg ?? (existsSync(join(dir, 'qat.profile.json')) ? join(dir, 'qat.profile.json') : null)
     const r = suggest(dir, prof ? resolve(prof) : null)
-    console.log(json ? JSON.stringify(r, null, 2) : r.map((x) => `${x.kind.padEnd(13)} ${x.target}  ${x.reason}${x.fix ? `\n${''.padEnd(14)}fix: ${x.fix}` : ''}`).join('\n') || 'qat check --suggest: nothing to suggest')
+    console.log(json ? JSON.stringify(r, null, 2) : r.map((x) => `${x.kind.padEnd(13)} ${x.target}  ${x.reason}${x.fix ? `\n${''.padEnd(14)}fix: ${x.fix}` : ''}`).join('\n') || 'qatjs check --suggest: nothing to suggest')
     return 0
   }
   if (rest.includes('--unused')) {
@@ -636,10 +636,10 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     return 0
   }
   // (--json=0 is the diagnostics array only: --unused keeps its envelope, its v0 was never an array)
-  if (legacy) console.error('qat check --json=0: the v0 array is deprecated and removed in 0.10.0; read { $schema, version, diagnostics } from --json (packages/toolchain/upgrade-ledger.json: check-json-envelope)')
+  if (legacy) console.error('qatjs check --json=0: the v0 array is deprecated and removed in 0.10.0; read { $schema, version, diagnostics } from --json (packages/toolchain/upgrade-ledger.json: check-json-envelope)')
   let diagnostics
   let count
-  // import.meta.env is typed from the .env files as they are now (env.d.ts, as qat dev writes it)
+  // import.meta.env is typed from the .env files as they are now (env.d.ts, as qatjs dev writes it)
   // (and the names are checked: a private one in client code is QX-ENV-PRIVATE, as in dev and compress)
   const { loadEnv, writeEnvTypes } = await import('./env.js')
   const env = existsSync(join(dir, 'package.json')) ? loadEnv(dir, 'development', { command: 'serve' }) : undefined
@@ -650,18 +650,18 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   if (env) await (await import('./federation.js')).writeRemoteTypes(dir).catch(() => null)
   // (a page's mode as compress builds it: its literal `mode`, else QAT_MODE, else client)
   const mode = (await import('./server-build.js')).defaultMode()
-  // policy.json (@qat/policy): can() typed (policy.d.ts) and its names checked (QX-POLICY-UNKNOWN)
+  // policy.json (@qatjs/policy): can() typed (policy.d.ts) and its names checked (QX-POLICY-UNKNOWN)
   const { loadPolicy, writePolicyTypes } = await import('./policy.js')
   const policy = loadPolicy(dir)
   if (policy) writePolicyTypes(dir, policy)
-  // locales/ (@qat/core/i18n): t() typed (i18n.d.ts) and its keys checked in every locale
+  // locales/ (@qatjs/core/i18n): t() typed (i18n.d.ts) and its keys checked in every locale
   const { i18nKeys, writeI18nTypes } = await import('./i18n.js')
   const i18n = i18nKeys(dir)
   if (i18n) writeI18nTypes(dir)
   // --policy: the audit instead — per route and component, the permissions used; the unused; the open routes
   if (rest.includes('--policy')) {
     if (!policy) {
-      console.error('qat check --policy: no policy.json (and no OpenAPI scopes from qat api)')
+      console.error('qatjs check --policy: no policy.json (and no OpenAPI scopes from qatjs api)')
       return 1
     }
     const { audit, formatAudit } = await import('./policy.js')
@@ -683,7 +683,7 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode, policy: policy?.names, i18n, strictSecrets: rest.includes('--strict-secrets') })
     count = Object.keys(sources).length
   } else {
-    const { checkAll } = await import('@qat/language')
+    const { checkAll } = await import('@qatjs/language')
     diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode, policy: policy?.names, i18n, strictSecrets: rest.includes('--strict-secrets') })
     // (the .tsx and .jsx it type-checks too: a migrated app said "0 files, 27 errors", 14 D M3)
     count = files(dir, [], true).length
@@ -710,7 +710,7 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     try {
       const graph = await freshGraph(dir)
       const r = await apiDrift({ root: dir, headers: sourceHeaders(headerFlags), graph: { nodes: graph.nodes, edges: graph.edges } })
-      if (!r.configured) console.error('qat check --api-drift: no package.json#qat.api (run qat api <source> first)')
+      if (!r.configured) console.error('qatjs check --api-drift: no package.json#qat.api (run qatjs api <source> first)')
       diagnostics = [...diagnostics, .../** @type {any[]} */ (r.diagnostics)]
     } catch (e) {
       diagnostics = [...diagnostics, /** @type {any} */ ({ file: 'package.json', line: 1, col: 1, code: 'QX-API-DRIFT', severity: 'error', message: `the API source could not be read: ${/** @type {Error} */ (e).message}` })]

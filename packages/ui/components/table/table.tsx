@@ -1,5 +1,5 @@
 // <Table> (qat/ui, 9b B2), the .tsx twin of table.qx: the same component, the same output.
-import { For, If, derived, effect, emits, mount, shallow, watch, type Events, type QatNode } from '@qat/core'
+import { For, If, derived, effect, emits, mount, shallow, watch, type Events, type QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import './table.css'
 import { say } from '../_core/core.ts'

@@ -1,5 +1,5 @@
-// qat/ui's released files, by hash (11b B1, D299): `qat upgrade` replaces a copied file only when it
-// is byte for byte one qat/ui shipped — a copy nobody changed. This writes, for every file a `qat add`
+// qat/ui's released files, by hash (11b B1, D299): `qatjs upgrade` replaces a copied file only when it
+// is byte for byte one qat/ui shipped — a copy nobody changed. This writes, for every file a `qatjs add`
 // copies (components/<folder>/<file>, theme/<file>), the sha256 of each version of it at every
 // release tag (phase-9b on, when qat/ui began, and v*), with the first tag that had it.
 //
@@ -27,14 +27,14 @@ for (const tag of tags) {
     const [meta, path] = line.split('\t')
     const blob = meta.split(' ')[2]
     const rel = path.replace(/^packages\/ui\/components\//, '').replace(/^packages\/ui\//, '')
-    // (what `qat add` never copies: the theme's scripts)
+    // (what `qatjs add` never copies: the theme's scripts)
     if (rel.startsWith('theme/') && rel.endsWith('.js')) continue
     const sha = createHash('sha256').update(git(['cat-file', 'blob', blob])).digest('hex')
     ;(files[rel] ??= {})[sha] ??= tag
   }
 }
 const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]))
-const text = JSON.stringify({ $comment: 'Written by scripts/upgrade/ui-history.mjs: each file qat add copies, the sha256 of every version a release tag had, and that tag. qat upgrade replaces only a copy that is one of them.', tags, files: sorted }, null, 1) + '\n'
+const text = JSON.stringify({ $comment: 'Written by scripts/upgrade/ui-history.mjs: each file qatjs add copies, the sha256 of every version a release tag had, and that tag. qatjs upgrade replaces only a copy that is one of them.', tags, files: sorted }, null, 1) + '\n'
 if (process.argv.includes('--check')) {
   const now = readFileSync(out, 'utf8')
   if (now !== text) (console.error('packages/toolchain/upgrade-ui.json is not current: node scripts/upgrade/ui-history.mjs'), process.exit(1))

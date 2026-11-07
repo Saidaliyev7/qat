@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/check/v1.json",
-  "title": "qat check --json",
-  "description": "The diagnostics of `qat check`: compiler, lints, the component protocol, TypeScript and federation. v0 was the `diagnostics` array itself.",
+  "title": "qatjs check --json",
+  "description": "The diagnostics of `qatjs check`: compiler, lints, the component protocol, TypeScript and federation. v0 was the `diagnostics` array itself.",
   "type": "object",
   "required": ["$schema", "version", "diagnostics"],
   "properties": {

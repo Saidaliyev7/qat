@@ -1,5 +1,5 @@
 // Phase 10a's do-not-touch gate over the repository: every component module of examples/* and of
-// the scale app, compiled as `qat compress` compiles it, hashed. Snapshot with the compiler before an
+// the scale app, compiled as `qatjs compress` compiles it, hashed. Snapshot with the compiler before an
 // optimization; compare after it: a module whose output changed must be one where the compiler says
 // it used that optimization (`meta.optimized`) — anything else is a change outside the corpus.
 //

@@ -1,8 +1,8 @@
 // The app's vault endpoint (Phase 13.2, D319), by convention: `server/vault.js`, whose default
-// export is `vault({ owner, store })` from `@qat/server/vault` — the app's own auth decides whose
-// records a request reads. `qat dev` and `qat preview` serve it at `/__qat/vault/`. Without the
-// file, `qat dev` keeps one developer's records in node_modules/.qat/vault (owner `dev`: a dev
-// server has one user); `qat preview` and a deployment have none, and a vault stays on its device.
+// export is `vault({ owner, store })` from `@qatjs/server/vault` — the app's own auth decides whose
+// records a request reads. `qatjs dev` and `qatjs preview` serve it at `/__qat/vault/`. Without the
+// file, `qatjs dev` keeps one developer's records in node_modules/.qat/vault (owner `dev`: a dev
+// server has one user); `qatjs preview` and a deployment have none, and a vault stays on its device.
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -18,7 +18,7 @@ export async function vaultEndpoint(/** @type {string} */ root, { dev = false } 
     if (!dev) return null
     const key = root + '#dev'
     if (!handlers.has(key)) {
-      const { file: files, vault } = await import('@qat/server/vault')
+      const { file: files, vault } = await import('@qatjs/server/vault')
       handlers.set(key, { at: 0, handler: vault({ owner: () => 'dev', store: files(join(root, 'node_modules/.qat/vault')) }) })
     }
     return handlers.get(key)?.handler
@@ -27,7 +27,7 @@ export async function vaultEndpoint(/** @type {string} */ root, { dev = false } 
   const had = handlers.get(file)
   if (had?.at === at) return had.handler
   const handler = (await import(pathToFileURL(file).href + '?t=' + at)).default
-  if (!handler || typeof handler.handle !== 'function') throw new Error(`server/vault.js: its default export must be vault({ owner, store }) from @qat/server/vault`)
+  if (!handler || typeof handler.handle !== 'function') throw new Error(`server/vault.js: its default export must be vault({ owner, store }) from @qatjs/server/vault`)
   handlers.set(file, { at, handler })
   return handler
 }

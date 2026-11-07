@@ -20,7 +20,7 @@ allowBuilds:
 supportedArchitectures:
   os: [ current ]
   cpu: [ current, wasm32 ]
-# (subset-font, @qat/ui's font subsetter: its harfbuzzjs range resolves to a release under two weeks old; pinned to one older — 9b B1)
+# (subset-font, @qatjs/ui's font subsetter: its harfbuzzjs range resolves to a release under two weeks old; pinned to one older — 9b B1)
 overrides:
   harfbuzzjs: 1.6.3
   # (Vue's compiler takes @babel 7; its newest are under two weeks old: held at older ones, and a

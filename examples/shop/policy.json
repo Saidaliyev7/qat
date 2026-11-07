@@ -1,5 +1,5 @@
 {
-  "$comment": "The shop's permissions (@qat/policy): can() is typed against them (policy.d.ts) and checked at compile time; the roles are what `qat check --policy` reports reach for.",
+  "$comment": "The shop's permissions (@qatjs/policy): can() is typed against them (policy.d.ts) and checked at compile time; the roles are what `qatjs check --policy` reports reach for.",
   "permissions": {
     "orders.place": "Place an order",
     "orders.cancel": "Cancel an order",

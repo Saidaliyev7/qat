@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Diagnostic, check } from '../../src/index'
 
-const table = (mode: string) => `import { router, page, layout } from '@qat/router'
+const table = (mode: string) => `import { router, page, layout } from '@qatjs/router'
 export default router({
   '/': layout('./layouts/shell.qx', {
     '/': page('./pages/home.qx', { mode: '${mode}' }),

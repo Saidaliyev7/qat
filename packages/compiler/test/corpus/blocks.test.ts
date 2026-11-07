@@ -196,8 +196,8 @@ describe('{try}', () => {
     const { vi } = await import('vitest')
     await vi.waitFor(() => expect(t.text()).toBe('error: net'))
   })
-  it('imports tryCatch from @qat/core/boundary', () => {
-    expect(qx(`export default function A() { return <p>{try}x{catch}y{/try}</p> }`).code).toContain("import { tryCatch } from '@qat/core/boundary'")
+  it('imports tryCatch from @qatjs/core/boundary', () => {
+    expect(qx(`export default function A() { return <p>{try}x{catch}y{/try}</p> }`).code).toContain("import { tryCatch } from '@qatjs/core/boundary'")
   })
 })
 
@@ -301,7 +301,7 @@ describe('a function as the result (reactive content)', () => {
 
 describe('block heads in the type-check shadow (qx2tsx)', () => {
   // examples/docs `{if (prefs.theme === 'light')}`: the compiler reads an imported signal or store
-  // in a head through u(), and so must the shadow — it dropped the head's __qx_u(…), and `qat check`
+  // in a head through u(), and so must the shadow — it dropped the head's __qx_u(…), and `qatjs check`
   // compared a Signal<string> with a string (TS2367)
   const src = `import { prefs, items } from './prefs.js'
 export default function A() {
@@ -331,7 +331,7 @@ export default function A() {
   })
 })
 
-describe('blocks inside <Head> from @qat/head are plain values: Head keeps the elements its children give (Phase 12 A5, D308)', () => {
+describe('blocks inside <Head> from @qatjs/head are plain values: Head keeps the elements its children give (Phase 12 A5, D308)', () => {
   const src = (from: string) => `import { Head } from '${from}'
 export default function P(props) {
   let n = state(1)
@@ -342,7 +342,7 @@ export default function P(props) {
   </Head></main>
 }`
   it('{if} is a conditional and {switch} a switch, read when Head reads its children', () => {
-    const { code, diagnostics } = qx(src('@qat/head'))
+    const { code, diagnostics } = qx(src('@qatjs/head'))
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([])
     expect(code).not.toContain('branch(')
     expect(code).toMatch(/\(props\.home \? _tpl\$\d+\(\) : n\(\) > 1 \? _tpl\$\d+\(\) : /)
@@ -355,7 +355,7 @@ export default function P(props) {
 
   it('in the browser: the chosen branch of each in document.head', async () => {
     document.head.innerHTML = ''
-    await app(src('@qat/head'), { home: false, slug: '/docs/state', kind: 'a' })
+    await app(src('@qatjs/head'), { home: false, slug: '/docs/state', kind: 'a' })
     await new Promise((r) => setTimeout(r, 0))
     expect([...document.head.children].map((e) => e.outerHTML)).toEqual(['<title>x</title>', '<link rel="canonical" href="/docs/state">', '<meta name="k" content="a">'])
   })

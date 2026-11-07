@@ -2,7 +2,7 @@
 // sampled route, opened directly in Chrome, loads exactly the chunks app/dist/report.json lists for
 // it, and every one of them is preloaded; a navigation adds only the next route's chunks. The
 // router's viewport prefetch (other routes' sets, on purpose) is turned off.
-//   node route-sets.mjs [--every 50]     (after `qat compress app`)
+//   node route-sets.mjs [--every 50]     (after `qatjs compress app`)
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core'
 
 const here = import.meta.dirname
 const app = join(here, 'app')
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 const every = Number(process.argv.includes('--every') ? process.argv[process.argv.indexOf('--every') + 1] : 50)
 const report = JSON.parse(readFileSync(join(app, 'dist/report.json'), 'utf8'))
 const files = new Map(report.chunks.map((c) => [c.name, '/' + c.file]))

@@ -1,8 +1,8 @@
 // Both adapters behind the one onError: what a {try} does not catch goes to Sentry and to an
 // OpenTelemetry collector (the e2e intercepts both endpoints).
-import { onError, render } from '@qat/core'
-import { sentry } from '@qat/report-sentry'
-import { otel } from '@qat/report-otel'
+import { onError, render } from '@qatjs/core'
+import { sentry } from '@qatjs/report-sentry'
+import { otel } from '@qatjs/report-otel'
 import Boom from './boom.qx'
 
 const toSentry = sentry({ dsn: `${location.protocol}//publickey@${location.host}/42`, release: 'report-cases@1' })

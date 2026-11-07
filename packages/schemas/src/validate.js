@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// A small JSON Schema (2020-12) validator: the subset @qat/schemas' own schemas use, and nothing
+// A small JSON Schema (2020-12) validator: the subset @qatjs/schemas' own schemas use, and nothing
 // else. Keywords: type, const, enum, properties, required, additionalProperties, propertyNames,
 // items, minItems, minimum, minLength, pattern, anyOf, oneOf, $ref (to #/$defs/… in the same
 // schema). Annotations (title, description, $id, $schema) are ignored. An unknown keyword throws,
@@ -37,10 +37,10 @@ export function validateSchema(schema, value) {
 function walk(s, v, path, root, out) {
   if (s === true || s == null) return
   if (s === false) return void out.push({ path, message: 'not allowed' })
-  for (const k of Object.keys(s)) if (!KEYWORDS.has(k) && !ANNOTATIONS.has(k)) throw new Error(`@qat/schemas: unsupported keyword ${k} at ${path || '/'}`)
+  for (const k of Object.keys(s)) if (!KEYWORDS.has(k) && !ANNOTATIONS.has(k)) throw new Error(`@qatjs/schemas: unsupported keyword ${k} at ${path || '/'}`)
   if (s.$ref) {
     const m = /^#\/\$defs\/([\w-]+)$/.exec(s.$ref)
-    if (!m || !root.$defs?.[m[1]]) throw new Error(`@qat/schemas: unresolvable $ref ${s.$ref}`)
+    if (!m || !root.$defs?.[m[1]]) throw new Error(`@qatjs/schemas: unresolvable $ref ${s.$ref}`)
     walk(root.$defs[m[1]], v, path, root, out)
   }
   const t = typeOf(v)

@@ -2,20 +2,20 @@
 # + typecheck, D229). It runs on GitHub since 2026-10-23 (github.com/Saidaliyev7/qat).
 #
 # Windows (windows-latest) runs: build, typecheck, lint, unit tests and size (the `check` matrix);
-# the `smoke` job: `qat dev` (start, one transform, an HMR message) and `qat compress` of the shop
+# the `smoke` job: `qatjs dev` (start, one transform, an HMR message) and `qatjs compress` of the shop
 # (scripts/ci/smoke.mjs), then the LSP test suite (packages/language); and `vsce package` (the
 # `vsix` matrix, D163). Every Windows job checks out with LF (core.autocrlf false; .gitattributes
 # says eol=lf too) and long paths on. The deterministic-build comparison stays Linux + macOS.
 #
 # Matrix (D117, D121): Node 22 and 24 × TypeScript 6 and 7 × Linux and Windows.
 #   Both jobs run the same steps (D232): install, build, scripts/ci/ts7.mjs (TS 6 against TS 7 on
-#   the shop and on a copy with one type error), typecheck, lint, test, size, and `qat check` on
+#   the shop and on a copy with one type error), typecheck, lint, test, size, and `qatjs check` on
 #   examples/shop and examples/docs. The one difference: the TS 7 job runs
 #   scripts/ci/use-typescript.mjs 7 after the build, which points the workspace's and every
-#   example's node_modules/typescript at the TS 7.0.2 the lockfile pins (@qat/language's
+#   example's node_modules/typescript at the TS 7.0.2 the lockfile pins (@qatjs/language's
 #   `typescript-7`: no download, no lockfile change). So `tsc` in the typecheck is TS 7, and every
-#   app the tests make or check resolves TS 7 (`qat check` takes the native path). The packages
-#   that use TypeScript as a library (@qat/language, the TypeScript and Prettier plugins) keep TS 6's
+#   app the tests make or check resolves TS 7 (`qatjs check` takes the native path). The packages
+#   that use TypeScript as a library (@qatjs/language, the TypeScript and Prettier plugins) keep TS 6's
 #   classic API, which TS 7 does not have.
 # Plus: the minimum Node (22.12), the shop end to end in Chrome (Linux), Bun, and deterministic
 # output (two fresh directories per OS, then Linux against macOS).
@@ -73,11 +73,11 @@ jobs:
         name: env.test timings (Windows)
         run: pnpm exec vitest run packages/toolchain/test/env.test.ts --silent=false
       - run: pnpm size # fails when a bundle budget is exceeded
-      # the examples can never fail `qat check` (compiler diagnostics + TypeScript): errors fail the job
-      - name: qat check examples/shop
-        run: node packages/toolchain/bin/qat.js check examples/shop
-      - name: qat check examples/docs
-        run: node examples/docs/copy-ui.js && node packages/toolchain/bin/qat.js check examples/docs
+      # the examples can never fail `qatjs check` (compiler diagnostics + TypeScript): errors fail the job
+      - name: qatjs check examples/shop
+        run: node packages/toolchain/bin/qatjs.js check examples/shop
+      - name: qatjs check examples/docs
+        run: node examples/docs/copy-ui.js && node packages/toolchain/bin/qatjs.js check examples/docs
 
   minimum-node:
     # D117: `engines.node` is >=22.12, so the tests run on 22.12 itself. pnpm 11 needs 22.13, so
@@ -119,7 +119,7 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
-      - run: node packages/toolchain/bin/qat.js check examples/shop
+      - run: node packages/toolchain/bin/qatjs.js check examples/shop
       - run: cd examples/shop && node build.js && npx playwright test
       - run: cd examples/shop && node footprint.js
       # every route server-rendered, statically rendered, as islands (Phase 7a): the same suite
@@ -128,22 +128,22 @@ jobs:
       - run: cd examples/shop && QAT_MODE=island npx playwright test
       # render modes in Chrome: never rebuild, prioritized resume on a throttled CPU, DSD, streaming
       - run: cd examples/ssr && npx playwright test
-      # import.meta.glob and a module worker, in qat dev and in the build (Phase 7b)
+      # import.meta.glob and a module worker, in qatjs dev and in the build (Phase 7b)
       - run: cd examples/build-targets && npx playwright test && QAT_SERVER=preview npx playwright test
-      # qat compress --lib: a Qat library used by a React app through its Custom Elements
+      # qatjs compress --lib: a Qat library used by a React app through its Custom Elements
       - run: cd examples/lib-react && npx playwright test
       # the error adapters (B5): the .qx line in Sentry's frames and OpenTelemetry's stack, in dev and in a --sourcemap build
       - run: cd examples/report-cases && npx playwright test && QAT_SERVER=preview npx playwright test
       # Phase 7b's bundler mechanisms: locale-split messages per route and locale, an audience build (dist/officer/)
-      - run: node packages/toolchain/bin/qat.js check examples/bundle-cases
+      - run: node packages/toolchain/bin/qatjs.js check examples/bundle-cases
       - run: cd examples/bundle-cases && npx playwright test
-      # the devtools panel (Phase 8 B5) in qat dev --devtools: every tab on the shop and its resource
+      # the devtools panel (Phase 8 B5) in qatjs dev --devtools: every tab on the shop and its resource
       # count across navigation; the fixtures (QX-RESOURCE-GROWTH, explain down to validationMessage)
       - run: cd examples/shop && npx playwright test -c playwright.devtools.config.js
-      - run: node packages/toolchain/bin/qat.js check examples/devtools-cases
+      - run: node packages/toolchain/bin/qatjs.js check examples/devtools-cases
       - run: cd examples/devtools-cases && npx playwright test
-      # 9b B5: an orders page from qat/ui, added as an app adds it (qat add), server-rendered, on a desktop and a phone, axe
-      - run: cd examples/admin && node ../../packages/toolchain/bin/qat.js add button shell input select table badge avatar breadcrumb dialog list timeline toggle toast empty --qx --force && node ../../packages/toolchain/bin/qat.js check . && npx playwright test
+      # 9b B5: an orders page from qat/ui, added as an app adds it (qatjs add), server-rendered, on a desktop and a phone, axe
+      - run: cd examples/admin && node ../../packages/toolchain/bin/qatjs.js add button shell input select table badge avatar breadcrumb dialog list timeline toggle toast empty --qx --force && node ../../packages/toolchain/bin/qatjs.js check . && npx playwright test
 
   workerd:
     # The edge builds in workerd, Cloudflare's runtime (D207), through miniflare (a pinned
@@ -152,7 +152,7 @@ jobs:
     # build (nodejs_compat), and a federated shell built for edge and for edge-cloudflare rendering
     # examples/federation/account through /__qat/fragment (in time, late, and an ssr: 'import'
     # mount the edge build leaves to the browser). serve.mjs builds and runs them.
-    # (D214) It runs only when what it tests changed: @qat/server, the edge adapters, the router's
+    # (D214) It runs only when what it tests changed: @qatjs/server, the edge adapters, the router's
     # server entry, federation's server path, or the job itself. workerd's binary (~100 MB) is cached
     # under its version, the one examples/workerd/package.json pins.
     name: workerd · edge builds · node 22 · ubuntu
@@ -235,9 +235,9 @@ jobs:
         run: echo "no edge-related change; the vercel-edge job is skipped (D214)"
 
   smoke:
-    # the qat CLI on each OS (scripts/ci/smoke.mjs, run by Node): `qat dev examples/shop` starts,
+    # the qat CLI on each OS (scripts/ci/smoke.mjs, run by Node): `qatjs dev examples/shop` starts,
     # serves / with the import map and one .qx module compiled, and its HMR socket sends an update
-    # when that file changes; `qat compress examples/shop` writes hashed chunks whose URLs all use
+    # when that file changes; `qatjs compress examples/shop` writes hashed chunks whose URLs all use
     # `/` and exist. Then the LSP test suite: the language server over stdio (lsp.test.ts) and the
     # rest of packages/language. Linux is the baseline the Windows run is read against.
     name: smoke · dev, compress, lsp · ${{ matrix.os }}
@@ -260,17 +260,17 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
-      - name: qat dev (start, one transform, an HMR message) and qat compress examples/shop
+      - name: qatjs dev (start, one transform, an HMR message) and qatjs compress examples/shop
         run: node scripts/ci/smoke.mjs
       - name: the LSP test suite (packages/language)
         run: pnpm exec vitest run packages/language
 
   deterministic:
     # Deterministic output (Phase 7b, additions §6.2.1): on each OS, the shop is built twice in two
-    # fresh directories with `qat compress --no-cache` (client, and server-rendered with prerendered
+    # fresh directories with `qatjs compress --no-cache` (client, and server-rendered with prerendered
     # pages) and the two dist/ folders must be byte for byte equal (scripts/ci/deterministic.mjs);
     # the outputs are kept, and the next job diffs Linux against macOS and against Windows (D233: a
-    # chunk plan that differs on one OS — Windows' packageOf, which saw @qat/* as the app's own
+    # chunk plan that differs on one OS — Windows' packageOf, which saw @qatjs/* as the app's own
     # modules — must fail there, not only in a test that happens to look).
     name: deterministic · ${{ matrix.os }}
     strategy:
@@ -359,7 +359,7 @@ jobs:
           if-no-files-found: error
 
   bun:
-    # the qat CLI under Bun: `qat dev` starts and serves / and a .qx module, `qat compress` builds
+    # the qat CLI under Bun: `qatjs dev` starts and serves / and a .qx module, `qatjs compress` builds
     # the shop (scripts/bun-smoke.mjs). Installed and built with pnpm on Node, run by Bun.
     name: bun · smoke
     runs-on: ubuntu-latest

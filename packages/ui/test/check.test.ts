@@ -1,5 +1,5 @@
-// qat/ui passes `qat check` (9b B4): the whole set as an app has it — the gallery, every component
-// copied as `qat add` copies it — with zero diagnostics: no unknown class or token in the theme, no
+// qat/ui passes `qatjs check` (9b B4): the whole set as an app has it — the gallery, every component
+// copied as `qatjs add` copies it — with zero diagnostics: no unknown class or token in the theme, no
 // type error in either surface, no lint. (In a copy of the gallery under test/.out: the gallery's own
 // src/ui is read by other suites while this one runs.)
 import { cpSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'

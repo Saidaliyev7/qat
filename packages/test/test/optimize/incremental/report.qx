@@ -1,6 +1,6 @@
 // (10b B6) filter → map → reduce(sum), and a filter's length, over 600 rows: a price, a quantity
 // across the filter's edge (left, entered), a push, a splice
-import { sum } from '@qat/core/collections'
+import { sum } from '@qatjs/core/collections'
 
 export default function Report() {
   let rows = state(Array.from({ length: 600 }, (_, i) => ({ id: i, price: (i * 7) % 50, qty: i % 4 })))

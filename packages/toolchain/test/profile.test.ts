@@ -1,10 +1,10 @@
-// 10b B4, D289: the local build profile — what `qat dev --count` adds up (profile/v1), what
-// `qat compress --profile` decides from it (in report.json, with each reason), and the gate: on the
+// 10b B4, D289: the local build profile — what `qatjs dev --count` adds up (profile/v1), what
+// `qatjs compress --profile` decides from it (in report.json, with each reason), and the gate: on the
 // shop, with a recorded dev profile, no route's initial chunk set grows.
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { validate } from '@qat/schemas'
+import { validate } from '@qatjs/schemas'
 import { addCounts } from '../src/dev.js'
 import { decisions, readProfile, suggest } from '../src/profile.js'
 import { compress } from '../src/compress.js'
@@ -14,7 +14,7 @@ const fixture = join(import.meta.dirname, 'fixtures/shop-profile.json')
 const tmp = join(import.meta.dirname, '.out/profile')
 
 describe('the local profile', () => {
-  it('qat dev --count adds sessions up: counters only, profile/v1', () => {
+  it('qatjs dev --count adds sessions up: counters only, profile/v1', () => {
     rmSync(tmp, { recursive: true, force: true })
     mkdirSync(tmp, { recursive: true })
     addCounts(tmp, { visits: { '/': 1, '/cart': 1 }, transitions: { '/ -> /cart': 1 }, components: { 'src/a.qx#A': { rendered: 2, visible: 1 } } })
@@ -44,7 +44,7 @@ describe('the local profile', () => {
     expect(new Set(report.decisions.map((d: any) => d.by))).toEqual(new Set(['plan', 'profile']))
     void a, void b
   }, 120_000)
-  it('qat check --suggest: from the profile, a component mostly unseen', () => {
+  it('qatjs check --suggest: from the profile, a component mostly unseen', () => {
     expect(suggest(join(repo, 'examples/shop'), fixture)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'lazy-visible', target: 'src/components/tabs.qx#Panel' })]))
   })
 })

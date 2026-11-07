@@ -1,5 +1,5 @@
 // <Breadcrumb> (qat/ui, 9b B2 wave 3), the .tsx twin of breadcrumb.qx: the same component, the same output.
-import { For, If, derived, type QatHref } from '@qat/core'
+import { For, If, derived, type QatHref } from '@qatjs/core'
 import { Menu } from '../menu/menu.tsx'
 import './breadcrumb.css'
 import { say } from '../_core/core.ts'

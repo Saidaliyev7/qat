@@ -1,6 +1,6 @@
 // Secrets in an app (Phase 13.1, D318): its modules under src/, read once. When one of them uses
-// @qat/core/secret or a vault store, `qat compress` checks where every secret flows before it builds (an
-// error stops it, as `qat check` reports it), and both builds — compress and dev — compile with
+// @qatjs/core/secret or a vault store, `qatjs compress` checks where every secret flows before it builds (an
+// error stops it, as `qatjs check` reports it), and both builds — compress and dev — compile with
 // `secrets`, so what the markup shows is revealed in its own view.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -20,15 +20,15 @@ export function appSources(/** @type {string} */ root) {
   return out
 }
 
-/** does the app use secrets (@qat/core/secret, a vault store) */
+/** does the app use secrets (@qatjs/core/secret, a vault store) */
 export async function usesSecrets(/** @type {string} */ root) {
-  const { usesSecrets } = await import('@qat/compiler')
+  const { usesSecrets } = await import('@qatjs/compiler')
   return usesSecrets(appSources(root))
 }
 
-/** the secret errors of the app (what stops `qat compress`), as lines */
+/** the secret errors of the app (what stops `qatjs compress`), as lines */
 export async function secretErrors(/** @type {string} */ root) {
-  const { secretDiagnostics, usesSecrets } = await import('@qat/compiler')
+  const { secretDiagnostics, usesSecrets } = await import('@qatjs/compiler')
   const sources = appSources(root)
   if (!usesSecrets(sources)) return []
   return secretDiagnostics(sources)
@@ -41,7 +41,7 @@ export async function secretErrors(/** @type {string} */ root) {
  * index.html's policy, inline handlers, `javascript:` URLs, foreign scripts without integrity
  */
 export async function checkVaultPage(/** @type {string} */ root) {
-  const { usesVault, vaultInShell, vaultPage } = await import('@qat/compiler')
+  const { usesVault, vaultInShell, vaultPage } = await import('@qatjs/compiler')
   if (!usesVault(appSources(root))) return []
   const html = join(root, 'index.html')
   const out = existsSync(html) ? vaultPage(readFileSync(html, 'utf8')) : []

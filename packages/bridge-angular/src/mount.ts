@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * The remote side of `@qat/bridge-angular` for a remote qat builds (Phase 10 B3): an expose exports
+ * The remote side of `@qatjs/bridge-angular` for a remote qat builds (Phase 10 B3): an expose exports
  * `adapter(Component)`, behind the bridge contract the shell's `define` mounts. The Angular runtime
  * is the page's one copy (the import map's, shared by every Angular remote), and so is the
  * application: one zoneless Angular app for every Angular remote on the page.

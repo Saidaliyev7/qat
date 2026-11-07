@@ -25,4 +25,4 @@ export function stripTypes(text: string): string {
 
 /** path of the environment declarations every shadow references */
 // (string paths, not `new URL`: DOM test environments replace the global URL class)
-export const QX_ENV = import.meta.url.startsWith('file:') ? join(dirname(fileURLToPath(import.meta.url)), '../types/qx-env.d.ts') : '@qat/compiler/qx-env.d.ts' // bundled elsewhere: callers pass `env`
+export const QX_ENV = import.meta.url.startsWith('file:') ? join(dirname(fileURLToPath(import.meta.url)), '../types/qx-env.d.ts') : '@qatjs/compiler/qx-env.d.ts' // bundled elsewhere: callers pass `env`

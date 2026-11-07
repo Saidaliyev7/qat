@@ -1,4 +1,4 @@
-import { params } from '@qat/router'
+import { params } from '@qatjs/router'
 
 export default function Member() {
   const p = params()

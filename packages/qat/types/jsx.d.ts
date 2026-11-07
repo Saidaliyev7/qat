@@ -1,6 +1,6 @@
 /**
- * Qat's JSX types (fix prompt B2). Used by `.qx` shadow files (through `@qat/compiler`'s
- * `qx-env.d.ts`) and by `.tsx` files with `"jsxImportSource": "@qat/core"`.
+ * Qat's JSX types (fix prompt B2). Used by `.qx` shadow files (through `@qatjs/compiler`'s
+ * `qx-env.d.ts`) and by `.tsx` files with `"jsxImportSource": "@qatjs/core"`.
  */
 
 /** Anything a component or block may render. A function is reactive content. */
@@ -214,7 +214,7 @@ export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, N
   }>
 /**
  * One object type per tag instead of an intersection of four: TypeScript checks each JSX element's
- * attributes against it once (Phase 5 scale test: ~17% of `qat check` on a JSX-heavy app).
+ * attributes against it once (Phase 5 scale test: ~17% of `qatjs check` on a JSX-heavy app).
  */
 type Flat<T> = { [K in keyof T]: T[K] }
 
@@ -225,7 +225,7 @@ declare global {
    */
   interface QatRoutes {}
   /**
-   * A shell's federated remotes' elements, declared by the generated `remotes.d.ts` (`qat check`,
+   * A shell's federated remotes' elements, declared by the generated `remotes.d.ts` (`qatjs check`,
    * Phase 10 B3) from each remote's custom-elements.json:
    * `interface QatRemoteElements { 'vuewidgets-stars': RemoteElement<{ value: number }, { rate: number }> }`.
    * A prop or an event the remote does not declare is then a type error.

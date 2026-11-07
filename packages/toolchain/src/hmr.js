@@ -145,6 +145,6 @@ export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reload
     const t = Date.now()
     const p0 = performance.now()
     if (!hmr) return tx.invalidate(file), post({ kind: 'reload', file: rel(file) })
-    queue = queue.then(() => update(file, t, p0)).catch((e) => post({ kind: 'error', file: rel(file), diagnostics: [{ code: 'qat dev', message: String(e?.stack ?? e), line: 0, col: 0 }], t }))
+    queue = queue.then(() => update(file, t, p0)).catch((e) => post({ kind: 'error', file: rel(file), diagnostics: [{ code: 'qatjs dev', message: String(e?.stack ?? e), line: 0, col: 0 }], t }))
   }
 }

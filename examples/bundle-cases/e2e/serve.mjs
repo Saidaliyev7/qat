@@ -1,4 +1,4 @@
-// The e2e servers: the full build (dist/), the officer audience's (dist/officer/) and `qat dev`, each
+// The e2e servers: the full build (dist/), the officer audience's (dist/officer/) and `qatjs dev`, each
 // on the port playwright.config.js picked (scripts/test/free-port.mjs).
 import { compress } from '../../../packages/toolchain/src/compress.js'
 import { dev } from '../../../packages/toolchain/src/dev.js'

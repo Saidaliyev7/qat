@@ -1,4 +1,4 @@
-// The devtools' Federation tab (Phase 8 B5, playwright.devtools.config.js): the shell in `qat dev
+// The devtools' Federation tab (Phase 8 B5, playwright.devtools.config.js): the shell in `qatjs dev
 // --devtools` and its built remotes — each remote, the versions it shares, the import map's scopes,
 // and which shell routes import each remote's exposes (the program graph's edges).
 import { expect, test } from '@playwright/test'

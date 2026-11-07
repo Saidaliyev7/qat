@@ -1,4 +1,4 @@
-// `qat migrate` for Angular (Phase 10 B2): an Angular 17+ standalone app to Qat.
+// `qatjs migrate` for Angular (Phase 10 B2): an Angular 17+ standalone app to Qat.
 //
 //   - a component (class + template) → a `.qx` component: signals → `state`/`derived`, inputs →
 //     props, outputs → `emit`, `inject()`/constructor services → the service's module singleton,
@@ -9,15 +9,15 @@
 //     `pipe(map|tap|catchError|switchMap|finalize)` and `subscribe`, `combineLatest` of requests,
 //     `BehaviorSubject` as state, `toSignal`, `takeUntil(Destroyed)`), anything else `// TODO:qat`
 //     naming the operator;
-//   - reactive forms → @qat/form, `translate`/`jhiTranslate` → @qat/core/i18n's `t`, Angular Material's
-//     common components → HTML and qat/ui, the routes → @qat/router.
+//   - reactive forms → @qatjs/form, `translate`/`jhiTranslate` → @qatjs/core/i18n's `t`, Angular Material's
+//     common components → HTML and qat/ui, the routes → @qatjs/router.
 //
 // Each construct met is counted, converted or not: the coverage is what was automatic, and every
 // unconverted one names the Angular feature or RxJS pattern.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { parseSync } from 'oxc-parser'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { PIPES_MODULE, convertExpr, splitTop } from './expr.js'
 import { ngForParams, parseTemplate } from './template.js'
 import { MATERIAL, materialElement, menusOf } from './material.js'
@@ -176,8 +176,8 @@ function convertAll(dir, o, kept) {
   // the helpers the converted code imports
   const helpers = join(root, 'qat-migrate')
   if (results.some((r) => /qat-migrate\/pipes\.js/.test(r.code ?? ''))) results.push({ file: join(helpers, 'pipes.js'), out: join(helpers, 'pipes.js'), code: PIPES_MODULE, constructs: [], todos: [], generated: true })
-  if (results.some((r) => /qat-migrate\/outlet\.qx/.test(r.code ?? ''))) results.push({ file: join(helpers, 'outlet.qx'), out: join(helpers, 'outlet.qx'), code: `// Written by qat migrate: a route group without a component of its own (Angular's children\n// of a path with no component) renders its child here\nexport default function Outlet() {\n  return <qat-outlet />\n}\n`, constructs: [], todos: [], generated: true })
-  if (results.some((r) => /qat-migrate\/snack-bar\.js/.test(r.code ?? ''))) results.push({ file: join(helpers, 'snack-bar.js'), out: join(helpers, 'snack-bar.js'), code: `// Written by qat migrate: MatSnackBar's open() on qat/ui's toast (\`qat add toast\`; put <Toaster /> once near the root)\nimport { toast } from '../ui/toast/toast.qx'\n\nexport const snackBar = {\n  open(message, action, config = {}) {\n    toast({ title: String(message), duration: config.duration, ...(action ? { action: { label: String(action), run: () => {} } } : {}) })\n  },\n}\n`, constructs: [], todos: [], generated: true })
+  if (results.some((r) => /qat-migrate\/outlet\.qx/.test(r.code ?? ''))) results.push({ file: join(helpers, 'outlet.qx'), out: join(helpers, 'outlet.qx'), code: `// Written by qatjs migrate: a route group without a component of its own (Angular's children\n// of a path with no component) renders its child here\nexport default function Outlet() {\n  return <qat-outlet />\n}\n`, constructs: [], todos: [], generated: true })
+  if (results.some((r) => /qat-migrate\/snack-bar\.js/.test(r.code ?? ''))) results.push({ file: join(helpers, 'snack-bar.js'), out: join(helpers, 'snack-bar.js'), code: `// Written by qatjs migrate: MatSnackBar's open() on qat/ui's toast (\`qatjs add toast\`; put <Toaster /> once near the root)\nimport { toast } from '../ui/toast/toast.qx'\n\nexport const snackBar = {\n  open(message, action, config = {}) {\n    toast({ title: String(message), duration: config.duration, ...(action ? { action: { label: String(action), run: () => {} } } : {}) })\n  },\n}\n`, constructs: [], todos: [], generated: true })
   for (const pk of Object.values(PACKAGE_ELEMENTS)) if (results.some((r) => r.code?.includes(`qat-migrate/${pk.file}`))) results.push({ file: join(helpers, pk.file), out: join(helpers, pk.file), code: pk.code, constructs: [], todos: [], generated: true })
   if (results.some((r) => /qat-migrate\/lifecycle\.js/.test(r.code ?? ''))) results.push({ file: join(helpers, 'lifecycle.js'), out: join(helpers, 'lifecycle.js'), code: LIFECYCLE_MODULE, constructs: [], todos: [], generated: true })
   if (results.some((r) => /qat-migrate\/forms\.js/.test(r.code ?? ''))) results.push({ file: join(helpers, 'forms.js'), out: join(helpers, 'forms.js'), code: FORMS_MODULE, constructs: [], todos: [], generated: true })
@@ -218,7 +218,7 @@ function convertAll(dir, o, kept) {
     if (!r.code || !project.parsed.has(r.file)) continue
     if (/\.asReadonly\(\)/.test(r.code)) {
       r.code = r.code.replace(/((?:this\.)?[\w$]+)\.asReadonly\(\)/g, (/** @type {string} */ _, /** @type {string} */ x) => (r.constructs.push({ kind: 'signal asReadonly()', auto: true }), `computed(() => ${x}())`))
-      if (!/import \{[^}]*\bcomputed\b[^}]*\} from '@qat\/core'/.test(r.code)) r.code = `import { computed } from '@qat/core'\n` + r.code
+      if (!/import \{[^}]*\bcomputed\b[^}]*\} from '@qatjs\/core'/.test(r.code)) r.code = `import { computed } from '@qatjs/core'\n` + r.code
     }
     const body = r.code.split('\n').filter((/** @type {string} */ l) => !/^\s*import\b/.test(l)).join('\n')
     /** @type {Map<string, string[]>} */ const back = new Map()
@@ -337,7 +337,7 @@ function categoryOf(/** @type {string} */ kind) {
 // ---------------------------------------------------------------- the HTTP helper
 
 /** HttpClient's calls, as promises (what the converted services return) */
-const HTTP_MODULE = `// Written by qat migrate: HttpClient's calls as promises of the response's JSON — what the
+const HTTP_MODULE = `// Written by qatjs migrate: HttpClient's calls as promises of the response's JSON — what the
 // converted services return, and what \`load\` takes. Angular's interceptors run as they were
 // written, with \`http.use(fn)\`: \`fn(req, next)\`, \`req.clone({ url, setHeaders, … })\`, and
 // \`next(req)\` a promise of the response (the first used is the outermost, as in withInterceptors).
@@ -826,7 +826,7 @@ function convertServiceFile(/** @type {string} */ file, /** @type {string} */ te
     body = body.replace(/\bthis\.([\w$]+)\b/g, (m, n) => (services.has(n) ? /** @type {string} */ (services.get(n)) : angular.has(n) ? /** @type {string} */ (angular.get(n)) : m))
     body = rewriteRx(body, { construct, todo, env, mode: 'handler', used })
     body = angularApis(body, used, construct)
-    for (const l of new Set([...body.matchAll(/\b__(router|route|fb|i18n|destroy|none)\b/g)].map((x) => x[1]))) construct(`Angular ${l} API`, false), todo(`an Angular ${l} call the converter does not know: its @qat/router or qat counterpart`)
+    for (const l of new Set([...body.matchAll(/\b__(router|route|fb|i18n|destroy|none)\b/g)].map((x) => x[1]))) construct(`Angular ${l} API`, false), todo(`an Angular ${l} call the converter does not know: its @qatjs/router or qat counterpart`)
     outer.push({ start: cls.body.start, end: cls.body.end, text: body })
     singletons.push(cls.id.name)
   }
@@ -834,7 +834,7 @@ function convertServiceFile(/** @type {string} */ file, /** @type {string} */ te
   for (const e of outer.sort((x, y) => y.start - x.start)) code = code.slice(0, e.start) + e.text + code.slice(e.end)
   const reparsed = safeParse(file, code)
   code = reparsed ? rewriteImports(code, reparsed, file, project) : code
-  const needs = (used.has('navigate') ? `import { navigate } from '@qat/router'\n` : '') + injectImports(code, file, project)
+  const needs = (used.has('navigate') ? `import { navigate } from '@qatjs/router'\n` : '') + injectImports(code, file, project)
   code = tidy(needs + code) + singletons.filter((n) => !project.provided.has(n)).map((n) => `\n/** the app's one ${n} (providedIn: 'root') */\nexport const ${camel(n)} = new ${n}()\n`).join('')
   return { out: file, code, constructs, todos }
 }
@@ -873,11 +873,11 @@ function injected(/** @type {string} */ t, /** @type {any} */ project, /** @type
   if (info?.kind === 'service') return construct('inject (the app’s service)', true), { service: true, as: camel(t) }
   if (project.tokens.has(t)) return project.tokens.get(t) ? (construct('inject (a token with a root factory) → its constant', true), { service: false, as: t }) : (construct('inject (a token) → inject()', true), { service: false, as: `inject(${t})`, local: true })
   if (t === 'HttpClient') return construct('HttpClient → the http helper', true), { service: false, as: 'http' }
-  if (t === 'Router') return construct('inject Router → @qat/router', true), { service: false, as: '__router' }
+  if (t === 'Router') return construct('inject Router → @qatjs/router', true), { service: false, as: '__router' }
   if (t === 'ActivatedRoute') return construct('inject ActivatedRoute → params()', true), { service: false, as: '__route' }
   if (t === 'DestroyRef') return construct('inject DestroyRef (cleanup is automatic)', true), { service: false, as: '__destroy' }
-  if (t === 'FormBuilder' || t === 'NonNullableFormBuilder') return construct('inject FormBuilder → @qat/form', true), { service: false, as: '__fb' }
-  if (t === 'TranslateService') return construct('inject TranslateService → @qat/core/i18n', true), { service: false, as: '__i18n' }
+  if (t === 'FormBuilder' || t === 'NonNullableFormBuilder') return construct('inject FormBuilder → @qatjs/form', true), { service: false, as: '__fb' }
+  if (t === 'TranslateService') return construct('inject TranslateService → @qatjs/core/i18n', true), { service: false, as: '__i18n' }
   if (t === 'FaIconLibrary') return construct('inject FaIconLibrary → svg-core library', true), { service: false, as: '__faLibrary' }
   if (t === 'MatSnackBar') return construct('inject MatSnackBar → qat/ui toast', true), { service: false, as: '__snackBar' }
   if (t === 'ChangeDetectorRef' || t === 'NgZone' || t === 'ElementRef' || t === 'Renderer2' || t === 'Injector') return construct(`inject ${t} (not needed: Qat updates the DOM itself)`, true), { service: false, as: '__none' }
@@ -900,15 +900,15 @@ function injectImports(/** @type {string} */ code, /** @type {string} */ file, /
     }
   }
   if (!component && /(^|[^\w$.])routeChanged\(\)/.test(code) && !/import \{[^}]*\brouteChanged\b/.test(code)) lines.push(`import { routeChanged } from ${JSON.stringify(helperPath(file, project, 'router.js'))}`)
-  if (!component && /(^|[^\w$.])params\(\)/.test(code) && !/import \{[^}]*\bparams\b/.test(code)) lines.push(`import { params } from '@qat/router'`)
+  if (!component && /(^|[^\w$.])params\(\)/.test(code) && !/import \{[^}]*\bparams\b/.test(code)) lines.push(`import { params } from '@qatjs/router'`)
   if (/(^|[^\w$.])faLibrary\.add\(/.test(code)) lines.push(`import { library as faLibrary } from '@fortawesome/fontawesome-svg-core'`)
   if (/\b__snackBar\b/.test(code)) lines.push(`import { snackBar as __snackBar } from ${JSON.stringify(helperPath(file, project, 'snack-bar.js'))}`)
   const needsHttp = /(^|[^\w$.])http\s*\.\s*(get|post|put|delete|patch|request)\b/.test(code) && !/import \{ http \}/.test(code)
   const needsParams = /\bHttpParams\b/.test(code) && !/import \{[^}]*\bHttpParams\b/.test(code)
   if (needsHttp || needsParams) lines.push(`import { ${[needsHttp && 'http', needsParams && 'HttpParams'].filter(Boolean).join(', ')} } from ${JSON.stringify(helperPath(file, project, 'http.js'))}`)
-  const qat = ['signal', 'computed', 'effect', 'untrack'].filter((n) => (n === 'signal' || !component) && new RegExp(`(^|[^\\w$.])${n}(<(?:[^<>]|<[^<>]*>)*>)?\\(`).test(code) && !new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\} from '@qat/core'`).test(code))
-  if (qat.length && !/\.qx$/.test(file)) lines.push(`import { ${qat.join(', ')} } from '@qat/core'`)
-  else if (qat.includes('signal')) lines.push(`import { signal } from '@qat/core'`)
+  const qat = ['signal', 'computed', 'effect', 'untrack'].filter((n) => (n === 'signal' || !component) && new RegExp(`(^|[^\\w$.])${n}(<(?:[^<>]|<[^<>]*>)*>)?\\(`).test(code) && !new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\} from '@qatjs/core'`).test(code))
+  if (qat.length && !/\.qx$/.test(file)) lines.push(`import { ${qat.join(', ')} } from '@qatjs/core'`)
+  else if (qat.includes('signal')) lines.push(`import { signal } from '@qatjs/core'`)
   return lines.length ? lines.join('\n') + '\n' : ''
 }
 
@@ -949,7 +949,7 @@ function convertPlainFile(/** @type {string} */ file, /** @type {string} */ text
     c('interceptor (functional) → http.use()', true)
     const used = new Set()
     let code = convertGuardCode(rewriteImports(text, ast, file, project), project, c, (t) => todos.push(t), used, new Set(['next']))
-    code = [used.has('navigate') ? `import { navigate } from '@qat/router'` : '', injectImports(code, file, project).trim(), code].filter(Boolean).join('\n')
+    code = [used.has('navigate') ? `import { navigate } from '@qatjs/router'` : '', injectImports(code, file, project).trim(), code].filter(Boolean).join('\n')
     return { out: file, code: tidy(code), constructs, todos }
   }
   if (/export const [\w$]+\s*:\s*(?:CanActivateFn|CanActivateChildFn|CanMatchFn|ResolveFn<[^=]*>)\s*=\s*\(|const [\w$]+\s*=\s*\([^)]*ActivatedRouteSnapshot/.test(text) || (/\binject\(\s*Router\s*\)/.test(text) && /export const [\w$]+\s*=\s*\(/.test(text) && !/CanDeactivateFn/.test(text))) {
@@ -957,8 +957,8 @@ function convertPlainFile(/** @type {string} */ file, /** @type {string} */ text
     const used = new Set()
     const c = (/** @type {string} */ k, /** @type {boolean} */ a) => constructs.push({ kind: k, auto: a })
     let code = convertGuardCode(rewriteImports(text, ast, file, project), project, c, (t) => todos.push(t), used)
-    code = [used.has('navigate') ? `import { navigate } from '@qat/router'` : '', used.has('urlTree') ? `import { urlTree } from ${JSON.stringify(helperPath(file, project, 'router.js'))}` : '', injectImports(code, file, project).trim(), code].filter(Boolean).join('\n')
-    if (/\bstate\.url\b/.test(code)) c('guard reads the target URL (state.url: the current one in Qat)', false), todos.push('`state.url` in a guard: @qat/router runs the guard before the URL changes, so it is the current URL, not the target')
+    code = [used.has('navigate') ? `import { navigate } from '@qatjs/router'` : '', used.has('urlTree') ? `import { urlTree } from ${JSON.stringify(helperPath(file, project, 'router.js'))}` : '', injectImports(code, file, project).trim(), code].filter(Boolean).join('\n')
+    if (/\bstate\.url\b/.test(code)) c('guard reads the target URL (state.url: the current one in Qat)', false), todos.push('`state.url` in a guard: @qatjs/router runs the guard before the URL changes, so it is the current URL, not the target')
     c(/ResolveFn/.test(text) ? 'route resolver (functional)' : 'route guard (functional)', true)
     return { out: file, code: tidy(code), constructs, todos }
   }
@@ -974,7 +974,7 @@ function convertPlainFile(/** @type {string} */ file, /** @type {string} */ text
     let cfgSpec = cfgFile ? posix(relative(dirname(file), cfgFile)) : ''
     if (cfgSpec && !cfgSpec.startsWith('.')) cfgSpec = './' + cfgSpec
     const hasInit = !!cfgFile && /provideAppInitializer/.test(project.parsed.get(cfgFile).text)
-    return { out: file.replace(/\.ts$/, '.js'), code: `// Written by qat migrate: the app starts here (bootstrapApplication → render)\nimport { render } from '@qat/core'\n${cfgSpec ? `import ${hasInit ? `{ initializers } from ` : ''}${JSON.stringify(cfgSpec)}\n` : ''}import routes from ${JSON.stringify(routesSpec)}\n${hasInit ? '\nfor (const init of initializers) init()\n' : ''}\nrender(routes, document.getElementById('app'))\n`, constructs, todos }
+    return { out: file.replace(/\.ts$/, '.js'), code: `// Written by qatjs migrate: the app starts here (bootstrapApplication → render)\nimport { render } from '@qatjs/core'\n${cfgSpec ? `import ${hasInit ? `{ initializers } from ` : ''}${JSON.stringify(cfgSpec)}\n` : ''}import routes from ${JSON.stringify(routesSpec)}\n${hasInit ? '\nfor (const init of initializers) init()\n' : ''}\nrender(routes, document.getElementById('app'))\n`, constructs, todos }
   }
   if (/ApplicationConfig/.test(text)) return convertAppConfig(file, text, ast, project)
   // an InjectionToken: a root factory's value, or a key for provide/inject
@@ -1018,7 +1018,7 @@ function convertAppConfig(/** @type {string} */ file, /** @type {string} */ text
   for (let i = 0; i < inits.length; i++) c('app initializer → run before render', true)
   const initCode = inits.map((t) => convertSetup(conv(t), project, c, used))
   const lines = [
-    `// Written by qat migrate from ${basename(file)}: the app's HTTP interceptors (in their order) and its initializers`,
+    `// Written by qatjs migrate from ${basename(file)}: the app's HTTP interceptors (in their order) and its initializers`,
     `import { http } from ${JSON.stringify(helperPath(file, project, 'http.js'))}`,
     ...list.filter((n) => importOf.has(n)).map((n) => importLineOf(specOf.get(n), convertedPath(file, importOf.get(n), project))),
     ...[...importOf].filter(([n, sp]) => sp.startsWith('.') && !list.includes(n) && new RegExp(`\\b${n}\\b`).test(helpers + initCode.join(''))).map(([n, sp]) => importLineOf(specOf.get(n), convertedPath(file, sp, project))),
@@ -1045,7 +1045,7 @@ const safeParse = (/** @type {string} */ file, /** @type {string} */ code) => {
 
 // ---------------------------------------------------------------- routes
 
-/** an Angular `Routes` array → @qat/router's table (routes.js beside it; app.routes.ts is the root one) */
+/** an Angular `Routes` array → @qatjs/router's table (routes.js beside it; app.routes.ts is the root one) */
 function convertRoutesFile(/** @type {string} */ file, /** @type {string} */ text, /** @type {any} */ ast, /** @type {any} */ project) {
   /** @type {any[]} */ const constructs = []
   /** @type {string[]} */ const todos = []
@@ -1158,16 +1158,16 @@ function convertRoutesFile(/** @type {string} */ file, /** @type {string} */ tex
     const gText = local.map((/** @type {any} */ st) => text.slice(st.start, st.end)).join('\n\n')
     const converted = convertGuardCode(gText, project, (k, a) => constructs.push({ kind: k, auto: a }), (t) => todos.push(t), gUsed)
     const head = [
-      gUsed.has('navigate') ? `import { navigate } from '@qat/router'` : '',
+      gUsed.has('navigate') ? `import { navigate } from '@qatjs/router'` : '',
       gUsed.has('urlTree') ? `import { urlTree } from ${JSON.stringify(rel(join(project.root, 'qat-migrate', 'router.js')))}` : '',
       ...ast.body.filter((/** @type {any} */ st) => st.type === 'ImportDeclaration' && String(st.source.value).startsWith('.')).map((/** @type {any} */ st) => text.slice(st.start, st.end)),
     ].filter(Boolean)
     const exported = converted.replace(/^(const|function|let) /gm, 'export $1 ')
     const g = injectImports(exported, guardsFile, project)
-    extra.push({ file: guardsFile, out: guardsFile, code: tidy(`// Written by qat migrate: the guards of ${basename(file)}\n${head.join('\n')}\n${g}\n${exported}\n`), constructs: [], todos: [] })
+    extra.push({ file: guardsFile, out: guardsFile, code: tidy(`// Written by qatjs migrate: the guards of ${basename(file)}\n${head.join('\n')}\n${g}\n${exported}\n`), constructs: [], todos: [] })
   }
   const routeImports = [...used].filter((u) => /^(page|layout|guard|redirect)$/.test(u))
-  if (used.has('navigate') || used.has('urlTree')) imports.push(...[used.has('navigate') ? `import { navigate } from '@qat/router'` : '', used.has('urlTree') ? `import { urlTree } from ${JSON.stringify(rel(join(project.root, 'qat-migrate', 'router.js')))}` : ''].filter(Boolean))
+  if (used.has('navigate') || used.has('urlTree')) imports.push(...[used.has('navigate') ? `import { navigate } from '@qatjs/router'` : '', used.has('urlTree') ? `import { urlTree } from ${JSON.stringify(rel(join(project.root, 'qat-migrate', 'router.js')))}` : ''].filter(Boolean))
   imports.push(injectImports(body, out, project).trim())
   // (the bootstrapped component renders every route in its <router-outlet>: the root layout)
   const shell = isRoot && project.bootstrap ? [project.bootstrap + '.ts', project.bootstrap, join(project.bootstrap, 'index.ts')].find((p) => project.parsed.has(p)) : null
@@ -1180,13 +1180,13 @@ function convertRoutesFile(/** @type {string} */ file, /** @type {string} */ tex
   const shellClass = shell ? [...project.classes.values()].find((c) => c.file === shell && c.kind === 'component') : null
   const shellLoad = shell && shellClass && !/export default/.test(project.parsed.get(shell).text) ? `() => import(${JSON.stringify(shellSpec)}).then((m) => m.${shellClass.name})` : JSON.stringify(shellSpec)
   const table = shell ? `{\n  "/": layout(${shellLoad}, {\n${body.replace(/^/gm, '  ').trimEnd()}\n  }),\n}` : `{\n${body}}`
-  const code = `// Written by qat migrate from ${basename(file)}\nimport { ${routeImports.sort().join(', ') || 'page'}${isRoot ? ', router' : ''} } from '@qat/router'\n${imports.join('\n')}\n\n${isRoot || !tableName ? `export default ${isRoot ? 'router(' : ''}${table}${isRoot ? ')' : ''}` : `export const ${tableName} = {\n${body}}\nexport default ${tableName}`}\n`
+  const code = `// Written by qatjs migrate from ${basename(file)}\nimport { ${routeImports.sort().join(', ') || 'page'}${isRoot ? ', router' : ''} } from '@qatjs/router'\n${imports.join('\n')}\n\n${isRoot || !tableName ? `export default ${isRoot ? 'router(' : ''}${table}${isRoot ? ')' : ''}` : `export const ${tableName} = {\n${body}}\nexport default ${tableName}`}\n`
   return { out, code, constructs, todos, extra }
 }
 
 /**
  * An Angular functional guard's code as a check for `ngGuard` (qat-migrate/router.js): its
- * `inject(Service)` the singleton, `inject(Router)`'s `navigate` @qat/router's and its
+ * `inject(Service)` the singleton, `inject(Router)`'s `navigate` @qatjs/router's and its
  * `createUrlTree`/`parseUrl` a `urlTree` (a redirect), its RxJS as promises or values.
  * @param {string} code @param {any} project @param {(k: string, a: boolean) => void} construct @param {(t: string) => void} todo @param {Set<string>} used
  */
@@ -1209,7 +1209,7 @@ export function convertGuardCode(code, project, construct, todo, used, /** @type
       .replace(new RegExp(`\\b${R}\\.navigate\\(\\s*(\\[[^\\]]*\\])\\s*(?:,\\s*\\{[^}]*\\})?\\)`, 'g'), (m, a) => (used.add('navigate'), `navigate(${routerLink(a.replace(/^\[\s*(['"])(?!\/)/, '[$1/'))})`))
       .replace(new RegExp(`\\b${R}\\.createUrlTree\\(\\s*(\\[[^\\]]*\\])\\s*(?:,\\s*\\{[^}]*\\})?\\)`, 'g'), (m, a) => (used.add('urlTree'), `urlTree(${routerLink(a)})`))
       .replace(new RegExp(`\\b${R}\\.parseUrl\\(`, 'g'), () => (used.add('urlTree'), 'urlTree('))
-    if (new RegExp(`\\b${R}\\b`).test(code)) construct('Router API in a guard', false), todo('a Router call in a guard: @qat/router has `navigate` and redirects')
+    if (new RegExp(`\\b${R}\\b`).test(code)) construct('Router API in a guard', false), todo('a Router call in a guard: @qatjs/router has `navigate` and redirects')
   }
   code = code.replace(/\bisDevMode\(\)/g, '!!import.meta.env?.DEV')
   code = rewriteRx(code, { construct, todo, env: { self: null, services: project.streams, singletons: project.singletons, requestCalls }, mode, used })
@@ -1218,9 +1218,9 @@ export function convertGuardCode(code, project, construct, todo, used, /** @type
 /** @type {[string, string][]} */ const aliases = []
 
 /** qat-migrate/lifecycle.js: Angular's ngOnChanges on a watch of the props */
-const LIFECYCLE_MODULE = `// Written by qat migrate: Angular's ngOnChanges. \`read\` returns the props; \`fn\` gets Angular's
+const LIFECYCLE_MODULE = `// Written by qatjs migrate: Angular's ngOnChanges. \`read\` returns the props; \`fn\` gets Angular's
 // SimpleChanges: once at setup (every prop, firstChange), then for each change of a prop.
-import { watch } from '@qat/core'
+import { watch } from '@qatjs/core'
 
 const change = (currentValue, previousValue, firstChange) => ({ currentValue, previousValue, firstChange, isFirstChange: () => firstChange })
 
@@ -1242,8 +1242,8 @@ export function onInput(read, set) {
 }
 `
 
-/** qat-migrate/forms.js: an Angular control's error by validator, on @qat/form and the browser's validity */
-const FORMS_MODULE = `// Written by qat migrate: Angular's \`control.errors?.required\` (an error by validator). @qat/form
+/** qat-migrate/forms.js: an Angular control's error by validator, on @qatjs/form and the browser's validity */
+const FORMS_MODULE = `// Written by qatjs migrate: Angular's \`control.errors?.required\` (an error by validator). @qatjs/form
 // keeps one message per field, from the browser's own validation; which validator failed is the
 // field element's ValidityState. A validator of the app's own: true while the field has an error.
 const FLAGS = { required: 'valueMissing', minlength: 'tooShort', maxlength: 'tooLong', pattern: 'patternMismatch', email: 'typeMismatch', min: 'rangeUnderflow', max: 'rangeOverflow' }
@@ -1255,11 +1255,11 @@ export function invalidBy(form, name, kind) {
 }
 `
 
-/** qat-migrate/router.js: Angular's guards on @qat/router's guard() */
-const ROUTER_MODULE = `// Written by qat migrate: Angular's functional guards on @qat/router's \`guard()\`. A check gets
-// the route (its \`data\`) and the state (its \`url\`, the current one: @qat/router runs the check
+/** qat-migrate/router.js: Angular's guards on @qatjs/router's guard() */
+const ROUTER_MODULE = `// Written by qatjs migrate: Angular's functional guards on @qatjs/router's \`guard()\`. A check gets
+// the route (its \`data\`) and the state (its \`url\`, the current one: @qatjs/router runs the check
 // before the URL changes); \`false\` sends to the guard's redirect, \`urlTree(path)\` to path.
-import { query, redirect } from '@qat/router'
+import { query, redirect } from '@qatjs/router'
 
 const TREE = Symbol('urlTree')
 
@@ -1635,18 +1635,18 @@ function convertComponentFile(file, text, ast, project, pipesOf) {
   const injectedDecls = [...services, ...angular].filter(([p, as]) => !as.startsWith('__') && p !== as && new RegExp(`(^|[^\\w$.])${p.replace(/\$/g, '\\$')}\\b`).test(jsx)).map(([p, as]) => `const ${p} = ${as}`)
   if (/\bparams\(\)/.test(setupText)) used.add('params')
   const leftover = [...setupText.matchAll(/\b__(router|route|fb|i18n|destroy|none)\b/g)]
-  for (const l of new Set(leftover.map((x) => x[1]))) construct(`Angular ${l === 'route' ? 'ActivatedRoute' : l === 'router' ? 'Router' : l} API`, false), todo(`an Angular ${l} call the converter does not know: its @qat/router or qat counterpart`)
+  for (const l of new Set(leftover.map((x) => x[1]))) construct(`Angular ${l === 'route' ? 'ActivatedRoute' : l === 'router' ? 'Router' : l} API`, false), todo(`an Angular ${l} call the converter does not know: its @qatjs/router or qat counterpart`)
   const propList = props.map((p) => (p.def ? `${p.name} = ${p.def}` : p.name))
   const importsText = rewriteImports(text.slice(0, cls.start).replace(/^@Component\([\s\S]*$/m, ''), safeParse(file, text.slice(0, firstNonImport(ast))) ?? { body: [] }, file, project, new Set())
   const head = [
     importsText.replace(/^export\s*$/gm, '').trim(),
-    used.has('navigate') || used.has('params') ? `import { ${[used.has('navigate') && 'navigate', used.has('params') && 'params'].filter(Boolean).join(', ')} } from '@qat/router'` : '',
+    used.has('navigate') || used.has('params') ? `import { ${[used.has('navigate') && 'navigate', used.has('params') && 'params'].filter(Boolean).join(', ')} } from '@qatjs/router'` : '',
     /\brouteChanged\(\)/.test(setupText) ? `import { routeChanged } from ${JSON.stringify(helperPath(file, project, 'router.js'))}` : '',
-    used.has('form') ? `import { form${forms.has('form') ? ' as createForm' : ''} } from '@qat/form'` : '',
+    used.has('form') ? `import { form${forms.has('form') ? ' as createForm' : ''} } from '@qatjs/form'` : '',
     used.has('invalidBy') ? `import { invalidBy } from ${JSON.stringify(helperPath(file, project, 'forms.js'))}` : '',
     used.has('onChanges') || used.has('onInput') ? `import { ${['onChanges', 'onInput'].filter((u) => used.has(u)).join(', ')} } from ${JSON.stringify(helperPath(file, project, 'lifecycle.js'))}` : '',
-    ['computed', 'untrack'].some((u) => used.has(u)) ? `import { ${['computed', 'untrack'].filter((u) => used.has(u)).join(', ')} } from '@qat/core'` : '',
-    used.has('t') ? `import { t } from '@qat/core/i18n'` : '',
+    ['computed', 'untrack'].some((u) => used.has(u)) ? `import { ${['computed', 'untrack'].filter((u) => used.has(u)).join(', ')} } from '@qatjs/core'` : '',
+    used.has('t') ? `import { t } from '@qatjs/core/i18n'` : '',
     [...used].some((u) => /^format/.test(u)) ? `import { ${[...used].filter((u) => /^format/.test(u)).join(', ')} } from ${JSON.stringify(helperPath(file, project, 'pipes.js'))}` : '',
     ...[...used].filter((u) => u.startsWith('pipe:')).map((u) => pipeImport(u.slice(5), file, project)),
     ...[...used].filter((u) => u.startsWith('ui:')).map((u) => uiImport(u.slice(3), file, project)),
@@ -1796,7 +1796,7 @@ export function rewriteForms(code, forms, construct, todo, /** @type {Set<string
       .replace(re(`\\.markAllAsTouched\\(\\s*\\)`), (m, pre) => (construct('form markAllAsTouched', true), `${pre}void 0 /* (a submit shows every error) */`))
     for (const m of code.matchAll(re(`(${ctl}|\\.(valueChanges|statusChanges|disable|enable|addControl|removeControl|setErrors|updateValueAndValidity|pending))`))) {
       construct(`form API ${m[3] || m[4] || m[5] ? 'control object' : m[6]}`, false)
-      todo(`\`${m[0].trim()}\`: a reactive-forms API with no @qat/form counterpart here — \`values\`, \`errors\`, \`touched\` or a \`watch\` on \`${f}.values\``)
+      todo(`\`${m[0].trim()}\`: a reactive-forms API with no @qatjs/form counterpart here — \`values\`, \`errors\`, \`touched\` or a \`watch\` on \`${f}.values\``)
     }
   }
   return code.replace(/\u0000valid/g, 'valid').replace(/__assign\(([^,]+), /g, '($1 = ').replace(/\(([\w$.]+) = ([^()]*)\)/g, '($1 = $2)')
@@ -2056,7 +2056,7 @@ function emitElement(/** @type {any} */ n, /** @type {any[]} */ siblings, /** @t
     if (!r) {
       for (const a of n.attrs) if (/^(mat|mtx|cdk)[A-Z-]/.test(a.key)) mat.consumed.add(a.name)
       c.construct(`material ${mat.key}`, false)
-      c.todo(`Angular Material's \`${mat.key}\`: a qat/ui component (\`qat add\`), or keep it with @qat/bridge-angular`)
+      c.todo(`Angular Material's \`${mat.key}\`: a qat/ui component (\`qatjs add\`), or keep it with @qatjs/bridge-angular`)
     } else {
       c.construct(`material ${mat.key}`, true)
       tag = r.tag
@@ -2072,7 +2072,7 @@ function emitElement(/** @type {any} */ n, /** @type {any[]} */ siblings, /** @t
   } else if (/-/.test(n.name)) {
     for (const a of n.attrs) if (/^(mat|mtx|cdk)[A-Z-]/.test(a.key)) unconvertedAttrs.add(a.name)
     c.construct(`element <${n.name}> (a package's component)`, false)
-    c.todo(`<${n.name}>: a component from a package — a Qat component, or keep it with @qat/bridge-angular`)
+    c.todo(`<${n.name}>: a component from a package — a Qat component, or keep it with @qatjs/bridge-angular`)
   }
   const isComp = !!comp || (tag !== n.name && /^[A-Z]/.test(tag))
   const formName = n.attrs.find((/** @type {any} */ a) => a.kind === 'prop' && a.key === 'formGroup')?.value
@@ -2105,7 +2105,7 @@ function emitElement(/** @type {any} */ n, /** @type {any[]} */ siblings, /** @t
     if (a.kind === 'ref') {
       if (a.value) {
         c.construct(`ref #${a.key}="${a.value}" (a directive's API)`, false)
-        c.todo(`#${a.key}="${a.value}": the directive's API (a form's state is @qat/form's)`)
+        c.todo(`#${a.key}="${a.value}": the directive's API (a form's state is @qatjs/form's)`)
       } else {
         c.construct('ref', true)
         c.refs.add(a.key)
@@ -2234,7 +2234,7 @@ function ngClass(/** @type {string} */ v, /** @type {(e: string) => string} */ x
 
 /** package components with a counterpart on the package's own framework-free core */
 const PACKAGE_ELEMENTS = {
-  'fa-icon': { tag: 'FaIcon', file: 'fa-icon.qx', what: 'FontAwesome svg-core', code: `// Written by qat migrate: angular-fontawesome's <fa-icon> on FontAwesome's own svg-core. The icons
+  'fa-icon': { tag: 'FaIcon', file: 'fa-icon.qx', what: 'FontAwesome svg-core', code: `// Written by qatjs migrate: angular-fontawesome's <fa-icon> on FontAwesome's own svg-core. The icons
 // the app added with FaIconLibrary.addIcons are added to svg-core's \`library\` (the same call, migrated).
 import { icon as faIcon } from '@fortawesome/fontawesome-svg-core'
 

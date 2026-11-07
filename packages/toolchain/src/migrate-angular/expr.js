@@ -1,5 +1,5 @@
 // An Angular template expression as JavaScript for a `.qx` component (Phase 10 B2): pipes become
-// calls (Angular's own through small Intl helpers, `translate` through @qat/core/i18n's `t`, the app's
+// calls (Angular's own through small Intl helpers, `translate` through @qatjs/core/i18n's `t`, the app's
 // pipes through their converted functions), `$any(x)` is `x`, a non-null `x!` is `x`, and the @for
 // locals (`$index`, `$first`, …) are read from the loop's index.
 
@@ -106,7 +106,7 @@ function plain(/** @type {string} */ s, /** @type {ExprContext} */ ctx) {
 }
 
 /** the helpers a migrated app's templates need (qat-migrate/pipes.js): Angular's pipes, with Intl */
-export const PIPES_MODULE = `// Written by qat migrate: Angular's built-in pipes as functions, with Intl (the browser's own
+export const PIPES_MODULE = `// Written by qatjs migrate: Angular's built-in pipes as functions, with Intl (the browser's own
 // formatting: no locale data to ship). The format strings Angular takes are mapped to Intl's options
 // for the common ones; anything else falls back to the locale's default.
 const locale = () => document.documentElement.lang || navigator.language || 'en'

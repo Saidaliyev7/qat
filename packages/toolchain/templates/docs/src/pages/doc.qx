@@ -1,7 +1,7 @@
 // One content page: its HTML (rendered from content/*.md at build), "On this page" (its h2 and h3),
 // and the previous and next pages in reading order.
-import { Head } from '@qat/head'
-import { t } from '@qat/core/i18n'
+import { Head } from '@qatjs/head'
+import { t } from '@qatjs/core/i18n'
 import { type Page, pages } from '~content'
 
 export default function Doc({ data }: { data: Page }) {

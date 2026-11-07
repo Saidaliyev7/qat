@@ -1,7 +1,7 @@
 // The route table (main spec §7). Page and layout files are split points; `to` (typed links) and
-// routes.d.ts are generated from this table by @qat/compiler.
-import { guard, layout, notFound, page, redirect, router } from '@qat/router'
-import { can } from '@qat/policy'
+// routes.d.ts are generated from this table by @qatjs/compiler.
+import { guard, layout, notFound, page, redirect, router } from '@qatjs/router'
+import { can } from '@qatjs/policy'
 import { api } from './api.js'
 import { cart } from './stores/cart.js'
 import './session.js'
@@ -13,7 +13,7 @@ export default router(
       '/products': layout(
         './layouts/catalog.qx',
         {
-          // (its own load, a page at a time: @qat/load/pages)
+          // (its own load, a page at a time: @qatjs/load/pages)
           '/': page('./pages/products/list.qx'),
           '/:id': page('./pages/products/detail.qx', {
             // runs in parallel with the layout's load; parent() joins it for the category

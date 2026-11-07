@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/stack` (Phase 9a B5): an error's stack as frames, each mapped through its script's source
+ * `@qatjs/stack` (Phase 9a B5): an error's stack as frames, each mapped through its script's source
  * map to the line of the source it came from — a `.qx` component's line, not the compiled one.
- * `qat dev` inlines each module's map; a build has them with `qat compress --sourcemap`. A script
- * without a reachable map keeps its frame as it is (`mapped: false`). What @qat/report-sentry and
- * @qat/report-otel send.
+ * `qatjs dev` inlines each module's map; a build has them with `qatjs compress --sourcemap`. A script
+ * without a reachable map keeps its frame as it is (`mapped: false`). What @qatjs/report-sentry and
+ * @qatjs/report-otel send.
  *
  *   const { type, message, frames } = await resolve(error)
  *   // frames[0]: { fn: 'onClick', file: '/src/pages/checkout.qx', line: 42, col: 9, mapped: true, app: true }
@@ -19,7 +19,7 @@ export interface Frame {
   col: number
   /** read through a source map */
   mapped: boolean
-  /** the app's code, not a package's (`node_modules`, `/@qat/…`, a build's shared/ chunks) */
+  /** the app's code, not a package's (`node_modules`, `/@qatjs/…`, a build's shared/ chunks) */
   app: boolean
 }
 export interface Resolved {
@@ -32,7 +32,7 @@ export interface Resolved {
 
 const V8 = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?$/
 const GECKO = /^\s*(.*?)@(.+?):(\d+):(\d+)$/
-const app = (file: string) => !/\/node_modules\/|\/@qat\/|\/@id\/|\/assets\/shared\//.test(file)
+const app = (file: string) => !/\/node_modules\/|\/@qatjs\/|\/@id\/|\/assets\/shared\//.test(file)
 
 /** the frames of a stack (V8's `at fn (url:line:col)`, and Firefox's and Safari's `fn@url:line:col`) */
 export function frames(stack = ''): Frame[] {
@@ -139,12 +139,12 @@ export async function resolve(e: unknown, depth = 0): Promise<Resolved> {
 export const text = (r: Resolved): string => `${r.type}: ${r.message}` + r.frames.map((f) => `\n    at ${f.fn ? f.fn + ' (' : ''}${f.file}:${f.line}:${f.col}${f.fn ? ')' : ''}`).join('') + (r.cause ? '\nCaused by: ' + text(r.cause) : '')
 
 /**
- * Phase 8's `report()` (snapshot, action log, recent errors) when @qat/devtools is in the page — a
- * build that records (`qat dev`, or `qat compress --report`) — else null.
+ * Phase 8's `report()` (snapshot, action log, recent errors) when @qatjs/devtools is in the page — a
+ * build that records (`qatjs dev`, or `qatjs compress --report`) — else null.
  */
 export function context(): Record<string, unknown> | null {
   try {
-    // (with `qat dev --devtools` the drawer holds `__qat_devtools`; the package is then `__qat_devtools_api`)
+    // (with `qatjs dev --devtools` the drawer holds `__qat_devtools`; the package is then `__qat_devtools_api`)
     const G = globalThis as any
     return (G.__qat_devtools?.report ? G.__qat_devtools : G.__qat_devtools_api)?.report?.() ?? null
   } catch {

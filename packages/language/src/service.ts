@@ -7,7 +7,7 @@
  * (`qat.inlayHints.tsx`).
  */
 import type { CodeAction, CompletionItem, Diagnostic as LspDiagnostic, LanguageServicePlugin } from '@volar/language-server'
-import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, graphSummary, indexCSS, renderDiagnostic } from '@qat/compiler'
+import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, graphSummary, indexCSS, renderDiagnostic } from '@qatjs/compiler'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { globalStylesheets, projectStyles } from './styles'
@@ -104,7 +104,7 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
       const graphOf = async (document: { uri: string; version: number; languageId: string; getText(): string }): Promise<ComponentGraph[] | undefined> => {
         const code = root(document.uri)
         if (code) return code.qatGraph
-        if (!/^(typescriptreact|javascriptreact)$/.test(document.languageId) || !/\bfrom ['"]@qat\/core['"]/.test(document.getText())) return
+        if (!/^(typescriptreact|javascriptreact)$/.test(document.languageId) || !/\bfrom ['"]@qatjs\/core['"]/.test(document.getText())) return
         if (!(await context.env.getConfiguration?.<boolean>('qat.inlayHints.tsx'))) return
         const hit = tsxGraphs.get(document.uri)
         if (hit?.version === document.version) return hit.graph
@@ -128,7 +128,7 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
             await new Promise((r) => setTimeout(r, 120))
             if (token?.isCancellationRequested) return
           }
-          // @qat/core/i18n: after each t('key'), the source locale's text (.qx and .tsx alike)
+          // @qatjs/core/i18n: after each t('key'), the source locale's text (.qx and .tsx alike)
           const dir = context.env.workspaceFolders[0]?.fsPath
           const words = dir && authored(document.uri) && /\.(qx|tsx|jsx|ts|js)$/.test(URI.parse(document.uri).fsPath)
             ? i18nHints(dir, document.getText())

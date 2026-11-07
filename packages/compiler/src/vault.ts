@@ -4,7 +4,7 @@
  * the page is held to a strict policy: index.html may not weaken the Content-Security-Policy
  * (`'unsafe-inline'`, `'unsafe-eval'`, a wildcard or a scheme source in `script-src`), carry inline
  * handlers (`onclick=`) or `javascript:` URLs, or load a script from another origin without
- * `integrity`. `qat compress` writes the strict policy itself (hashes of what the page inlines,
+ * `integrity`. `qatjs compress` writes the strict policy itself (hashes of what the page inlines,
  * SRI on what it loads) into the page as a `<meta>`, so a vault build has one wherever it is served.
  */
 import { type Diagnostic, diag } from './diagnostics'
@@ -20,7 +20,7 @@ export function vaultPage(html: string, file = 'index.html'): Diagnostic[] {
     const content = /content=(["'])(.*?)\1/i.exec(m[0])?.[2] ?? ''
     const script = /(?:^|;)\s*script-src\s+([^;]*)/i.exec(content)?.[1] ?? /(?:^|;)\s*default-src\s+([^;]*)/i.exec(content)?.[1] ?? ''
     const weak = script.split(/\s+/).find((s) => /^'unsafe-(inline|eval|hashes)'$|^\*$|^(https?|data|blob):$/i.test(s))
-    if (weak) at(m.index!, m[0].length, `index.html's Content-Security-Policy allows ${weak} in script-src`, `Remove ${weak}: qat compress writes a policy of hashes and SRI for what the page loads`)
+    if (weak) at(m.index!, m[0].length, `index.html's Content-Security-Policy allows ${weak} in script-src`, `Remove ${weak}: qatjs compress writes a policy of hashes and SRI for what the page loads`)
   }
   for (const m of html.matchAll(/<[a-z][^>]*?\s(on[a-z]+)\s*=\s*["']?/gi)) at(m.index! + m[0].indexOf(m[1]), m[1].length, `index.html has an inline handler (${m[1]}=)`, 'Move it into a module: on:click in a component, or addEventListener in a script file')
   for (const m of html.matchAll(/\b(?:href|src|action)\s*=\s*["']?\s*javascript:/gi)) at(m.index!, m[0].length, 'index.html has a javascript: URL', 'Use a handler in a module instead')

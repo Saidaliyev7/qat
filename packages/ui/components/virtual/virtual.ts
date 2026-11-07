@@ -23,7 +23,7 @@
 // offset and the measured sizes are kept here, and the offset is written back when the scroller is
 // laid out again. `axis: 'x'` is the horizontal variant; a grid is a virtual of rows and one of
 // columns on the same scroller.
-import { type Signal, computed, list, onCleanup, signal, style, untrack } from '@qat/core'
+import { type Signal, computed, list, onCleanup, signal, style, untrack } from '@qatjs/core'
 
 export interface VirtualOptions {
   /** an item's size in px — exact, or (with `measure`) the estimate before it is drawn; a function when it changes (a density) */

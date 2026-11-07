@@ -1,8 +1,8 @@
 // The shell: the top bar (the role and the language), the sidebar (what this role may see), the page
 // in <qat-outlet>.
-import { locale, setLocale, t } from '@qat/core/i18n'
-import { can, providePolicy } from '@qat/policy'
-import type { QatHref } from '@qat/core'
+import { locale, setLocale, t } from '@qatjs/core/i18n'
+import { can, providePolicy } from '@qatjs/policy'
+import type { QatHref } from '@qatjs/core'
 import { type NavItem, Sidebar, TopBar } from '../ui/shell/shell.qx'
 import { resolverFor } from '../session.js'
 

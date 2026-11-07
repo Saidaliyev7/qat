@@ -1,4 +1,4 @@
-// Semantic shaking in `qat compress` (additions §6.2.1): beyond unused exports, a library drops the
+// Semantic shaking in `qatjs compress` (additions §6.2.1): beyond unused exports, a library drops the
 // features its callers never select, but only a library that says how, with a `qat.shake.json` in
 // its package. Nothing is guessed about a library without one.
 //
@@ -32,7 +32,7 @@
 // `dist/shake.json` records each flag, kept or dropped, and the call sites that decided it.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { packageDir } from '../modules.js'
 import { toURLPath } from '../paths.js'
 
@@ -88,7 +88,7 @@ export async function shakePlan(root, { compiled }) {
     if (dir && existsSync(join(dir, 'qat.shake.json'))) libs.push({ name, dir: toURLPath(dir), manifest: readManifest(join(dir, 'qat.shake.json')) })
   }
   if (!libs.length) return null
-  const { moduleBundleFacts } = await import('@qat/compiler')
+  const { moduleBundleFacts } = await import('@qatjs/compiler')
   /** @type {{ lib: string, call: any, file: string, src: string }[]} */
   const uses = []
   const scanned = new Set()

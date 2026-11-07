@@ -4,7 +4,7 @@
  * graph of its module scripts, following `@import`s (9b B4); and Tailwind when the project uses it — the utility set is resolved with
  * Tailwind's own compiler over the class candidates found in the sources.
  */
-import { indexCSS, type ProjectStyles } from '@qat/compiler'
+import { indexCSS, type ProjectStyles } from '@qatjs/compiler'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -21,7 +21,7 @@ const moduleAt = (from: string, spec: string) => MODULE.map((x) => resolve(dirna
  * scoped — so: those `index.html` links, and every plain CSS import reachable from its module
  * scripts through the import graph (a component's own `import './badge.css'` included; dynamic
  * imports and the route table's `page()`/`layout()` modules too: they load into the same page), with
- * the `@import`s inside them, relative or from a package (`@qat/ui/theme/tokens.css`).
+ * the `@import`s inside them, relative or from a package (`@qatjs/ui/theme/tokens.css`).
  */
 export function globalStylesheets(root: string): Map<string, string> {
   return collect(root).sheets
@@ -85,7 +85,7 @@ function collect(root: string, from?: string): { sheets: Map<string, string>; se
 
 /**
  * stylesheets index.html links from elsewhere (`https:…`, `//cdn…`): their classes cannot be read,
- * so "no rule defines this class" cannot be said (`qat check` then skips QX-CLASS-UNKNOWN and
+ * so "no rule defines this class" cannot be said (`qatjs check` then skips QX-CLASS-UNKNOWN and
  * QX-TOKEN-UNKNOWN, D141)
  */
 export function externalStylesheets(root: string): string[] {

@@ -3,7 +3,7 @@
 // text-2 — a <time> when `datetime` is given.
 //
 //   <Timeline items={[{ title: 'Delivered', time: '11:12', tone: 'success' }, { title: 'Placed', time: '09:41' }]} />
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import './timeline.css'
 
 export interface TimelineItem {

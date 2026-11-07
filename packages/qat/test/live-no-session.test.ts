@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-// @qat/core/live where no session can be opened (no EventSource: happy-dom, `qat check --explore`): the
+// @qatjs/core/live where no session can be opened (no EventSource: happy-dom, `qatjs check --explore`): the
 // load is not held — a page that could not subscribe has nothing to leave, and what it closes over
 // (a whole component) is not kept for the rest of the page (14 C: explore's heap ran out).
 import { expect, it } from 'vitest'
-import { root, signal } from '@qat/core'
+import { root, signal } from '@qatjs/core'
 
 const G: any = globalThis
 delete G.EventSource

@@ -82,8 +82,8 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   // lints
   'QX-REACTIVE-ARG': ['warning', '`{name}` is passed to `{callee}` by value, read once, so later changes do not reach it', 'Pass `ref({name})` or `() => {name}`'],
   'QX-BRIDGE-ISLAND': ['info', '`{name}` is a component of {framework}: it renders as an island, with {framework} on the page ({cost})', 'Keep it, or migrate it to a Qat component when its cost matters'],
-  'QX-BRIDGE-ONLY': ['info', "This route's only interactive content is {framework} ({names}): the page carries {framework} for it", 'Consider migrating it: `qat migrate`'],
-  'QX-INVARIANT': ['error', "The rule '{message}' does not hold ({where})", 'Find the change that broke it: `qat check --explore` searches the event orders that do'],
+  'QX-BRIDGE-ONLY': ['info', "This route's only interactive content is {framework} ({names}): the page carries {framework} for it", 'Consider migrating it: `qatjs migrate`'],
+  'QX-INVARIANT': ['error', "The rule '{message}' does not hold ({where})", 'Find the change that broke it: `qatjs check --explore` searches the event orders that do'],
   'QX-INVARIANT-VIOLATED': ['error', "'{message}' breaks after {steps}: {reason}", '{fix}'],
   'QX-COMPRESS-UNRESOLVED': ['error', '"{name}" is imported but nothing resolves it ({what})', 'Add it to package.json and install it; a Node built-in: install its browser package (`events`, `stream-browserify`, …), the build uses it'],
   'QX-COMPRESS-NODE-GLOBAL': ['warning', "Node's `process` is read by {names}, and the browser has none of it", 'Install it, `npm i process`: the build then gives them its browser copy'],
@@ -139,10 +139,10 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-A11Y-TABINDEX': ['warning', '`tabindex="{value}"` moves this element out of the document’s tab order', 'Use 0, or -1'],
   // env (Phase 4)
   'QX-ENV-UNKNOWN': ['error', '`import.meta.env.{name}` is defined by no .env file, so it is undefined', 'Define {name} in a .env file, or correct the name'],
-  'QX-I18N-MISSING-KEY': ['error', 'The message key \'{key}\' is missing in {where}', 'Add it, or run `qat i18n extract`'],
-  'QX-TS7-NO-PLUGIN': ['info', 'This project’s TypeScript {version} loads no plugins, so @qat/typescript-plugin gives an editor no .qx support', 'Use the Qat language server: `qat lsp`, the VS Code extension'],
-  'QX-I18N-DEFAULT-DRIFT': ['warning', 'The default text of \'{key}\', "{text}", is not locales/{locale}.json’s "{current}"', 'Change one, or run `qat i18n extract --defaults`'],
-  'QX-I18N-BARE-TEXT': ['warning', 'Bare text in JSX, \'{text}\', is not translated', 'Write it with t(\'…\') from @qat/core/i18n, or mark the element i18n-ignore'],
+  'QX-I18N-MISSING-KEY': ['error', 'The message key \'{key}\' is missing in {where}', 'Add it, or run `qatjs i18n extract`'],
+  'QX-TS7-NO-PLUGIN': ['info', 'This project’s TypeScript {version} loads no plugins, so @qatjs/typescript-plugin gives an editor no .qx support', 'Use the Qat language server: `qatjs lsp`, the VS Code extension'],
+  'QX-I18N-DEFAULT-DRIFT': ['warning', 'The default text of \'{key}\', "{text}", is not locales/{locale}.json’s "{current}"', 'Change one, or run `qatjs i18n extract --defaults`'],
+  'QX-I18N-BARE-TEXT': ['warning', 'Bare text in JSX, \'{text}\', is not translated', 'Write it with t(\'…\') from @qatjs/core/i18n, or mark the element i18n-ignore'],
   'QX-POLICY-UNKNOWN': ['error', 'The permission \'{name}\' is not declared in policy.json{hint}', 'Declare it in policy.json, or correct the name'],
   'QX-ENV-PRIVATE': ['error', '`{name}` is not a PUBLIC_ variable, so it cannot reach the browser', 'Rename it PUBLIC_{name} to expose it'],
   // the .tsx surface (additions §3)
@@ -168,14 +168,14 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-SECRET-IN-STORAGE': ['error', '`{path}`: a secret would be stored in the clear, or released to IndexedDB as cold', "Keep it in a vault store: persist: 'vault'"],
   'QX-SECRET-IN-SYNC': ['error', '`{path}`: a secret would go into a shared document, through the relay', 'Keep it out of shared(); a vault store syncs encrypted'],
   'QX-SECRET-IN-SCENARIO': ['error', '`{path}`: a secret cannot be branched in a scenario', 'Try the change without it'],
-  'QX-SECRET-ESCAPES-UNCHECKED': ['warning', '`{path}`: a secret goes where the compiler cannot follow it: {boundary}', 'Reveal it there deliberately, or keep it out (`qat check --strict-secrets` makes this an error)'],
+  'QX-SECRET-ESCAPES-UNCHECKED': ['warning', '`{path}`: a secret goes where the compiler cannot follow it: {boundary}', 'Reveal it there deliberately, or keep it out (`qatjs check --strict-secrets` makes this an error)'],
   'QX-SECRET-REVEALED': ['info', '`{path}` is revealed here: from here on it is a plain value', 'Make sure where it goes is meant to have it'],
   'QX-SCENARIO-UNTRACKED': ['warning', '`{call}` runs for real, at once, when the scenario `{scenario}` runs it: a scenario records its branch’s writes, not this', 'Move it into a mutate’s commit — `{scenario}.mutate(target, apply, () => …)` — which runs when the scenario is committed'],
-  'QX-SCENARIO-STATIC': ['error', '`{file}` imports @qat/core/scenario on the static route `{route}`: a static page is built once, and a scenario is a person’s branch of the page', 'Render the route with mode: \'server\' or \'client\''],
+  'QX-SCENARIO-STATIC': ['error', '`{file}` imports @qatjs/core/scenario on the static route `{route}`: a static page is built once, and a scenario is a person’s branch of the page', 'Render the route with mode: \'server\' or \'client\''],
   'QX-LIVE-KEY': ['error', 'A live load needs a `key`: it names what the server pushes', "Add one — `key: ['stock', id]` — or load through an api operation, which keys it"],
   'QX-VAULT-IN-SERVER-RENDER': ['error', 'The vault store `{name}` is read by `{reader}` on the server, on the {mode} route `{route}`: the server holds no key, so it renders the store locked', "Show it under {if (vault.status() === 'unlocked')} … {else} a skeleton {/if}: the server renders the skeleton, the browser decrypts"],
   'QX-VAULT-NO-CSP': ['error', 'The app keeps a vault store, and {problem}: a vault is only as safe as the page that opens it', '{fix}'],
-  'QX-SYNC-STATIC': ['error', '`{file}` imports @qat/core/sync on the static route `{route}`: a static page is built once, and a shared document changes after it', 'Render the route with mode: \'server\' (its pages are seeded from the relay) or \'client\''],
+  'QX-SYNC-STATIC': ['error', '`{file}` imports @qatjs/core/sync on the static route `{route}`: a static page is built once, and a shared document changes after it', 'Render the route with mode: \'server\' (its pages are seeded from the relay) or \'client\''],
   'QX-SERVER-GLOBAL': ['error', '`{name}` is a module-scope {kind} read on the {mode} route `{route}` (in {reader}), so one user’s state would leak to the others', 'Create it per request: {remedy}'],
   'QX-CACHE-LEAK': ['error', '`{target}` is cached as \'{policy}\', one copy for everyone, and reads `{source}` from `{user}`, a cache: \'user\' load, so one user’s data would be served to all on the {mode} route `{route}`', 'Cache `{target}` per user, or stop reading `{source}`'],
   'QX-RESUME-STRUCTURE': ['warning', '`{name}` (cache: \'user\'{then}) decides a {block} that the server does not render on the {mode} route `{route}`, so the page shifts after resume', 'Decide the branch with data the server renders, or give it a server-rendered default of the same shape'],
@@ -299,7 +299,7 @@ export function diag(
   return d
 }
 
-/** the JSON shape printed by `qat check --json` (`action`: the rendered `→` line, what to do) */
+/** the JSON shape printed by `qatjs check --json` (`action`: the rendered `→` line, what to do) */
 export function toJSON(d: Diagnostic) {
   const { file, line, col, code, message, severity, fix } = d
   const action = DIAGNOSTICS[code] ? render(d).split('\n→ ')[1] : undefined

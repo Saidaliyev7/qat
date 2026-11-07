@@ -142,7 +142,7 @@
       },
       {
         "rel": "modulepreload",
-        "href": "/@modules/@qat/router/dist/index.js"
+        "href": "/@modules/@qatjs/router/dist/index.js"
       },
       {
         "rel": "modulepreload",
@@ -158,7 +158,7 @@
       },
       {
         "rel": "modulepreload",
-        "href": "/@modules/@qat/store/dist/index.js"
+        "href": "/@modules/@qatjs/store/dist/index.js"
       },
       {
         "rel": "modulepreload",
@@ -182,7 +182,7 @@
       },
       {
         "rel": "modulepreload",
-        "href": "/@modules/@qat/head/dist/index.js"
+        "href": "/@modules/@qatjs/head/dist/index.js"
       },
       {
         "rel": "modulepreload",
@@ -363,7 +363,7 @@
           },
           {
             "rel": "modulepreload",
-            "href": "/@modules/@qat/router/dist/index.js"
+            "href": "/@modules/@qatjs/router/dist/index.js"
           },
           {
             "rel": "modulepreload",
@@ -379,7 +379,7 @@
           },
           {
             "rel": "modulepreload",
-            "href": "/@modules/@qat/store/dist/index.js"
+            "href": "/@modules/@qatjs/store/dist/index.js"
           },
           {
             "rel": "modulepreload",
@@ -403,7 +403,7 @@
           },
           {
             "rel": "modulepreload",
-            "href": "/@modules/@qat/head/dist/index.js"
+            "href": "/@modules/@qatjs/head/dist/index.js"
           },
           {
             "rel": "modulepreload",

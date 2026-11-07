@@ -1,5 +1,5 @@
 // <Pagination> (qat/ui, 9b B2 wave 3), the .tsx twin of pagination.qx: the same component, the same output.
-import { For, If, emits, state, watch, type Events } from '@qat/core'
+import { For, If, emits, state, watch, type Events } from '@qatjs/core'
 import './pagination.css'
 import { say } from '../_core/core.ts'
 

@@ -1,4 +1,4 @@
-// qat compress, security and budgets (D132, D133): SRI on what the page loads and an integrity map
+// qatjs compress, security and budgets (D132, D133): SRI on what the page loads and an integrity map
 // for lazy chunks, csp.json with the inline hashes (and a nonce variant), audit.json, and route
 // budgets (page(p, { budget })) that fail the build.
 import { createHash } from 'node:crypto'
@@ -11,20 +11,20 @@ import { NONCE, addIntegrity } from '../src/secure.js'
 const root = join(process.cwd(), 'packages/toolchain/test/.out/secure-app')
 const write = (f: string, text: string) => (mkdirSync(dirname(join(root, f)), { recursive: true }), writeFileSync(join(root, f), text))
 const routes = (budget: string) =>
-  `import { page, router } from '@qat/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/big': page('./pages/big.qx', { budget: '${budget}' }),\n})\n`
+  `import { page, router } from '@qatjs/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/big': page('./pages/big.qx', { budget: '${budget}' }),\n})\n`
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'secure-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' } }))
+  write('package.json', JSON.stringify({ name: 'secure-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*' } }))
   write('.env', 'PUBLIC_API_URL=runtime\n')
   write('index.html', '<!doctype html><html><head><title>x</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-  write('src/main.js', "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
+  write('src/main.js', "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
   write('src/routes.js', routes('1kb'))
   write('src/pages/home.qx', 'export default function Home() {\n  return <h1>{import.meta.env.PUBLIC_API_URL}</h1>\n}\n')
   write('src/pages/big.qx', `export default function Big() {\n  const words = ${JSON.stringify(Array.from({ length: 400 }, (_, i) => 'word' + i * 7919))}\n  return <ul>{words.map((w) => <li>{w}</li>)}</ul>\n}\n`)
 })
 
-describe('qat compress: security outputs and budgets', () => {
+describe('qatjs compress: security outputs and budgets', () => {
   let out: string
   it('a route over its budget fails the build, naming the route and the sizes', async () => {
     await expect(compress({ root, log: null })).rejects.toThrow(/over budget:\n  \/big: \d+\.\d\d kB of 1\.00 kB \(page\(…, \{ budget \}\)\)/)
@@ -70,7 +70,7 @@ describe('qat compress: security outputs and budgets', () => {
   it('audit.json: every bundled package with its version and license', () => {
     const audit = JSON.parse(readFileSync(join(out, 'audit.json'), 'utf8'))
     const names = audit.packages.map((p: any) => p.name)
-    expect(names).toEqual(expect.arrayContaining(['@qat/core', '@qat/router']))
+    expect(names).toEqual(expect.arrayContaining(['@qatjs/core', '@qatjs/router']))
     for (const p of audit.packages) expect(p).toMatchObject({ version: expect.any(String), license: 'MIT', chunks: expect.any(Array) })
   })
 })

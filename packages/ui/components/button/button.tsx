@@ -1,5 +1,5 @@
 // <Button> (qat/ui, 9b B2), the .tsx twin of button.qx: the same component, the same output.
-import { If, withModifiers, type Events, type QatNode } from '@qat/core'
+import { If, withModifiers, type Events, type QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import './button.css'
 

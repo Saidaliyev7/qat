@@ -1,6 +1,6 @@
 // The visitor's preferences: the theme ('system' follows prefers-color-scheme) and the UI language.
 // Kept in localStorage under qat:prefs (index.html reads the theme from there before the first paint).
-import { store } from '@qat/store'
+import { store } from '@qatjs/store'
 
 export const THEMES = ['system', 'light', 'dark']
 export const LANGS = ['en', 'az']

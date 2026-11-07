@@ -38,7 +38,7 @@ const out = { label, commit: execFileSync('git', ['-C', repo, 'rev-parse', '--sh
 // ---- the two builds
 // (qat-plain: the data as React has it — a shallow list, a plain filter; qat: a deep store filtered in
 // delta mode, point (5): what a one-row change under a filter costs)
-for (const app of ['qat', 'qat-plain']) execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'compress', join(here, app)], { stdio: ['ignore', 'pipe', 'pipe'] })
+for (const app of ['qat', 'qat-plain']) execFileSync(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'compress', join(here, app)], { stdio: ['ignore', 'pipe', 'pipe'] })
 const reactDist = join(here, 'react/dist')
 rmSync(reactDist, { recursive: true, force: true })
 await build({ entryPoints: [join(here, 'react/main.jsx')], bundle: true, minify: true, format: 'esm', outfile: join(reactDist, 'main.js'), jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning' })
@@ -162,12 +162,12 @@ await browser.close()
   const tmp = join(here, '.ssr')
   rmSync(tmp, { recursive: true, force: true })
   mkdirSync(tmp, { recursive: true })
-  const { compile } = await import(pathToFileURL(require.resolve('@qat/compiler')).href)
+  const { compile } = await import(pathToFileURL(require.resolve('@qatjs/compiler')).href)
   const qx = compile(readFileSync(join(here, 'qat-plain/src/app.qx'), 'utf8'), { filename: join(here, 'qat-plain/src/app.qx'), resume: 'later' })
-  writeFileSync(join(tmp, 'app.mjs'), qx.code.replace("'@qat/ui/virtual'", JSON.stringify(pathToFileURL(join(tmp, 'virtual.mjs')).href)))
+  writeFileSync(join(tmp, 'app.mjs'), qx.code.replace("'@qatjs/ui/virtual'", JSON.stringify(pathToFileURL(join(tmp, 'virtual.mjs')).href)))
   await build({ entryPoints: [join(repo, 'packages/ui/components/virtual/virtual.ts')], outfile: join(tmp, 'virtual.mjs'), format: 'esm', bundle: false, logLevel: 'warning' })
-  await import(pathToFileURL(require.resolve('@qat/server/styles')).href)
-  const server = await import(pathToFileURL(require.resolve('@qat/server')).href)
+  await import(pathToFileURL(require.resolve('@qatjs/server/styles')).href)
+  const server = await import(pathToFileURL(require.resolve('@qatjs/server')).href)
   const app = (await import(pathToFileURL(join(tmp, 'app.mjs')).href)).default
   const template = '<!doctype html><html><head><title>t</title></head><body><div id="app"></div></body></html>'
   const handler = server.createHandler({ app, template, mode: 'server' })

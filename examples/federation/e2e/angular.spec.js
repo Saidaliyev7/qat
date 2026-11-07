@@ -1,4 +1,4 @@
-// An Angular remote (built by the Angular CLI, @angular/elements, @qat/bridge-angular) in the Qat
+// An Angular remote (built by the Angular CLI, @angular/elements, @qatjs/bridge-angular) in the Qat
 // shell: the same four checks as for the other remotes, from the Angular side.
 import { expect, test } from '@playwright/test'
 import { origin } from '../ports.js'
@@ -12,7 +12,7 @@ test('isolation: the Angular remote the Angular CLI built brings its own Angular
   const m = await map(page)
   // (Angular in the import map is ngorders' only: the remote qat builds shares it, B3; the CLI's
   // remote declares nothing and carries its own)
-  expect(Object.entries(m.imports).filter(([k]) => /angular|rxjs|zone/.test(k) && !k.startsWith('@qat/')).every(([, v]) => v.startsWith(origin('ng-orders') + '/'))).toBe(true)
+  expect(Object.entries(m.imports).filter(([k]) => /angular|rxjs|zone/.test(k) && !k.startsWith('@qatjs/')).every(([, v]) => v.startsWith(origin('ng-orders') + '/'))).toBe(true)
   expect(m.imports['ngwidgets/Rating']).toMatch(new RegExp(`^${origin('angular-widgets')}/angular/browser/main-\\w+\\.js$`))
   expect(await (await page.request.get(`${origin('angular-widgets')}/qat.json`)).json()).toMatchObject({ framework: 'angular', shared: {} })
   expect(await page.evaluate(() => typeof globalThis.ng === 'undefined' || !globalThis.ng.getComponent)).toBe(true)

@@ -1,4 +1,4 @@
-// Writing dist/ without starting over (incremental `qat compress`): a file whose bytes are already
+// Writing dist/ without starting over (incremental `qatjs compress`): a file whose bytes are already
 // there is not rewritten, and what the build did not produce is removed at the end. A content-
 // addressed file (its name carries its hash) with the same name and size is the same file.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'

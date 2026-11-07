@@ -1,10 +1,10 @@
-// Core trimming in `qat compress` (additions §6.2): what the reader finds in compiled modules, the
+// Core trimming in `qatjs compress` (additions §6.2): what the reader finds in compiled modules, the
 // kept units and flags, --analyze, and whole builds — a static landing page, an app with lists and
 // events, --full-core, a federation remote's `uses` and a shell's union.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
 import { importMap, scanPackages } from '../src/modules.js'
@@ -22,7 +22,7 @@ describe('reading a module', () => {
   it('the catalogue is the installed runtime’s: units, flags, the qat entry’s exports', () => {
     expect(Object.keys(cat.units)).toEqual(expect.arrayContaining(['core', 'list', 'list.key', 'events.delegated', 'transition', 'boundary', 'deep']))
     expect(cat.names).toEqual(expect.arrayContaining(['signal', 'list', 'on', 'render', 'selector']))
-    expect(cat.exports['@qat/core']).toMatch(/dist[\\/]units[\\/]index\.js$/)
+    expect(cat.exports['@qatjs/core']).toMatch(/dist[\\/]units[\\/]index\.js$/)
   })
 
   it('.qx: each syntax names its unit, at its line and column in the source', () => {
@@ -59,26 +59,26 @@ export default function A(p) {
   })
 
   it('plain JS: literal event types; anything the reader cannot follow keeps everything it could reach', () => {
-    expect(names(units(`import { on } from '@qat/core'\non(b, 'input', f)\non(b, 'scroll', f)`))).toEqual(['events.delegated:input', 'events.direct'])
-    expect(names(units(`import { on } from '@qat/core'\non(b, type, f)`))).toEqual(['events.delegated:*', 'events.direct'])
-    expect(names(units(`import { on as listen } from '@qat/core'\nconst h = listen`))).toEqual(['events.delegated:*', 'events.direct'])
-    expect(names(units(`import { list } from '@qat/core'\nlist(xs, row)`))).toEqual(['list', 'list.index'])
-    expect(names(units(`import { list } from '@qat/core'\nlist(xs, (x) => x)`))).toEqual(['list'])
-    expect(names(units(`import { template } from '@qat/core'\ntemplate('<a></a>'); template('<g></g>', true)`))).toEqual(['svg'])
-    expect(names(units(`import { render } from '@qat/core'\nrender(App, el); render(App, el, { onError })`))).toEqual(['boundary'])
-    expect(names(units(`import { render } from '@qat/core'\nrender(App, el, { foo: 1 })`))).toEqual([])
-    expect(names(units(`import * as q from '@qat/core'`))).toEqual(['*'])
-    expect(names(units(`export * from '@qat/core'`))).toEqual(['*'])
-    expect(names(units(`import { dom } from '@qat/core'\ndom.setStyle(el, 'color', 'red')`))).toEqual(['*'])
-    expect(names(units(`const q = await import('@qat/core')`))).toEqual(['*'])
-    expect(names(units(`import '@qat/core/deep/collections'`))).toEqual(['deep.collections'])
-    expect(names(units(`import { type Signal, signal } from '@qat/core'\nsignal(1)`, 'a.ts'))).toEqual([])
+    expect(names(units(`import { on } from '@qatjs/core'\non(b, 'input', f)\non(b, 'scroll', f)`))).toEqual(['events.delegated:input', 'events.direct'])
+    expect(names(units(`import { on } from '@qatjs/core'\non(b, type, f)`))).toEqual(['events.delegated:*', 'events.direct'])
+    expect(names(units(`import { on as listen } from '@qatjs/core'\nconst h = listen`))).toEqual(['events.delegated:*', 'events.direct'])
+    expect(names(units(`import { list } from '@qatjs/core'\nlist(xs, row)`))).toEqual(['list', 'list.index'])
+    expect(names(units(`import { list } from '@qatjs/core'\nlist(xs, (x) => x)`))).toEqual(['list'])
+    expect(names(units(`import { template } from '@qatjs/core'\ntemplate('<a></a>'); template('<g></g>', true)`))).toEqual(['svg'])
+    expect(names(units(`import { render } from '@qatjs/core'\nrender(App, el); render(App, el, { onError })`))).toEqual(['boundary'])
+    expect(names(units(`import { render } from '@qatjs/core'\nrender(App, el, { foo: 1 })`))).toEqual([])
+    expect(names(units(`import * as q from '@qatjs/core'`))).toEqual(['*'])
+    expect(names(units(`export * from '@qatjs/core'`))).toEqual(['*'])
+    expect(names(units(`import { dom } from '@qatjs/core'\ndom.setStyle(el, 'color', 'red')`))).toEqual(['*'])
+    expect(names(units(`const q = await import('@qatjs/core')`))).toEqual(['*'])
+    expect(names(units(`import '@qatjs/core/deep/collections'`))).toEqual(['deep.collections'])
+    expect(names(units(`import { type Signal, signal } from '@qatjs/core'\nsignal(1)`, 'a.ts'))).toEqual([])
   })
 })
 
 describe('deciding', () => {
   it('flags follow the kept units; `needs` pull their unit in; the table holds the delegated types', () => {
-    const t = decide(cat, [...units(`import { on, list } from '@qat/core'\non(a, 'click', f); on(a, 'input', g)\nlist(xs, (x) => x, (x) => x.id)`)])
+    const t = decide(cat, [...units(`import { on, list } from '@qatjs/core'\non(a, 'click', f); on(a, 'input', g)\nlist(xs, (x) => x, (x) => x.id)`)])
     expect([...t.kept.keys()].sort()).toEqual(['core', 'events.delegated', 'list', 'list.key'])
     expect(t.define).toMatchObject({ __QAT_DELEGATE__: 'true', __QAT_LISTEN__: 'false', __QAT_LIST__: 'true', __QAT_LIST_KEY__: 'true', __QAT_LIST_INDEX__: 'false', __QAT_STYLE__: 'false', __QAT_EVENTS__: '"click|input"' })
     expect(t.uses).toEqual(['events.delegated:click', 'events.delegated:input', 'list', 'list.key'])
@@ -87,7 +87,7 @@ describe('deciding', () => {
     expect(u.define).toMatchObject({ __QAT_TRANSITION__: 'true', __QAT_DELEGATE__: 'true', __QAT_EVENTS__: '""' })
   })
   it('anything unfollowable is the full core', () => {
-    const t = decide(cat, units(`import * as q from '@qat/core'`))
+    const t = decide(cat, units(`import * as q from '@qatjs/core'`))
     expect(t.full).toBe(true)
     expect(t.removed).toEqual([])
     expect(Object.values(t.define).filter((v) => v === 'false')).toEqual([])
@@ -98,17 +98,17 @@ describe('deciding', () => {
 function app(name: string, files: Record<string, string>) {
   const root = join(process.cwd(), 'packages/toolchain/test/.out', name)
   rmSync(root, { recursive: true, force: true })
-  for (const [f, c] of Object.entries({ 'package.json': JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qat/core': '*' } }), 'index.html': '<!doctype html><html><head></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>', ...files })) {
+  for (const [f, c] of Object.entries({ 'package.json': JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qatjs/core': '*' } }), 'index.html': '<!doctype html><html><head></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>', ...files })) {
     mkdirSync(join(root, f, '..'), { recursive: true })
     writeFileSync(join(root, f), c)
   }
   return root
 }
 
-describe('qat compress: the trimmed core', () => {
+describe('qatjs compress: the trimmed core', () => {
   it('a static landing page: ≤ 2 kB of core, no list, branch, events or binders; --analyze says why', async () => {
     const root = app('landing', {
-      'src/main.js': `import { render } from '@qat/core'\nimport Landing from './landing.qx'\nrender(Landing, document.getElementById('app'))\n`,
+      'src/main.js': `import { render } from '@qatjs/core'\nimport Landing from './landing.qx'\nrender(Landing, document.getElementById('app'))\n`,
       'src/landing.qx': `export default function Landing() {\n  return <main>\n    <h1>Qat</h1>\n    <p>React, finished.</p>\n    <a href="/docs">Docs</a>\n  </main>\n}\n`,
     })
     const logs: string[] = []
@@ -126,7 +126,7 @@ describe('qat compress: the trimmed core', () => {
 
   it('an app: kept units name their syntax, file and line; the delegation table has its two types', async () => {
     const root = app('trim-app', {
-      'src/main.js': `import { render } from '@qat/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`,
+      'src/main.js': `import { render } from '@qatjs/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`,
       'src/app.qx': `export default function App() {\n  let todos = state([{ id: 1, t: 'a' }])\n  let text = state('')\n  return <main>\n    <input bind:value={text} />\n    <button on:click={() => todos.push({ id: todos.length + 1, t: text })}>add</button>\n    <ul>{for (const t of todos)}<li key={t.id}>{t.t}</li>{/for}</ul>\n  </main>\n}\n`,
     })
     const logs: string[] = []
@@ -143,7 +143,7 @@ describe('qat compress: the trimmed core', () => {
   }, 30_000)
 
   it('--full-core keeps every unit', async () => {
-    const root = app('landing-full', { 'src/main.js': `import { render, template } from '@qat/core'\nrender(() => template('<p>x</p>')(), document.body)\n` })
+    const root = app('landing-full', { 'src/main.js': `import { render, template } from '@qatjs/core'\nrender(() => template('<p>x</p>')(), document.body)\n` })
     const r = await compress({ root, log: null, fullCore: true })
     expect(r.core).toBeNull()
     const js = r.chunks.map((c) => readFileSync(join(root, 'dist/assets', c.file), 'utf8')).join('\n')
@@ -151,13 +151,13 @@ describe('qat compress: the trimmed core', () => {
   }, 30_000)
 
   it('dev always loads the full core (dist/, not dist/units/)', async () => {
-    const root = app('dev-core', { 'src/main.js': `import { signal } from '@qat/core'\n` })
+    const root = app('dev-core', { 'src/main.js': `import { signal } from '@qatjs/core'\n` })
     const { imports } = await importMap(root, scanPackages(root))
-    expect(imports['@qat/core']).toMatch(/^\/@modules\/@qat\/core\/dist\/index\.js$/)
+    expect(imports['@qatjs/core']).toMatch(/^\/@modules\/@qatjs\/core\/dist\/index\.js$/)
   })
 })
 
-describe('qat compress: federation', () => {
+describe('qatjs compress: federation', () => {
   const fed = (name: string, cfg: string, files: Record<string, string>) => app(name, { 'qat.federate.js': cfg, ...files })
 
   it('a remote writes `uses` into qat.json and shares the full core', async () => {
@@ -169,7 +169,7 @@ describe('qat compress: federation', () => {
     const r = await compress({ root, log: null })
     const m = JSON.parse(readFileSync(join(root, 'dist/qat.json'), 'utf8'))
     expect(m.uses).toEqual(['class', 'events.delegated:click'])
-    expect(m.shared['@qat/core'].trimmed).toBeUndefined()
+    expect(m.shared['@qatjs/core'].trimmed).toBeUndefined()
     expect(r.core!.note).toMatch(/remote shares the full core/)
   }, 30_000)
 
@@ -179,15 +179,15 @@ describe('qat compress: federation', () => {
     const port = (server.address() as any).port
     try {
       const root = fed('fed-shell', `export default { name: 'shell', remotes: { pay: 'http://localhost:${port}/qat.json' } }`, {
-        'src/main.js': `import { render, on, template } from '@qat/core'\nconst b = template('<button>x</button>')()\non(b, 'click', () => {})\nrender(() => b, document.body)\n`,
+        'src/main.js': `import { render, on, template } from '@qatjs/core'\nconst b = template('<button>x</button>')()\non(b, 'click', () => {})\nrender(() => b, document.body)\n`,
       })
       const r = await compress({ root, log: null })
       expect(r.core!.events).toEqual(['click', 'keydown'])
       expect(r.core!.units).toEqual(expect.arrayContaining(['class', 'events.delegated']))
       const m = JSON.parse(readFileSync(join(root, 'dist/qat.json'), 'utf8'))
-      expect(m.shared['@qat/core'].trimmed).toEqual(expect.arrayContaining(['list', 'style', 'transition']))
-      expect(m.shared['@qat/core'].trimmed).not.toContain('class')
-      expect(m.shared['@qat/core'].events).toEqual(['click', 'keydown'])
+      expect(m.shared['@qatjs/core'].trimmed).toEqual(expect.arrayContaining(['list', 'style', 'transition']))
+      expect(m.shared['@qatjs/core'].trimmed).not.toContain('class')
+      expect(m.shared['@qatjs/core'].events).toEqual(['click', 'keydown'])
       const html = readFileSync(join(root, 'dist/index.html'), 'utf8')
       expect(html).toContain('__qatFederate.checkUnits')
       expect(html).toContain('"trimmed":[')
@@ -198,18 +198,18 @@ describe('qat compress: federation', () => {
 
   it('a shell whose remote cannot be read keeps the full core (and says why)', async () => {
     const root = fed('fed-shell-offline', `export default { name: 'shell', remotes: { pay: 'http://localhost:9/qat.json' } }`, {
-      'src/main.js': `import { render, template } from '@qat/core'\nrender(() => template('<p>x</p>')(), document.body)\n`,
+      'src/main.js': `import { render, template } from '@qatjs/core'\nrender(() => template('<p>x</p>')(), document.body)\n`,
     })
     const r = await compress({ root, log: null })
     expect(r.core!.note).toMatch(/not trimmed: remote pay/)
     expect(r.core!.removed).toEqual([])
-    expect(JSON.parse(readFileSync(join(root, 'dist/qat.json'), 'utf8')).shared['@qat/core'].trimmed).toBeUndefined()
+    expect(JSON.parse(readFileSync(join(root, 'dist/qat.json'), 'utf8')).shared['@qatjs/core'].trimmed).toBeUndefined()
   }, 30_000)
 })
 
 describe('--analyze text', () => {
   it('lists every unit once, kept or removed', () => {
-    const t = decide(cat, units(`import { branch } from '@qat/core'\nbranch(() => 0, [])`, 'src/x.js'))
+    const t = decide(cat, units(`import { branch } from '@qatjs/core'\nbranch(() => 0, [])`, 'src/x.js'))
     const text = analysisText(cat, t, { size: 1800, fullSize: 4060 })
     for (const u of Object.keys(cat.units)) expect(text).toMatch(new RegExp(`(kept|removed) +${u.replace('.', '\\.')} `))
     expect(text).toMatch(/kept     branch +`\{if\}` \/ `\{switch\}` at src\/x\.js:2:1/)

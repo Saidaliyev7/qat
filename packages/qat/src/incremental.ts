@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `@qat/core/collections/delta` (10b B6, D291): a collection chain in delta mode. The compiler emits
+// `@qatjs/core/collections/delta` (10b B6, D291): a collection chain in delta mode. The compiler emits
 // `incremental(src, stages, end)` for a `derived` whose body is a chain of known operators over a deep
 // store collection with callbacks it proved pure; nothing else calls it.
 //
@@ -17,9 +17,9 @@
 // - Invertible reducers (sum, count, avg, a literal `(a, b) => a + b`) apply an inverse; other reducers
 //   fold the records again (no callback reruns). A sum is folded again every n changes, and on any
 //   value that is not a finite number, so float error never accumulates.
-// - In `qat dev` (and qat/test), every delta result is checked against the chain as written:
+// - In `qatjs dev` (and qat/test), every delta result is checked against the chain as written:
 //   `QX-INCREMENTAL-MISMATCH`. A build has no check.
-import { type Computed, computed, onCleanup, root, untrack } from '@qat/core'
+import { type Computed, computed, onCleanup, root, untrack } from '@qatjs/core'
 import { cmp, groupBy, sortBy } from './collections'
 
 /** a stage: `[0, filter]`, `[1, map]` or `[2, sortBy's key]` */

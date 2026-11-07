@@ -8,19 +8,19 @@
       "to": "0.9.0-rc.2",
       "kind": "breaking",
       "packages": [
-        "@qat/toolchain"
+        "@qatjs/toolchain"
       ],
-      "surface": "qat check --json",
-      "changed": "`qat check --json` prints an object, { \"$schema\": \"https://qat.dev/schema/check/v1.json\", \"version\": 1, \"diagnostics\": [...] }, instead of the bare diagnostics array. Each diagnostic keeps its shape: { file, line, col, code, severity, message, fix? }.",
-      "adapt": "Read the diagnostics from the `diagnostics` key: `JSON.parse(out).diagnostics` instead of `JSON.parse(out)`. To read output of either version, use readManifest(json, 'check').diagnostics from @qat/schemas, which upgrades the v0 array. Until then, `qat check --json=0` prints the old array.",
+      "surface": "qatjs check --json",
+      "changed": "`qatjs check --json` prints an object, { \"$schema\": \"https://qat.dev/schema/check/v1.json\", \"version\": 1, \"diagnostics\": [...] }, instead of the bare diagnostics array. Each diagnostic keeps its shape: { file, line, col, code, severity, message, fix? }.",
+      "adapt": "Read the diagnostics from the `diagnostics` key: `JSON.parse(out).diagnostics` instead of `JSON.parse(out)`. To read output of either version, use readManifest(json, 'check').diagnostics from @qatjs/schemas, which upgrades the v0 array. Until then, `qatjs check --json=0` prints the old array.",
       "compat": {
-        "how": "qat check --json=0 prints the v0 array (with a deprecation notice on stderr)",
+        "how": "qatjs check --json=0 prints the v0 array (with a deprecation notice on stderr)",
         "until": "0.10.0"
       },
       "codemod": {
         "id": "0.9/check-json-envelope",
         "status": "shipped",
-        "note": "Rewrites `qat check --json=0` in package.json scripts and .github/workflows to `--json`; each rewritten site is left for review, since what reads it must take `.diagnostics`."
+        "note": "Rewrites `qatjs check --json=0` in package.json scripts and .github/workflows to `--json`; each rewritten site is left for review, since what reads it must take `.diagnostics`."
       },
       "decision": "D176"
     },
@@ -30,11 +30,11 @@
       "to": "0.9.0-rc.2",
       "kind": "breaking",
       "packages": [
-        "@qat/ui"
+        "@qatjs/ui"
       ],
-      "surface": "qat/ui components copied by qat add (src/ui/<name>/)",
+      "surface": "qat/ui components copied by qatjs add (src/ui/<name>/)",
       "changed": "qat/ui files change between versions; a copy is the project's, so nothing updates it by itself.",
-      "adapt": "qat add <name> --update shows how a copy differs from the current qat/ui; --force replaces it.",
+      "adapt": "qatjs add <name> --update shows how a copy differs from the current qat/ui; --force replaces it.",
       "codemod": {
         "id": "0.9/ui-copies",
         "status": "shipped",
@@ -48,25 +48,25 @@
       "to": "0.9.0-rc.2",
       "kind": "breaking",
       "packages": [
-        "@qat/ui"
+        "@qatjs/ui"
       ],
       "surface": "qat/ui: Calendar (with firstDay, weeks) and Combobox",
       "changed": "Calendar, firstDay and weeks moved from date/date.qx to calendar/calendar.qx; Combobox from select/select.qx to combobox/combobox.qx (each in .tsx too). A page with a DatePicker or a Select no longer loads them.",
-      "adapt": "Import them from src/ui/calendar/calendar.qx and src/ui/combobox/combobox.qx (qat add calendar combobox copies the folders).",
+      "adapt": "Import them from src/ui/calendar/calendar.qx and src/ui/combobox/combobox.qx (qatjs add calendar combobox copies the folders).",
       "codemod": {
         "id": "0.9/ui-calendar-combobox-moved",
         "status": "shipped",
         "note": "Rewrites an import of a moved name to the copy that exports it now, when exactly one does."
       },
       "exports": [
-        "@qat/ui:date/date.qx#Calendar",
-        "@qat/ui:date/date.qx#firstDay",
-        "@qat/ui:date/date.qx#weeks",
-        "@qat/ui:date/date.tsx#Calendar",
-        "@qat/ui:date/date.tsx#firstDay",
-        "@qat/ui:date/date.tsx#weeks",
-        "@qat/ui:select/select.qx#Combobox",
-        "@qat/ui:select/select.tsx#Combobox"
+        "@qatjs/ui:date/date.qx#Calendar",
+        "@qatjs/ui:date/date.qx#firstDay",
+        "@qatjs/ui:date/date.qx#weeks",
+        "@qatjs/ui:date/date.tsx#Calendar",
+        "@qatjs/ui:date/date.tsx#firstDay",
+        "@qatjs/ui:date/date.tsx#weeks",
+        "@qatjs/ui:select/select.qx#Combobox",
+        "@qatjs/ui:select/select.tsx#Combobox"
       ],
       "decision": "D285"
     },
@@ -76,7 +76,7 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/toolchain"
+        "@qatjs/toolchain"
       ],
       "surface": "a route's mode: 'auto'",
       "changed": "mode: 'auto' picks server or client per route from the checks (D290).",
@@ -93,7 +93,7 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/compiler"
+        "@qatjs/compiler"
       ],
       "surface": "static(fn)",
       "changed": "static() runs at build time and writes its result into the module; QX-STATIC-* diagnostics (D287).",
@@ -111,7 +111,7 @@
       "kind": "addition",
       "packages": [
         "qat",
-        "@qat/compiler"
+        "@qatjs/compiler"
       ],
       "surface": "derived(…, { incremental: true }), qat/collections",
       "changed": "a derived chain over a deep store in delta mode; QX-INCREMENTAL-UNPROVED and QX-INCREMENTAL-MISMATCH (D291).",
@@ -128,8 +128,8 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/store",
-        "@qat/compiler"
+        "@qatjs/store",
+        "@qatjs/compiler"
       ],
       "surface": "store({ cold: true })",
       "changed": "a store whose unread fields go to IndexedDB (qat/cold, D288).",
@@ -146,10 +146,10 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/ui",
-        "@qat/compiler"
+        "@qatjs/ui",
+        "@qatjs/compiler"
       ],
-      "surface": "@qat/ui/virtual",
+      "surface": "@qatjs/ui/virtual",
       "changed": "virtual(items, { size }): a window over a large list; {for} over it is the compiler's recycler; QX-VIRTUAL-ROW (D293, D298).",
       "adapt": "Nothing to adapt.",
       "codemod": {
@@ -164,7 +164,7 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/ui"
+        "@qatjs/ui"
       ],
       "surface": "<DataGrid use={[…]}>",
       "changed": "DataGrid's options, each its own module: reorder, pin, visibility, group, facets, multiSort, density, format, csv (D294).",
@@ -181,11 +181,11 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/load",
-        "@qat/toolchain"
+        "@qatjs/load",
+        "@qatjs/toolchain"
       ],
-      "surface": "@qat/load/pages, /optimistic, /retry",
-      "changed": "paged lists, optimistic store writes, retries; qat api operations carry .idempotent (re-run qat api to get it) (D295).",
+      "surface": "@qatjs/load/pages, /optimistic, /retry",
+      "changed": "paged lists, optimistic store writes, retries; qatjs api operations carry .idempotent (re-run qatjs api to get it) (D295).",
       "adapt": "Nothing to adapt.",
       "codemod": {
         "id": "0.9/load-entries",
@@ -199,9 +199,9 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/tanstack-query"
+        "@qatjs/tanstack-query"
       ],
-      "surface": "@qat/tanstack-query",
+      "surface": "@qatjs/tanstack-query",
       "changed": "query(): a load over a TanStack QueryClient; in .qx its fields read as a load's (D295, D298).",
       "adapt": "Nothing to adapt.",
       "codemod": {
@@ -216,13 +216,13 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/compiler",
-        "@qat/federate",
-        "@qat/form",
-        "@qat/language",
-        "@qat/load",
-        "@qat/router",
-        "@qat/store",
+        "@qatjs/compiler",
+        "@qatjs/federate",
+        "@qatjs/form",
+        "@qatjs/language",
+        "@qatjs/load",
+        "@qatjs/router",
+        "@qatjs/store",
         "qat"
       ],
       "surface": "the public types: 32 signatures since 0.9.0-rc.1, the first diff by signature (D309)",
@@ -233,37 +233,37 @@
         "status": "report"
       },
       "exports": [
-        "@qat/compiler#CheckOptions",
-        "@qat/compiler#CompileOptions",
-        "@qat/compiler#CompileResult",
-        "@qat/compiler#ComponentMeta",
-        "@qat/compiler#DIAGNOSTICS",
-        "@qat/compiler#Diagnostic",
-        "@qat/compiler#ENTRY",
-        "@qat/compiler#ProjectStyles",
-        "@qat/compiler#QxLayout",
-        "@qat/compiler#RESERVED",
-        "@qat/compiler#ReaderKind",
-        "@qat/compiler#RouteInfo",
-        "@qat/compiler#RoutesResult",
-        "@qat/compiler#compileRoutes",
-        "@qat/compiler#toJSON",
-        "@qat/compiler/qx-env.d.ts#LoadOptions",
-        "@qat/federate#Expose",
-        "@qat/federate#Manifest",
-        "@qat/federate#Remote",
-        "@qat/federate#Shared",
-        "@qat/federate#remote",
-        "@qat/federate/boot#DevManifest",
-        "@qat/federate/boot#Expose",
-        "@qat/federate/boot#Manifest",
-        "@qat/federate/boot#Remote",
-        "@qat/federate/boot#Shared",
-        "@qat/form#form",
-        "@qat/language#checkAll",
-        "@qat/load#LoadOptions",
-        "@qat/router#PageOptions",
-        "@qat/store#StoreDef",
+        "@qatjs/compiler#CheckOptions",
+        "@qatjs/compiler#CompileOptions",
+        "@qatjs/compiler#CompileResult",
+        "@qatjs/compiler#ComponentMeta",
+        "@qatjs/compiler#DIAGNOSTICS",
+        "@qatjs/compiler#Diagnostic",
+        "@qatjs/compiler#ENTRY",
+        "@qatjs/compiler#ProjectStyles",
+        "@qatjs/compiler#QxLayout",
+        "@qatjs/compiler#RESERVED",
+        "@qatjs/compiler#ReaderKind",
+        "@qatjs/compiler#RouteInfo",
+        "@qatjs/compiler#RoutesResult",
+        "@qatjs/compiler#compileRoutes",
+        "@qatjs/compiler#toJSON",
+        "@qatjs/compiler/qx-env.d.ts#LoadOptions",
+        "@qatjs/federate#Expose",
+        "@qatjs/federate#Manifest",
+        "@qatjs/federate#Remote",
+        "@qatjs/federate#Shared",
+        "@qatjs/federate#remote",
+        "@qatjs/federate/boot#DevManifest",
+        "@qatjs/federate/boot#Expose",
+        "@qatjs/federate/boot#Manifest",
+        "@qatjs/federate/boot#Remote",
+        "@qatjs/federate/boot#Shared",
+        "@qatjs/form#form",
+        "@qatjs/language#checkAll",
+        "@qatjs/load#LoadOptions",
+        "@qatjs/router#PageOptions",
+        "@qatjs/store#StoreDef",
         "qat#list"
       ],
       "decision": "D309"
@@ -274,19 +274,19 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/federate",
+        "@qatjs/federate",
         "qat"
       ],
-      "surface": "@qat/federate/live (new entry); federate({ pin }); qat/version/live's into(), refusal(v, running)",
-      "changed": "A federation remote's newer deploy switches into the open page alone: the shell imports @qat/federate/live, a remote that imports qat/version/live is a live build, and qat federate writes its build id and contract into qat.json. `pin` keeps a remote as the page booted it (D311). Server-rendered pages switch too (D310).",
+      "surface": "@qatjs/federate/live (new entry); federate({ pin }); qat/version/live's into(), refusal(v, running)",
+      "changed": "A federation remote's newer deploy switches into the open page alone: the shell imports @qatjs/federate/live, a remote that imports qat/version/live is a live build, and qatjs federate writes its build id and contract into qat.json. `pin` keeps a remote as the page booted it (D311). Server-rendered pages switch too (D310).",
       "adapt": "Nothing to adapt.",
       "codemod": {
         "id": "0.9/live-remotes",
         "status": "report"
       },
       "exports": [
-        "@qat/federate#FederateOptions",
-        "@qat/federate/boot#FederateOptions",
+        "@qatjs/federate#FederateOptions",
+        "@qatjs/federate/boot#FederateOptions",
         "qat/version/live#refusal"
       ],
       "decision": "D311"
@@ -298,12 +298,12 @@
       "kind": "addition",
       "packages": [
         "qat",
-        "@qat/sync-server",
-        "@qat/toolchain",
-        "@qat/devtools-panel"
+        "@qatjs/sync-server",
+        "@qatjs/toolchain",
+        "@qatjs/devtools-panel"
       ],
-      "surface": "qat/sync (shared, room); @qat/sync-server; QX-SYNC-STATIC; the devtools' Sync tab",
-      "changed": "Shared documents that merge after time offline: shared(initial, { room }) and room(doc); qat dev and qat preview serve a relay at /__qat/sync; @qat/sync-server is the reference relay (D312).",
+      "surface": "qat/sync (shared, room); @qatjs/sync-server; QX-SYNC-STATIC; the devtools' Sync tab",
+      "changed": "Shared documents that merge after time offline: shared(initial, { room }) and room(doc); qatjs dev and qatjs preview serve a relay at /__qat/sync; @qatjs/sync-server is the reference relay (D312).",
       "adapt": "Nothing to adapt.",
       "codemod": {
         "id": "0.9/sync",
@@ -311,7 +311,7 @@
       },
       "decision": "D312",
       "exports": [
-        "@qat/devtools-panel#TABS"
+        "@qatjs/devtools-panel#TABS"
       ]
     },
     {
@@ -321,20 +321,20 @@
       "kind": "addition",
       "packages": [
         "qat",
-        "@qat/server",
-        "@qat/sync-server",
-        "@qat/compiler",
-        "@qat/toolchain"
+        "@qatjs/server",
+        "@qatjs/sync-server",
+        "@qatjs/compiler",
+        "@qatjs/toolchain"
       ],
-      "surface": "load(fn, { live: true, key }); qat/live, qat/live/ws; @qat/server/live; attach(…, { live }); QX-LIVE-KEY; server/live.js",
-      "changed": "Live loads: the server keeps a load current through the page's session (/__qat/live, Server-Sent Events or a WebSocket); @qat/server/live is the hub with its adapters (Postgres, poll, SQLite); qat dev and qat preview serve an app's server/live.js (D313).",
+      "surface": "load(fn, { live: true, key }); qat/live, qat/live/ws; @qatjs/server/live; attach(…, { live }); QX-LIVE-KEY; server/live.js",
+      "changed": "Live loads: the server keeps a load current through the page's session (/__qat/live, Server-Sent Events or a WebSocket); @qatjs/server/live is the hub with its adapters (Postgres, poll, SQLite); qatjs dev and qatjs preview serve an app's server/live.js (D313).",
       "adapt": "Nothing to adapt.",
       "codemod": {
         "id": "0.9/live",
         "status": "report"
       },
       "exports": [
-        "@qat/sync-server#attach"
+        "@qatjs/sync-server#attach"
       ],
       "decision": "D313"
     },
@@ -345,10 +345,10 @@
       "kind": "addition",
       "packages": [
         "qat",
-        "@qat/compiler",
-        "@qat/toolchain"
+        "@qatjs/compiler",
+        "@qatjs/toolchain"
       ],
-      "surface": "qat/scenario (scenario, scoped, within, Compare); <App scope={s} />; QX-SCENARIO-UNTRACKED, QX-SCENARIO-STATIC; qat check --strict",
+      "surface": "qat/scenario (scenario, scoped, within, Compare); <App scope={s} />; QX-SCENARIO-UNTRACKED, QX-SCENARIO-STATIC; qatjs check --strict",
       "changed": "Scenarios: a copy-on-write branch of the page's state, its diff, an ordered commit with conflict detection, <Compare>; a `scope` prop in a file that uses qat/scenario renders the component under the scenario (D314).",
       "adapt": "Nothing to adapt. (A component prop named `scope` in a file importing qat/scenario is read as the scenario.)",
       "codemod": {
@@ -363,9 +363,9 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/sync-yjs"
+        "@qatjs/sync-yjs"
       ],
-      "surface": "@qat/sync-yjs (yjs(room))",
+      "surface": "@qatjs/sync-yjs (yjs(room))",
       "changed": "Rich text for qat/sync: a Yjs document carried by the same relay, its texts and maps as signals (optional; D316).",
       "adapt": "Nothing to adapt.",
       "codemod": {
@@ -381,12 +381,12 @@
       "kind": "addition",
       "packages": [
         "qat",
-        "@qat/compiler",
-        "@qat/toolchain",
-        "@qat/language"
+        "@qatjs/compiler",
+        "@qatjs/toolchain",
+        "@qatjs/language"
       ],
-      "surface": "qat/secret (secret, reveal, Secret<T>); QX-SECRET-TO-SERVER, -IN-SEED, -IN-CACHE, -IN-URL, -LOGGED, -IN-STORAGE, -IN-SYNC, -IN-SCENARIO, -ESCAPES-UNCHECKED, -REVEALED; qat check --strict-secrets",
-      "changed": "Secrets: a value marked secret() is followed through the app at build time, and every place it would leave its own view is an error with its path; qat compress stops on one (D318).",
+      "surface": "qat/secret (secret, reveal, Secret<T>); QX-SECRET-TO-SERVER, -IN-SEED, -IN-CACHE, -IN-URL, -LOGGED, -IN-STORAGE, -IN-SYNC, -IN-SCENARIO, -ESCAPES-UNCHECKED, -REVEALED; qatjs check --strict-secrets",
+      "changed": "Secrets: a value marked secret() is followed through the app at build time, and every place it would leave its own view is an error with its path; qatjs compress stops on one (D318).",
       "adapt": "Nothing to adapt. (An app without secret() or a vault store is analysed for nothing.)",
       "codemod": {
         "id": "0.9/secrets",
@@ -400,15 +400,15 @@
       "to": "0.9.0-rc.2",
       "kind": "addition",
       "packages": [
-        "@qat/vault",
-        "@qat/server",
-        "@qat/store",
-        "@qat/compiler",
-        "@qat/toolchain",
-        "@qat/ui",
+        "@qatjs/vault",
+        "@qatjs/server",
+        "@qatjs/store",
+        "@qatjs/compiler",
+        "@qatjs/toolchain",
+        "@qatjs/ui",
         "qat"
       ],
-      "surface": "@qat/vault (vault, vaultStore, configure), @qat/vault/sync, @qat/vault/escrow, @qat/vault/words; store({ persist: 'vault', sync }); @qat/server/vault; <VaultUnlock>, <RecoveryCode>; QX-VAULT-IN-SERVER-RENDER, QX-VAULT-NO-CSP",
+      "surface": "@qatjs/vault (vault, vaultStore, configure), @qatjs/vault/sync, @qatjs/vault/escrow, @qatjs/vault/words; store({ persist: 'vault', sync }); @qatjs/server/vault; <VaultUnlock>, <RecoveryCode>; QX-VAULT-IN-SERVER-RENDER, QX-VAULT-NO-CSP",
       "changed": "Vault stores: device-encrypted, server-blind — sealed with AES-256-GCM, the key from a passkey (WebAuthn PRF), a 12-word recovery code or a passphrase; synced through the relay as ciphertext (D319).",
       "adapt": "Nothing to adapt.",
       "codemod": {
@@ -418,27 +418,30 @@
       "decision": "D319"
     },
     {
-      "id": "core-package",
+      "id": "scoped-packages",
       "from": "0.9.0-rc.1",
       "to": "0.9.0-rc.2",
       "kind": "breaking",
       "packages": [
-        "@qat/core"
+        "@qatjs/core",
+        "@qatjs/*",
+        "create-qatjs",
+        "@qatjs/toolchain"
       ],
-      "surface": "the runtime package: qat → @qat/core (and every entry: qat/deep → @qat/core/deep, …)",
-      "changed": "The runtime package is @qat/core: the name qat on npm belongs to someone else, and a scaffold must never depend on a name that is not reserved. qat stays the command (the CLI is in @qat/toolchain), and @qat/core is what the compiler imports, what jsxImportSource names and what a federation shares. Every entry moved with it: qat/deep, qat/i18n, qat/sync, … are @qat/core/deep, @qat/core/i18n, @qat/core/sync, … The types that name the runtime's (Signal, Computed) read them from @qat/core: @qat/router's Router, @qat/store's store() and Store, the compiler's Unwrap — the same types.",
-      "adapt": "Imports of qat and qat/<entry> become @qat/core and @qat/core/<entry>; the dependency qat in package.json becomes @qat/core (same range), then install; tsconfig.json's jsxImportSource qat becomes @qat/core; a federation's shared list names @qat/core.",
+      "surface": "the package names: qat → @qatjs/core (and each entry: qat/deep → @qatjs/core/deep, …), @qat/<x> → @qatjs/<x>, create-qat → create-qatjs; the command qat → qatjs",
+      "changed": "The packages are published under the @qatjs scope: the name qat on npm and the @qat scope belong to others, and a scaffold must never depend on a name that is not reserved. The runtime is @qatjs/core, with every entry beside it (@qatjs/core/deep, /i18n, /sync, …); every other package is @qatjs/<name>; the scaffold is create-qatjs (npm create qatjs). The command is qatjs; qat still runs it for this release and says it is deprecated. @qatjs/core is what the compiler imports, what jsxImportSource names and what a federation shares. The types that name the runtime's (Signal, Computed) read them from @qatjs/core: @qatjs/router's Router, @qatjs/store's store() and Store, the compiler's Unwrap — the same types.",
+      "adapt": "Imports of qat, qat/<entry> and @qat/<x> become @qatjs/core, @qatjs/core/<entry> and @qatjs/<x>; package.json's dependencies the same (same ranges, then install), create-qat create-qatjs; the scripts' qat <command> becomes qatjs <command>; tsconfig.json's jsxImportSource is @qatjs/core; a federation's shared list names @qatjs/*. The settings block package.json#qat, qat.federate.js, qat.json and the .qat/ folder keep their names.",
       "codemod": {
-        "id": "0.9/core-package",
+        "id": "0.9/scoped-packages",
         "status": "shipped",
-        "note": "Rewrites the imports under src/ (the qat/ui copies too) and in the project's root modules and index.html, the dependency in package.json, jsxImportSource in tsconfig*.json, and qat in a shared: [...] list."
+        "note": "Runs for a project that still names qat, @qat/* or create-qat, whatever its version. Rewrites the imports under src/ (the qat/ui copies too) and in the project's root modules and index.html, package.json's dependencies and scripts, jsxImportSource in tsconfig*.json, a shared: [...] list, and the command in .github/workflows."
       },
       "decision": "D324",
       "exports": [
-        "@qat/compiler/qx-env.d.ts#Unwrap",
-        "@qat/router#Router",
-        "@qat/store#Store",
-        "@qat/store#store"
+        "@qatjs/compiler/qx-env.d.ts#Unwrap",
+        "@qatjs/router#Router",
+        "@qatjs/store#Store",
+        "@qatjs/store#store"
       ]
     },
     {
@@ -447,18 +450,18 @@
       "to": "1.0.0-rc.1",
       "kind": "breaking",
       "packages": [
-        "@qat/bridge-vue"
+        "@qatjs/bridge-vue"
       ],
-      "surface": "@qat/bridge-vue: vue()",
-      "changed": "vue(), a Vue component inside a Qat app, moved from @qat/bridge-vue to @qat/bridge-vue/island, as @qat/bridge-react/island and @qat/bridge-angular/island have it. @qat/bridge-vue is the shell side for Vue remotes alone (define, tagOf), which federate() imports on every page of a shell: it no longer loads Vue there.",
-      "adapt": "Nothing for a component the compiler wraps (a Vue component used as a tag): it imports from @qat/bridge-vue/island now. A hand-written `import { vue } from '@qat/bridge-vue'` becomes `import { vue } from '@qat/bridge-vue/island'`.",
+      "surface": "@qatjs/bridge-vue: vue()",
+      "changed": "vue(), a Vue component inside a Qat app, moved from @qatjs/bridge-vue to @qatjs/bridge-vue/island, as @qatjs/bridge-react/island and @qatjs/bridge-angular/island have it. @qatjs/bridge-vue is the shell side for Vue remotes alone (define, tagOf), which federate() imports on every page of a shell: it no longer loads Vue there.",
+      "adapt": "Nothing for a component the compiler wraps (a Vue component used as a tag): it imports from @qatjs/bridge-vue/island now. A hand-written `import { vue } from '@qatjs/bridge-vue'` becomes `import { vue } from '@qatjs/bridge-vue/island'`.",
       "codemod": {
         "id": "1.0/bridge-vue-island",
         "status": "shipped",
-        "note": "Rewrites an import of vue from @qat/bridge-vue to @qat/bridge-vue/island; define and tagOf in the same import stay where they are."
+        "note": "Rewrites an import of vue from @qatjs/bridge-vue to @qatjs/bridge-vue/island; define and tagOf in the same import stay where they are."
       },
       "exports": [
-        "@qat/bridge-vue#vue"
+        "@qatjs/bridge-vue#vue"
       ],
       "decision": "D322"
     },
@@ -468,12 +471,12 @@
       "to": "1.0.0-rc.1",
       "kind": "breaking",
       "packages": [
-        "@qat/sync-server",
+        "@qatjs/sync-server",
         "qat"
       ],
-      "surface": "@qat/sync-server: attach(server, relay, { onJoin }); relay({ version })",
+      "surface": "@qatjs/sync-server: attach(server, relay, { onJoin }); relay({ version })",
       "changed": "attach() without onJoin lets nobody join a room (4003); before, it let anyone in. relay({ version }) bounds the store version a client may claim: a join or a migration past it closes with 4008. qat/sync drops an operation whose id holds no valid clock, or that sets a key __proto__ (D324, a security fix from the Phase 14 outside review).",
-      "adapt": "Pass onJoin to attach(), reading the request's own auth (its session cookie, its headers) and the room. Set relay({ version }) to the highest store version your deploy has. qat dev and qat preview let everyone on your machine in, as before.",
+      "adapt": "Pass onJoin to attach(), reading the request's own auth (its session cookie, its headers) and the room. Set relay({ version }) to the highest store version your deploy has. qatjs dev and qatjs preview let everyone on your machine in, as before.",
       "codemod": {
         "id": "1.0/sync-relay-join",
         "status": "report",

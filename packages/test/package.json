@@ -1,5 +1,5 @@
 {
-  "name": "@qat/test",
+  "name": "@qatjs/test",
   "version": "0.9.0-rc.2",
   "description": "qat/test: reactive-graph tests (which bound nodes an action updated, how many effects ran) golden state tests and state exploration (explore(): the event orders that break an invariant()), in Vitest with happy-dom. Never shipped to a browser.",
   "type": "module",
@@ -25,22 +25,22 @@
     "LICENSE"
   ],
   "peerDependencies": {
-    "@qat/core": "workspace:*",
+    "@qatjs/core": "workspace:*",
     "vitest": "*"
   },
   "dependencies": {
-    "@qat/compiler": "workspace:*",
-    "@qat/devtools": "workspace:*"
+    "@qatjs/compiler": "workspace:*",
+    "@qatjs/devtools": "workspace:*"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/store": "workspace:*",
-    "@qat/load": "workspace:*",
-    "@qat/form": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/head": "workspace:*",
-    "@qat/schemas": "workspace:*",
-    "@qat/policy": "workspace:*",
-    "@qat/ui": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/store": "workspace:*",
+    "@qatjs/load": "workspace:*",
+    "@qatjs/form": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/head": "workspace:*",
+    "@qatjs/schemas": "workspace:*",
+    "@qatjs/policy": "workspace:*",
+    "@qatjs/ui": "workspace:*"
   }
 }

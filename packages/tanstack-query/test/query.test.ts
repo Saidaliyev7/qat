@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// @qat/tanstack-query (Phase 11a A3, D295): a load whose cache is TanStack Query's QueryClient —
+// @qatjs/tanstack-query (Phase 11a A3, D295): a load whose cache is TanStack Query's QueryClient —
 // load's shape, the data shared with code that reads the client directly, a key that changes
 // refetching, reload, an optimistic mutate rolled back, invalidation by prefix, abort on dispose,
 // and pending() counting it.
 import { QueryClient } from '@tanstack/query-core'
-import { pending } from '@qat/load'
-import { effect, root, signal } from '@qat/core'
+import { pending } from '@qatjs/load'
+import { effect, root, signal } from '@qatjs/core'
 import { describe, expect, it } from 'vitest'
 import { invalidate, query, queryClient, toKey } from '../src/index'
 
@@ -14,7 +14,7 @@ const flush = async () => {
 }
 const fresh = () => queryClient(new QueryClient())
 
-describe('@qat/tanstack-query', () => {
+describe('@qatjs/tanstack-query', () => {
   it('load’s shape: loading, then data — kept in the QueryClient, where other code reads it', async () => {
     const client = fresh()
     let q: any

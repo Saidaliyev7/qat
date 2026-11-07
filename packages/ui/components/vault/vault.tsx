@@ -1,5 +1,5 @@
 // <VaultUnlock>, <RecoveryCode> (qat/ui, Phase 13.2, D319), the .tsx twin of vault.qx: the same components, the same output.
-import { For, If, derived, emits, mount, state, withModifiers, type Events, type QatNode } from '@qat/core'
+import { For, If, derived, emits, mount, state, withModifiers, type Events, type QatNode } from '@qatjs/core'
 import { uid, say } from '../_core/core.ts'
 import Button from '../button/button.tsx'
 import { Banner } from '../banner/banner.tsx'
@@ -8,7 +8,7 @@ import { PasswordField, TextArea } from '../input/input.tsx'
 import '../input/input.css'
 import './vault.css'
 
-/** what <VaultUnlock> drives: `@qat/vault`'s `vault` (or anything of its shape) */
+/** what <VaultUnlock> drives: `@qatjs/vault`'s `vault` (or anything of its shape) */
 export interface VaultLike {
   status(): 'opening' | 'new' | 'locked' | 'unlocked'
   weak(): boolean

@@ -1,4 +1,4 @@
-// Records bugs/cart-checkout.json: a real report() from the shop under `qat dev`, by a scripted
+// Records bugs/cart-checkout.json: a real report() from the shop under `qatjs dev`, by a scripted
 // session in Chrome, downloaded through the page's own dev-only "Download report()" button.
 //
 //   node bugs/record.mjs            (from examples/shop; rewrites bugs/cart-checkout.json)
@@ -9,7 +9,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from '@playwright/test'
-import { dev } from '@qat/toolchain/src/dev.js'
+import { dev } from '@qatjs/toolchain/src/dev.js'
 
 const shop = join(import.meta.dirname, '..')
 const out = join(import.meta.dirname, 'cart-checkout.json')

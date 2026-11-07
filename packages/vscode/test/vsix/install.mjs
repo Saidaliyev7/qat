@@ -57,7 +57,7 @@ try {
   const dir = readdirSync(extensions).find((d) => d.startsWith(id + '-'))
   check(!!dir, `installed into ${dir}`)
   const root = join(extensions, dir ?? '')
-  for (const f of ['dist/extension.cjs', 'dist/server/server.mjs', 'dist/types/qx-env.d.ts', 'syntaxes/qat.tmLanguage.json', 'node_modules/oxc-parser/package.json', 'node_modules/@qat/typescript-plugin/index.cjs', 'node_modules/@qat/compiler/types/qx-env.d.ts'])
+  for (const f of ['dist/extension.cjs', 'dist/server/server.mjs', 'dist/types/qx-env.d.ts', 'syntaxes/qat.tmLanguage.json', 'node_modules/oxc-parser/package.json', 'node_modules/@qatjs/typescript-plugin/index.cjs', 'node_modules/@qatjs/compiler/types/qx-env.d.ts'])
     check(existsSync(join(root, f)) && !lstatSync(join(root, f)).isSymbolicLink(), f)
   // oxc-parser and its native binding load from the installed folder
   const parse = spawnSync(process.execPath, ['--input-type=module', '-e', `import { parseSync } from ${JSON.stringify(join(root, 'node_modules/oxc-parser/src-js/index.js'))}; console.log(parseSync('a.tsx', 'const a = <b />').program.body.length)`], { encoding: 'utf8' })

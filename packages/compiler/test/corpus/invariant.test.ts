@@ -1,4 +1,4 @@
-// `invariant(cond, message)` (9c B6, @qat/core/invariant): kept where something checks it (dev, tests,
+// `invariant(cond, message)` (9c B6, @qatjs/core/invariant): kept where something checks it (dev, tests,
 // --explore) as `invariant(() => cond, message, 'file:line Component')`; removed, with its import,
 // from a build; QX-INVARIANT-UNMODELED for what the condition reads that no event changes.
 import { describe, expect, it } from 'vitest'
@@ -22,7 +22,7 @@ describe('invariant: kept in dev and tests, as a function with where it is writt
   it('the condition as a function (signals read, a load’s pending its loading), the message, file:line and the component', () => {
     const r = run(SAVE)
     expect(codes(r)).toEqual([])
-    expect(r.code).toContain(`import { invariant } from '@qat/core/invariant'`)
+    expect(r.code).toContain(`import { invariant } from '@qatjs/core/invariant'`)
     expect(r.code).toContain(`invariant(() => !saving() || r.loading, 'saving only while a request is out', "src/save.qx:6 Save")`)
     // (a destructured prop reads live, its default included)
     expect(r.code).toContain(`invariant(() => tries() <= (props.max !== undefined ? props.max : 3), 'a few tries', "src/save.qx:7 Save")`)
@@ -34,10 +34,10 @@ describe('invariant: kept in dev and tests, as a function with where it is writt
   it('a recording build names the file by its graph path; `invariant: true` keeps it without dev', () => {
     expect(run(SAVE, { record: 'src/x.qx', invariant: true }).code).toContain(`"src/x.qx:6 Save"`)
   })
-  it('imported from @qat/core/invariant: the same macro, the import reused, no QX-RESERVED', () => {
-    const r = run(`import { invariant } from '@qat/core/invariant'\nexport default function A() {\n  let n = state(0)\n  invariant(n >= 0, 'never negative')\n  return <p>{n}</p>\n}`)
+  it('imported from @qatjs/core/invariant: the same macro, the import reused, no QX-RESERVED', () => {
+    const r = run(`import { invariant } from '@qatjs/core/invariant'\nexport default function A() {\n  let n = state(0)\n  invariant(n >= 0, 'never negative')\n  return <p>{n}</p>\n}`)
     expect(codes(r)).toEqual([])
-    expect(r.code.match(/from '@qat\/core\/invariant'/g)).toHaveLength(1)
+    expect(r.code.match(/from '@qatjs\/core\/invariant'/g)).toHaveLength(1)
     expect(r.code).toContain(`invariant(() => n() >= 0, 'never negative', "src/save.qx:4 A")`)
   })
   it('now() is the time the explorer controls (Date.now()); a message may be omitted (the condition is it)', () => {
@@ -49,15 +49,15 @@ describe('invariant: kept in dev and tests, as a function with where it is writt
     expect(r.code).toContain(`invariant(() => count() < 100, 'bounded', "src/save.qx:3")`)
     expect(r.meta.invariants?.[0].component).toBeNull()
   })
-  it('in .tsx: the import from @qat/core/invariant is the macro', () => {
-    const r = run(`import { state } from '@qat/core'\nimport { invariant } from '@qat/core/invariant'\nexport default function A() {\n  const n = state(0)\n  invariant(n() >= 0, 'never negative')\n  return <p>{n()}</p>\n}`, { dev: true }, 'src/a.tsx')
+  it('in .tsx: the import from @qatjs/core/invariant is the macro', () => {
+    const r = run(`import { state } from '@qatjs/core'\nimport { invariant } from '@qatjs/core/invariant'\nexport default function A() {\n  const n = state(0)\n  invariant(n() >= 0, 'never negative')\n  return <p>{n()}</p>\n}`, { dev: true }, 'src/a.tsx')
     expect(r.code).toContain(`invariant(() => n() >= 0, 'never negative', "src/a.tsx:5 A")`)
   })
 })
 
 describe('invariant: removed from a build', () => {
   it('the statement and its import go; nothing of the rule is left', () => {
-    const r = run(`import { invariant } from '@qat/core/invariant'\n` + SAVE, {})
+    const r = run(`import { invariant } from '@qatjs/core/invariant'\n` + SAVE, {})
     expect(r.code).not.toMatch(/invariant|saving only while/)
     expect(r.meta.invariants).toHaveLength(2)
   })
@@ -79,7 +79,7 @@ describe('invariant: errors', () => {
 
 describe('QX-INVARIANT-UNMODELED: what no event changes, never passed silently', () => {
   const unmodeled = (body: string) => {
-    const r = run(`import { cart } from './cart.js'\nimport { form } from '@qat/form'\nlet plain = 0\nfunction helper() { return 1 }\nexport default function A({ open }) {\n  let n = state(0)\n  let f = form({ a: {} })\n  let local = 1\n  ${body}\n  return <p>{n}</p>\n}`)
+    const r = run(`import { cart } from './cart.js'\nimport { form } from '@qatjs/form'\nlet plain = 0\nfunction helper() { return 1 }\nexport default function A({ open }) {\n  let n = state(0)\n  let f = form({ a: {} })\n  let local = 1\n  ${body}\n  return <p>{n}</p>\n}`)
     return r.meta.invariants?.[0].unmodeled
   }
   it('signals, props, imports (stores), what a package makes (a form), literals and the condition’s own arrows: modeled', () => {

@@ -1,14 +1,14 @@
-// `qat add` (9b B2): copy a component with what it builds on and the theme, in the project's
+// `qatjs add` (9b B2): copy a component with what it builds on and the theme, in the project's
 // surface; keep what you changed; --update shows the diff, --force replaces; the copy compiles.
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { add, available, diff } from '../src/add.js'
 
 const temps: string[] = []
 afterAll(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })))
-/** a project inside the repository (so @qat/ui resolves), its sources in src/ */
+/** a project inside the repository (so @qatjs/ui resolves), its sources in src/ */
 const repo = join(import.meta.dirname, '../../..')
 function project(files: Record<string, string> = {}) {
   const dir = mkdtempSync(join(process.cwd(), 'packages/toolchain/test/.out-add-'))
@@ -20,7 +20,7 @@ function project(files: Record<string, string> = {}) {
 const tree = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? tree(join(d, e.name)).map((f) => `${e.name}/${f}`) : [e.name])).sort()
 const quiet = { log: () => {} }
 
-describe('qat add', () => {
+describe('qatjs add', () => {
   it('lists the components (the shared core is not one)', () => {
     const names = available(join(process.cwd(), 'packages/ui'))
     expect(names).toEqual(expect.arrayContaining(['button', 'dialog', 'menu', 'select', 'table', 'tabs']))
@@ -34,9 +34,9 @@ describe('qat add', () => {
     expect(files).toEqual(expect.arrayContaining(['select/select.qx', 'select/select.css', 'listbox/listbox.qx', 'input/input.qx', 'menu/menu.css', '_core/core.ts', '_core/core.css', 'theme/tokens.css', 'theme/fonts.css', 'theme/fonts/inter-latin.woff2']))
     expect(files.some((f) => f.endsWith('.tsx'))).toBe(false)
     // (both numbers: own, what each adds over what it builds on, the gate; and as the app's first component)
-    // (<Combobox> is its own folder since 10b B1, D285: `qat add combobox`)
+    // (<Combobox> is its own folder since 10b B1, D285: `qatjs add combobox`)
     expect(lines.slice(0, 3)).toEqual([
-      'qat add select: with _core, input, listbox, menu (gzip, qat not counted)',
+      'qatjs add select: with _core, input, listbox, menu (gzip, qat not counted)',
       expect.stringMatching(/^  Select {11}\d\.\d kB own, \d\.\d kB as the first component$/),
       expect.stringMatching(/^  \d+ copied into src\/ui/),
     ])
@@ -82,7 +82,7 @@ describe('qat add', () => {
     const shown: string[] = []
     const u = await add(dir, ['date'], { update: true, log: (s) => shown.push(s) })
     expect(u.moved).toEqual(['Calendar: moved from src/ui/date/date.qx to src/ui/calendar/calendar.qx — import it from there', 'firstDay: moved from src/ui/date/date.qx to src/ui/calendar/calendar.qx — import it from there', 'weeks: moved from src/ui/date/date.qx to src/ui/calendar/calendar.qx — import it from there'])
-    expect(shown[0]).toContain('src/ui/calendar/calendar.qx: new in qat/ui (qat add date copies it)')
+    expect(shown[0]).toContain('src/ui/calendar/calendar.qx: new in qat/ui (qatjs add date copies it)')
     expect(shown[0]).toContain("+import { Calendar } from '../calendar/calendar.qx'")
   })
   it('an unknown component names the ones there are', async () => {

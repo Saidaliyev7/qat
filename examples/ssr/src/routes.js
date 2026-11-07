@@ -1,5 +1,5 @@
 // Every route is rendered on the server (mode is written on each page: the table is read at build).
-import { layout, page, router } from '@qat/router'
+import { layout, page, router } from '@qatjs/router'
 import { applications } from './applications.js'
 import { team, user, users } from './data.js'
 

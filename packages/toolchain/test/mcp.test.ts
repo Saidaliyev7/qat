@@ -1,5 +1,5 @@
-// `qat mcp` over its real transport (stdio, JSON-RPC lines), `qat explain`, and `qat migrate --ai`
-// through a running `qat mcp`: the test is the agent — it answers the server's sampling requests.
+// `qatjs mcp` over its real transport (stdio, JSON-RPC lines), `qatjs explain`, and `qatjs migrate --ai`
+// through a running `qatjs mcp`: the test is the agent — it answers the server's sampling requests.
 import { type ChildProcess, execFile, execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
+const bin = join(process.cwd(), 'packages/toolchain/bin/qatjs.js')
 const dir = join(process.cwd(), 'packages/toolchain/test/.out/mcp-app')
 const write = (f: string, text: string) => (mkdirSync(dirname(join(dir, f)), { recursive: true }), writeFileSync(join(dir, f), text))
 
@@ -69,7 +69,7 @@ beforeAll(async () => {
 }, 60_000)
 afterAll(() => proc?.kill())
 
-describe('qat mcp', () => {
+describe('qatjs mcp', () => {
   it('lists its five tools, each with an input schema', async () => {
     const { result } = await client.request('tools/list')
     expect(result.tools.map((t: any) => t.name)).toEqual(['check', 'compile', 'explain', 'migrate_audit', 'docs_search'])
@@ -85,7 +85,7 @@ describe('qat mcp', () => {
 
   it('compile: a source string to Qat’s output and its diagnostics', async () => {
     const r = await client.call('compile', { source: 'export default function A() {\n  let n = state(1)\n  return <p>{n}</p>\n}\n', filename: 'a.qx' })
-    expect(r.data.code).toContain("from '@qat/core'")
+    expect(r.data.code).toContain("from '@qatjs/core'")
     expect(r.data.diagnostics).toEqual([])
   })
 
@@ -111,7 +111,7 @@ describe('qat mcp', () => {
   })
 })
 
-describe('qat explain', () => {
+describe('qatjs explain', () => {
   it('prints each reactive value and what reads it', () => {
     const out = execFileSync(process.execPath, [bin, 'explain', 'src/cart.qx', 'Cart'], { cwd: dir, encoding: 'utf8' })
     expect(out).toBe(`Cart  src/cart.qx:3
@@ -133,14 +133,14 @@ describe('qat explain', () => {
   })
 })
 
-describe('qat migrate --ai, through the running qat mcp', () => {
-  it('each TODO:qat goes to the agent; its proposal is applied (--yes), then qat check runs', async () => {
+describe('qatjs migrate --ai, through the running qatjs mcp', () => {
+  it('each TODO:qat goes to the agent; its proposal is applied (--yes), then qatjs check runs', async () => {
     const prompts: string[] = []
     client.onSample = (p) => (prompts.push(p.messages[0].content.text), "```tsx\nexport const note = 1 // the active class: class:active\n```")
     const { stdout } = await promisify(execFile)(process.execPath, [bin, 'migrate', dir, '--ai', '--yes', '--dry'].filter((a) => a !== '--dry'), { cwd: dir, encoding: 'utf8' }).catch((e) => e)
     expect(prompts).toHaveLength(1)
     expect(prompts[0]).toContain('TODO:qat NavLink: the active class')
     expect(readFileSync(join(dir, 'src/notes.tsx'), 'utf8')).toBe('export const note = 1 // the active class: class:active\n')
-    expect(stdout).toMatch(/qat migrate --ai: 1 proposed, 1 applied; qat check: \d+ errors?/)
+    expect(stdout).toMatch(/qatjs migrate --ai: 1 proposed, 1 applied; qatjs check: \d+ errors?/)
   }, 120_000)
 })

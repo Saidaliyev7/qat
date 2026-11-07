@@ -3,14 +3,14 @@
 //
 //   export default { name: 'ngorders', framework: 'angular', exposes: { './Orders': './src/orders.component.ts' } }
 //
-// Each expose is the component behind its bridge's remote adapter (@qat/bridge-vue/remote,
-// @qat/bridge-angular/mount): its module carries the component only. The framework's runtime (vue;
+// Each expose is the component behind its bridge's remote adapter (@qatjs/bridge-vue/remote,
+// @qatjs/bridge-angular/mount): its module carries the component only. The framework's runtime (vue;
 // @angular/*, rxjs, tslib) and the bridge are left out of it and built once into assets/shared/,
 // declared in qat.json as singletons with their gzip size: the shell's import map then loads one
-// copy for every remote of that framework, and `qat compress --analyze` on the shell reports what
+// copy for every remote of that framework, and `qatjs compress --analyze` on the shell reports what
 // it costs. Each expose's props and events come from the component (Vue's props and emits, an
 // Angular class's inputs and outputs) unless qat.federate.js declares them; they go to qat.json (the
-// shell's element) and custom-elements.json (the shell's `qat check` types the element from it).
+// shell's element) and custom-elements.json (the shell's `qatjs check` types the element from it).
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -31,7 +31,7 @@ export const RUNTIME = {
 }
 // (federation.js's FRAMEWORK_RUNTIME is their union: a shell's shared build leaves them to the import map)
 /** a bare specifier the remote shares: its framework's runtime, or a bridge */
-const sharedSpec = (/** @type {'vue' | 'angular'} */ fw, /** @type {string} */ id) => RUNTIME[fw].test(id) || /^@qat\/bridge-/.test(id)
+const sharedSpec = (/** @type {'vue' | 'angular'} */ fw, /** @type {string} */ id) => RUNTIME[fw].test(id) || /^@qatjs\/bridge-/.test(id)
 /** `@angular/core/rxjs-interop` → ['@angular/core', './rxjs-interop'] */
 const split = (/** @type {string} */ spec) => {
   const m = /^(@[^/]+\/[^/]+|[^/]+)(\/.*)?$/.exec(spec)
@@ -151,10 +151,10 @@ async function buildRuntime(root, fw, specs, outDir, /** @type {ReturnType<typeo
     let dir = null
     for (const d of dirs) if ((dir = packageDir(name, d))) break
     if (dir && !dirs.includes(dir)) dirs.push(dir)
-    if (!dir) throw new Error(`qat compress: ${spec} is not installed (the ${fw} remote's runtime)`)
+    if (!dir) throw new Error(`qatjs compress: ${spec} is not installed (the ${fw} remote's runtime)`)
     const entries = entriesOf(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')))
     const f = entries[sub]
-    if (!f) throw new Error(`qat compress: ${name} has no entry ${sub} (imported as ${spec})`)
+    if (!f) throw new Error(`qatjs compress: ${name} has no entry ${sub} (imported as ${spec})`)
     return join(dir, f)
   }
   const options = (/** @type {Record<string, string>} */ input) => ({
@@ -201,15 +201,15 @@ async function buildRuntime(root, fw, specs, outDir, /** @type {ReturnType<typeo
 export const isBridged = (/** @type {any} */ cfg) => !!cfg && (cfg.framework === 'vue' || cfg.framework === 'angular') && !cfg.build
 
 /**
- * `qat dev` on a bridged remote: each expose's module in dev. It mounts the newest version of the
+ * `qatjs dev` on a bridged remote: each expose's module in dev. It mounts the newest version of the
  * component (its module registers itself: devFooter), and remounts every instance it mounted, props
  * kept, when a newer one arrives — the host's HMR re-imports the changed file, its footer swaps.
  * @param {any} cfg @param {string} key the expose ('./Stars') @param {string} url the component's module, from the root
  */
 export function devExpose(cfg, key, url) {
   const id = JSON.stringify(`${cfg.name}/${key.slice(2)}`)
-  const bridge = cfg.framework === 'vue' ? `import { adapter } from '@qat/bridge-vue/remote'` : `import '@angular/compiler'\nimport { adapter } from '@qat/bridge-angular/mount'`
-  return `// qat dev: the ${key} expose of ${cfg.name} (${cfg.framework}), remounted when its component changes
+  const bridge = cfg.framework === 'vue' ? `import { adapter } from '@qatjs/bridge-vue/remote'` : `import '@angular/compiler'\nimport { adapter } from '@qatjs/bridge-angular/mount'`
+  return `// qatjs dev: the ${key} expose of ${cfg.name} (${cfg.framework}), remounted when its component changes
 import ${JSON.stringify(url)}
 ${bridge}
 const b = globalThis.__qat_bridged[${id}]
@@ -249,7 +249,7 @@ export function devBridged(root, cfg) {
     const decl = typeof e === 'string' ? { file: e } : e
     const file = join(root, decl.file)
     const api = decl.file.startsWith('.') && existsSync(file) ? componentApi(readFileSync(file, 'utf8'), file, fw) : { props: [], events: [] }
-    exposes[key] = { file: `@qat/expose/${key.slice(2).replace(/[^\w]+/g, '-')}.js`, props: decl.props ?? api.props.map((p) => p.name), events: decl.events ?? api.events.map((p) => p.name) }
+    exposes[key] = { file: `@qatjs/expose/${key.slice(2).replace(/[^\w]+/g, '-')}.js`, props: decl.props ?? api.props.map((p) => p.name), events: decl.events ?? api.events.map((p) => p.name) }
   }
   const main = packageDir(fw === 'vue' ? 'vue' : '@angular/core', root)
   const versionOf = (/** @type {string} */ name) => {
@@ -272,7 +272,7 @@ export function devBridged(root, cfg) {
 }
 
 /**
- * `qat compress` (and `qat federate`) on a `framework: 'vue' | 'angular'` remote without a `build`.
+ * `qatjs compress` (and `qatjs federate`) on a `framework: 'vue' | 'angular'` remote without a `build`.
  * @param {string} root @param {any} cfg readFederation's @param {{ outDir: string, log?: ((s: string) => void) | null, t0: number }} o
  */
 export async function compressFramework(root, cfg, { outDir, log, t0 }) {
@@ -290,8 +290,8 @@ export async function compressFramework(root, cfg, { outDir, log, t0 }) {
     const pick = decl.export ? `m[${JSON.stringify(decl.export)}]` : fw === 'angular' ? `m.default ?? Object.values(m).find((v) => typeof v === 'function' && 'ɵcmp' in v)` : 'm.default'
     wrappers['\0qat-expose:' + name] =
       fw === 'vue'
-        ? `import * as m from ${JSON.stringify(file)}\nimport { adapter } from '@qat/bridge-vue/remote'\nexport default adapter(${pick})\n`
-        : `import * as m from ${JSON.stringify(file)}\nimport { adapter } from '@qat/bridge-angular/mount'\nexport default adapter(${pick})\n`
+        ? `import * as m from ${JSON.stringify(file)}\nimport { adapter } from '@qatjs/bridge-vue/remote'\nexport default adapter(${pick})\n`
+        : `import * as m from ${JSON.stringify(file)}\nimport { adapter } from '@qatjs/bridge-angular/mount'\nexport default adapter(${pick})\n`
     input[name] = '\0qat-expose:' + name
     api[key] = local && existsSync(file) ? componentApi(readFileSync(file, 'utf8'), file, fw) : { props: [], events: [] }
   }
@@ -331,7 +331,7 @@ export async function compressFramework(root, cfg, { outDir, log, t0 }) {
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const decl = typeof e === 'string' ? { file: e } : e
     const c = out.output.find((o) => o.type === 'chunk' && o.isEntry && o.name === key.slice(2).replace(/[^\w]+/g, '-'))
-    if (!c) throw new Error(`qat federate: expose ${key} was not built`)
+    if (!c) throw new Error(`qatjs federate: expose ${key} was not built`)
     const { export: _x, ...rest } = decl
     void _x
     exposes[key] = { ...rest, file: 'assets/' + c.fileName, props: decl.props ?? api[key].props.map((/** @type {any} */ p) => p.name), events: decl.events ?? api[key].events.map((/** @type {any} */ p) => p.name) }
@@ -343,7 +343,7 @@ export async function compressFramework(root, cfg, { outDir, log, t0 }) {
   const initial = chunks.filter((c) => c.entry).reduce((n, c) => n + c.gzip, 0)
   const runtime = Object.values(shared).reduce((n, s) => n + s.gzip, 0)
   const ms = performance.now() - t0
-  log?.(`qat compress (${fw} remote ${cfg.name}) → ${relative(root, outDir)}/ in ${(ms / 1000).toFixed(2)} s: ${Object.keys(exposes).length} exposes ${(initial / 1000).toFixed(2)} kB gzip; ${fw} runtime ${(runtime / 1000).toFixed(2)} kB gzip, shared (one copy for every ${fw} remote on the page)`)
+  log?.(`qatjs compress (${fw} remote ${cfg.name}) → ${relative(root, outDir)}/ in ${(ms / 1000).toFixed(2)} s: ${Object.keys(exposes).length} exposes ${(initial / 1000).toFixed(2)} kB gzip; ${fw} runtime ${(runtime / 1000).toFixed(2)} kB gzip, shared (one copy for every ${fw} remote on the page)`)
   return { chunks, initial, ms, outDir, elements, runtime }
 }
 
@@ -369,7 +369,7 @@ function elementsOf(/** @type {any} */ cfg, /** @type {Record<string, any>} */ e
             name: className,
             tagName: tag,
             customElement: true,
-            description: `The ${key} expose of the ${cfg.name} remote (${cfg.framework}), defined in a Qat shell by @qat/bridge-${cfg.framework}.`,
+            description: `The ${key} expose of the ${cfg.name} remote (${cfg.framework}), defined in a Qat shell by @qatjs/bridge-${cfg.framework}.`,
             superclass: { name: 'HTMLElement' },
             attributes: props.filter((/** @type {any} */ p) => !p.type || /^(string|number|boolean)$/.test(p.type.text)).map((/** @type {any} */ p) => ({ name: attr(p.name), fieldName: p.name, ...(p.type ? { type: p.type } : {}) })),
             members: props.map((/** @type {any} */ p) => ({ kind: 'field', ...p })),

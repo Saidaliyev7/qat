@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/server/styles` (9b B5, D248): a server-rendered page carries its `style:` values. A server
+ * `@qatjs/server/styles` (9b B5, D248): a server-rendered page carries its `style:` values. A server
  * writes no style attribute (D132: a strict CSP allows none), so a component whose layout comes
  * from `style:` — a week view's event positions, a grid's column widths — was laid out without it
  * until the browser resumed, and moved. Imported, it records the elements a pass gives a style;
@@ -9,7 +9,7 @@
  *   [data-qs="3"]:not([style]) { top: 96px; height: 72px }
  *
  * gathered in the page's `<style data-qat-css="qs">` — and never sent inline, so a `style-src
- * 'self'` policy holds: `qat compress --static` moves it to a file, and a server's handler wrapped
+ * 'self'` policy holds: `qatjs compress --static` moves it to a file, and a server's handler wrapped
  * in `withStyles` links it from `/__qat/qs/<rules>.css`, which it answers itself (the rules in the
  * URL, checked against their one shape: no state, any instance of the server answers). The rules
  * stop matching by themselves: resuming sets each element's styles through the CSSOM, which gives
@@ -20,7 +20,7 @@
 import { type Context, current, ext } from './context'
 import { SNode } from './dom'
 
-/** the nonce placeholder (`qat compress`'s secure.js: a server that sets nonces replaces it per response) */
+/** the nonce placeholder (`qatjs compress`'s secure.js: a server that sets nonces replaces it per response) */
 export const NONCE = '__QAT_CSP_NONCE__'
 
 /** the elements each pass gave a style, in creation order (a pass is synchronous: `current()`) */
@@ -60,7 +60,7 @@ export function collect(ctx: Context): string {
   return css
 }
 
-// after the pass, with whatever else plugs in there (`@qat/server/form` sets `ext.done` too, before
+// after the pass, with whatever else plugs in there (`@qatjs/server/form` sets `ext.done` too, before
 // or after this module: both run)
 const hooks: ((ctx: Context) => void)[] = ext.done ? [ext.done] : []
 const done = (ctx: Context) => {
@@ -82,7 +82,7 @@ const unb64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.rep
 
 /**
  * A server's handler that links a page's `style:` rules instead of sending them inline, and answers
- * the link: `/__qat/qs/<rules>.css` under `base`. What `qat compress` writes for a server
+ * the link: `/__qat/qs/<rules>.css` under `base`. What `qatjs compress` writes for a server
  * (dist/server/entry.mjs, the edge adapters) wraps its handler in it.
  * @example export const handler = withStyles(createHandler(options))
  */

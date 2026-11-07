@@ -3,8 +3,8 @@
 // values are checked (none checked: all). The counts are 10b's delta mode: a row that changes moves
 // one count, not a recount.
 //   <DataGrid use={[facets({ columns: ['status', 'city'] })]} … />
-import { component, computed, signal, type Computed, type QatNode, type Signal } from '@qat/core'
-import { incremental } from '@qat/core/collections/delta'
+import { component, computed, signal, type Computed, type QatNode, type Signal } from '@qatjs/core'
+import { incremental } from '@qatjs/core/collections/delta'
 import { Menu } from '../menu/menu.qx'
 import { el } from './dom.ts'
 import type { GridOption } from './types.ts'

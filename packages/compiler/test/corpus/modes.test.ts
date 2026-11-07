@@ -1,5 +1,5 @@
 // Corpus: render modes (additions §6.2.0, §4.2) — the server/client boundary as compile errors in
-// `qat check`. A compile-error matrix (each rule × each mode × the allowed and the forbidden place),
+// `qatjs check`. A compile-error matrix (each rule × each mode × the allowed and the forbidden place),
 // then the places one by one, the .tsx surface, suppression and the fix-its.
 import { describe, expect, it } from 'vitest'
 import { type Diagnostic, check, compile, compileRoutes } from '../../src/index'
@@ -8,7 +8,7 @@ const MODES = ['client', 'server', 'static', 'island'] as const
 type Mode = (typeof MODES)[number]
 
 /** a table with one layout and one page: `page('./pages/home.qx', { mode })` */
-const table = (mode: string | null, extra = '') => `import { router, page, layout } from '@qat/router'
+const table = (mode: string | null, extra = '') => `import { router, page, layout } from '@qatjs/router'
 export default router({
   '/': layout('./layouts/shell.qx', {
     '/': page('./pages/home.qx'${mode ? `, { mode: '${mode}' }` : ''}),${extra}
@@ -79,35 +79,35 @@ const RULES: Record<string, Rule> = {
     errorIn: ['server', 'static', 'island'],
     forbidden: () => [
       { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p>{cart.items.length}</p> }` },
-      { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { items: [] } })\n` },
+      { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: { items: [] } })\n` },
     ],
     // store.scoped + provide/inject: one instance per render
     allowed: () => [
       { 'pages/home.qx': `import { Cart, makeCart } from '../stores/cart.js'\nexport default function Home() {\n  provide(Cart, makeCart)\n  let cart = inject(Cart)\n  return <p>{cart.items.length}</p>\n}` },
-      { 'stores/cart.js': `import { store } from '@qat/store'\nexport const Cart = Symbol('cart')\nexport const makeCart = store.scoped({ state: { items: [] } })\n` },
+      { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const Cart = Symbol('cart')\nexport const makeCart = store.scoped({ state: { items: [] } })\n` },
     ],
   },
-  '6. a shared document on a static route (@qat/core/sync, 12 B1)': {
+  '6. a shared document on a static route (@qatjs/core/sync, 12 B1)': {
     code: 'QX-SYNC-STATIC',
     errorIn: ['static'],
-    forbidden: () => [{ 'pages/home.qx': `import { todos } from '../todos.js'\nexport default function Home() { return <p>{todos.length}</p> }` }, { 'todos.js': `import { shared } from '@qat/core/sync'\nexport const todos = shared([], { room: 'todos' })\n` }],
+    forbidden: () => [{ 'pages/home.qx': `import { todos } from '../todos.js'\nexport default function Home() { return <p>{todos.length}</p> }` }, { 'todos.js': `import { shared } from '@qatjs/core/sync'\nexport const todos = shared([], { room: 'todos' })\n` }],
     // (a static page's data from a load: built once, as the page is)
     allowed: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch('/api/todos').then((x) => x.json()), { cache: 'static' })\n  return <p>{r.data?.length}</p>\n}` }],
   },
   '8. a vault store on the server (Phase 13.2)': {
     code: 'QX-VAULT-IN-SERVER-RENDER',
     errorIn: ['server', 'static', 'island'],
-    forbidden: () => [{ 'pages/home.qx': `import { notes } from '../notes.js'\nexport default function Home() { return <p>{notes.items.length}</p> }` }, { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` }],
+    forbidden: () => [{ 'pages/home.qx': `import { notes } from '../notes.js'\nexport default function Home() { return <p>{notes.items.length}</p> }` }, { 'notes.js': `import { store } from '@qatjs/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` }],
     // (under a test on the vault's status: the server, locked, renders the skeleton)
     allowed: () => [
-      { 'pages/home.qx': `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status() === 'unlocked')}<p>{notes.items.length}</p>{else}<p class="skeleton">Locked</p>{/if}</main>\n}` },
-      { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` },
+      { 'pages/home.qx': `import { vault } from '@qatjs/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status() === 'unlocked')}<p>{notes.items.length}</p>{else}<p class="skeleton">Locked</p>{/if}</main>\n}` },
+      { 'notes.js': `import { store } from '@qatjs/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` },
     ],
   },
-  '7. a scenario on a static route (@qat/core/scenario, 12 B3)': {
+  '7. a scenario on a static route (@qatjs/core/scenario, 12 B3)': {
     code: 'QX-SCENARIO-STATIC',
     errorIn: ['static'],
-    forbidden: () => [{ 'pages/home.qx': `import { scenario } from '@qat/core/scenario'\nexport default function Home() {\n  const s = scenario({ name: 'Try' })\n  return <p>{s.name}</p>\n}` }],
+    forbidden: () => [{ 'pages/home.qx': `import { scenario } from '@qatjs/core/scenario'\nexport default function Home() {\n  const s = scenario({ name: 'Try' })\n  return <p>{s.name}</p>\n}` }],
     allowed: () => [{ 'pages/home.qx': `export default function Home() { return <p>Prices</p> }` }],
   },
   '5. user data in a static fragment': {
@@ -188,7 +188,7 @@ describe('QX-SERVER-DOM: what runs on the server', () => {
     expect(dom(home('const built = static(() => document.lastModified)', '<p>{built}</p>'), {}, 'static')).toHaveLength(1)
   })
   it("the route's own load, its layout's load and the guard around it, in the route table", () => {
-    const routes = `import { router, page, layout, guard } from '@qat/router'
+    const routes = `import { router, page, layout, guard } from '@qatjs/router'
 function loadHome() { return fetch('/x?ref=' + document.referrer) }
 export default router({
   '/': layout('./layouts/shell.qx', {
@@ -243,12 +243,12 @@ const share = () => navigator.share({ url: location.href })`
     expect(dom(home(`let p = load(() => fetch('/p?l=' + navigator.language), { cache: 'static', then: 'user' })`, '<p>{p.data}</p>'), {}, 'static')).toHaveLength(1)
   })
   it('a module only a client route reaches is not checked', () => {
-    const routes = `import { router, page } from '@qat/router'\nexport default router({ '/': page('./pages/home.qx', { mode: 'server' }), '/app': page('./pages/app.qx') })\n`
+    const routes = `import { router, page } from '@qatjs/router'\nexport default router({ '/': page('./pages/home.qx', { mode: 'server' }), '/app': page('./pages/app.qx') })\n`
     const ds = check({ 'src/pages/home.qx': `export default function Home() { return <p/> }`, 'src/pages/app.qx': `export default function App() {\n  document.title = 'App'\n  return <p/>\n}` }, { modules: { 'src/routes.js': routes } })
     expect(codes(ds)).toEqual([])
   })
   it('one report per place, naming the first server route that reaches it', () => {
-    const routes = `import { router, page } from '@qat/router'\nexport default router({ '/a': page('./pages/home.qx', { mode: 'server' }), '/b': page('./pages/home.qx', { mode: 'static' }) })\n`
+    const routes = `import { router, page } from '@qatjs/router'\nexport default router({ '/a': page('./pages/home.qx', { mode: 'server' }), '/b': page('./pages/home.qx', { mode: 'static' }) })\n`
     const ds = check(prefix(home(`document.title = 'x'`)), { modules: { 'src/routes.js': routes } })
     expect(errors(ds, 'QX-SERVER-DOM').map((d) => d.message.match(/route `[^`]+`/)![0])).toEqual(['route `/a`'])
   })
@@ -312,7 +312,7 @@ describe('QX-ENV-PRIVATE: a server mode does not make a variable private-safe', 
 
 // ---------------------------------------------------------------- 8. QX-VAULT-IN-SERVER-RENDER
 describe('QX-VAULT-IN-SERVER-RENDER', () => {
-  const NOTES = { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` }
+  const NOTES = { 'notes.js': `import { store } from '@qatjs/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` }
   it('a vault store read on the server: at its store() call, in place of QX-SERVER-GLOBAL', () => {
     const ds = app('server', { 'pages/home.qx': `import { notes } from '../notes.js'\nexport default function Home() { return <p>{notes.items.length}</p> }` }, NOTES)
     const [d] = errors(ds, 'QX-VAULT-IN-SERVER-RENDER')
@@ -326,10 +326,10 @@ describe('QX-VAULT-IN-SERVER-RENDER', () => {
       `return <p>{vault.status() === 'unlocked' && notes.items.length}</p>`,
       `mount(() => console.log(notes.items))\n  return <button on:click={() => notes.items.push('x')}>add</button>`,
     ])
-      expect(errors(app('server', { 'pages/home.qx': `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  ${body}\n}` }, NOTES), 'QX-VAULT-IN-SERVER-RENDER'), body).toEqual([])
+      expect(errors(app('server', { 'pages/home.qx': `import { vault } from '@qatjs/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  ${body}\n}` }, NOTES), 'QX-VAULT-IN-SERVER-RENDER'), body).toEqual([])
   })
   it('the other branch still runs on the server', () => {
-    const page = `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status() === 'unlocked')}<p>ok</p>{else}<p>{notes.items.length}</p>{/if}</main>\n}`
+    const page = `import { vault } from '@qatjs/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status() === 'unlocked')}<p>ok</p>{else}<p>{notes.items.length}</p>{/if}</main>\n}`
     expect(errors(app('server', { 'pages/home.qx': page }, NOTES), 'QX-VAULT-IN-SERVER-RENDER')).toHaveLength(1)
   })
 })
@@ -338,29 +338,29 @@ describe('QX-VAULT-IN-SERVER-RENDER', () => {
 describe('QX-SERVER-GLOBAL', () => {
   const reads = `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p>{cart.count}</p> }`
   it('a global store a route reads: at the store() call, pointing at store.scoped / provide', () => {
-    const [d] = errors(app('island', { 'pages/home.qx': reads }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')
+    const [d] = errors(app('island', { 'pages/home.qx': reads }, { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')
     expect([d.file, d.line, d.col]).toEqual(['src/stores/cart.js', 2, 21])
     expect(d.message).toBe('`cart` is a module-scope store() read on the island route `/` (in src/pages/home.qx), so one user’s state would leak to the others')
   })
   it('a module-scope signal (plain module) and a module-scope state (.qx)', () => {
-    expect(errors(app('server', { 'pages/home.qx': `import { count } from '../count.js'\nexport default function Home() { return <p>{count}</p> }` }, { 'count.js': `import { signal } from '@qat/core'\nexport const count = signal(0)\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
+    expect(errors(app('server', { 'pages/home.qx': `import { count } from '../count.js'\nexport default function Home() { return <p>{count}</p> }` }, { 'count.js': `import { signal } from '@qatjs/core'\nexport const count = signal(0)\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
     expect(errors(app('server', { 'pages/home.qx': `let visits = state(0)\nexport default function Home() { return <p>{visits}</p> }` }), 'QX-SERVER-GLOBAL').map((d) => d.message.slice(0, 40))).toEqual(['`visits` is a module-scope state() read '])
   })
   it('read in the route table (a guard) counts', () => {
-    const routes = `import { router, page, guard } from '@qat/router'\nimport { cart } from './stores/cart.js'\nexport default router({ '/': guard(() => cart.count > 0, page('./pages/home.qx', { mode: 'server' })) })\n`
-    const ds = check({ 'src/pages/home.qx': `export default function Home() { return <p/> }` }, { modules: { 'src/routes.js': routes, 'src/stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` } })
+    const routes = `import { router, page, guard } from '@qatjs/router'\nimport { cart } from './stores/cart.js'\nexport default router({ '/': guard(() => cart.count > 0, page('./pages/home.qx', { mode: 'server' })) })\n`
+    const ds = check({ 'src/pages/home.qx': `export default function Home() { return <p/> }` }, { modules: { 'src/routes.js': routes, 'src/stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: { count: 0 } })\n` } })
     expect(errors(ds, 'QX-SERVER-GLOBAL').map((d) => d.message.match(/\(in [^)]+\)/)![0])).toEqual(['(in src/routes.js)'])
   })
   it('imported and never read, or never imported, is not reported', () => {
-    expect(errors(app('server', { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: {} })\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
-    expect(errors(app('server', { 'pages/home.qx': `export default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: {} })\nexport const n = cart.count\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
+    expect(errors(app('server', { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: {} })\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
+    expect(errors(app('server', { 'pages/home.qx': `export default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: {} })\nexport const n = cart.count\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
   })
   it('read only in the browser (a handler, mount) is not shared on the server', () => {
     const files = { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() {\n  mount(() => console.log(cart.count))\n  return <button on:click={() => cart.add()}>add</button>\n}` }
-    expect(errors(app('island', files, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
+    expect(errors(app('island', files, { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
   })
   it('a namespace import that reads it', () => {
-    expect(errors(app('static', { 'pages/home.qx': `import * as stores from '../stores/cart.js'\nexport default function Home() { return <p>{stores.cart.count}</p> }` }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
+    expect(errors(app('static', { 'pages/home.qx': `import * as stores from '../stores/cart.js'\nexport default function Home() { return <p>{stores.cart.count}</p> }` }, { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
   })
   it('state inside a component is per instance', () => {
     expect(errors(app('server', { 'pages/home.qx': `export default function Home() { let n = state(0); return <p>{n}</p> }` }), 'QX-SERVER-GLOBAL')).toEqual([])
@@ -406,7 +406,7 @@ describe('the reactive graph: a load reads what its function and its key read', 
     expect(readers(src, 'a.qx', 'id')).toEqual(['load a', 'load b', 'load c'])
   })
   it(".tsx: derived's getter is a derived read", () => {
-    const src = `import { state, derived, mount } from '@qat/core'\nexport default function A() {\n  const n = state(1)\n  const d = derived(() => n() * 2)\n  mount(() => n.set(2))\n  return <p>{d()}</p>\n}`
+    const src = `import { state, derived, mount } from '@qatjs/core'\nexport default function A() {\n  const n = state(1)\n  const d = derived(() => n() * 2)\n  mount(() => n.set(2))\n  return <p>{d()}</p>\n}`
     expect(readers(src, 'a.tsx', 'n')).toEqual(['derived d'])
   })
 })
@@ -415,7 +415,7 @@ describe('the reactive graph: a load reads what its function and its key read', 
 describe('.tsx files are checked the same way', () => {
   const routes = table('server').replace("'./pages/home.qx'", "'./pages/home.tsx'")
   it('DOM in setup (the fix-it calls the mount import), interactive syntax, a user load into a static one', () => {
-    const src = `import { state, load, mount } from '@qat/core'
+    const src = `import { state, load, mount } from '@qatjs/core'
 export default function Home() {
   const n = state(0)
   document.title = 'Home'
@@ -435,7 +435,7 @@ export default function Home() {
 
 // ---------------------------------------------------------------- the effective mode (QAT_MODE)
 // A page's mode is its literal `mode`, else the default the toolchain passes (QAT_MODE), else
-// client: routeMode, as `qat compress` builds the route.
+// client: routeMode, as `qatjs compress` builds the route.
 describe('the effective mode: the literal, else the default (QAT_MODE), else client', () => {
   const dom = { 'pages/home.qx': `export default function Home() {\n  document.title = 'x'\n  return <p>x</p>\n}` }
   const run = (literal: string | null, mode: string | undefined, files: Record<string, string>) =>
@@ -492,7 +492,7 @@ describe('modes and suppression', () => {
     expect(b.meta.boundary!.loads.map((l) => [l.name, l.cache])).toEqual([['r', 'user']])
   })
   it('the route table reports each page with its mode and what it runs', () => {
-    const r = compileRoutes(`import { router, page, layout, guard } from '@qat/router'
+    const r = compileRoutes(`import { router, page, layout, guard } from '@qatjs/router'
 export default router({
   '/': layout('./layouts/shell.qx', {
     '/': page('./pages/home.qx', { mode: 'static', load: () => 1 }),

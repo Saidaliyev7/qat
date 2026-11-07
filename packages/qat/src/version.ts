@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
-// `@qat/core/version` (11b B2, D300): a new deploy never breaks an open session (level 0). The page runs
-// the build its `<meta name="qat-version">` names (`qat compress` writes it when the app uses this
+// `@qatjs/core/version` (11b B2, D300): a new deploy never breaks an open session (level 0). The page runs
+// the build its `<meta name="qat-version">` names (`qatjs compress` writes it when the app uses this
 // entry); the deploy keeps the earlier builds' chunks, so the session keeps loading its own. At each
 // navigation and when the tab comes back, dist/versions.json is read: a newer build sets `outdated`
 // (a "new version available" bar reads it; nothing reloads). A navigation to a path only the newer
 // build has a route for loads that build, as a full navigation.
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { signal } from '@qat/core'
+import { signal } from '@qatjs/core'
 
-// (its id read at each check: a live switch moves it, @qat/core/version/live)
+// (its id read at each check: a live switch moves it, @qatjs/core/version/live)
 const meta = globalThis.document?.querySelector<HTMLMetaElement>('meta[name=qat-version]')
 /**
  * a newer build than the one this page runs is deployed: null until one is found, then its

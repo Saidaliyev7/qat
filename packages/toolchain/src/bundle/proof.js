@@ -1,7 +1,7 @@
 // dist/proof.json (additions §6.2.1, "Deterministic, provable output"): the source commit, the
 // toolchain version, the lockfile's hash and every output file's hash, signed with
-// `qat compress --sign <key>` (sign.js: ed25519 over the canonical JSON). `verifyProof(dist)`
-// checks that every file is what the proof says and nothing was added; `qat verify dist/proof.json`
+// `qatjs compress --sign <key>` (sign.js: ed25519 over the canonical JSON). `verifyProof(dist)`
+// checks that every file is what the proof says and nothing was added; `qatjs verify dist/proof.json`
 // runs it.
 //
 // proof.json v1 ($schema https://qat.dev/schema/proof/v1.json):
@@ -9,7 +9,7 @@
 //     commit: "<git HEAD>" | null,                                  (no "dirty": a working tree
 //                                                                  changes while a build runs, a
 //                                                                  proof must not)
-//     toolchain: { name: "@qat/toolchain", version, compiler },
+//     toolchain: { name: "@qatjs/toolchain", version, compiler },
 //     lockfile: { file: "pnpm-lock.yaml", sha256 } | null,
 //     files: { "<path in dist>": "sha256-<base64>" },             (every file but proof.json, sorted)
 //     signature?: { alg: "ed25519", key, value } }
@@ -20,7 +20,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { VERSION } from '../version.js'
 import { sign, verify } from '../sign.js'
 
@@ -127,12 +127,12 @@ export function makeProof(outDir, { root, sign: key = null, known, digests, owne
   const commit = head === undefined ? git(root, ['rev-parse', 'HEAD']) : head
   let compiler = null
   try {
-    const main = createRequire(import.meta.url).resolve('@qat/compiler')
+    const main = createRequire(import.meta.url).resolve('@qatjs/compiler')
     compiler = JSON.parse(readFileSync(join(dirname(main), '..', 'package.json'), 'utf8')).version
   } catch {}
   const body = stamp('proof', {
     commit,
-    toolchain: { name: '@qat/toolchain', version: VERSION, compiler },
+    toolchain: { name: '@qatjs/toolchain', version: VERSION, compiler },
     lockfile: lockfile(root),
     files,
   })

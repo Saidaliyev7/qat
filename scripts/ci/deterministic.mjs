@@ -1,5 +1,5 @@
 // Deterministic output (Phase 7b, additions §6.2.1): an app is copied into two fresh directories
-// with different paths, each is built with `qat compress --no-cache`, and the two dist/ folders
+// with different paths, each is built with `qatjs compress --no-cache`, and the two dist/ folders
 // must be byte for byte the same. CI runs it on Linux and macOS and then diffs the two OSes'
 // outputs (`--against <dir>`: a dist/ built elsewhere).
 //   node scripts/ci/deterministic.mjs [app=examples/shop] [--out <dir>: keep the first dist/ there] [--against <dist>]
@@ -8,7 +8,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { join, relative, resolve, sep } from 'node:path'
 
 const repo = resolve(import.meta.dirname, '../..')
-const qat = join(repo, 'packages/toolchain/bin/qat.js')
+const qat = join(repo, 'packages/toolchain/bin/qatjs.js')
 
 /** every file under dir, relative with `/` */
 export function filesOf(/** @type {string} */ dir) {

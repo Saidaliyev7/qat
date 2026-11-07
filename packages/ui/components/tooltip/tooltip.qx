@@ -4,7 +4,7 @@
 // shows. Wrap one focusable element; an icon-only button still needs its own label.
 //
 //   <Tooltip text="Copy order number"><Button label="Copy order number" icon={<CopyIcon />} /></Tooltip>
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { float, uid } from '../_core/core.ts'
 import '../_core/core.css'
 import './tooltip.css'

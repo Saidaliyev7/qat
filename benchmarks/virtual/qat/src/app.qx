@@ -1,6 +1,6 @@
 // The benchmark's page (Phase 11a A1): 100k rows in a 600 px scroller, filtered in delta mode,
 // drawn by virtual()'s recycled pool. The same shell as ../react/app.jsx.
-import { virtual } from '@qat/ui/virtual'
+import { virtual } from '@qatjs/ui/virtual'
 
 const make = () => Array.from({ length: 100_000 }, (_, i) => ({ id: i, name: 'Customer ' + i, price: (i * 37) % 1000, status: i % 3 ? 'paid' : 'open' }))
 

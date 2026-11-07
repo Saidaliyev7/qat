@@ -1,4 +1,4 @@
-# Where `qat dev`'s cold start spends its time, per OS (D235, 9b A2: Windows' 116 ms against the
+# Where `qatjs dev`'s cold start spends its time, per OS (D235, 9b A2: Windows' 116 ms against the
 # 100 ms target): a CPU profile of exactly what `ready` measures (scripts/ci/dev-start.mjs), 5 fresh
 # processes per OS, each summarized by share (scripts/ci/profile-shares.mjs) into the run's summary;
 # the profiles are kept as the run's artifact. Relative shares only: no quiet machine needed.

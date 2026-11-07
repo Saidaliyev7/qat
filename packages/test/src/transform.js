@@ -1,22 +1,22 @@
 // qat/test's transform: a component compiled for a test — as a recording build compiles it (its
-// state, handlers and bound nodes named by graph id through @qat/devtools/hot, so a failing
+// state, handlers and bound nodes named by graph id through @qatjs/devtools/hot, so a failing
 // assertion names the nodes), with its effect() and watch() counted (counter.js).
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 
 /**
  * `code` (compiled output) with qat's effect and watch imported from the counter instead
  * @param {string} code
  * @param {string} [counter] the counter module's specifier
  */
-export function countable(code, counter = '@qat/test/counter') {
+export function countable(code, counter = '@qatjs/test/counter') {
   let names = /** @type {string[]} */ ([])
-  const out = code.replace(/^import \{([^}]*)\} from '@qat\/core'(;?)$/m, (m, list, semi) => {
+  const out = code.replace(/^import \{([^}]*)\} from '@qatjs\/core'(;?)$/m, (m, list, semi) => {
     const kept = list.split(',').map((/** @type {string} */ s) => s.trim()).filter(Boolean)
     names = kept.filter((/** @type {string} */ n) => n === 'effect' || n === 'watch')
     if (!names.length) return m
     const rest = kept.filter((/** @type {string} */ n) => !names.includes(n))
     // (on the same line: the source map's lines stay)
-    return (rest.length ? `import { ${rest.join(', ')} } from '@qat/core'; ` : '') + `import { ${names.join(', ')} } from ${JSON.stringify(counter)}${semi}`
+    return (rest.length ? `import { ${rest.join(', ')} } from '@qatjs/core'; ` : '') + `import { ${names.join(', ')} } from ${JSON.stringify(counter)}${semi}`
   })
   return out
 }
@@ -28,7 +28,7 @@ export function countable(code, counter = '@qat/test/counter') {
  * @param {string} record the file's path in the graph (`src/cart.qx`)
  * (`options`: more compile options — Phase 10a's equivalence test turns an optimization off)
  */
-export function compileForTest(source, filename, record, counter = '@qat/test/counter', /** @type {Record<string, unknown>} */ options = {}) {
+export function compileForTest(source, filename, record, counter = '@qatjs/test/counter', /** @type {Record<string, unknown>} */ options = {}) {
   const r = compile(source, { filename, record, extractCss: true, program: true, invariant: true, ...options })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(`${filename}: ${errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n')}`)

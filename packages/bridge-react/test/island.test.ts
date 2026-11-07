@@ -4,7 +4,7 @@
 // with its owner. React 18+ (createRoot) and 17 (render) both.
 import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { component, render, signal } from '@qat/core'
+import { component, render, signal } from '@qatjs/core'
 import { describe, expect, it } from 'vitest'
 import { island } from '../src/island'
 

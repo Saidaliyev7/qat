@@ -2,9 +2,9 @@
 // at build (`~docs/home`, plugins/docs.js: the route's load, the page's content chunk) and every code
 // block is a real file of this site, compiled or migrated at build: Bill.qx is also the component
 // the hero renders, live.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 import type Landing from '~docs/home'
-import { locale, t } from '@qat/core/i18n'
+import { locale, t } from '@qatjs/core/i18n'
 import Segmented from '../ui/segmented/segmented.qx'
 import Bill from '../home/Bill.qx'
 import './home.css'
@@ -44,7 +44,7 @@ export default function Home({ data }: { data: typeof Landing }) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) signal?.animate([{ strokeDashoffset: 18 }, { strokeDashoffset: -100 }], { duration: 560, easing: 'ease-out' })
   }
   const copy = () => {
-    navigator.clipboard?.writeText('npm create qat')
+    navigator.clipboard?.writeText('npm create qatjs')
     copied = true
   }
   unmount(() => clearTimeout(timer))
@@ -60,7 +60,7 @@ export default function Home({ data }: { data: typeof Landing }) {
           <h1>{t('landing.title')}</h1>
           <p class="hero-lead">{t('landing.lead')}</p>
           <div class="hero-actions">
-            <button type="button" class="create" on:click={copy}><span i18n-ignore>npm create qat</span><span class="create-copy">{copied ? t('landing.copied') : t('landing.copy')}</span></button>
+            <button type="button" class="create" on:click={copy}><span i18n-ignore>npm create qatjs</span><span class="create-copy">{copied ? t('landing.copied') : t('landing.copy')}</span></button>
             <a class="ghost" href="/docs">{t('landing.readDocs')}</a>
           </div>
         </div>
@@ -158,7 +158,7 @@ export default function Home({ data }: { data: typeof Landing }) {
       <section class="band">
         <div class="band-head">
           <h2>{t('landing.reactTitle')}</h2>
-          <p><code i18n-ignore>npx qat migrate ./src</code> {t('landing.reactText', { percent: data.migrate.percent, converted: data.migrate.converted, constructs: data.migrate.constructs })}</p>
+          <p><code i18n-ignore>npx qatjs migrate ./src</code> {t('landing.reactText', { percent: data.migrate.percent, converted: data.migrate.converted, constructs: data.migrate.constructs })}</p>
         </div>
         <div class="pair">
           <div><p class="pair-label">{t('landing.before')}</p><div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.react.before}></div></div>

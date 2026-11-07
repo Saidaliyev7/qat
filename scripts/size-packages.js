@@ -11,7 +11,7 @@ for (const name of names) {
   const pkg = JSON.parse(readFileSync(dir + 'package.json', 'utf8'))
   for (const [sub, e] of Object.entries(pkg.exports)) {
     const file = dir + 'dist/min/' + e.default.replace('./dist/', '')
-    const r = await build({ entryPoints: [file], bundle: true, minify: true, format: 'esm', write: false, external: ['@qat/*'], logLevel: 'error' })
+    const r = await build({ entryPoints: [file], bundle: true, minify: true, format: 'esm', write: false, external: ['@qatjs/*'], logLevel: 'error' })
     console.log((pkg.name + sub.slice(1)).padEnd(24), gzipSync(r.outputFiles[0].text, { level: 9 }).length, 'B')
   }
 }

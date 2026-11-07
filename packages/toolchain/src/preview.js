@@ -1,4 +1,4 @@
-// `qat preview` (Phase 4): serves dist/ as it will be deployed — hashed assets cached forever,
+// `qatjs preview` (Phase 4): serves dist/ as it will be deployed — hashed assets cached forever,
 // a directory's own index.html (a prerendered page: dist/guide/index.html for /guide), index.html
 // for any other path that is not a file (the router takes it from there), and gzip for text and
 // .wasm when the browser accepts it, as a static host does. A build made with --base is served
@@ -14,12 +14,12 @@ import { baseOfBuild } from './base.js'
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.map': 'application/json', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.txt': 'text/plain', '.xml': 'application/xml', '.webmanifest': 'application/manifest+json' }
 const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 
-/** @qat/core/sync's relay for a preview (12 B1, D312): rooms in node_modules/.qat/sync, as in qat dev */
+/** @qatjs/core/sync's relay for a preview (12 B1, D312): rooms in node_modules/.qat/sync, as in qatjs dev */
 async function syncRelay(/** @type {string} */ root) {
-  const sync = await import('@qat/sync-server')
+  const sync = await import('@qatjs/sync-server')
   return { sync, r: sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }) }
 }
-/** does the server build use @qat/core/sync (its server-side `shared()`)? */
+/** does the server build use @qatjs/core/sync (its server-side `shared()`)? */
 const usesSync = (/** @type {string} */ dir) => readdirSync(dir, { recursive: true }).some((f) => /\.m?js$/.test(String(f)) && readFileSync(join(dir, String(f)), 'utf8').includes('__qat_sync'))
 
 /** @param {import('./types').PreviewOptions} [options] */
@@ -33,33 +33,33 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   // leaves to the browser (QX-EDGE-NO-ALS, QX-EDGE-NO-EVAL)
   if (target === 'edge') {
     const file = join(dir, 'server', 'fetch.mjs')
-    if (!existsSync(file)) throw new Error(`qat preview --target edge: no ${out}/server/fetch.mjs — set package.json#qat.adapter to "edge" or "edge-cloudflare" and run qat compress`)
+    if (!existsSync(file)) throw new Error(`qatjs preview --target edge: no ${out}/server/fetch.mjs — set package.json#qat.adapter to "edge" or "edge-cloudflare" and run qatjs compress`)
     const { edgeLimits } = await import('./adapters/edge-limits.js')
     const { adapterOf } = await import('./adapters/index.js')
     const notes = edgeLimits(root, dir, adapterOf(root).adapter)
     for (const note of notes) log?.(`[qat] ${note.code} (info) ${note.message}`)
     const { pathToFileURL } = await import('node:url')
     const { fetch: edge } = await import(pathToFileURL(file).href)
-    const { listen, serveStatic } = await import('@qat/server/node')
+    const { listen, serveStatic } = await import('@qatjs/server/node')
     const files = serveStatic(dir)
     const ASSETS = { fetch: async (/** @type {Request} */ r) => (await files(r)) ?? new Response('not found', { status: 404 }) }
     const s = await listen((/** @type {Request} */ request) => edge(request, { ...process.env, ASSETS }), port)
-    log?.(`qat preview ${out}/ (edge build) on ${s.url}`)
+    log?.(`qatjs preview ${out}/ (edge build) on ${s.url}`)
     return Object.assign(s, { notes })
   }
-  if (target && target !== 'node' && target !== 'static') throw new Error(`qat preview --target: node, edge or static (not ${target})`)
+  if (target && target !== 'node' && target !== 'static') throw new Error(`qatjs preview --target: node, edge or static (not ${target})`)
   // a build with server-rendered routes (Phase 7): its own server, over the same dist/
   if (existsSync(join(dir, 'server', 'entry.mjs'))) {
     const { pathToFileURL } = await import('node:url')
     const { handler } = await import(pathToFileURL(join(dir, 'server', 'entry.mjs')).href)
-    const { listen } = await import('@qat/server/node')
-    // (an app with shared documents, @qat/core/sync: its relay beside it, and its pages seeded from it —
+    const { listen } = await import('@qatjs/server/node')
+    // (an app with shared documents, @qatjs/core/sync: its relay beside it, and its pages seeded from it —
     // 12 B1, D312)
     const relay = usesSync(join(dir, 'server')) ? await syncRelay(root) : null
     // (the app's live hub, server/live.js: its endpoint beside the app, and the server render's reads in process — 12 B2)
     const hub = await (await import('./live-server.js')).liveHub(root)
     let app = relay ? relay.sync.withSync(handler, relay.r) : handler
-    if (hub) app = (await import('@qat/server/live')).withLive(app, hub)
+    if (hub) app = (await import('@qatjs/server/live')).withLive(app, hub)
     // (the vault's server copy beside the app, 13.2)
     const vaultHandler = await (await import('./vault-server.js')).vaultEndpoint(root)
     if (vaultHandler) {
@@ -68,11 +68,11 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     }
     const s = await listen(app, port)
     if (relay || hub) (relay ?? (await syncRelay(root))).sync.attach(s.server, relay?.r ?? null, { onJoin: () => true, live: hub }) // (a local preview: anyone on this machine joins)
-    log?.(`qat preview ${out}/ (server-rendered routes) on ${s.url}`)
+    log?.(`qatjs preview ${out}/ (server-rendered routes) on ${s.url}`)
     // (a close waits for no open stream: a live hub's, a relay socket)
     return { ...s, close: () => (s.server.closeAllConnections(), s.close()) }
   }
-  if (!existsSync(join(dir, 'index.html')) && !existsSync(join(dir, 'qat.json'))) throw new Error(`qat preview: no ${out}/index.html — run qat compress first`)
+  if (!existsSync(join(dir, 'index.html')) && !existsSync(join(dir, 'qat.json'))) throw new Error(`qatjs preview: no ${out}/index.html — run qatjs compress first`)
   /** gzip once per file version */
   const zipped = new Map()
   const base = existsSync(join(dir, 'index.html')) ? baseOfBuild(readFileSync(join(dir, 'index.html'), 'utf8')) : '/'
@@ -116,7 +116,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const headers = { ...cors, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding' }
     let body = readFileSync(file)
     // (a page's runtime variables, PUBLIC_X=runtime: filled from this process's environment —
-    // PUBLIC_X or QAT_PUBLIC_X — as qat dev fills them and a deployment would, Phase 14 C)
+    // PUBLIC_X or QAT_PUBLIC_X — as qatjs dev fills them and a deployment would, Phase 14 C)
     if (extname(file) === '.html' && runtimeNames.length) body = Buffer.from(fillEnv(body.toString('utf8'), runtimeEnv(runtimeNames, process.env)))
     if (COMPRESSIBLE.test(file) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
       const key = file + '\0' + statSync(file).mtimeMs
@@ -132,6 +132,6 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   relay.sync.attach(server, relay.r, { onJoin: () => true, live: () => live.liveHub(root) }) // (a local preview: anyone on this machine joins)
   await new Promise((r) => (host ? server.listen(port, host, () => r(undefined)) : server.listen(port, () => r(undefined))))
   const url = `http://${host ?? 'localhost'}:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
-  log?.(`qat preview ${out}/ on ${url}${base === '/' ? '' : base}`)
+  log?.(`qatjs preview ${out}/ on ${url}${base === '/' ? '' : base}`)
   return { url, server, notes: retention, close: () => new Promise((r) => (server.close(r), server.closeAllConnections())) }
 }

@@ -1,6 +1,6 @@
 // Each remote's newer deploy, switched into the open shell page alone (Phase 12 A2, D311): the
-// shell imports @qat/federate/live; copies of payments and account, live builds (each imports
-// @qat/core/version/live), are built with `qat federate`, served with `qat preview`, and put in place of
+// shell imports @qatjs/federate/live; copies of payments and account, live builds (each imports
+// @qatjs/core/version/live), are built with `qatjs federate`, served with `qatjs preview`, and put in place of
 // the shell's remotes by its overrides (?__qat_remote=). payments is deployed again with a changed
 // handler: it switches in place — the tips counted so far stay, the newer handler counts — while
 // account, unchanged, is not touched. Then a contract change (an element's props, in its
@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const here = join(import.meta.dirname, '..')
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 test.describe.configure({ mode: 'serial' })
 test.setTimeout(120_000)
 
@@ -31,7 +31,7 @@ function copy(app, as = app) {
     }
   }
   const routes = join(to, 'src/routes.js')
-  writeFileSync(routes, "import '@qat/core/version/live'\n" + readFileSync(routes, 'utf8'))
+  writeFileSync(routes, "import '@qatjs/core/version/live'\n" + readFileSync(routes, 'utf8'))
   return to
 }
 const federate = (dir) => {
@@ -50,7 +50,7 @@ const serve = (dir) =>
       const m = /on (http:\/\/\S+)/.exec(out)
       if (m) resolve(m[1].replace(/\/$/, ''))
     })
-    p.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${out}`)))
+    p.on('exit', (code) => reject(new Error(`qatjs preview exited (${code}): ${out}`)))
   })
 test.afterAll(() => {
   for (const p of servers) p.kill()

@@ -1,5 +1,5 @@
 {
-  "name": "@qat/head",
+  "name": "@qatjs/head",
   "version": "0.9.0-rc.2",
   "description": "<Head> for Qat: reactive, deduplicated title, meta and link tags; the deepest mounted wins.",
   "type": "module",
@@ -22,9 +22,9 @@
     "build": "node ../../scripts/build.js head && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   }
 }

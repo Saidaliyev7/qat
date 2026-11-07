@@ -49,7 +49,7 @@ test('axe: no violation on the page', async ({ page }) => {
 
 test.describe('server-rendered: Vue’s own SSR in the page, the island again when it resumes', () => {
   test('without JavaScript: the picker is in the server’s HTML', async ({ browser }) => {
-    test.skip(process.env.QAT_SERVER === 'dev', 'qat dev renders in the browser')
+    test.skip(process.env.QAT_SERVER === 'dev', 'qatjs dev renders in the browser')
     const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
     await page.goto('/')
     await expect(page.locator('qat-vue[data-qat-island="vue"] .dp--main')).toHaveAttribute('aria-label', 'Booking day')

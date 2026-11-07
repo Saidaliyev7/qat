@@ -6,7 +6,7 @@
  * deepest (latest) mounted `<Head>` wins, and unmounting restores the previous element (or the
  * page's own). `head` holds the stacks, for a future string renderer to serialize.
  */
-import { onCleanup, onMount } from '@qat/core'
+import { onCleanup, onMount } from '@qatjs/core'
 
 /** the dedupe key: title, meta by name/property, link by rel + href; undefined: no dedupe */
 const keyOf = (e: Element): string | null | undefined =>

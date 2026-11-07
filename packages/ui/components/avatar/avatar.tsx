@@ -1,5 +1,5 @@
 // <Avatar>, <AvatarGroup> (qat/ui, 9b B2 wave 2), the .tsx twin of avatar.qx: the same components, the same output.
-import { For, If } from '@qat/core'
+import { For, If } from '@qatjs/core'
 import './avatar.css'
 
 /** the initials of a name: the first letter of its first two words */

@@ -1,5 +1,5 @@
-// qat/ui is installed by copy (`qat add VaultUnlock` copies the same): the vault's components and
-// the ones they build on, into src/ui/. Run before `qat dev` / `qat compress`.
+// qat/ui is installed by copy (`qatjs add VaultUnlock` copies the same): the vault's components and
+// the ones they build on, into src/ui/. Run before `qatjs dev` / `qatjs compress`.
 import { cpSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 

@@ -1,4 +1,4 @@
-// Per-file transforms for `qat dev` (main spec §9): `.qx`/`.tsx`/`.jsx` through @qat/compiler,
+// Per-file transforms for `qatjs dev` (main spec §9): `.qx`/`.tsx`/`.jsx` through @qatjs/compiler,
 // `routes.js` through compileRoutes, `.ts` through esbuild (types stripped), CSS and assets imported
 // from JS as small modules. Results are cached by file and mtime.
 import { loadPolicy } from './policy.js'
@@ -24,7 +24,7 @@ function localeKeys(/** @type {string} */ root) {
   localeCache.set(root, { at, keys })
   return keys
 }
-/** the permissions of the app's policy.json (or `qat api`'s scopes), for QX-POLICY-UNKNOWN; undefined without one */
+/** the permissions of the app's policy.json (or `qatjs api`'s scopes), for QX-POLICY-UNKNOWN; undefined without one */
 const policyCache = new Map()
 function policyNames(/** @type {string} */ root) {
   const file = join(root, 'policy.json')
@@ -47,7 +47,7 @@ export class TransformError extends Error {
   }
 }
 
-/** a component kept as React by `qat migrate --keep-unconverted` (D122): compiled with React's JSX, not Qat's */
+/** a component kept as React by `qatjs migrate --keep-unconverted` (D122): compiled with React's JSX, not Qat's */
 export const REACT_ISLAND = /\.react\.(tsx|jsx)$/
 export async function reactJSX(/** @type {string} */ code, /** @type {string} */ file, /** @type {boolean} */ dev) {
   const { transform } = await import('esbuild')
@@ -70,11 +70,11 @@ export const envPrelude = (/** @type {string} */ code, /** @type {any} */ client
 /**
  * dev (additions §2.2): module-scope `export const x = store(…)` / `signal(…)` in a plain module keep
  * their state when the module re-executes (keyed by file and export name, B10). Both, and each
- * `store.scoped(…)` (named after the declaration around it), are told to @qat/devtools by graph
- * id (§6.3). `record` (a recording build): the file's graph path, and @qat/devtools/hot instead of
+ * `store.scoped(…)` (named after the declaration around it), are told to @qatjs/devtools by graph
+ * id (§6.3). `record` (a recording build): the file's graph path, and @qatjs/devtools/hot instead of
  * the dev client.
  */
-export function instrument(/** @type {string} */ code, /** @type {string} */ record = '', /** @type {string} */ hotFrom = '@qat/devtools/hot') {
+export function instrument(/** @type {string} */ code, /** @type {string} */ record = '', /** @type {string} */ hotFrom = '@qatjs/devtools/hot') {
   const ref = record ? JSON.stringify(record) : 'import.meta.url'
   const carried = awaits(code)
   let n = carried.n
@@ -85,7 +85,7 @@ export function instrument(/** @type {string} */ code, /** @type {string} */ rec
     return name ? (n++, `__qat_hot.scoped(${ref}, ${JSON.stringify(name)}, store.scoped, `) : m
   })
   // on the first line, so line numbers do not move
-  return n ? `import { hot as __qat_hot } from '${record ? hotFrom : '/@qat/hmr.js'}';${carried.loops ? PAIR : ''}` + out : code
+  return n ? `import { hot as __qat_hot } from '${record ? hotFrom : '/@qatjs/hmr.js'}';${carried.loops ? PAIR : ''}` + out : code
 }
 
 /** (a `for await` loop's source, each value with the event the loop started under) */
@@ -96,7 +96,7 @@ const PAIR = 'const __qat_pair = async function* (s, k = __qat_hot.k()) { for aw
  * `await` — `await x` is `__qat_hot.w(__qat_hot.k(), await x)`, as the compiler writes it in a
  * component — and a `for await (const v of s)` loop gets its event back at each iteration
  * (`for await (const [v, __qat_k] of __qat_pair(s)) { __qat_hot.w(__qat_k); … }`). Dev, `--report`
- * and repro builds only: a plain `qat compress` never calls this.
+ * and repro builds only: a plain `qatjs compress` never calls this.
  * @param {string} code
  * @returns {{ code: string, n: number, loops: number }}
  */
@@ -137,7 +137,7 @@ export function awaits(code) {
 }
 
 /**
- * Compiled components survive a restart of `qat dev` (D119): node_modules/.qat/transform/<key>.json,
+ * Compiled components survive a restart of `qatjs dev` (D119): node_modules/.qat/transform/<key>.json,
  * the key a hash of the compiler build, the options and the source. A component that reads another
  * file while compiling (a `.tsx` stylesheet imported `with { scope: 'component' }`) is not cached.
  * @param {string} root
@@ -146,7 +146,7 @@ export function diskCache(root) {
   const dir = join(root, 'node_modules/.qat/transform')
   let stamp = ''
   try {
-    const f = fileURLToPath(import.meta.resolve('@qat/compiler'))
+    const f = fileURLToPath(import.meta.resolve('@qatjs/compiler'))
     const st = statSync(f)
     stamp = `${f}:${st.size}:${st.mtimeMs}`
   } catch {}
@@ -184,11 +184,11 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     onGlobs: /** @type {((file: string) => void) | null} */ (null),
     /** a module was transformed: its program graph (the compile's; null: none), for .qat/graph.json */
     onProgram: /** @type {((file: string, graph: any) => void) | null} */ (null),
-    /** the app uses secrets (13.1): compiled with `secrets`, set by qat dev at its start */
+    /** the app uses secrets (13.1): compiled with `secrets`, set by qatjs dev at its start */
     secrets: false,
   }
   let compiler
-  const load = async () => (compiler ??= await import('@qat/compiler'))
+  const load = async () => (compiler ??= await import('@qatjs/compiler'))
   /** <style lang="scss|postcss"> / @apply → plain CSS before the compiler scopes it (additions §5.3) */
   async function preprocess(/** @type {string} */ code, /** @type {string} */ file) {
     if (!/<style\b[^>]*\blang=|@apply/.test(code)) return code
@@ -267,7 +267,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       // (the app's own modules: a workspace package served by its real path is not the app's)
       result = { code: hmr && !file.includes('node_modules') && file.startsWith(root) ? instrument(code) : code, program: self.onProgram && !file.includes('node_modules') ? (await load()).moduleGraph(file, code) : null }
     }
-    // 10b B3 (D288): a module with a `store({ … cold: true })` uses @qat/core/cold's store
+    // 10b B3 (D288): a module with a `store({ … cold: true })` uses @qatjs/core/cold's store
     if (!file.includes('node_modules') && result.code.includes('vault')) result.code = (await load()).vaultStores(result.code, file.replace(/\.(qx|vue)$/, '.js')) ?? result.code
     if (!file.includes('node_modules') && result.code.includes('cold')) result.code = (await load()).coldStores(result.code, file.replace(/\.(qx|vue)$/, '.js')) ?? result.code
     if (!file.includes('node_modules') && result.code.includes('version')) result.code = (await load()).versionStores(result.code, file.replace(/\.(qx|vue)$/, '.js')) ?? result.code
@@ -291,7 +291,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (!file.includes('node_modules')) result.code = intlImports(result.code, intlLocales(root))
     const body = rewriteImports(result.code)
     result.code = envPrelude(body, self.env.client, self.env.runtime)
-    // a component's source map, inline: the browser's stacks and devtools (and @qat/report-*) show
+    // a component's source map, inline: the browser's stacks and devtools (and @qatjs/report-*) show
     // the .qx line; its source is the file's served path (the prelude, one line, shifts it by one)
     if (result.map) {
       const map = { ...result.map, file: undefined, sources: [servedPath(root, file) ?? result.map.sources[0]], mappings: (result.code.length > body.length ? ';' : '') + result.map.mappings }

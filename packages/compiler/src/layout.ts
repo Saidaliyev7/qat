@@ -1,5 +1,5 @@
 /**
- * The `.qx` structure of a file for tools that rewrite its text (`@qat/prettier-plugin`): where the
+ * The `.qx` structure of a file for tools that rewrite its text (`@qatjs/prettier-plugin`): where the
  * syntax that is not TSX sits (block tags, `|modifiers`, `<style>`), which expressions are adjacent
  * roots or a block as a result, and which literals span lines. Nothing here compiles anything.
  */

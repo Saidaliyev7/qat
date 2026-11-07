@@ -49,7 +49,7 @@
     ],
     "typescriptServerPlugins": [
       {
-        "name": "@qat/typescript-plugin",
+        "name": "@qatjs/typescript-plugin",
         "enableForWorkspaceTypeScriptVersions": true
       }
     ],
@@ -106,7 +106,7 @@
         "qat.decorations.unmodeled": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Show the gutter mark on an `invariant(\u2026)` that reads what no event changes (`QX-INVARIANT-UNMODELED`): `qat check --explore` evaluates it but cannot drive it."
+          "markdownDescription": "Show the gutter mark on an `invariant(\u2026)` that reads what no event changes (`QX-INVARIANT-UNMODELED`): `qatjs check --explore` evaluates it but cannot drive it."
         },
         "qat.inlayHints.tsx": {
           "type": "boolean",
@@ -124,17 +124,17 @@
     "vsix:test": "node package.mjs && node test/vsix/install.mjs"
   },
   "dependencies": {
-    "@qat/language": "workspace:*",
-    "@qat/typescript-plugin": "workspace:*",
+    "@qatjs/language": "workspace:*",
+    "@qatjs/typescript-plugin": "workspace:*",
     "oxc-parser": "^0.154.0",
     "vscode-languageclient": "9.0.1"
   },
   "devDependencies": {
-    "@qat/ui": "workspace:*",
+    "@qatjs/ui": "workspace:*",
     "@types/vscode": "~1.90.0",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.0.0",
-    "@qat/core": "workspace:*",
+    "@qatjs/core": "workspace:*",
     "tm-grammars": "1.32.22",
     "vscode-oniguruma": "2.0.1",
     "vscode-textmate": "9.3.2"

@@ -1,7 +1,7 @@
 // Qat keyed implementation in .qx (Phase 2 DoD: no regression against the raw-API version). The
 // selection is written as it reads, `class:danger={selected === id}`: the compiler makes it one
 // selector for the list (Phase 10a (c)), what the raw-API version does by hand.
-import { signal, type Signal } from '@qat/core'
+import { signal, type Signal } from '@qatjs/core'
 import { buildData } from '../shared/data.js'
 import Button from './button.qx'
 

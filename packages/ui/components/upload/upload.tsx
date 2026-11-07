@@ -1,5 +1,5 @@
 // <FileUpload> (qat/ui, 9b B2 wave 3), the .tsx twin of upload.qx: the same component, the same output.
-import { For, If, emits, shallow, state, withModifiers, type Events, type QatNode } from '@qat/core'
+import { For, If, emits, shallow, state, withModifiers, type Events, type QatNode } from '@qatjs/core'
 import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './upload.css'

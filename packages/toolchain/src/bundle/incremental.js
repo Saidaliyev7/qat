@@ -1,4 +1,4 @@
-// What `qat compress` reuses from its last build (cache.js holds it): compiled modules, the
+// What `qatjs compress` reuses from its last build (cache.js holds it): compiled modules, the
 // runtime findings of each module (core trimming), minified sizes, finished CSS and core sizes.
 // A build re-compiles only the modules whose source changed; when the last build's trim still
 // holds for this one's modules, the scan pass is skipped (compress checks it after the build).

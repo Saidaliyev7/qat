@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// B8 in compiled code: defer, transition (and transition.pending), chunked — from @qat/core/schedule.
+// B8 in compiled code: defer, transition (and transition.pending), chunked — from @qatjs/core/schedule.
 import { afterEach, describe, expect, it } from 'vitest'
 import { app, qx } from '../harness'
 
@@ -17,9 +17,9 @@ const runTasks = () => {
 }
 
 describe('scheduling in .qx', () => {
-  it('auto-imports @qat/core/schedule by syntax', () => {
+  it('auto-imports @qatjs/core/schedule by syntax', () => {
     const code = qx(`export default function A() { let n = state(0); return <p on:click={() => defer(() => (n = 1))}>{n}{transition.pending ? '…' : ''}</p> }`).code
-    expect(code).toContain("import { defer, transition } from '@qat/core/schedule'")
+    expect(code).toContain("import { defer, transition } from '@qatjs/core/schedule'")
     expect(code).toContain('transition.pending()')
   })
   it('defer: the DOM updates after the background flush', async () => {
@@ -50,13 +50,13 @@ describe('scheduling in .qx', () => {
 })
 
 describe('watch options', () => {
-  it('with options, .qx imports watch from @qat/core/schedule; without, from qat', () => {
-    expect(qx(`export default function A() { let n = state(0); watch(n, (v) => v, { debounce: 200 }); return <p>{n}</p> }`).code).toContain("import { watch } from '@qat/core/schedule'")
-    expect(qx(`export default function A() { let n = state(0); watch(n, (v) => v); return <p>{n}</p> }`).code).toMatch(/import \{[^}]*watch[^}]*\} from '@qat\/core'/)
+  it('with options, .qx imports watch from @qatjs/core/schedule; without, from qat', () => {
+    expect(qx(`export default function A() { let n = state(0); watch(n, (v) => v, { debounce: 200 }); return <p>{n}</p> }`).code).toContain("import { watch } from '@qatjs/core/schedule'")
+    expect(qx(`export default function A() { let n = state(0); watch(n, (v) => v); return <p>{n}</p> }`).code).toMatch(/import \{[^}]*watch[^}]*\} from '@qatjs\/core'/)
   })
   it('.tsx too', () => {
-    const r = qx(`import { state, watch } from '@qat/core'\nexport default function A() { const n = state(0); watch(() => n(), (v) => v, { throttle: 50 }); return <p>{n()}</p> }`, { filename: 'a.tsx' })
-    expect(r.code).toContain("import { watch } from '@qat/core/schedule'")
+    const r = qx(`import { state, watch } from '@qatjs/core'\nexport default function A() { const n = state(0); watch(() => n(), (v) => v, { throttle: 50 }); return <p>{n()}</p> }`, { filename: 'a.tsx' })
+    expect(r.code).toContain("import { watch } from '@qatjs/core/schedule'")
     expect(r.code).toContain('watch(() => n(), (v) => v, { throttle: 50 })')
   })
 })
@@ -65,7 +65,7 @@ describe('scheduling in .tsx', () => {
   it('compile targets from qat', async () => {
     fakeScheduler()
     const t = await app({
-      'main.tsx': `import { shallow, chunked, transition, For } from '@qat/core'
+      'main.tsx': `import { shallow, chunked, transition, For } from '@qatjs/core'
 export default function A() {
   const rows = shallow(Array.from({ length: 30 }, (_, i) => i))
   return <ul on:click={() => transition(() => rows.set([]))}><For each={chunked(rows(), 10)}>{(r) => <li>{r}</li>}</For>{transition.pending() ? 'p' : ''}</ul>

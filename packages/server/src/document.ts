@@ -8,7 +8,7 @@
 /**
  * The event queue (inline, first in <head>): until the element an event targets is resumed,
  * `click/input/change/keydown/submit` are queued (clicks and submits prevented) and replayed by
- * `@qat/resume`. `__qatr(target)` (set by resume) says whether a target is not resumed yet.
+ * `@qatjs/resume`. `__qatr(target)` (set by resume) says whether a target is not resumed yet.
  */
 export const BOOT = `(()=>{const q=[];self.__qatq=q;const h=e=>{const r=self.__qatr;if(!r||r(e.target)){q.push(e);e.stopImmediatePropagation();(e.type=="click"||e.type=="submit")&&e.preventDefault()}};for(const t of["click","input","change","keydown","submit"])addEventListener(t,h,true)})()`
 

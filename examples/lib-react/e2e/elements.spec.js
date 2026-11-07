@@ -1,4 +1,4 @@
-// A Qat library in a React app, through Custom Elements (Phase 7b, `qat compress --lib`): React's
+// A Qat library in a React app, through Custom Elements (Phase 7b, `qatjs compress --lib`): React's
 // props reach the components as properties, the components' events reach React's handlers.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'

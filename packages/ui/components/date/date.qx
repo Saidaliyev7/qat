@@ -10,7 +10,7 @@
 //   <DateRangePicker label="Placed" bind:start={from} bind:end={to} />
 //   <TimePicker label="Window starts" step={15} bind:value={time} />
 //   Delivered <RelativeTime date="2026-10-23T11:12" />
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { float, pageLang, trapTab, uid, say } from '../_core/core.ts'
 import { OPTS, add, cap, day, extra, format, iso, pad, today } from './days.ts'
 import { Field } from '../input/input.qx'

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/core/secret` (Phase 13.1, D318): a value that must not leave the user's own view. The compiler
+ * `@qatjs/core/secret` (Phase 13.1, D318): a value that must not leave the user's own view. The compiler
  * tracks where it flows — every value derived from a secret is one — and a flow to the server, a
- * seed, a cache, a URL, a log, storage or sync is a compile error with its path (`qat check`,
- * `qat compress`). `reveal(s)` is the only way out, and a visible one (QX-SECRET-REVEALED).
+ * seed, a cache, a URL, a log, storage or sync is a compile error with its path (`qatjs check`,
+ * `qatjs compress`). `reveal(s)` is the only way out, and a visible one (QX-SECRET-REVEALED).
  *
  * At run time a secret is a wrapper: what is read from it is the value's own (`s.length`,
  * `s.title`, `s.map(…)`), but it prints, serializes and spreads as `[secret]` — when the compiler's

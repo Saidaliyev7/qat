@@ -1,4 +1,4 @@
-// @qat/core/i18n (Phase 9a B4): ICU messages compiled at build (packages/toolchain/src/icu.js) and walked
+// @qatjs/core/i18n (Phase 9a B4): ICU messages compiled at build (packages/toolchain/src/icu.js) and walked
 // by the runtime (packages/qat/src/i18n.ts) — plural, selectordinal, select, number, `#`, offsets,
 // exact matches, quoting — with the plural rules of az, en, ru and tr from Intl.PluralRules; the
 // dev catalog and a locale switch.
@@ -42,7 +42,7 @@ describe('the runtime: t(), the locale, plural rules', () => {
   }
   it('dev: the compiled catalog of the active locale; a switch fetches the other; plurals per locale', async () => {
     vi.stubGlobal('fetch', async (url: string) => {
-      const l = /\/@qat\/i18n\/(\w+)\.json$/.exec(String(url))![1]
+      const l = /\/@qatjs\/i18n\/(\w+)\.json$/.exec(String(url))![1]
       return { json: async () => ({ locale: l, messages: compileDictionary(catalogs[l]).messages }) }
     })
     const { t, locale, ready, setLocale } = await import('../../qat/src/i18n')

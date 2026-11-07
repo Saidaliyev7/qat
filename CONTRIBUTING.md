@@ -19,10 +19,10 @@ pnpm build
 | Command | What it does |
 |---|---|
 | `pnpm build` | builds every package under `packages/` |
-| `pnpm typecheck` | TypeScript over the repository, and the checked JavaScript of `@qat/toolchain` |
+| `pnpm typecheck` | TypeScript over the repository, and the checked JavaScript of `@qatjs/toolchain` |
 | `pnpm lint` | ESLint, including the layer rule below |
 | `pnpm test` | Vitest: runtime, compiler, language, toolchain, docs examples |
-| `pnpm size` | size-limit: fails when a package is over its budget; then the frozen-package check (any byte added to core, `qat`, router, `@qat/resume`, `@qat/server` or `@qat/head` fails) |
+| `pnpm size` | size-limit: fails when a package is over its budget; then the frozen-package check (any byte added to core, `qat`, router, `@qatjs/resume`, `@qatjs/server` or `@qatjs/head` fails) |
 | `pnpm check` | all five in that order: what CI runs, and what must pass before a pull request |
 | `pnpm bench` | the js-framework-benchmark harness against Solid (`benchmarks/js-framework-benchmark`) |
 | `pnpm --filter shop e2e` | examples/shop end to end in Chrome (Playwright) |
@@ -37,8 +37,8 @@ These come from the project's working rules (CLAUDE.md §13) and apply to every 
 
 1. **Tests first.** Every guarantee and every grammar rule has a test, written before the code
    that makes it pass. A bug fix comes with the test that failed before it.
-2. **Layer discipline.** `qat` → `@qat/router`, `@qat/store`, `@qat/load`, `@qat/form` →
-   `@qat/federate` → the tooling (compiler, language, toolchain, editor and lint plugins) → the
+2. **Layer discipline.** `qat` → `@qatjs/router`, `@qatjs/store`, `@qatjs/load`, `@qatjs/form` →
+   `@qatjs/federate` → the tooling (compiler, language, toolchain, editor and lint plugins) → the
    bridges. A package imports only its own layer or a lower one; `pnpm lint` enforces it
    (`no-restricted-imports` per package, `eslint.config.js`). Runtime packages take no third-party
    dependency at all.
@@ -50,8 +50,8 @@ These come from the project's working rules (CLAUDE.md §13) and apply to every 
    5% of Solid per row, 10% for memory) are CI gates. The core (`qat`, ≤ 4.15 kB gzip) has no
    headroom: an addition that would cross it is paid for by an equal removal, and the pull request
    shows the size diff. A budget changes only by a recorded decision.
-   **Frozen packages (D188):** core, the `@qat/core` package, the router, `@qat/resume`, `@qat/server`
-   and `@qat/head` take only net-zero-or-negative changes (`scripts/size/frozen.json`). A feature
+   **Frozen packages (D188):** core, the `@qatjs/core` package, the router, `@qatjs/resume`, `@qatjs/server`
+   and `@qatjs/head` take only net-zero-or-negative changes (`scripts/size/frozen.json`). A feature
    that needs bytes there goes into a new entry point; if it cannot, stop and report — no budget
    is borrowed. A change that makes one smaller lowers its baseline (`node scripts/size/frozen.mjs --update`).
 5. **When the spec is ambiguous**, choose the option that keeps the runtime smaller, record it, and

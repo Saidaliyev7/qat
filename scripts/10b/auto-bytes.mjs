@@ -1,5 +1,5 @@
 // 10b B5's gate (D290): what a page loads in the browser, by mode — the JS (gzip) and requests of a
-// first visit, from `qat preview` of the app's dist/. For a route auto would render otherwise than
+// first visit, from `qatjs preview` of the app's dist/. For a route auto would render otherwise than
 // the hand: build with each, measure both.
 //   node scripts/10b/auto-bytes.mjs examples/admin /orders
 import { spawn } from 'node:child_process'
@@ -10,7 +10,7 @@ import { gzipSync } from 'node:zlib'
 const repo = join(import.meta.dirname, '../..')
 const [app, ...paths] = process.argv.slice(2)
 const { chromium } = createRequire(join(repo, 'benchmarks/scale/package.json'))('playwright-core')
-const p = spawn(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'preview', resolve(app), '--port', '0'], { stdio: ['ignore', 'pipe', 'inherit'] })
+const p = spawn(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'preview', resolve(app), '--port', '0'], { stdio: ['ignore', 'pipe', 'inherit'] })
 const url = await new Promise((done) => p.stdout.on('data', (d) => { const m = /http:\/\/localhost:\d+/.exec(String(d)); if (m) done(m[0]) }))
 const browser = await chromium.launch({ channel: 'chrome' })
 const out = {}

@@ -1,5 +1,5 @@
 {
-  "name": "@qat/federate",
+  "name": "@qatjs/federate",
   "version": "0.9.0-rc.2",
   "description": "Qat federation without a build step: remote manifests → one import map (qat is a singleton), remote() route tables, framework remotes through bridges.",
   "type": "module",
@@ -32,16 +32,16 @@
     "build": "node ../../scripts/build.js federate && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/router": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@qat/router": {
+    "@qatjs/router": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/router": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*"
   }
 }

@@ -1,4 +1,4 @@
-// @qat/compiler for the browser (the playground's engine): src/browser.ts → one ESM file,
+// @qatjs/compiler for the browser (the playground's engine): src/browser.ts → one ESM file,
 // dist/browser/qat-compiler.js, with no Node APIs (platform.browser.ts replaces platform.ts), and
 // oxc's parser as its WASM build next to it, dist/browser/oxc-parser.wasm, compiled while it
 // downloads (WebAssembly.compileStreaming; the browser caches the file and its compiled code).

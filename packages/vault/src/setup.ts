@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `@qat/vault`'s paths that run once (Phase 13.2, D319), loaded when they do: making the vault,
+// `@qatjs/vault`'s paths that run once (Phase 13.2, D319), loaded when they do: making the vault,
 // recovering it from its code, and wrapping its root under a new passkey or passphrase — the only
 // times the root's entropy is in JavaScript's memory (it is zeroed after).
 import { type Keys, K, ROUNDS, b64, derive, enter, ext, fail, hkdf, kek, pbkdf, rand, remote, seal, local, start, te, wrap, ask } from './index'

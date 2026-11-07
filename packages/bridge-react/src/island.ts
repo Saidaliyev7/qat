@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 /**
- * A React component inside a Qat app, as a Qat component (`qat migrate --keep-unconverted`, D122):
+ * A React component inside a Qat app, as a Qat component (`qatjs migrate --keep-unconverted`, D122):
  * it renders into its own element with the app's React (React 18+: `createRoot`; 17: `render`),
  * and re-renders when a prop it was given changes. Props are passed as they are (callbacks too:
  * one page, one realm); Qat children are not passed. Removed with its owner, it unmounts.
  *
  *   import { createElement } from 'react'
  *   import { createRoot } from 'react-dom/client'
- *   import { island } from '@qat/bridge-react/island'
+ *   import { island } from '@qatjs/bridge-react/island'
  *   import { Header as ReactHeader } from './Header.react.tsx'
  *   export const Header = island(ReactHeader, { createElement, createRoot })
  */
-import { effect, onCleanup } from '@qat/core'
+import { effect, onCleanup } from '@qatjs/core'
 
 interface ReactDOMLike {
   createElement(type: unknown, props: Record<string, unknown>): unknown

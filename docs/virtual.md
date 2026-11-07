@@ -1,11 +1,11 @@
 # Virtualization
 
 A list of 100,000 rows in the page, with nodes only for the rows in view: `virtual()` from
-`@qat/ui/virtual` (1.2 kB, opt-in; `qat add virtual`, or it comes with Table and DataGrid).
+`@qatjs/ui/virtual` (1.2 kB, opt-in; `qatjs add virtual`, or it comes with Table and DataGrid).
 
 ```jsx
 // orders.qx
-import { virtual } from '@qat/ui/virtual'
+import { virtual } from '@qatjs/ui/virtual'
 
 export default function Orders({ orders }) {
   let picked = state(-1)

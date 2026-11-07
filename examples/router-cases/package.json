@@ -4,16 +4,16 @@
   "type": "module",
   "description": "The router's edge cases in a browser (Phase 6c): rejecting guards and loads go to onError, never unhandled; same-document #hash links are the browser's; route changes are announced.",
   "scripts": {
-    "dev": "qat dev",
+    "dev": "qatjs dev",
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/head": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/head": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@playwright/test": "1.64.1"
   }
 }

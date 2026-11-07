@@ -25,7 +25,7 @@ const files: Record<string, string> = {
   'tabs.qx': `function Tab({ label }: { label: string }) {\n  return <button>{label}</button>\n}\nexport default function Tabs() {\n  return <div />\n}\nTabs.Tab = Tab\n`,
   'compound.qx': `import Tabs from './tabs.qx'\nexport default function C() {\n  return <Tabs.Tab label="x" />\n}\n`,
   'impact.qx': `export default function Impact() {\n  let n = state(1)\n  let twice = derived(n * 2)\n  let idle = state('x')\n  return <p title={twice}>{n} {twice}<button on:click={() => ((idle = 'y'), (n = 2))}>+</button></p>\n}\n`,
-  'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
+  'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qatjs/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 
 /** a minimal LSP client */
@@ -104,7 +104,7 @@ describe.each([
 
   afterAll(() => proc?.kill())
 
-  describe(`qat lsp: styles (additions §5.1)`, () => {
+  describe(`qatjs lsp: styles (additions §5.1)`, () => {
     it('completes class names in class="…" (this file and the global stylesheets)', async () => {
       client.notify('textDocument/didOpen', { textDocument: { uri: uri('styled.qx'), languageId: 'qat', version: 1, text: files['styled.qx'] } })
       const r = await client.request('textDocument/completion', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 4) })
@@ -121,7 +121,7 @@ describe.each([
     }, 60_000)
   })
 
-  describe(`qat lsp: reactive impact (inlay hints, hover)`, () => {
+  describe(`qatjs lsp: reactive impact (inlay hints, hover)`, () => {
     it('an inlay hint after each state/derived: what updates with it', async () => {
       client.notify('textDocument/didOpen', { textDocument: { uri: uri('impact.qx'), languageId: 'qat', version: 1, text: files['impact.qx'] } })
       const hints = await client.request('textDocument/inlayHint', { textDocument: { uri: uri('impact.qx') }, range: { start: { line: 0, character: 0 }, end: { line: 6, character: 0 } } })
@@ -143,7 +143,7 @@ describe.each([
     }, 60_000)
   })
 
-  describe(`qat lsp`, () => {
+  describe(`qatjs lsp`, () => {
     const pos = (p: { line: number; character: number }) => `${p.line + 1}:${p.character + 1}`
     let diagnostics: any[]
     it('diagnostics: TypeScript errors and the compiler\'s own, on the .qx source', async () => {

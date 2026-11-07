@@ -1,4 +1,4 @@
-// `qat migrate --map` on the corpus (9c B5): three open-source React apps, each at a pinned commit,
+// `qatjs migrate --map` on the corpus (9c B5): three open-source React apps, each at a pinned commit,
 // cloned as data into a temporary folder (nothing installed, nothing run), mapped, the proposals
 // and the safe ones applied, then converted; the numbers go to map-<app>.json here.
 //

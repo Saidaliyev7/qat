@@ -1,5 +1,5 @@
 {
-  "name": "@qat/compiler",
+  "name": "@qatjs/compiler",
   "version": "0.9.0-rc.2",
   "description": "The .qx compiler: extended JSX, blocks, macros and scoped styles to readable ESM.",
   "type": "module",
@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "oxc-parser": "^0.154.0",
-    "@qat/core": "workspace:*"
+    "@qatjs/core": "workspace:*"
   },
   "devDependencies": {
     "@oxc-parser/binding-wasm32-wasip1": "0.154.0",

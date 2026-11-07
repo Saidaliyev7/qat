@@ -1,5 +1,5 @@
-@import '@qat/ui/theme/fonts.css';
-@import '@qat/ui/theme/tokens.css';
+@import '@qatjs/ui/theme/fonts.css';
+@import '@qatjs/ui/theme/tokens.css';
 
 :root { font: 400 15px/1.55 var(--font-sans); color: var(--text); background: var(--bg); font-feature-settings: 'cv11', 'ss01'; }
 body { margin: 0; }

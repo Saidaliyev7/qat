@@ -1,5 +1,5 @@
 // <Tooltip> (qat/ui, 9b B2), the .tsx twin of tooltip.qx: the same component, the same output.
-import { effect, mount, state, unmount, type QatNode } from '@qat/core'
+import { effect, mount, state, unmount, type QatNode } from '@qatjs/core'
 import { float, uid } from '../_core/core.ts'
 import '../_core/core.css'
 import './tooltip.css'

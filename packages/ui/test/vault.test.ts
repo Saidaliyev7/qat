@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // qat/ui (Phase 13.2, D319): <VaultUnlock> and <RecoveryCode>, both surfaces, against a stand-in of
-// @qat/vault's `vault` — opening, new (passkey; no PRF: the passphrase, said weaker), the recovery
+// @qatjs/vault's `vault` — opening, new (passkey; no PRF: the passphrase, said weaker), the recovery
 // code shown once, locked (passkey, a wrong key's alert, the code), unlocked (the children; the
 // weaker notice), and Azerbaijani.
 import { afterEach, describe, expect, it, vi } from 'vitest'

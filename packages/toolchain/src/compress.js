@@ -1,6 +1,6 @@
-// `qat compress` (main spec §9, Phase 4): the production build on Rolldown. `page()`/`remote()`
+// `qatjs compress` (main spec §9, Phase 4): the production build on Rolldown. `page()`/`remote()`
 // boundaries are dynamic imports, so each becomes a chunk (the hook for `lazy()` is the same);
-// qat and @qat/* are one shared chunk; minified, content-hashed; CSS extracted per chunk with the
+// qat and @qatjs/* are one shared chunk; minified, content-hashed; CSS extracted per chunk with the
 // entry route's CSS inlined into index.html; a modulepreload manifest; dev-only code stripped.
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
@@ -15,7 +15,7 @@ import { AOT_DEFS, angularAot, angularAotPlugin } from './angular-aot.js'
 import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteFrameworks, remoteUses, scanShared, sharedPackages } from './federation.js'
 import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.js'
 import { runStatics } from './static-eval.js'
@@ -36,7 +36,7 @@ const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('b
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
 
 /**
- * `qat compress --devtools`: @qat/devtools-panel's drawer copied to assets/qat-devtools/ and loaded
+ * `qatjs compress --devtools`: @qatjs/devtools-panel's drawer copied to assets/qat-devtools/ and loaded
  * before the app's first module. Without the flag nothing of the panel or its hooks is in dist/
  * (test: packages/toolchain/test/devtools-compress.test.ts).
  */
@@ -103,14 +103,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (the report to diff with: --compare, else the last build's, read before this build replaces it)
   const previous = previousReport(outDir, compare, inc.cache.dir)
   const env = loadEnv(root, mode, { command: 'build', base })
-  // (QX-POLICY-UNKNOWN on can(): the permissions policy.json declares, @qat/policy)
+  // (QX-POLICY-UNKNOWN on can(): the permissions policy.json declares, @qatjs/policy)
   const policy = (await import('./policy.js')).loadPolicy(root)?.names
   // (qat/ui's language modules the app is configured for, D241)
   const intl = intlLocales(root)
-  // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, @qat/core/i18n)
+  // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, @qatjs/core/i18n)
   const i18n = (await import('./i18n.js')).i18nKeys(root)
-  const { compile, compileRoutes, checkEnv, moduleGraph, coldStores: cold, versionStores, vaultStores } = await import('@qat/compiler')
-  // (a store literal saying `cold:` → @qat/core/cold, `version:` → @qat/store/version: D288, D300)
+  const { compile, compileRoutes, checkEnv, moduleGraph, coldStores: cold, versionStores, vaultStores } = await import('@qatjs/compiler')
+  // (a store literal saying `cold:` → @qatjs/core/cold, `version:` → @qatjs/store/version: D288, D300)
   const coldStores = (/** @type {string} */ code, /** @type {string} */ file) => { const v = vaultStores(code, file) ?? code; const c = cold(v, file) ?? v; return versionStores(c, file) ?? (c === code ? null : c) }
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, preloadsOf } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
@@ -126,7 +126,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   if (fed && fed.framework !== 'qat') return federateBuilt(root, fed, { outDir, log, t0 })
   const shared = fed ? sharedPackages(root, fed) : []
   const html = existsSync(join(root, 'index.html')) ? readFileSync(join(root, 'index.html'), 'utf8') : null
-  if (!html && !Object.keys(fed?.exposes ?? {}).length) throw new Error(`qat compress: ${root} has no index.html (and no exposes in qat.federate.js)`)
+  if (!html && !Object.keys(fed?.exposes ?? {}).length) throw new Error(`qatjs compress: ${root} has no index.html (and no exposes in qat.federate.js)`)
   const { scripts, styles } = html ? htmlEntries(html) : { scripts: [], styles: [] }
   const input = Object.fromEntries(scripts.map((s, i) => [basename(s.src).replace(/\.\w+$/, '') + (i ? i : ''), join(root, s.src)]))
   // (module ids compared with `/` separators: on Windows a plugin's id may use either)
@@ -155,8 +155,8 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     return autoOf.get(file)
   }
   const resumable = !!serverBuild && (remoteSSR || (await serverBuild.needsServer(root, { routesOf: (file, src) => inc.compile('route-table', file, src, {}, () => compileRoutes(src, { filename: file, autoModes: autoFor(file, src)?.modes })).routes })))
-  // (11b B2, D302: a live build — the app imports @qat/core/version/live, or a store says `version:` —
-  // is compiled as a recording build is, its `hot` from @qat/core/version/live; server-rendered routes too
+  // (11b B2, D302: a live build — the app imports @qatjs/core/version/live, or a store says `version:` —
+  // is compiled as a recording build is, its `hot` from @qatjs/core/version/live; server-rendered routes too
   // since 12 A1, D310: their wrappers are claimed with the server's nodes, and each module's markup
   // is in versions.json — a switch needs it unchanged)
   const live = !recording && (await import('./versions.js')).liveWanted(root, versionStores)
@@ -167,15 +167,15 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (a remote's: its name first, as the shell's page holds its components and the shell's under one
   // registry — 12 A2, D311)
   const hotId = (/** @type {string} */ file) => (fed && !html ? fed.name + ':' : '') + relativeURL(root, file)
-  const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: hotId(file), hotFrom: '@qat/core/version/live' } : {})
+  const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: hotId(file), hotFrom: '@qatjs/core/version/live' } : {})
   const prefix = remoteSSR ? fed.name : undefined
-  if (resumable && base === RELATIVE) throw new Error('qat compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
+  if (resumable && base === RELATIVE) throw new Error('qatjs compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
 
   /**
    * A component's compile, as the build makes it: from the incremental cache by the source's digest
    * or its text (the build's options, and the plan's static props when it has some for the file).
    * @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred] @param {string[]} [domData]
-   * @returns {Promise<import('@qat/compiler').CompileResult>}
+   * @returns {Promise<import('@qatjs/compiler').CompileResult>}
    */
   const compileQx = async (file, src, staticProps, deferred, domData) => {
     // (this build's own results: the plan's compile of a file, with its source map, is the one the
@@ -188,7 +188,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     thisBuild.set(k, r)
     return r
   }
-  /** @type {Map<string, import('@qat/compiler').CompileResult>} */ const thisBuild = new Map()
+  /** @type {Map<string, import('@qatjs/compiler').CompileResult>} */ const thisBuild = new Map()
   /** @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred] @param {string[]} [domData] */
   const compileQxOnce = async (file, src, staticProps, deferred, domData) => {
     const text = () => src.text ?? readFileSync(file, 'utf8')
@@ -209,14 +209,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       }
     }
     const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(secrets ? { secrets } : {}), ...recorded(file), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
-    /** @type {import('@qat/compiler').CompileResult | undefined} */
+    /** @type {import('@qatjs/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
     // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
     if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
-      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
+      r = /** @type {import('@qatjs/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
       // (a style with nothing to preprocess: the result depends on the source alone, and a later
       // build finds it by the source's digest)
       const key = inc.keyOf(r)
@@ -234,7 +234,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     async load(id) {
       const file = id.split('?')[0]
       if (/\.(css|scss|sass)$/.test(file)) {
-        // (its @imports inlined — the theme `qat add` says to import from the global CSS — and the files
+        // (its @imports inlined — the theme `qatjs add` says to import from the global CSS — and the files
         // their url()s name emitted, as a linked sheet's are: an @import left among other rules is
         // invalid, Phase 14 C)
         const { css: inlined, assets: urls } = inlineImports(readFileSync(file, 'utf8'), file, root)
@@ -268,7 +268,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       if (qx) {
         // (compiled once: the core-trimming scan pass and the build share it; and kept across
         // builds: the incremental cache, keyed by the source)
-        // (--report: a recording build — state, handlers and nodes named by graph id through @qat/devtools/hot, §6.3)
+        // (--report: a recording build — state, handlers and nodes named by graph id through @qatjs/devtools/hot, §6.3)
         // (10a (f): the props no call site passes a changing value, from the plan made before the build)
         const staticProps = propsPlan.plan.get(file)
         const deferred = propsPlan.deferred.get(file)
@@ -276,7 +276,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         const domData = resumable ? propsPlan.dataOmit.get(file) : undefined
         // (compiled once: the core-trimming scan pass and the build share it — and (f)'s plan, for
         // a file the plan gives no static props: the same options, the same cached result)
-        /** @type {import('@qat/compiler').CompileResult} */
+        /** @type {import('@qatjs/compiler').CompileResult} */
         const r = (staticProps || deferred || domData ? undefined : compiled.get(file)) ?? (await compileQx(file, src, staticProps, deferred, domData))
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
@@ -328,24 +328,24 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         inc.rememberSource('js', file, src.digest, env.names, { text: code, program: g })
       }
       if (g) programs.set(file, { key: 'js:' + src.digest, text: () => /** @type {string} */ (g), fresh })
-      // (a resumable page's entry loads @qat/resume before the app's modules)
+      // (a resumable page's entry loads @qatjs/resume before the app's modules)
       // (federated: the shared copy every party resumes with)
-      const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qat/resume' : serverBuild.resumePath())}\n` : ''
+      const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qatjs/resume' : serverBuild.resumePath())}\n` : ''
       // (an Angular component: compiled ahead of time with the app's others, as the Angular CLI does — D269)
       if (isAngularComponent(file, code)) return { code: await aot.component(file), moduleType: 'js' }
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
-      // (--report: its stores and signals are told to @qat/devtools by graph id, and its awaits carry
-      // their events — the app's own modules only: a package's code resolves no @qat/devtools)
+      // (--report: its stores and signals are told to @qatjs/devtools by graph id, and its awaits carry
+      // their events — the app's own modules only: a package's code resolves no @qatjs/devtools)
       const rec = (recording || live) && file.startsWith(root) && !file.includes('node_modules') ? (live ? hotId(file) : relativeURL(root, file)) : ''
       codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && (live ? '\0live' : '\0report')) + intl.join()))
       // (qat/ui's language modules, as for a component: a plain module of the app may read the registry too, D248)
-      return { code: first + intlImports(rec ? instrument(code, rec, live ? '@qat/core/version/live' : undefined) : code, intl), moduleType }
+      return { code: first + intlImports(rec ? instrument(code, rec, live ? '@qatjs/core/version/live' : undefined) : code, intl), moduleType }
     },
-    // (@qat/resume comes with the toolchain: an app need not depend on it; filtered in Rolldown,
+    // (@qatjs/resume comes with the toolchain: an app need not depend on it; filtered in Rolldown,
     // so other imports do not reach the hook)
     resolveId: {
-      filter: { id: /^@qat\/resume(\/|$)/ },
-      handler: (/** @type {string} */ id) => (resumable && /^@qat\/resume(\/|$)/.test(id) && !(fed && isShared(shared, id)) ? serverBuild.resumePath(id) : null),
+      filter: { id: /^@qatjs\/resume(\/|$)/ },
+      handler: (/** @type {string} */ id) => (resumable && /^@qatjs\/resume(\/|$)/.test(id) && !(fed && isShared(shared, id)) ? serverBuild.resumePath(id) : null),
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
     /** @this {any} */
@@ -445,14 +445,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const keepBuilds = retainOf(root)
   // (a store the kept builds' sessions hold that this build cannot migrate by itself: stopped here)
   const needed = migrationsNeeded(storeShapes(root), earlier ? [earlier.current, ...(earlier.previous ?? [])].slice(0, keepBuilds) : [], live)
-  if (needed.length) throw new Error(`qat compress: QX-STORE-MIGRATION-NEEDED\n${needed.map((n) => '  ' + n.message).join('\n')}`)
+  if (needed.length) throw new Error(`qatjs compress: QX-STORE-MIGRATION-NEEDED\n${needed.map((n) => '  ' + n.message).join('\n')}`)
   // (13.1, D318: where every secret flows — a flow to a sink stops the build, before anything is written)
   const leaks = await (await import('./secrets.js')).secretErrors(root)
-  if (leaks.length) throw new Error(`qat compress: a secret leaves its view\n${leaks.map((l) => '  ' + l).join('\n')}`)
+  if (leaks.length) throw new Error(`qatjs compress: a secret leaves its view\n${leaks.map((l) => '  ' + l).join('\n')}`)
   // (13.2, D319: a vault store's page — index.html may not weaken the policy the build writes)
   const vaultPage = await (await import('./secrets.js')).checkVaultPage(root)
-  if (vaultPage.length) throw new Error(`qat compress: QX-VAULT-NO-CSP\n${vaultPage.map((d) => `  ${d.file}:${d.line}:${d.col} ${d.message}`).join('\n')}`)
-  const vaultApp = (await import('@qat/compiler')).usesVault((await import('./secrets.js')).appSources(root))
+  if (vaultPage.length) throw new Error(`qatjs compress: QX-VAULT-NO-CSP\n${vaultPage.map((d) => `  ${d.file}:${d.line}:${d.col} ${d.message}`).join('\n')}`)
+  const vaultApp = (await import('@qatjs/compiler')).usesVault((await import('./secrets.js')).appSources(root))
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
@@ -475,7 +475,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       },
     },
   })
-  // 10b B3 (D288): a module with a `store({ … cold: true })` uses @qat/core/cold's store
+  // 10b B3 (D288): a module with a `store({ … cold: true })` uses @qatjs/core/cold's store
   const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !/\b(cold|version|vault)\b/.test(code) ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
   const after = [noting(globPlugin({ root })), noting(workers.plugin), noting(coldPlugin)]
   /** @type {Map<string, { i: number, more: number }>} */ const unresolvedSeen = new Map()
@@ -513,7 +513,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       if (seen) return void (errors[seen.i] = errors[seen.i].replace(/(?: \(and \d+ more\))?$/, ` (and ${++seen.more} more)`))
       unresolvedSeen.set(what, { i: errors.length, more: 0 })
       const bare = what.replace(/^node:/, '')
-      errors.push(`${at} QX-COMPRESS-UNRESOLVED "${what}" is imported but nothing resolves it: ${NODE_BROWSER[bare] ? `a Node built-in, which the browser has none of — install its browser package: npm i ${NODE_BROWSER[bare]} (the build uses it for "${bare}")` : bare in NODE_BROWSER || /^(fs|child_process|net|tls|dgram|worker_threads)$/.test(bare) ? 'a Node built-in with no browser package: the importing package does not run in a browser' : /^(qat|@qat\/[^/]+)/.test(bare) ? `a Qat package the compiled code uses (\`load\` is @qat/load, a form @qat/form): npm i ${/^(qat|@qat\/[^/]+)/.exec(bare)?.[0]}` : 'add it to package.json and install it'}`)
+      errors.push(`${at} QX-COMPRESS-UNRESOLVED "${what}" is imported but nothing resolves it: ${NODE_BROWSER[bare] ? `a Node built-in, which the browser has none of — install its browser package: npm i ${NODE_BROWSER[bare]} (the build uses it for "${bare}")` : bare in NODE_BROWSER || /^(fs|child_process|net|tls|dgram|worker_threads)$/.test(bare) ? 'a Node built-in with no browser package: the importing package does not run in a browser' : /^(qat|@qatjs\/[^/]+)/.test(bare) ? `a Qat package the compiled code uses (\`load\` is @qatjs/load, a form @qatjs/form): npm i ${/^(qat|@qatjs\/[^/]+)/.exec(bare)?.[0]}` : 'add it to package.json and install it'}`)
     },
   })
 
@@ -549,7 +549,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     const probe = await rolldown(options([units.resolve, qat, factsPlugin(), ...(shake ? [shake.scan] : [])]))
     await probe.generate({ format: 'esm' })
     await probe.close()
-    if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
+    if (errors.length) throw new Error('qatjs compress: \n' + errors.join('\n'))
     chunkCSS.clear()
     routeTables.length = 0
     const findings = inc.findings().findings
@@ -586,7 +586,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       codeSplitting: chunker.codeSplitting,
     })
     await bundle.close()
-    if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
+    if (errors.length) throw new Error('qatjs compress: \n' + errors.join('\n'))
     return { output: plain(output.output) }
   }
   let result = await build(reuse ? reuse.define : trim && !trimNote ? trim.define : cat ? fullDefine(cat) : {})
@@ -600,7 +600,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   if (await writeGlobTypes(root, { read: (f) => sourceText.get(toURLPath(f)) ?? (noGlob.has(toURLPath(f)) ? '' : readFileSync(f, 'utf8')) })) log?.('  glob.d.ts: import.meta.glob typed')
   // (the chunks are the plan: any difference is said, never silent)
   const unplanned = chunker.state.plan ? verify(chunker.state.plan, result.output.filter((o) => o.type === 'chunk')) : []
-  if (unplanned.length) log?.(`qat compress: Rolldown's chunks differ from the plan (bundle/plan.js):\n  ${unplanned.join('\n  ')}`)
+  if (unplanned.length) log?.(`qatjs compress: Rolldown's chunks differ from the plan (bundle/plan.js):\n  ${unplanned.join('\n  ')}`)
   const importMap = addressed ? address(result.output, { base: urlOf(base, 'assets/') }).imports : null
   /** @type {Map<string, string>} sha256 of what was written, for proof.json */ const digests = new Map()
   await writeBundle(files, join(outDir, 'assets'), result.output, digests, inc.cache.gzip)
@@ -641,11 +641,11 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const keptBuilds = earlier ? [earlier.current, ...(earlier.previous ?? [])].filter((e) => e.id !== idOf(ownChunks)).slice(0, keepBuilds) : []
   const variants = live ? liveVariants({ outDir, own: ownChunks, earlier: keptBuilds, write: (p, d) => files.write(join(outDir, p), d) }) : {}
   files.prune(join(outDir, 'assets'))
-  // (the app reads which build it runs from the page when it uses @qat/core/version)
+  // (the app reads which build it runs from the page when it uses @qatjs/core/version)
   const versionId = idOf(ownChunks)
-  // (a federation shell's @qat/core/version is a shared module, not one of its chunks: the app's imports
+  // (a federation shell's @qatjs/core/version is a shared module, not one of its chunks: the app's imports
   // say it — Phase 14 C)
-  const usesVersion = live || (!!(html && fed) && Object.values((await import('./secrets.js')).appSources(root)).some((c) => /['"]@qat\/core\/version(\/live)?['"]/.test(c))) || ownChunks.some((p) => p.endsWith('.js') && readFileSync(join(outDir, p), 'utf8').includes('meta[name=qat-version]'))
+  const usesVersion = live || (!!(html && fed) && Object.values((await import('./secrets.js')).appSources(root)).some((c) => /['"]@qatjs\/core\/version(\/live)?['"]/.test(c))) || ownChunks.some((p) => p.endsWith('.js') && readFileSync(join(outDir, p), 'utf8').includes('meta[name=qat-version]'))
 
   // the server's own transform: the same compile, CSS and assets left to the client build
   // (with the client's static props, 10a (f): what a static prop writes, the server writes as the
@@ -680,7 +680,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
 
   // federation: the shared packages, built once; qat.json
   // (whenever the shared packages were left out of the bundle, the page needs the import map the
-  // boot builds: a shell with no remotes yet, as `qat init --shell` writes it, too)
+  // boot builds: a shell with no remotes yet, as `qatjs init --shell` writes it, too)
   const boot = html && fed && shared.length
   /** @type {Record<string, any>} */
   let sharedFiles = {}
@@ -690,7 +690,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     const exposes = {}
     for (const [key, e] of Object.entries(fed.exposes)) {
       const c = chunks.find((c) => isEntryOf(c, join(root, typeof e === 'string' ? e : e.file)))
-      if (!c) throw new Error(`qat federate: expose ${key} was not built`)
+      if (!c) throw new Error(`qatjs federate: expose ${key} was not built`)
       exposes[key] = typeof e === 'string' ? 'assets/' + c.fileName : { ...e, file: 'assets/' + c.fileName }
     }
     // server entries (`{ client, server }`): one module each for shells' servers, and the remote's own server
@@ -702,7 +702,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   let page = html ?? ''
   /** @type {Record<string, any>} */
   const manifest = {}
-  // (a module outside the app — a package's, as a lazily loaded @qat/ui/intl/az.js — by its package and
+  // (a module outside the app — a package's, as a lazily loaded @qatjs/ui/intl/az.js — by its package and
   // its path in it: a path from the app would differ with where the app is, D284)
   const keyOf = (/** @type {string} */ file) => {
     const rel = relativeURL(root, file)
@@ -752,7 +752,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     // only this machine's may be, 14 D, H2)
     for (const [name, url] of Object.entries(fed.remotes ?? {})) {
       const u = new URL(String(url), 'https://shell.invalid/')
-      if (u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) throw new Error(`qat compress: remote ${name} is served over http (${url}): a manifest that can be changed on the way changes what the page runs. Serve it over https.`)
+      if (u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) throw new Error(`qatjs compress: remote ${name} is served over http (${url}): a manifest that can be changed on the way changes what the page runs. Serve it over https.`)
     }
     const shield = { pin: Object.fromEntries(Object.values(own).flatMap((s) => Object.entries(s.imports))), base: urlOf(base, 'assets/'), integrity: (await import('./secure.js')).integrityOf(outDir, base, new Set([...retained(earlier, keepBuilds), ...Object.values(variants).flat()].filter((p) => !ownChunks.includes(p)))) }
     page = bootHTML(page, { code: await bootCode(root), shield, options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}), ...(fed.pin ? { pin: fed.pin } : {}) } })
@@ -786,7 +786,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     serverBundle = { root, transform, define, plugins: user.rollup }
     // the server's pages run the inline event queue: the policy allows it
     const csp = JSON.parse(readFileSync(join(outDir, 'csp.json'), 'utf8'))
-    const { BOOT } = await import('@qat/server')
+    const { BOOT } = await import('@qatjs/server')
     const withBoot = cspOf(readFileSync(join(outDir, 'index.html'), 'utf8') + `<script>${BOOT}</script>`, { remotes: boot ? Object.values(fed.remotes).map(String) : [], workers: builtWorkers.length > 0 })
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify({ ...csp, policy: withBoot.policy, directives: withBoot.directives, inline: withBoot.inline }, null, 2) + '\n')
   }
@@ -863,7 +863,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const waited = performance.now()
   const graphDone = await graph.done
   // (QAT_GRAPH_TIMES=1: the graph's stages, for benchmarks/scale/graph.mjs: the main thread's part, its wait for the worker, the worker's stages)
-  if (process.env.QAT_GRAPH_TIMES) process.stderr.write(`qat compress: graph times ${JSON.stringify({ main: graph.ms, wait: performance.now() - waited, worker: graphDone.ms, written: graphDone.written, ...(/** @type {any} */ (graphDone).stages ?? {}) })}\n`)
+  if (process.env.QAT_GRAPH_TIMES) process.stderr.write(`qatjs compress: graph times ${JSON.stringify({ main: graph.ms, wait: performance.now() - waited, worker: graphDone.ms, written: graphDone.written, ...(/** @type {any} */ (graphDone).stages ?? {}) })}\n`)
   files.own('graph')
   // dist/versions.json: this build, and the earlier ones it keeps (11b B2, D300)
   const graphFile = join(outDir, 'graph.json')
@@ -884,7 +884,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip, digests, owned: { dir: 'graph', files: graphDone.files } })
   inc.cache.save()
   const ms = performance.now() - t0
-  log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
+  log?.(`qatjs compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
   // (what a bridged component brings: always said, as the size is the bridge's real cost)
   for (const b of bridges) {
     const fromRemotes = remoteFw?.frameworks.find((f) => f.framework === b.framework && f.components === b.components)
@@ -893,14 +893,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       continue
     }
     log?.(`  bridged: ${b.framework} ${(b.runtime / 1000).toFixed(2)} kB gzip for ${b.components.join(', ')}${b.routes.length ? ` (routes ${b.routes.join(', ')})` : ''}`)
-    for (const r of b.only) log?.(`  info QX-BRIDGE-ONLY ${r}: this route's only interactive content is ${b.framework}: the page carries ${b.framework} for it — consider migrating it (qat migrate)`)
+    for (const r of b.only) log?.(`  info QX-BRIDGE-ONLY ${r}: this route's only interactive content is ${b.framework}: the page carries ${b.framework} for it — consider migrating it (qatjs migrate)`)
   }
   if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)
   if (analyze) log?.(analysis(report, routeSizes) + remoteAnalysis(remoteFw) + analyzeRoutes(gate.report) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
   if (gate.text) log?.((previous?.file && compare ? `compared with ${relative(root, previous.file)}:\n` : '') + gate.text)
   for (const f of gate.failed) log?.(`--fail-on ${f}`)
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
-  if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
+  if (over.length) throw new Error(`qatjs compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
   return { ...report, routes: routeSizes, bridges, ms, outDir, core, graph: { counts: graphDone.counts, slices: graphDone.slices, ms: graph.ms, worker: graphDone.ms, written: graphDone.written, respanned: graphDone.respanned ?? [], remade: graphDone.remade ?? [] }, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, read: inc.reads, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
 }
 
@@ -914,7 +914,7 @@ function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {
     route: c.facadeModuleId && !c.isEntry ? relativeURL(root, c.facadeModuleId) : null,
     gzip: gz(c.fileName),
     css: cssOf(c)?.entry ? 'inline' : (cssOf(c)?.name ?? null),
-    packages: [...new Set(c.moduleIds.map((/** @type {any} */ m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((/** @type {any} */ m) => (m[1] ?? (m[2] === 'qat' ? '@qat/core' : '@qat/' + m[2])).replaceAll('\\', '/')))],
+    packages: [...new Set(c.moduleIds.map((/** @type {any} */ m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((/** @type {any} */ m) => (m[1] ?? (m[2] === 'qat' ? '@qatjs/core' : '@qatjs/' + m[2])).replaceAll('\\', '/')))],
     imports: c.imports,
   }))
   const entry = rows.filter((/** @type {any} */ r) => r.entry)

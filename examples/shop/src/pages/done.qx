@@ -1,5 +1,5 @@
-import { t } from '@qat/core/i18n'
-import { Head } from '@qat/head'
+import { t } from '@qatjs/core/i18n'
+import { Head } from '@qatjs/head'
 
 export default function Done() {
   const order = JSON.parse(sessionStorage.getItem('order') ?? 'null')

@@ -1,6 +1,6 @@
-// @qat/graph: the reader every tool uses — readers, writers, reach, diff, merge, find.
+// @qatjs/graph: the reader every tool uses — readers, writers, reach, diff, merge, find.
 import { describe, expect, it } from 'vitest'
-import { Graph, diff, merge, readGraph } from '@qat/graph'
+import { Graph, diff, merge, readGraph } from '@qatjs/graph'
 
 const SCHEMA = 'https://qat.dev/schema/graph/v1.json'
 const g = readGraph({
@@ -28,7 +28,7 @@ const g = readGraph({
   ],
 })
 
-describe('@qat/graph', () => {
+describe('@qatjs/graph', () => {
   it('readers and writers, of a node and of what it declares', () => {
     expect(g.readers('src/cart.js#cart.count')).toEqual(['src/a.qx#A.<p>'])
     expect(g.readers('src/cart.js#cart.items')).toEqual(['src/cart.js#cart.count'])

@@ -3,8 +3,8 @@
 // avg, min, max) — open or closed. The groups are 10b's delta mode: over a deep store, a row that
 // changes moves between groups by itself, not by a regrouping of all rows.
 //   <DataGrid use={[group({ by: 'status', aggregate: { total: 'sum', id: 'count' } })]} … />
-import { computed, signal, untrack, type Signal } from '@qat/core'
-import { incremental } from '@qat/core/collections/delta'
+import { computed, signal, untrack, type Signal } from '@qatjs/core'
+import { incremental } from '@qatjs/core/collections/delta'
 import { el } from './dom.ts'
 import type { GridOption } from './types.ts'
 

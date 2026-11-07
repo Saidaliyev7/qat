@@ -4,7 +4,7 @@
 // button in the footer stays its own). `selected` draws the accent border of a chosen card.
 //
 //   <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh." media={<img alt="" src={tea} />} footer={(<span>7.90 ₼</span> <Button>Add to order</Button>)} />
-import type { QatHref, QatNode } from '@qat/core'
+import type { QatHref, QatNode } from '@qatjs/core'
 import './card.css'
 
 export default function Card(props: { title?: QatNode; description?: QatNode; media?: QatNode; footer?: QatNode; href?: QatHref; selected?: boolean; children?: QatNode }) {

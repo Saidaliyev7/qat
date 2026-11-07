@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-// `qat migrate` on examples/migrate/react-checkout (hooks, react-router, react-query, zustand,
+// `qatjs migrate` on examples/migrate/react-checkout (hooks, react-router, react-query, zustand,
 // styled-components, context): ≥ 70% of React constructs converted automatically, output that the
 // Qat compiler accepts as is, the §11 dictionary, and `--audit`.
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { compile } from '@qat/compiler'
+import { compile } from '@qatjs/compiler'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { app } from '../../compiler/test/harness'
 import { audit, migrateProject } from '../src/migrate.js'
@@ -23,7 +23,7 @@ beforeAll(() => {
   }
 })
 
-describe.each(['tsx', 'qx'] as const)('qat migrate --to %s', (to) => {
+describe.each(['tsx', 'qx'] as const)('qatjs migrate --to %s', (to) => {
   const ext = to === 'tsx' ? '.tsx' : '.qx'
   it('converts ≥ 70% of the React constructs automatically', () => {
     const r = reports[to]
@@ -45,7 +45,7 @@ describe.each(['tsx', 'qx'] as const)('qat migrate --to %s', (to) => {
     expect(existsSync(join(out(to), 'src/pages/Checkout.jsx'))).toBe(false)
     expect(read(to, 'src/pages/Checkout' + ext)).toContain(`import Summary from "../components/Summary${ext}"`)
     expect(read(to, 'src/routes.js')).toContain(`'/': layout("./App${ext}", {\n    "/cart": page("./pages/Cart${ext}"),\n    "/checkout": page("./pages/Checkout${ext}"),\n    "/checkout/:step": page("./pages/Checkout${ext}"),`)
-    expect(read(to, 'src/main.js')).toBe(`import { render } from '@qat/core'\nimport routes from "./routes.js"\n\nrender(routes, document.getElementById('root'))\n`)
+    expect(read(to, 'src/main.js')).toBe(`import { render } from '@qatjs/core'\nimport routes from "./routes.js"\n\nrender(routes, document.getElementById('root'))\n`)
     expect(read(to, 'index.html')).toContain('<script type="module" src="/src/main.js"></script>')
   })
 
@@ -98,7 +98,7 @@ describe('the dictionary (main spec §11), --to tsx', () => {
   })
   it('zustand → store(): state, derived, actions as writes; selectors → the store’s signals', () => {
     const cart = read('tsx', 'src/store/cart.js')
-    expect(cart).toContain("import { store } from '@qat/store'\n\nexport const cart = store({")
+    expect(cart).toContain("import { store } from '@qatjs/store'\n\nexport const cart = store({")
     expect(cart).toContain('total: (s) => s.items.reduce((n, i) => n + i.price * i.qty, 0),')
     expect(cart).toContain('    clear(s) {\n      s.items = []\n      s.coupon = null\n    },')
     expect(c()).toContain('const items = cart.items\n  const total = cart.total\n  const clear = cart.clear')
@@ -112,7 +112,7 @@ describe('the dictionary (main spec §11), --to tsx', () => {
     const cart = read('tsx', 'src/pages/Cart.tsx')
     expect(cart).toContain('const dispatch = (action: any) => stateValue.set(reducer(stateValue(), action))')
     expect(cart).toContain('const filter = useDebounce(() => stateValue().filter, () => 200)')
-    expect(read('tsx', 'src/hooks/useDebounce.js')).toBe("import { effect, signal } from '@qat/core'\n\nexport function useDebounce(value, ms) {\n  const debounced = signal(value())\n  effect(() => {\n    const t = setTimeout(() => debounced.set(value()), ms())\n    return () => clearTimeout(t)\n  })\n  return debounced\n}\n")
+    expect(read('tsx', 'src/hooks/useDebounce.js')).toBe("import { effect, signal } from '@qatjs/core'\n\nexport function useDebounce(value, ms) {\n  const debounced = signal(value())\n  effect(() => {\n    const t = setTimeout(() => debounced.set(value()), ms())\n    return () => clearTimeout(t)\n  })\n  return debounced\n}\n")
   })
 })
 
@@ -149,18 +149,18 @@ describe.each(['tsx', 'qx'])('render props, children as a function, early return
   })
 })
 
-describe('qat migrate --audit', () => {
+describe('qatjs migrate --audit', () => {
   it('classifies every dependency', () => {
     const rows = Object.fromEntries(audit(sample).map((r) => [r.name, [r.verdict, r.detail]]))
     expect(Object.keys(rows).length).toBe(17)
     expect(rows['@testing-library/react']).toBeUndefined()
     expect(rows.react).toEqual(['replaced by', 'qat'])
-    expect(rows['react-router-dom']).toEqual(['replaced by', '@qat/router'])
-    expect(rows['@tanstack/react-query']).toEqual(['replaced by', '@qat/load'])
-    expect(rows.zustand).toEqual(['replaced by', '@qat/store'])
+    expect(rows['react-router-dom']).toEqual(['replaced by', '@qatjs/router'])
+    expect(rows['@tanstack/react-query']).toEqual(['replaced by', '@qatjs/load'])
+    expect(rows.zustand).toEqual(['replaced by', '@qatjs/store'])
     expect(rows['styled-components'][0]).toBe('replaced by')
-    expect(rows['react-hook-form']).toEqual(['replaced by', '@qat/form'])
-    expect(rows['react-helmet-async']).toEqual(['replaced by', '@qat/head'])
+    expect(rows['react-hook-form']).toEqual(['replaced by', '@qatjs/form'])
+    expect(rows['react-helmet-async']).toEqual(['replaced by', '@qatjs/head'])
     expect(rows['@mui/material'][0]).toBe('keep via bridge-react')
     expect(rows.recharts[0]).toBe('keep via bridge-react')
     expect(rows['date-fns']).toEqual(['works as is', 'framework-independent'])
@@ -169,7 +169,7 @@ describe('qat migrate --audit', () => {
   })
 
   it('the CLI: --audit prints the table; --dry --json reports without writing', () => {
-    const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
+    const bin = join(process.cwd(), 'packages/toolchain/bin/qatjs.js')
     const table = execFileSync(process.execPath, [bin, 'migrate', sample, '--audit'], { encoding: 'utf8' })
     expect(table).toMatch(/^react +replaced by +qat$/m)
     expect(table).toMatch(/^@mui\/material +keep via bridge-react +React components/m)
@@ -244,7 +244,7 @@ function UserOnly({ children, logged, ...rest }) {
 
   it('a wrapper whose condition the routes can import becomes guard() in routes.js, with the import', () => {
     const routes = readFileSync(join(dir, 'src/routes.js'), 'utf8')
-    expect(routes).toContain("import { guard, layout, page, router } from '@qat/router'")
+    expect(routes).toContain("import { guard, layout, page, router } from '@qatjs/router'")
     expect(routes).toContain('import { isLoggedIn } from "./auth.js"')
     expect(routes).toContain('"/login": guard(() => !isLoggedIn(), page(() => import("./Login.jsx").then((m) => m.Login)), { redirect: "/" }),')
   })
@@ -265,7 +265,7 @@ function UserOnly({ children, logged, ...rest }) {
   })
 })
 
-describe('qat migrate --keep-unconverted (D122): what still holds React runs as a React island', () => {
+describe('qatjs migrate --keep-unconverted (D122): what still holds React runs as a React island', () => {
   const dir = join(process.cwd(), 'packages/toolchain/test/.out/migrate-keep')
   const files: Record<string, string> = {
     'package.json': JSON.stringify({ name: 'keep', dependencies: { react: '^18.3.0', 'react-dom': '^18.3.0', 'react-router-dom': '^5.3.0' }, devDependencies: { 'react-scripts': '5.0.0' } }),
@@ -290,7 +290,7 @@ describe('qat migrate --keep-unconverted (D122): what still holds React runs as 
     expect(report.bridged).toEqual([{ file: 'src/Header.jsx', react: 'src/Header.react.jsx', constructs: 1 }])
     const wrapper = readFileSync(join(dir, 'src/Header.tsx'), 'utf8')
     expect(wrapper).toContain("import { createRoot } from 'react-dom/client'")
-    expect(wrapper).toContain("import { island } from '@qat/bridge-react/island'")
+    expect(wrapper).toContain("import { island } from '@qatjs/bridge-react/island'")
     expect(wrapper).toContain('export const Header = island(React_Header, { createElement, createRoot })')
     expect(wrapper).toMatch(/\/\/ TODO:qat NavLink/)
     const original = readFileSync(join(dir, 'src/Header.react.jsx'), 'utf8')
@@ -320,7 +320,7 @@ describe('qat migrate --keep-unconverted (D122): what still holds React runs as 
     const { changes } = writePackage(dir, { write: false, keepReact: true, keep: report.islandPackages })
     expect(changes.kept).toEqual(expect.arrayContaining(['react', 'react-dom', 'react-router-dom']))
     expect(changes.removed).toEqual(['react-scripts'])
-    expect(changes.added).toEqual(expect.arrayContaining(['@qat/bridge-react', '@qat/router', '@qat/core']))
+    expect(changes.added).toEqual(expect.arrayContaining(['@qatjs/bridge-react', '@qatjs/router', '@qatjs/core']))
   })
 
   it('the converted files compile; the island and its copies are left to React', () => {
@@ -347,14 +347,14 @@ describe('the outside review’s findings on migrate (14 D: M2, M3, M4, M5)', ()
     await migrate(dir, { writePackage: true, log: (s: string) => said.push(s) })
     expect(snapshot()).toEqual(once)
     expect(said.join('\n')).toMatch(/already migrated: \d+ source files import qat/)
-    expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies['@qat/core']).toBeTruthy()
+    expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies['@qatjs/core']).toBeTruthy()
   })
   it('M4: without --write-package it says package.json does not run yet, and the command', async () => {
     fresh()
     const { migrate } = await import('../src/migrate.js')
     const said: string[] = []
     await migrate(dir, { log: (s: string) => said.push(s) })
-    expect(said.join('\n')).toContain('run `qat migrate <dir> --write-package`')
+    expect(said.join('\n')).toContain('run `qatjs migrate <dir> --write-package`')
   })
   it('M3: a .tsx made from JavaScript says so; a callback gets the arguments it declares; the classes React used are warnings', async () => {
     fresh()

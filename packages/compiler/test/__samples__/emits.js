@@ -1,4 +1,4 @@
-import { insert, on, template } from '@qat/core'
+import { insert, on, template } from '@qatjs/core'
 const _tpl$1 = /*#__PURE__*/ template('<button></button>')
 export default function Toggle(props) {
   const emit = (type, args, options) => props['on:' + type]?.apply(options, args)

@@ -2,8 +2,8 @@
 // What report() lets out (Phase 14 D, H1): the outside review's reproductions
 // (reports/14-d/security/report-redaction.test.ts), each now kept out. The registry is filled by
 // hand, as compiled output fills it (the same way devtools.test.ts does).
-import { component, on, render, signal } from '@qat/core'
-import { secret } from '@qat/core/secret'
+import { component, on, render, signal } from '@qatjs/core'
+import { secret } from '@qatjs/core/secret'
 import { describe, expect, it } from 'vitest'
 import { report } from '../src/index'
 import { hot } from '../src/hot'
@@ -52,7 +52,7 @@ describe('report() redaction: what it lets out (14 D, H1)', () => {
     b.remove()
   })
 
-  it('@qat/report-sentry attaches report() only when asked: not by default', async () => {
+  it('@qatjs/report-sentry attaches report() only when asked: not by default', async () => {
     const { capture } = await import('../../report-sentry/src/index')
     const pw = hot.signal('src/signin.js', 'password', signal, '')
     const input = document.createElement('input')

@@ -5,19 +5,19 @@
 //     name: 'payments',
 //     exposes: { './routes': './src/routes.js' },        // what other apps may import
 //     remotes: { crm: 'https://crm.example/qat.json' },  // a shell: the remotes it boots with
-//     shared: ['dayjs'],                                 // besides qat and @qat/*, always shared
+//     shared: ['dayjs'],                                 // besides qat and @qatjs/*, always shared
 //     framework: 'qat',                                  // or 'react' (exposes are React components)
 //   }
 //
 // A federated build keeps shared packages out of the app's chunks: each is built once into
 // assets/shared/ and imported by its bare name, which the import map resolves — so every app on the
 // page uses one `qat`. `qat.json` lists the exposes and the shared versions; a shell's index.html
-// gets the boot inline (`federate()` from @qat/federate/boot), which injects the import map and
+// gets the boot inline (`federate()` from @qatjs/federate/boot), which injects the import map and
 // then imports the entry.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { entriesOf, packageDir } from './modules.js'
 
 /**
@@ -43,23 +43,23 @@ export async function readFederation(root, env = { all: {}, client: {} }) {
 /** the packages of a framework's runtime: shared as singletons by the framework remotes qat builds (B3) */
 export const FRAMEWORK_RUNTIME = /^(vue|@vue\/[^/]+|@angular\/[^/]+|rxjs|tslib)(\/.*)?$/
 
-/** the packages a party shares: qat, every @qat/* dependency (forced singletons, B7), and `shared` */
+/** the packages a party shares: qat, every @qatjs/* dependency (forced singletons, B7), and `shared` */
 export function sharedPackages(/** @type {string} */ root, /** @type {any} */ cfg) {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const deps = Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })
-  // (@qat/federate's boot is inlined, the rest of it is bundled; a bridge is shared: federate() imports it)
+  // (@qatjs/federate's boot is inlined, the rest of it is bundled; a bridge is shared: federate() imports it)
   // (a shell that uses Vue or Angular itself shares it, the same singleton as its framework remotes')
   const own = deps.filter((d) => /^(vue|@angular\/(core|common|platform-browser|compiler)|rxjs|tslib)$/.test(d))
-  const names = [...new Set(['@qat/core', ...deps.filter((d) => d.startsWith('@qat/') && d !== '@qat/federate'), ...own, ...(cfg.shared ?? [])])]
+  const names = [...new Set(['@qatjs/core', ...deps.filter((d) => d.startsWith('@qatjs/') && d !== '@qatjs/federate'), ...own, ...(cfg.shared ?? [])])]
   return names
     .map((name) => {
       const dir = packageDir(name, root)
       if (!dir) return null
       const p = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-      // (only entries that are modules, and files: a package of subpaths alone — @qat/ui's components —
+      // (only entries that are modules, and files: a package of subpaths alone — @qatjs/ui's components —
       // has no `.`, and its stylesheets are the page's, not shared modules — Phase 14 C)
       const entries = Object.fromEntries(Object.entries(entriesOf(p)).filter(([, f]) => /\.([cm]?js|[cm]?ts|jsx|tsx)$/.test(f) && existsSync(join(dir, f))).map(([sub, f]) => [sub === '.' ? name : name + sub.slice(1), join(dir, f)]))
-      return { name, version: p.version, dir, entries, singleton: name.startsWith('@qat/') || FRAMEWORK_RUNTIME.test(name) }
+      return { name, version: p.version, dir, entries, singleton: name.startsWith('@qatjs/') || FRAMEWORK_RUNTIME.test(name) }
     })
     .filter(Boolean)
 }
@@ -83,7 +83,7 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
     for (const [spec, file] of Object.entries(p.entries)) {
       const key = spec.replace(/^@/, '').replace(/[^\w]+/g, '-')
       // (qat from dist/units, its unit flags defined: the shell's trimmed core, or the full one)
-      input[key] = (p.name === '@qat/core' && units?.cat.exports[spec]) || file
+      input[key] = (p.name === '@qatjs/core' && units?.cat.exports[spec]) || file
       specOf[key] = spec
     }
   const bundle = await rolldown({
@@ -106,7 +106,7 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
       const spec = specOf[c.name]
       const p = packages.find((/** @type {any} */ x) => spec === x.name || spec.startsWith(x.name + '/'))
       // a trimmed core names the units it left out (the boot refuses a remote that uses one)
-      const trimmed = p.name === '@qat/core' && units?.trim ? { trimmed: trimmedOf(units.cat, units.trim), ...(units.trim.events ? { events: units.trim.events } : {}) } : {}
+      const trimmed = p.name === '@qatjs/core' && units?.trim ? { trimmed: trimmedOf(units.cat, units.trim), ...(units.trim.events ? { events: units.trim.events } : {}) } : {}
       shared[p.name] ??= { version: p.version, imports: {}, ...(p.singleton ? {} : { singleton: false }), ...trimmed }
       shared[p.name].imports[spec] = 'assets/shared/' + c.fileName
     }
@@ -124,14 +124,14 @@ export async function scanShared(/** @type {string} */ root, /** @type {any[]} *
   const units = trimPlugins(cat, root)
   /** @type {Record<string, string>} */
   const input = {}
-  for (const p of packages) if (p.name !== '@qat/core') for (const [spec, file] of Object.entries(p.entries)) input[spec.replace(/^@/, '').replace(/[^\w]+/g, '-')] = /** @type {string} */ (file)
+  for (const p of packages) if (p.name !== '@qatjs/core') for (const [spec, file] of Object.entries(p.entries)) input[spec.replace(/^@/, '').replace(/[^\w]+/g, '-')] = /** @type {string} */ (file)
   if (!Object.keys(input).length) return []
   const b = await rolldown({ input, cwd: root, platform: 'browser', plugins: [units.scan], external: (id, importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && (isShared(packages, id) || FRAMEWORK_RUNTIME.test(id)), logLevel: 'silent' })
   await b.generate({ format: 'esm' })
   await b.close()
-  // a shared @qat/resume (server-rendered routes) passes the app's own renderer calls to `dom`: it
+  // a shared @qatjs/resume (server-rendered routes) passes the app's own renderer calls to `dom`: it
   // needs no unit the parties' own code does not already declare
-  const passThrough = /(^|\/)(packages\/resume|@qat\/resume)\/dist\//
+  const passThrough = /(^|\/)(packages\/resume|@qatjs\/resume)\/dist\//
   return units.findings.filter((f) => !(f.unit === '*' && passThrough.test(f.at.file) && /`dom` renderer/.test(f.syntax)))
 }
 
@@ -200,7 +200,7 @@ export async function remoteFrameworks(/** @type {Record<string, string>} */ rem
 }
 
 /**
- * remotes.d.ts (`qat check` on a shell, B3): each remote's elements typed from its
+ * remotes.d.ts (`qatjs check` on a shell, B3): each remote's elements typed from its
  * custom-elements.json (beside its qat.json) — `interface QatRemoteElements { 'vuewidgets-stars':
  * RemoteElement<props, events> }` — so a prop or an event a bridged expose does not declare is a type
  * error in the shell. A type naming the remote's own types (`Order[]`) is kept as its shape's
@@ -229,7 +229,7 @@ export async function writeRemoteTypes(root) {
             // (declared without a type, a React or a CLI-built remote's: any — its value is not known)
             const props = (d.members ?? []).filter((/** @type {any} */ x) => x.kind === 'field').map((/** @type {any} */ x) => `${JSON.stringify(x.name)}: ${x.type?.text ? outline(x.type.text) : 'any'}`)
             const events = (d.events ?? []).map((/** @type {any} */ e) => `${JSON.stringify(e.name)}: ${outline(/^CustomEvent<(.*)>$/.exec(e.type?.text ?? '')?.[1] ?? 'any').replace(/^unknown$/, 'any')}`)
-            rows.push(`  ${JSON.stringify(d.tagName)}: import('@qat/core').RemoteElement<{ ${props.join('; ')} }, { ${events.join('; ')} }>`)
+            rows.push(`  ${JSON.stringify(d.tagName)}: import('@qatjs/core').RemoteElement<{ ${props.join('; ')} }, { ${events.join('; ')} }>`)
           }
         read.push(name)
       } catch (e) {
@@ -245,15 +245,15 @@ export async function writeRemoteTypes(root) {
       const tag = /^ {2}"([^"]+)":/.exec(line)?.[1]
       if (tag && unread.some((n) => tag.startsWith(n + '-'))) rows.push(line)
     }
-  const text = `// Generated by qat check from the remotes' custom-elements.json: do not edit.\n// (${read.sort().join(', ') || 'no remote'} read${missing.length ? `; not read: ${missing.sort().join('; ')}${unread.length && rows.length ? ' — their elements as they were' : ''}` : ''})\ninterface QatRemoteElements {\n${rows.sort().join('\n')}\n}\n`
+  const text = `// Generated by qatjs check from the remotes' custom-elements.json: do not edit.\n// (${read.sort().join(', ') || 'no remote'} read${missing.length ? `; not read: ${missing.sort().join('; ')}${unread.length && rows.length ? ' — their elements as they were' : ''}` : ''})\ninterface QatRemoteElements {\n${rows.sort().join('\n')}\n}\n`
   if (!existsSync(file) || readFileSync(file, 'utf8') !== text) (await import('node:fs')).writeFileSync(file, text)
   return { read, missing }
 }
 
-/** the boot code of @qat/federate as a classic script (it runs before any module) */
+/** the boot code of @qatjs/federate as a classic script (it runs before any module) */
 export async function bootCode(/** @type {string} */ root, { env = null } = {}) {
-  const dir = packageDir('@qat/federate', root) ?? packageDir('@qat/federate', join(import.meta.dirname, '..'))
-  if (!dir) throw new Error('qat federation: a shell with `remotes` needs @qat/federate as a dependency')
+  const dir = packageDir('@qatjs/federate', root) ?? packageDir('@qatjs/federate', join(import.meta.dirname, '..'))
+  if (!dir) throw new Error('qat federation: a shell with `remotes` needs @qatjs/federate as a dependency')
   const { build } = await import('esbuild')
   // dev: import.meta.env is the page's (remote URL overrides, the override panel); builds: DEV is false
   /** @type {Record<string, string>} */
@@ -273,7 +273,7 @@ export async function bootCode(/** @type {string} */ root, { env = null } = {}) 
  * it: the shell's own shared packages stay the shell's (a remote that claims a newer `qat` no longer
  * replaces the runtime every module imports), a scope over the shell's own files is dropped (a
  * remote served at the shell's root could remap them), and `integrity` holds the shell's files'
- * hashes. Written by the toolchain around @qat/federate's boot, whose bytes are frozen.
+ * hashes. Written by the toolchain around @qatjs/federate's boot, whose bytes are frozen.
  * @param {{ pin: Record<string, string>, base: string, integrity: Record<string, string> }} g
  */
 export const bootGuard = (/** @type {{ pin: Record<string, string>, base: string, integrity: Record<string, string> }} */ g) =>
@@ -291,7 +291,7 @@ export function bootHTML(/** @type {string} */ html, /** @type {any} */ { code, 
 /** qat.json in dev: exposes point at the sources; shared packages come from the shell's import map */
 export function devManifest(/** @type {string} */ root, /** @type {any} */ cfg, /** @type {any} */ { origin, imports = {}, bridged = null }) {
   // a bridged remote (B3): its exposes are the dev wrappers, its runtime shared from this server
-  if (bridged) return { ...manifest(cfg, { exposes: bridged.exposes, shared: bridged.shared(origin, imports) }), dev: true, hmr: origin.replace(/^http/, 'ws') + '/__qat/hmr', imports: Object.fromEntries(Object.entries(imports).filter(([k, v]) => v && !FRAMEWORK_RUNTIME.test(k.replace(/\/$/, '')) && !k.startsWith('@qat/bridge-')).map(([k, v]) => [k, origin + v])) }
+  if (bridged) return { ...manifest(cfg, { exposes: bridged.exposes, shared: bridged.shared(origin, imports) }), dev: true, hmr: origin.replace(/^http/, 'ws') + '/__qat/hmr', imports: Object.fromEntries(Object.entries(imports).filter(([k, v]) => v && !FRAMEWORK_RUNTIME.test(k.replace(/\/$/, '')) && !k.startsWith('@qatjs/bridge-')).map(([k, v]) => [k, origin + v])) }
   const exposes = Object.fromEntries(Object.entries(cfg.exposes).map(([k, e]) => [k, typeof e === 'string' ? e.replace(/^\.\//, '') : { ...e, file: e.file.replace(/^\.\//, '') }]))
   const packages = sharedPackages(root, cfg)
   const shared = Object.fromEntries(packages.map((/** @type {any} */ p) => [p.name, { version: p.version, imports: {} }]))
@@ -323,9 +323,9 @@ export function shellEnv(/** @type {any} */ cfg, /** @type {import('./types').En
 }
 
 /**
- * `qat check` on a shell: a remote's qat.json names what it expects from the shell (`env`); one
+ * `qatjs check` on a shell: a remote's qat.json names what it expects from the shell (`env`); one
  * the shell does not give is an error. Remotes that cannot be reached are a warning.
- * @returns {Promise<import('@qat/compiler').Diagnostic[]>}
+ * @returns {Promise<import('@qatjs/compiler').Diagnostic[]>}
  */
 export async function checkFederationEnv(/** @type {string} */ root) {
   const cfg = await readFederation(root)
@@ -356,7 +356,7 @@ export async function checkFederationEnv(/** @type {string} */ root) {
 export const relativeTo = (/** @type {string} */ root, /** @type {any} */ f) => relative(root, f)
 
 /**
- * A `framework: 'react'` remote: each expose is wrapped as a bridge module (@qat/bridge-react's
+ * A `framework: 'react'` remote: each expose is wrapped as a bridge module (@qatjs/bridge-react's
  * `adapter`, with this remote's own React), built with React's JSX; nothing is shared.
  */
 export async function compressReact(/** @type {string} */ root, /** @type {any} */ cfg, /** @type {any} */ { outDir, log, t0 }) {
@@ -370,7 +370,7 @@ export async function compressReact(/** @type {string} */ root, /** @type {any} 
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const file = join(root, typeof e === 'string' ? e : e.file)
     const name = key.slice(2).replace(/[^\w]+/g, '-')
-    wrappers['\0qat-expose:' + name] = `import Component from ${JSON.stringify(file)}\nimport { createElement } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport { adapter } from '@qat/bridge-react/remote'\nexport default adapter(Component, { createElement, createRoot })\n`
+    wrappers['\0qat-expose:' + name] = `import Component from ${JSON.stringify(file)}\nimport { createElement } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport { adapter } from '@qatjs/bridge-react/remote'\nexport default adapter(Component, { createElement, createRoot })\n`
     input[name] = '\0qat-expose:' + name
   }
   const { rolldown } = await import('rolldown')
@@ -388,7 +388,7 @@ export async function compressReact(/** @type {string} */ root, /** @type {any} 
   const exposes = {}
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const c = out.output.find((o) => o.type === 'chunk' && o.isEntry && o.name === key.slice(2).replace(/[^\w]+/g, '-'))
-    if (!c) throw new Error(`qat federate: expose ${key} was not built`)
+    if (!c) throw new Error(`qatjs federate: expose ${key} was not built`)
     exposes[key] = { ...(typeof e === 'string' ? {} : e), file: 'assets/' + c.fileName }
   }
   mkdirSync(outDir, { recursive: true })
@@ -396,20 +396,20 @@ export async function compressReact(/** @type {string} */ root, /** @type {any} 
   const chunks = out.output.filter((o) => o.type === 'chunk').map((c) => ({ file: c.fileName, entry: c.isEntry, route: null, gzip: gzipSync(c.code).length, css: null, packages: [], imports: c.imports }))
   const initial = chunks.filter((c) => c.entry).reduce((n, c) => n + c.gzip, 0)
   const ms = performance.now() - t0
-  log?.(`qat compress (react remote ${cfg.name}) → ${relative(root, outDir)}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, exposes ${(initial / 1000).toFixed(2)} kB gzip`)
+  log?.(`qatjs compress (react remote ${cfg.name}) → ${relative(root, outDir)}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, exposes ${(initial / 1000).toFixed(2)} kB gzip`)
   return { chunks, initial, ms, outDir }
 }
 
 /**
  * A remote of another framework built by its own tooling (`framework: 'angular'`, built by the
- * Angular CLI): qat federate compiles nothing — it finds each expose's file in `build` (a hashed
+ * Angular CLI): qatjs federate compiles nothing — it finds each expose's file in `build` (a hashed
  * `main-ABC123.js` matches `main.js`) and writes qat.json next to it. The build stays as it is.
  */
 export async function federateBuilt(/** @type {string} */ root, /** @type {any} */ cfg, /** @type {any} */ { outDir, log, t0 }) {
   const { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = await import('node:fs')
   const { gzipSync } = await import('node:zlib')
   const build = join(root, cfg.build ?? 'dist')
-  if (!existsSync(build)) throw new Error(`qat federate: no ${relative(root, build)} — build the ${cfg.framework} app first (its own CLI), then run qat federate`)
+  if (!existsSync(build)) throw new Error(`qatjs federate: no ${relative(root, build)} — build the ${cfg.framework} app first (its own CLI), then run qatjs federate`)
   const files = readdirSync(build)
   /** @type {Record<string, any>} */
   const exposes = {}
@@ -417,13 +417,13 @@ export async function federateBuilt(/** @type {string} */ root, /** @type {any} 
     const want = typeof e === 'string' ? e : e.file
     const m = /^(.*?)(\.[^.]+)$/.exec(want)
     const hit = files.find((f) => f === want) ?? files.find((f) => m && new RegExp(`^${m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-[\\w-]+${m[2].replace('.', '\\.')}$`).test(f))
-    if (!hit) throw new Error(`qat federate: expose ${key} (${want}) is not in ${relative(root, build)}`)
+    if (!hit) throw new Error(`qatjs federate: expose ${key} (${want}) is not in ${relative(root, build)}`)
     exposes[key] = { ...(typeof e === 'string' ? {} : e), file: relative(outDir, join(build, hit)).replaceAll('\\', '/') }
   }
   mkdirSync(outDir, { recursive: true })
   writeFileSync(join(outDir, 'qat.json'), JSON.stringify(manifest(cfg, { exposes, shared: {} }), null, 2))
   const chunks = Object.values(exposes).map((e) => ({ file: e.file, entry: true, route: null, gzip: gzipSync(readFileSync(join(outDir, e.file))).length, css: null, packages: [], imports: [] }))
   const ms = performance.now() - t0
-  log?.(`qat federate (${cfg.framework} remote ${cfg.name}, built by its own CLI) → ${relative(root, outDir)}/qat.json: ${chunks.length} exposes, ${(chunks.reduce((n, c) => n + c.gzip, 0) / 1000).toFixed(2)} kB gzip`)
+  log?.(`qatjs federate (${cfg.framework} remote ${cfg.name}, built by its own CLI) → ${relative(root, outDir)}/qat.json: ${chunks.length} exposes, ${(chunks.reduce((n, c) => n + c.gzip, 0) / 1000).toFixed(2)} kB gzip`)
   return { chunks, initial: chunks.reduce((n, c) => n + c.gzip, 0), ms, outDir }
 }

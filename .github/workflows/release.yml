@@ -3,8 +3,8 @@
 #
 #   pack     every publishable package → release/<version>/*.tgz (scripts/release-pack.mjs), after
 #            the full build and tests; then scripts/release-verify.mjs installs the tarballs into a
-#            fresh project outside the checkout (`npm create qat` from the create-qat tarball) and
-#            runs qat check / compress / dev / preview in Chrome: what is published is what was run
+#            fresh project outside the checkout (`npm create qatjs` from the create-qatjs tarball) and
+#            runs qatjs check / compress / dev / preview in Chrome: what is published is what was run
 #   vsix     the VS Code extension, one per platform: its .vsix holds oxc's native binding, so each
 #            runner packages its own target (vsce --target; packages/vscode/package.mjs)
 #   github   with `publish`: a GitHub release v<version> with the tarballs and the .vsix files (a

@@ -3,10 +3,10 @@ import { freePort } from '../../scripts/test/free-port.mjs'
 
 const port = freePort('router-cases')
 
-// QAT_SERVER=dev (default) runs against `qat dev`, =preview against dist/ from `qat compress`.
+// QAT_SERVER=dev (default) runs against `qatjs dev`, =preview against dist/ from `qatjs compress`.
 const servers = {
-  dev: { command: `node ../../packages/toolchain/bin/qat.js dev . --port ${port}`, port },
-  preview: { command: `node ../../packages/toolchain/bin/qat.js compress . && node ../../packages/toolchain/bin/qat.js preview . --port ${port}`, port },
+  dev: { command: `node ../../packages/toolchain/bin/qatjs.js dev . --port ${port}`, port },
+  preview: { command: `node ../../packages/toolchain/bin/qatjs.js compress . && node ../../packages/toolchain/bin/qatjs.js preview . --port ${port}`, port },
 }
 const s = servers[process.env.QAT_SERVER ?? 'dev']
 

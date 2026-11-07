@@ -7,8 +7,8 @@
 //        [--devices <its device counter: a URL on its origin, or a file>] [--lighthouse]
 //        [--routes /,/products] [--out results/<name>]
 //
-//   bundle per route   `qat budget --json` on the app's build: each route's first-load JS (gzip)
-//   field vitals       the same, from the app's own @qat/vitals rows: p75 LCP, INP, CLS and the
+//   bundle per route   `qatjs budget --json` on the app's build: each route's first-load JS (gzip)
+//   field vitals       the same, from the app's own @qatjs/vitals rows: p75 LCP, INP, CLS and the
 //                      sample count per route, over the window
 //   device split       the app's own counter: { "mobile": n, "tablet": n, "desktop": n } — counts
 //                      only; anything else in it is refused (no identifiers, no rows)
@@ -24,7 +24,7 @@ import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 const here = import.meta.dirname
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 const DEVICES = ['mobile', 'tablet', 'desktop', 'other']
 
 /** the app's own: a file, or a URL on the site's origin (its endpoints, nobody else's) */
@@ -49,7 +49,7 @@ export function deviceSplit(/** @type {unknown} */ counts) {
   return { total, shares: Object.fromEntries(entries.map(([k, v]) => [k, total ? Math.round((/** @type {number} */ (v) / total) * 1000) / 10 : 0])) }
 }
 
-/** the build and field table: `qat budget --json` on the app */
+/** the build and field table: `qatjs budget --json` on the app */
 export function budget(/** @type {string} */ app, /** @type {{ endpoint?: string, window?: string }} */ o = {}) {
   const args = [qat, 'budget', app, '--json', ...(o.endpoint ? ['--endpoint', o.endpoint] : []), ...(o.window ? ['--window', o.window] : [])]
   let out

@@ -1,9 +1,9 @@
 /**
- * @qat/tanstack-query (Phase 11a A3, D295): TanStack Query's `QueryClient` as the cache of a load.
+ * @qatjs/tanstack-query (Phase 11a A3, D295): TanStack Query's `QueryClient` as the cache of a load.
  * `query(fn, options)` has `load`'s shape — `loading`, `data`, `error`, `reload`, `mutate` — and
  * keeps its data in the app's `QueryClient`, shared with the code already written against it (a
  * React island, a `queryClient.invalidateQueries(…)` elsewhere, TanStack's devtools and
- * persisters). `@qat/load` is not touched: its own cache stays the default, and this is for an app
+ * persisters). `@qatjs/load` is not touched: its own cache stays the default, and this is for an app
  * that has a QueryClient already.
  *
  * Its rules are TanStack's where the two differ: a query refetches when its key changes (not on
@@ -17,8 +17,8 @@
  * {if (products.loading)} <Spinner /> {else} {products.data?.length} products {/if}   (in .qx, read as a load's)
  */
 import { type QueryClient, type QueryKey, type QueryObserverResult, QueryObserver, notifyManager } from '@tanstack/query-core'
-import { batch, effect, getOwner, inject, onCleanup, provide, signal, untrack } from '@qat/core'
-import { type Load, type LoadContext, type LoadOptions, keyOf, pending } from '@qat/load'
+import { batch, effect, getOwner, inject, onCleanup, provide, signal, untrack } from '@qatjs/core'
+import { type Load, type LoadContext, type LoadOptions, keyOf, pending } from '@qatjs/load'
 
 export interface QueryOptions extends Pick<LoadOptions, 'key' | 'stale' | 'retry' | 'refetch' | 'refetchOnFocus'> {
   /** the client; by default the one `queryClient()` gave the calling component's subtree, or the app */
@@ -50,8 +50,8 @@ let local = 0
 /** a load whose cache is the QueryClient's (`load`'s shape; see the module's comment) */
 export function query<T>(fn: (ctx: LoadContext) => T | Promise<T>, options: QueryOptions = {}): Load<Awaited<T>> {
   const client = options.client ?? inject<QueryClient | undefined>(Client) ?? app
-  if (!client) throw new Error('@qat/tanstack-query: no QueryClient — call queryClient(new QueryClient()) once, at the app’s start')
-  const own = options.key === undefined && ['@qat/local', ++local]
+  if (!client) throw new Error('@qatjs/tanstack-query: no QueryClient — call queryClient(new QueryClient()) once, at the app’s start')
+  const own = options.key === undefined && ['@qatjs/local', ++local]
   const { stale = 0, retry, refetch, refetchOnFocus } = options
   const r: any = retry
   const opts = (queryKey: QueryKey) => ({

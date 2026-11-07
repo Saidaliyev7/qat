@@ -1,6 +1,6 @@
 // A product: data from the route load (with its category from the layout's), reviews from a keyed
 // load shared with the list's badges and updated optimistically, a quantity kept with `keep`.
-import { Head } from "@qat/head";
+import { Head } from "@qatjs/head";
 import { api } from "../../api.js";
 import { cart } from "../../stores/cart.js";
 import Tabs from "../../components/tabs.qx";

@@ -1,6 +1,6 @@
-# Phase 14 A's CI rows (scripts/14/ci-rows.mjs): `qat dev` cold start on each OS (Windows ≤ 100 ms,
+# Phase 14 A's CI rows (scripts/14/ci-rows.mjs): `qatjs dev` cold start on each OS (Windows ≤ 100 ms,
 # with a CPU profile when over it), qat/sync's merge of 1,000 operations on the runner (≤ 50 ms), and
-# `qat check --explore` per component on the Linux runner (≤ 15 s). The calibrated perf gates —
+# `qatjs check --explore` per component on the Linux runner (≤ 15 s). The calibrated perf gates —
 # Node 22.12's included — are calibrate.yml's (run it with `all`). Run by hand only, on the
 # owner's go (it spends Actions minutes); the results are each OS's artifact.
 name: measure-14

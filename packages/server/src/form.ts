@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/server/form` — progressive forms (additions §6.2.0). A `form(schema)` on a server-rendered
+ * `@qatjs/server/form` — progressive forms (additions §6.2.0). A `form(schema)` on a server-rendered
  * route works without JavaScript:
  *
  * - **Markup:** the server writes what the browser's own submit needs: `method="post"`,
@@ -17,15 +17,15 @@
  *   (POST/redirect/GET).
  * - **Cross-site posts** (an `Origin` other than the page's) are refused with 403.
  *
- * A server build imports this entry when the app depends on `@qat/form`; it is server-only.
+ * A server build imports this entry when the app depends on `@qatjs/form`; it is server-only.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { serverForms } from '@qat/form'
-import { navigateHook } from '@qat/router/server'
+import { serverForms } from '@qatjs/form'
+import { navigateHook } from '@qatjs/router/server'
 import { type Context, context, current, ext } from './context'
 import { type SNode, setProp } from './dom'
 
-/** the validity flags, in the order `@qat/form` picks the one it shows */
+/** the validity flags, in the order `@qatjs/form` picks the one it shows */
 export const FLAGS = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'tooShort', 'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput', 'customError'] as const
 export type Flag = (typeof FLAGS)[number]
 
@@ -75,7 +75,7 @@ const int = (s: string | null | undefined) => (s != null && /^\d+$/.test(s) ? +s
 
 /**
  * The value the browser would have for `raw` (sanitized, as `el.value` reads it) and the value
- * `@qat/form` keeps in `f.values` (a number for `number`, a boolean for `checkbox`).
+ * `@qatjs/form` keeps in `f.values` (a number for `number`, a boolean for `checkbox`).
  */
 export function sanitize(type: string, raw: string | boolean): { text: string; value: unknown } {
   if (type === 'checkbox') return { text: raw ? 'on' : '', value: !!raw }
@@ -163,7 +163,7 @@ export function defaultMessage(c: Constraints, flag: Flag, text: string): string
   }
 }
 
-/** one form of a pass, as `@qat/form` reports it */
+/** one form of a pass, as `@qatjs/form` reports it */
 interface Rec {
   self: any
   schema: Record<string, any>

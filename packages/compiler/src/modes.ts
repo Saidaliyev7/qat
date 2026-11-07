@@ -1,8 +1,8 @@
 /**
- * Render modes in `qat check` (additions §6.2.0, §4.2): the server/client boundary as compile
+ * Render modes in `qatjs check` (additions §6.2.0, §4.2): the server/client boundary as compile
  * errors. A route's mode is its effective one (routeMode: the literal `page(p, { mode })`, else the
- * default `QAT_MODE` gives, else client — as `qat compress` builds it), the files it renders are
- * what the route reaches over imports (the reachability of `qat check --unused`), and each file's
+ * default `QAT_MODE` gives, else client — as `qatjs compress` builds it), the files it renders are
+ * what the route reaches over imports (the reachability of `qatjs check --unused`), and each file's
  * facts come from boundary.ts. No directive: the route mode and the compiler decide.
  *
  * - QX-ROUTE-MODE: a `mode` that is not client, server, static or island;
@@ -11,7 +11,7 @@
  *   when it reaches pure ones (no state, handlers, effects, loads, context or children), `'island'`
  *   would not run them — reported at the route's mode, with `'island'` as the fix-it. A route whose
  *   components are all interactive gets nothing;
- * - QX-SYNC-STATIC: @qat/core/sync imported by code a static route reaches (12 B1: a shared document
+ * - QX-SYNC-STATIC: @qatjs/core/sync imported by code a static route reaches (12 B1: a shared document
  *   changes after the build; a server route is seeded from the relay instead);
  * - QX-SERVER-GLOBAL: a module-scope `store()`/`signal`/`state` read by code a server-rendered
  *   route runs on the server (a read in a handler or `mount` happens in one user's browser);
@@ -174,8 +174,8 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
       const levels = new Set([site.file, ...site.layouts, ...site.catches].map((s) => resolve(table, s)))
       const own = levels.has(file) ? new Set(compiled.get(file)?.components.filter((c) => c.exported === 'default').map((c) => componentName(file, c.name))) : null
       if (mode !== 'island') for (const c of f.pure ?? []) own?.has(c) || pure.add(`<${c}>`)
-      // ---- 3. a shared document on a static route (@qat/core/sync, 12 B1, D312)
-      for (const [spec, code] of [['@qat/core/sync', 'QX-SYNC-STATIC'], ['@qat/core/scenario', 'QX-SCENARIO-STATIC']])
+      // ---- 3. a shared document on a static route (@qatjs/core/sync, 12 B1, D312)
+      for (const [spec, code] of [['@qatjs/core/sync', 'QX-SYNC-STATIC'], ['@qatjs/core/scenario', 'QX-SCENARIO-STATIC']])
         if (mode === 'static' && f.edges.some((e) => !e.type && e.spec === spec) && once(`${spec} ${file}`)) {
           const at = Math.max(0, sources[file].indexOf(spec) - 1)
           report(code, file, at, at + spec.length + 2, { file, route: site.path })

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/vault/escrow` (Phase 13.2, D319): opt-in, with the user's explicit consent
+ * `@qatjs/vault/escrow` (Phase 13.2, D319): opt-in, with the user's explicit consent
  * (`vault.create({ escrow: { consent: true } })`). Two of three open the vault: this device, the
  * recovery code, the app's operator. The recovery code alone already holds the root; escrow adds
  * the pair that does not: this device and the operator, for a user who lost both the passkey and
  * the code. The root is sealed under the device's share, then under the operator's
  * (AES-256-GCM twice, WebCrypto): either share alone opens nothing.
  *   - the device's share: a non-extractable key in this device's IndexedDB;
- *   - the operator's share: 32 random bytes given to the app's server (`@qat/server/vault`), which
+ *   - the operator's share: 32 random bytes given to the app's server (`@qatjs/server/vault`), which
  *     hands them back only when its `release` says so — after the operator's own check of who asks.
  * @example await release({ passkey: true }) // the operator released its share: open, and wrap the vault under a new passkey
  */

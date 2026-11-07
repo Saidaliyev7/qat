@@ -27,7 +27,7 @@ describe('the two sides', () => {
     expect(code).toMatch(/prop\((_article\$1), 'innerHTML', \(\) => \(props\.data\.html\) \?\? \1\.innerHTML\)/)
   })
   it("the server's table: the field rendered, not serialized; a streamed level keeps it", async () => {
-    const src = `import { router, page } from '@qat/router'\nexport default router({\n  '/': page('./pages/p.qx', { load: () => ({ html: '<p>x</p>', title: 'T' }) }),\n  '/s': page('./pages/s.qx', { load: () => ({ html: 'y' }), stream: 'deferred' }),\n})\n`
+    const src = `import { router, page } from '@qatjs/router'\nexport default router({\n  '/': page('./pages/p.qx', { load: () => ({ html: '<p>x</p>', title: 'T' }) }),\n  '/s': page('./pages/s.qx', { load: () => ({ html: 'y' }), stream: 'deferred' }),\n})\n`
     const { code } = compileRoutes(src, { filename: 'src/routes.js', resume: true, seedOmit: (spec) => (spec === './pages/p.qx' || spec === './pages/s.qx' ? ['html'] : undefined) })
     expect(code.match(/__qat_hide\(/g)).toHaveLength(1) // (one level wrapped: the streamed one is not)
     const hide = new Function(`${code.slice(0, code.indexOf('\n'))}; return __qat_hide`)()

@@ -1,5 +1,5 @@
 {
-  "name": "@qat/server",
+  "name": "@qatjs/server",
   "version": "0.9.0-rc.2",
   "description": "Server rendering for Qat: a string renderer, streaming, the per-signal cache, resume instead of hydration, and the (request) => Response adapter interface.",
   "type": "module",
@@ -83,23 +83,23 @@
     "build": "node ../../scripts/build.js server && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/load": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/form": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/load": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/form": "workspace:*"
   },
   "devDependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/load": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/head": "workspace:*",
-    "@qat/store": "workspace:*",
-    "@qat/resume": "workspace:*",
-    "@qat/compiler": "workspace:*",
-    "@qat/form": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/load": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/head": "workspace:*",
+    "@qatjs/store": "workspace:*",
+    "@qatjs/resume": "workspace:*",
+    "@qatjs/compiler": "workspace:*",
+    "@qatjs/form": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@qat/form": {
+    "@qatjs/form": {
       "optional": true
     }
   }

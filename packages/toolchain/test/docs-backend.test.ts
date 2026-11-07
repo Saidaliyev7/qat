@@ -1,5 +1,5 @@
 // docs/backend.md as tests (Phase 9a B6): every example is type-checked inside a copy of
-// examples/shop, against the client `qat api` generates there, the shop's policy.d.ts and
+// examples/shop, against the client `qatjs api` generates there, the shop's policy.d.ts and
 // i18n.d.ts; each JSON block parses; each command it shows runs there and exits 0 (the one that
 // fetches a URL is shown, not run).
 import { spawnSync } from 'node:child_process'
@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 const repo = join(import.meta.dirname, '../../..')
-const bin = join(import.meta.dirname, '../bin/qat.js')
+const bin = join(import.meta.dirname, '../bin/qatjs.js')
 const shop = join(repo, 'examples/shop')
 const copy = join(shop, 'test-results/docs-backend')
 const md = readFileSync(join(repo, 'docs/backend.md'), 'utf8')
@@ -36,13 +36,13 @@ describe('docs/backend.md', () => {
     for (const b of blocks.filter((b) => b.lang === 'json')) expect(() => JSON.parse(b.code), b.code).not.toThrow()
   })
 
-  it('its commands run in the shop: qat api regenerates the same client, the drift check and the audit pass, extract adds nothing', () => {
+  it('its commands run in the shop: qatjs api regenerates the same client, the drift check and the audit pass, extract adds nothing', () => {
     const before = readFileSync(join(copy, 'src/contract/index.ts'), 'utf8')
     const commands = blocks.filter((b) => b.lang === 'sh').map((b) => b.code.trim())
     for (const c of commands) {
-      // (a URL with a token: shown, not run — it is what `qat api openapi.json` does with a fetch first)
+      // (a URL with a token: shown, not run — it is what `qatjs api openapi.json` does with a fetch first)
       if (/https?:\/\//.test(c)) continue
-      const r = run(c.replace(/^qat /, '').split(' '))
+      const r = run(c.replace(/^qatjs /, '').split(' '))
       expect([c, r.status, r.stderr]).toEqual([c, 0, r.stderr])
     }
     expect(commands.filter((c) => !/https?:\/\//.test(c)).length).toBeGreaterThanOrEqual(4)

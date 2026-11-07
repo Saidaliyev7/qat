@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/upgrade-ledger/v1.json",
-  "title": "the qat upgrade ledger (@qat/toolchain's upgrade-ledger.json)",
-  "description": "Every change between two versions that a user has to adapt to (and, as `addition`, what a version adds that `qat upgrade` names in its report), oldest first: what changed, how to adapt by hand, a way to keep the old behaviour for a while, and the codemod `qat upgrade` runs for it (its id is reserved before the runner ships in Phase 11). Entries are appended, never removed. Written with `$schema` from its first release.",
+  "title": "the qatjs upgrade ledger (@qatjs/toolchain's upgrade-ledger.json)",
+  "description": "Every change between two versions that a user has to adapt to (and, as `addition`, what a version adds that `qatjs upgrade` names in its report), oldest first: what changed, how to adapt by hand, a way to keep the old behaviour for a while, and the codemod `qatjs upgrade` runs for it (its id is reserved before the runner ships in Phase 11). Entries are appended, never removed. Written with `$schema` from its first release.",
   "type": "object",
   "required": ["$schema", "version", "entries"],
   "additionalProperties": false,
@@ -41,7 +41,7 @@
           "required": ["id", "status"],
           "additionalProperties": false,
           "properties": {
-            "id": { "type": "string", "pattern": "^\\d+\\.\\d+/[a-z0-9]+(-[a-z0-9]+)*$", "description": "<to's major.minor>/<entry id>, as `qat upgrade` names it" },
+            "id": { "type": "string", "pattern": "^\\d+\\.\\d+/[a-z0-9]+(-[a-z0-9]+)*$", "description": "<to's major.minor>/<entry id>, as `qatjs upgrade` names it" },
             "status": { "enum": ["reserved", "shipped", "report"], "description": "reserved: the id is held until the runner (Phase 11) ships the codemod; report: nothing is edited, the report says it" },
             "note": { "type": "string" }
           }

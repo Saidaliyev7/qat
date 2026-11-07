@@ -1,8 +1,8 @@
 // The launch recording (Phase 6, owner's item 12; shot list in recording.md). Nothing is typed in:
 //
-//   1. runs the story for real in a temp dir — `npm create qat` → `qat compress`; the sample React
+//   1. runs the story for real in a temp dir — `npm create qatjs` → `qatjs compress`; the sample React
 //      checkout (examples/migrate/react-checkout) built with Vite and measured with Lighthouse;
-//      `qat migrate` in place → `qat compress` → Lighthouse again; `git commit` + `git push` to a
+//      `qatjs migrate` in place → `qatjs compress` → Lighthouse again; `git commit` + `git push` to a
 //      bare repository in the same temp dir — capturing every command, its output and its time;
 //   2. writes the numbers to out/numbers.json and the session to out/session.json;
 //   3. renders the session as a terminal-styled page (out/replay.html) that replays it at a fixed
@@ -72,8 +72,8 @@ function setup() {
   mkdirSync(join(nm, '.bin'), { recursive: true })
   for (const n of readdirSync(MODULES)) if (n !== '.bin' && !n.startsWith('.')) symlinkSync(join(MODULES, n), join(nm, n), 'dir')
   const bins = {
-    'create-qat': join(REPO, 'packages/create-qat/bin/create-qat.js'),
-    qat: join(REPO, 'packages/toolchain/bin/qat.js'),
+    'create-qatjs': join(REPO, 'packages/create-qatjs/bin/create-qatjs.js'),
+    qat: join(REPO, 'packages/toolchain/bin/qatjs.js'),
     vite: join(realpathSync(join(MODULES, 'vite')), 'bin/vite.js'),
     lighthouse: join(realpathSync(join(MODULES, 'lighthouse')), 'cli/index.js'),
   }
@@ -199,8 +199,8 @@ async function story() {
     `lighthouse http://localhost:${port}/checkout --form-factor=mobile --throttling-method=simulate --only-categories=performance --output=json --output-path=../${name}.lighthouse.json --quiet --chrome-flags=--headless=new`
   try {
     // 1. a new app
-    steps.push(await run('create', 'npm create qat my-app', T, env))
-    const compressNew = await run('compress-new', 'qat compress', myApp, env)
+    steps.push(await run('create', 'npm create qatjs my-app', T, env))
+    const compressNew = await run('compress-new', 'qatjs compress', myApp, env)
     const newApp = measureDist(join(myApp, 'dist'))
     compressNew.notes = [sizeNote(newApp)]
     steps.push(compressNew)
@@ -220,16 +220,16 @@ async function story() {
     steps.push(lhReact)
     cpSync(join(T, 'react.lighthouse.json'), join(OUT, 'react.lighthouse.json'))
 
-    // 3. qat migrate, in place
-    const migrate = await run('migrate', 'qat migrate . --write-package', app, env)
+    // 3. qatjs migrate, in place
+    const migrate = await run('migrate', 'qatjs migrate . --write-package', app, env)
     steps.push(migrate)
-    rmSync(join(app, 'dist'), { recursive: true, force: true }) // (so the Qat build is measured alone; qat compress would replace it anyway)
-    const compressQat = await run('compress-qat', 'qat compress', app, env)
+    rmSync(join(app, 'dist'), { recursive: true, force: true }) // (so the Qat build is measured alone; qatjs compress would replace it anyway)
+    const compressQat = await run('compress-qat', 'qatjs compress', app, env)
     const qat = measureDist(join(app, 'dist'))
     compressQat.notes = [sizeNote(qat)]
     steps.push(compressQat)
     const qatPort = await freePort()
-    const qatPreview = await serve('qat-preview', `qat preview --port ${qatPort}`, app, env)
+    const qatPreview = await serve('qat-preview', `qatjs preview --port ${qatPort}`, app, env)
     steps.push(qatPreview.step)
     const lhQat = await run('lighthouse-qat', lighthouse(qatPort, 'qat'), app, env)
     qatPreview.stop()
@@ -252,7 +252,7 @@ async function story() {
       machine: { platform: platform(), release: release(), arch: arch(), cpu: cpus()[0]?.model, cores: cpus().length, node: process.version, chrome: reactLH.userAgent },
       versions,
       sizeMethod: 'every .js, .css and .html file in dist/, each gzipped (zlib level 9), summed; 1 kB = 1000 B',
-      lighthouseMethod: `one run each, performance only, formFactor ${reactLH.formFactor}, throttling ${reactLH.throttlingMethod} (${JSON.stringify(reactLH.throttling)}); React served by vite preview (gzip on), Qat by qat preview (no compression)`,
+      lighthouseMethod: `one run each, performance only, formFactor ${reactLH.formFactor}, throttling ${reactLH.throttlingMethod} (${JSON.stringify(reactLH.throttling)}); React served by vite preview (gzip on), Qat by qatjs preview (no compression)`,
       newApp: { createMs: ms('create'), compressMs: ms('compress-new'), gzipBytes: newApp.gzip, jsGzipBytes: newApp.jsGzip, files: newApp.files },
       react: { buildMs: ms('vite-build'), gzipBytes: react.gzip, jsGzipBytes: react.jsGzip, files: react.files, lighthouseMs: ms('lighthouse-react'), lighthouse: { ...reactLH, userAgent: undefined } },
       qat: {
@@ -301,7 +301,7 @@ function timeline(/** @type {any} */ session) {
   const s = (/** @type {string} */ id) => ({ kind: 'cmd', ...session.steps.find((x) => x.id === id), pace: PACE[id] })
   return [
     { kind: 'title', ms: 2500 },
-    { kind: 'shot', n: 1, caption: 'A new app: npm create qat', ms: 300 },
+    { kind: 'shot', n: 1, caption: 'A new app: npm create qatjs', ms: 300 },
     s('create'), s('compress-new'),
     { kind: 'callout', big: kB(n.newApp.gzipBytes), label: 'a new Qat app, whole build, gzip', ms: 2000 },
     { kind: 'shot', n: 2, caption: 'A React checkout page, built with Vite', ms: 300 },
@@ -309,7 +309,7 @@ function timeline(/** @type {any} */ session) {
     { kind: 'callout', big: kB(n.react.gzipBytes), label: 'React + router + query + zustand + styled-components, gzip', ms: 2000 },
     s('vite-preview'), s('lighthouse-react'),
     { kind: 'callout', big: String(n.react.lighthouse.score), label: `Lighthouse performance, mobile, throttled · LCP ${(n.react.lighthouse.lcpMs / 1000).toFixed(1)} s`, ms: 1900, tone: n.react.lighthouse.score >= 90 ? 'good' : n.react.lighthouse.score >= 50 ? 'mid' : 'bad' },
-    { kind: 'shot', n: 3, caption: 'qat migrate, in place', ms: 300 },
+    { kind: 'shot', n: 3, caption: 'qatjs migrate, in place', ms: 300 },
     s('migrate'), s('compress-qat'),
     { kind: 'callout', big: kB(n.qat.gzipBytes), label: `the same page in Qat, gzip (was ${kB(n.react.gzipBytes)})`, ms: 2000 },
     s('qat-preview'), s('lighthouse-qat'),
@@ -432,9 +432,9 @@ async function play() {
       card.innerHTML = '<div><h1><em>Qat</em></h1><table>' +
         '<tr><th></th><th>gzip</th><th>Lighthouse</th></tr>' +
         '<tr><td>Checkout, React + Vite</td><td class="num">' + kB(n.react.gzipBytes) + '</td><td class="num">' + n.react.lighthouse.score + '</td></tr>' +
-        '<tr class="qat"><td>Same page after <code>qat migrate</code></td><td class="num">' + kB(n.qat.gzipBytes) + '</td><td class="num">' + n.qat.lighthouse.score + '</td></tr>' +
-        '<tr><td>A new app, <code>npm create qat</code></td><td class="num">' + kB(n.newApp.gzipBytes) + '</td><td class="num"></td></tr>' +
-        '</table><div class="cta">npm create qat my-app</div></div>'
+        '<tr class="qat"><td>Same page after <code>qatjs migrate</code></td><td class="num">' + kB(n.qat.gzipBytes) + '</td><td class="num">' + n.qat.lighthouse.score + '</td></tr>' +
+        '<tr><td>A new app, <code>npm create qatjs</code></td><td class="num">' + kB(n.newApp.gzipBytes) + '</td><td class="num"></td></tr>' +
+        '</table><div class="cta">npm create qatjs my-app</div></div>'
       card.classList.add('on'); await sleep(it.ms)
     }
   }

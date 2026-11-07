@@ -3,24 +3,24 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "qat dev",
-    "build": "qat compress --static",
-    "preview": "qat preview",
-    "check": "qat check",
-    "i18n": "qat i18n extract"
+    "dev": "qatjs dev",
+    "build": "qatjs compress --static",
+    "preview": "qatjs preview",
+    "check": "qatjs check",
+    "i18n": "qatjs i18n extract"
   },
   "qat": {
     "adapter": "static",
     "plugins": ["./plugins/content.js"]
   },
   "dependencies": {
-    "@qat/core": "__QAT_RANGE__",
-    "@qat/router": "__QAT_RANGE__",
-    "@qat/head": "__QAT_RANGE__",
-    "@qat/ui": "__QAT_RANGE__"
+    "@qatjs/core": "__QAT_RANGE__",
+    "@qatjs/router": "__QAT_RANGE__",
+    "@qatjs/head": "__QAT_RANGE__",
+    "@qatjs/ui": "__QAT_RANGE__"
   },
   "devDependencies": {
-    "@qat/toolchain": "__QAT_RANGE__",
+    "@qatjs/toolchain": "__QAT_RANGE__",
     "markdown-it": "15.0.3"
   }
 }

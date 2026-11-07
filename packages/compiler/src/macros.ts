@@ -53,13 +53,13 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return !!m && (!name || m === name)
   }
   const tsx = !!ctx.tsx
-  /** `import { invariant } from '@qat/core/invariant'`: the macro itself (9c B6) */
+  /** `import { invariant } from '@qatjs/core/invariant'`: the macro itself (9c B6) */
   function isInvariantImport(b: Binding | null | undefined): boolean {
-    if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || b.decl.source.value !== '@qat/core/invariant') return false
+    if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || b.decl.source.value !== '@qatjs/core/invariant') return false
     const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
     return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'invariant'
   }
-  /** a call of `invariant`: the reserved name in .qx, or its import from @qat/core/invariant in either */
+  /** a call of `invariant`: the reserved name in .qx, or its import from @qatjs/core/invariant in either */
   const isInvariant = (callee: Node) => {
     if (callee.type !== 'Identifier') return false
     const b = info.refs.get(callee)
@@ -97,14 +97,14 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   for (const s of ctx.program.body as Node[])
     if (s.type === 'ImportDeclaration' && AUTO.has(String(s.source.value)))
       ctx.error('QX-ENTRY-IMPORT', s, { entry: String(s.source.value) }, [{ message: 'remove the import', edits: [{ start: s.start, end: s.end, text: '' }] }])
-  // define() is a compiler global in .qx: it imports @qat/core/element
+  // define() is a compiler global in .qx: it imports @qatjs/core/element
   for (const [id] of info.refs)
     if (id.type === 'Identifier' && ctx.target(id) === 'define') {
       p.replace(id, ctx.use(ENTRY.element, 'define'))
       // (a resumable build: an element's declarative shadow root is claimed when it upgrades)
-      if (ctx.options.resume) ctx.sideEffectImports.add('@qat/resume/element')
+      if (ctx.options.resume) ctx.sideEffectImports.add('@qatjs/resume/element')
     }
-  // scheduling (B8): defer(), transition(), transition.pending, chunked() come from @qat/core/schedule
+  // scheduling (B8): defer(), transition(), transition.pending, chunked() come from @qatjs/core/schedule
   for (const [id] of info.refs) {
     const t = id.type === 'Identifier' ? ctx.target(id) : null
     if (t !== 'defer' && t !== 'transition' && t !== 'chunked') continue
@@ -252,15 +252,15 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   /** shorthand `{ key }` options this file rewrote to `key: () => …` (their reads must not expand the shorthand again) */
   const rekeyed = new Set<Node>()
 
-  /** `form` imported from @qat/form, called directly */
+  /** `form` imported from @qatjs/form, called directly */
   const isForm = (call: Node) => {
     const b = call.callee.type === 'Identifier' ? info.refs.get(call.callee) : null
-    if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || b.decl.source.value !== '@qat/form') return false
+    if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || b.decl.source.value !== '@qatjs/form') return false
     const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
     return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'form'
   }
-  /** `query` imported from @qat/tanstack-query, or `pages` from @qat/load/pages, called directly */
-  const LOAD_LIKE: Record<string, string> = { '@qat/tanstack-query': 'query', '@qat/load/pages': 'pages' }
+  /** `query` imported from @qatjs/tanstack-query, or `pages` from @qatjs/load/pages, called directly */
+  const LOAD_LIKE: Record<string, string> = { '@qatjs/tanstack-query': 'query', '@qatjs/load/pages': 'pages' }
   const loadLike = (call: Node) => {
     const b = call.callee.type === 'Identifier' ? info.refs.get(call.callee) : null
     if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || !(b.decl.source.value in LOAD_LIKE)) return false
@@ -278,7 +278,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         }
     // an event as a signal (`let pos = on:pointermove(el, map)`): read like a derived value
     for (const d of n.declarations as Node[]) if (d.id.type === 'Identifier' && d.init && eventSignal(d.init)) info.decls.get(d.id)!.role = { type: 'derived' }
-    // a load by another name — `query()` (@qat/tanstack-query), `pages()` (@qat/load/pages): its
+    // a load by another name — `query()` (@qatjs/tanstack-query), `pages()` (@qatjs/load/pages): its
     // `loading`, `data`, `error` read as a load's are (11b, D298); the call itself is left as it is
     if (!tsx) for (const d of n.declarations as Node[]) if (d.id.type === 'Identifier' && d.init?.type === 'CallExpression' && loadLike(d.init)) (info.decls.get(d.id)!.role = { type: 'load' }), ctx.loadLike.add(d.init)
     const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && DECL_MACROS.has(macroName(d.init.callee) ?? ''))
@@ -563,14 +563,14 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const isLive = liveOption(args[1])
       if (isLive) {
         if (!loadKey(call) && !operationPath(args[0])) ctx.error('QX-LIVE-KEY', isLive)
-        createLoad = `${ctx.use('@qat/core/live', 'live')}.bind(null, ${createLoad})`
+        createLoad = `${ctx.use('@qatjs/core/live', 'live')}.bind(null, ${createLoad})`
       }
       // dev and recording builds (§6.3): the load is named, `hot.l("reviews", createLoad, fn, options)`
       if (ctx.instrumented && where === 'component' && args.length)
         p.replace(call, (pr) => [gen(`${ctx.hot()}.l(${JSON.stringify(d.id.name)}, ${createLoad}, `, call.start), ...args.flatMap((a, i) => [...(i ? [gen(', ', a.start)] : []), ...pr.print(a)]), gen(')', call.end)])
       else if (isLive) {
         const create = ctx.use(ENTRY.load, 'createLoad')
-        p.replace(call.callee, ctx.use('@qat/core/live', 'live'))
+        p.replace(call.callee, ctx.use('@qatjs/core/live', 'live'))
         p.replace(args[0], (pr) => [gen(create + ', ', args[0].start), ...pr.slice(args[0].start, args[0].end, args[0])])
       } else p.replace(call.callee, createLoad)
       if (!tsx) reactiveKey(loadKey(call))
@@ -588,7 +588,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   /**
-   * `load(() => api.users.get({ id }))` with no `key` (`qat api`'s client, `api.<tag>.<operation>`
+   * `load(() => api.users.get({ id }))` with no `key` (`qatjs api`'s client, `api.<tag>.<operation>`
    * imported from the app): the load is keyed by the operation and its params, `key: () =>
    * ['users.get', { id }]`, so loads of one operation and params share a cache entry. Compile-time
    * only; a written `key` wins.
@@ -622,7 +622,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
   }
 
-  /** `api.<tag>.<operation>` with `api` imported from the app (`qat api`'s client): its spec and path */
+  /** `api.<tag>.<operation>` with `api` imported from the app (`qatjs api`'s client): its spec and path */
   function apiOperation(n: Node): { spec: string; path: string[] } | null {
     const path: string[] = []
     let x = unparenNode(n)
@@ -639,12 +639,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
    * Forms from a contract or a Standard Schema validator (Phase 9a B2): `form(api.users.create, o?)`
    * → `formFor(api.users.create, UsersCreateForm, o?)` (the generated client's form of that
    * operation), `form({ schema })` → `formFor(null, null, { schema })`, both from
-   * `@qat/form/contract`; any other `form(…)` is `@qat/form`'s, untouched.
+   * `@qatjs/form/contract`; any other `form(…)` is `@qatjs/form`'s, untouched.
    */
   /**
-   * @qat/core/i18n's `t()` calls (Phase 9a B4): a default text, `t('checkout.title', 'Ödəniş')`, is for the
-   * catalogs (`qat i18n extract`) and the checks (QX-I18N-DEFAULT-DRIFT), never the output; in
-   * `qat dev` each call is told to the dev client with its key and place (`hot.tk`), for the
+   * @qatjs/core/i18n's `t()` calls (Phase 9a B4): a default text, `t('checkout.title', 'Ödəniş')`, is for the
+   * catalogs (`qatjs i18n extract`) and the checks (QX-I18N-DEFAULT-DRIFT), never the output; in
+   * `qatjs dev` each call is told to the dev client with its key and place (`hot.tk`), for the
    * devtools' key overlay — a build has neither.
    */
   function tCalls() {
@@ -653,7 +653,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (n.type !== 'CallExpression' || !n.arguments.length) return
       const callee = unparenNode(n.callee)
       const b = callee.type === 'Identifier' ? info.refs.get(callee) : null
-      if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || String(b.decl.source.value) !== '@qat/core/i18n') return
+      if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || String(b.decl.source.value) !== '@qatjs/core/i18n') return
       const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
       if (sp?.type !== 'ImportSpecifier' || (sp.imported.name ?? sp.imported.value) !== 't') return
       const [key, d, params] = n.arguments as Node[]
@@ -679,14 +679,14 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (n.type !== 'CallExpression' || !n.arguments.length) return
       const callee = unparenNode(n.callee)
       const b = callee.type === 'Identifier' ? info.refs.get(callee) : null
-      if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || String(b.decl.source.value) !== '@qat/form') return
+      if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || String(b.decl.source.value) !== '@qatjs/form') return
       const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
       if (sp?.type !== 'ImportSpecifier' || (sp.imported.name ?? sp.imported.value) !== 'form') return
       const a = n.arguments[0] as Node
       const op = apiOperation(a)
       const std = !op && a.type === 'ObjectExpression' && a.properties.some((x: Node) => x.type === 'Property' && keyName(x) === 'schema' && unparenNode(x.value).type !== 'ObjectExpression') && a.properties.every((x: Node) => x.type === 'Property' && ['schema', 'messages', 'initial', 'params'].includes(keyName(x)))
       if (!op && !std) return
-      p.replace(callee, ctx.use('@qat/form/contract', 'formFor'))
+      p.replace(callee, ctx.use('@qatjs/form/contract', 'formFor'))
       if (op) {
         const words = op.path.join(' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean)
         const contract = ctx.use(op.spec, words.map((w) => w[0].toUpperCase() + w.slice(1)).join('') + 'Form')
@@ -750,9 +750,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   /**
    * 10b B6, D291: a `derived` collection chain in delta mode — when the chain is proved (incremental.ts)
    * and its collection known large: `{ incremental: true }`, or a `state(static(…))` of ≥ 500. It
-   * compiles to `incremental(() => source, [[stage, callback], …], end)` from @qat/core/collections/delta;
+   * compiles to `incremental(() => source, [[stage, callback], …], end)` from @qatjs/core/collections/delta;
    * the callbacks are printed as written. Whatever is not applied is listed with its reason
-   * (meta.incremental: `qat check --suggest`); asked for and not proved, it is QX-INCREMENTAL-UNPROVED.
+   * (meta.incremental: `qatjs check --suggest`); asked for and not proved, it is QX-INCREMENTAL-UNPROVED.
    */
   /** a derived's second argument, `{ incremental: true | false }` (null: none, or anything else) */
   function incrementalOption(opt: Node | undefined): boolean | null {
@@ -838,7 +838,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   /**
    * `invariant(cond, message)`, a statement in a component body or at module scope (a store's rule).
    * Kept (dev, tests, --explore): `invariant(() => cond, message, 'file:line Component')` from
-   * @qat/core/invariant, `now()` in it read as `Date.now()` (which the explorer's clock controls). Not kept
+   * @qatjs/core/invariant, `now()` in it read as `Date.now()` (which the explorer's clock controls). Not kept
    * (a build): the statement is removed, and the import with it. What the condition reads that the
    * explorer does not model is QX-INVARIANT-UNMODELED.
    */
@@ -899,7 +899,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (b && b.decl.type === 'ImportDeclaration' && b.decl.specifiers.length === 1) p.replace(b.decl, '')
       return
     }
-    const fn = isInvariantImport(info.refs.get(callee)) ? callee.name : ctx.use('@qat/core/invariant', 'invariant')
+    const fn = isInvariantImport(info.refs.get(callee)) ? callee.name : ctx.use('@qatjs/core/invariant', 'invariant')
     const where = `${ctx.options.record ?? ctx.file}:${line}${name ? ' ' + name : ''}`
     p.replace(n, (pr) => [gen(fn + '(() => ', n.start), ...pr.print(cond), gen(', ', cond.end), ...(msg ? pr.print(msg) : [gen(JSON.stringify(message), cond.end)]), gen(`, ${JSON.stringify(where)})`, n.end)])
   }
@@ -929,7 +929,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       return
     }
     if (NOT_AVAILABLE.has(name)) return ctx.error('QX-NOT-AVAILABLE', callee, { name: name + '()' })
-    if (name === 'defer' || name === 'transition') return // @qat/core/schedule, above
+    if (name === 'defer' || name === 'transition') return // @qatjs/core/schedule, above
     const args = n.arguments as Node[]
     const comp = insideComponent(n)
     const nestedFn = enclosingFn(n) && !comp
@@ -949,7 +949,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
           if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one function: effect(() => …)') })
           callTo(ctx.core('effect'))
         } else {
-          // with options ({ debounce, throttle }) the wrapper in @qat/core/schedule; the core's otherwise
+          // with options ({ debounce, throttle }) the wrapper in @qatjs/core/schedule; the core's otherwise
           if (args.length !== 2 && args.length !== 3)
             return ctx.error('QX-MACRO-ARGS', n, { name, expected: tsx ? 'a getter and a callback: watch(() => x(), (now, before) => …)' : 'a source and a callback: watch(x, (now, before) => …)' })
           if (arrowSource(name, args[0])) return
@@ -1219,7 +1219,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const rb = root.type === 'Identifier' ? info.refs.get(root) : null
     if (b.role?.type === 'state' && b.role.deep && rb?.kind === 'import') {
       const src = String(rb.decl.source.value)
-      if (!src.startsWith('.') && !src.startsWith('/') && !src.startsWith('@qat/')) {
+      if (!src.startsWith('.') && !src.startsWith('/') && !src.startsWith('@qatjs/')) {
         if (!suppressed(id.start, 'proxy-escape'))
           ctx.error('QX-PROXY-ESCAPE', id, { name: id.name, callee: calleeText, source: src }, [{ message: `pass raw(${id.name})`, edits: [{ start: id.start, end: id.end, text: `raw(${id.name})` }] }])
         return
@@ -1326,7 +1326,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (c.meta.props.length && c.meta.name !== 'default') after.push(`${c.meta.name}.props = ${JSON.stringify(c.meta.props)}`)
     // a pure component (Phase 7) — no state, handlers, effects, loads, context or children, and no
     // reactive reads but its props: island mode never runs it in the browser (a resumable build
-    // marks it `qp`; `qat check` tells a server route what 'island' would save)
+    // marks it `qp`; `qatjs check` tells a server route what 'island' would save)
     if (c.meta.name !== 'default') {
       const text = ctx.src.slice(c.fn.start, c.fn.end)
       const impure =
@@ -1626,7 +1626,7 @@ function stripTypes(ctx: Ctx, p: Printer) {
       // (qat's own entries join the auto-imports, in their fixed order before the templates: the same
       // program imports the same way written in .qx — where the compiler adds them — or in .tsx)
       const entry = String(n.source.value)
-      if ((entry === '@qat/core' || entry.startsWith('@qat/core/')) && kept.every((s: Node) => s.type === 'ImportSpecifier')) {
+      if ((entry === '@qatjs/core' || entry.startsWith('@qatjs/core/')) && kept.every((s: Node) => s.type === 'ImportSpecifier')) {
         let m = ctx.imports.get(entry)
         const name = (s: Node) => s.imported.name ?? s.imported.value
         if (kept.every((s: Node) => !m?.has(name(s)) || m.get(name(s)) === s.local.name)) {

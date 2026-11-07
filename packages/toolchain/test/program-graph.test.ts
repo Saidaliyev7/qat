@@ -2,7 +2,7 @@
 // compress (dist/graph.json, the route slices) and in dev (.qat/graph.json, per transform).
 //   - cross-file edges: a store field read in five components, an emit chain three levels deep,
 //     `provide` in a layout and `inject` in a lazily loaded page, a federation expose and its shell;
-//   - round-trip: written, read (@qat/graph), the same;
+//   - round-trip: written, read (@qatjs/graph), the same;
 //   - incremental: dev's graph, made transform by transform (with edits, in any order), is the one
 //     a full rebuild makes; compress's one-file build is its clean build's;
 //   - stable ids: a no-op rebuild changes nothing; a file move changes its ids' path and nothing else;
@@ -15,9 +15,9 @@ import * as nodePath from 'node:path'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { diff, merge, readGraph } from '@qat/graph'
-import { validate } from '@qat/schemas'
-import { compile, compileRoutes, moduleGraph } from '@qat/compiler'
+import { diff, merge, readGraph } from '@qatjs/graph'
+import { validate } from '@qatjs/schemas'
+import { compile, compileRoutes, moduleGraph } from '@qatjs/compiler'
 import { buildGraph, devGraph, graphBuilder, graphPath } from '../src/program-graph.js'
 import { wanted } from '../src/bundle/program.js'
 import { compress } from '../src/compress.js'
@@ -25,7 +25,7 @@ import { createTransformer } from '../src/transform.js'
 import { loadEnv } from '../src/env.js'
 
 const repo = join(import.meta.dirname, '../../..')
-const bin = join(import.meta.dirname, '../bin/qat.js')
+const bin = join(import.meta.dirname, '../bin/qatjs.js')
 const out = join(import.meta.dirname, '.out/program-graph')
 const qat = (args: string[]) => execFileSync(process.execPath, [bin, ...args], { encoding: 'utf8', stdio: 'pipe', maxBuffer: 64 << 20 })
 
@@ -33,11 +33,11 @@ const qat = (args: string[]) => execFileSync(process.execPath, [bin, ...args], {
 const APP: Record<string, string> = {
   'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
   'package.json': '{ "name": "graph-app", "private": true, "type": "module" }',
-  'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
-  'src/routes.js': "import { layout, page, router } from '@qat/router'\nexport default router({\n  '/': layout('./layouts/main.qx', {\n    '/': page('./pages/home.qx'),\n    '/lazy': page('./pages/lazy.qx'),\n  }),\n})\n",
+  'src/main.js': "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+  'src/routes.js': "import { layout, page, router } from '@qatjs/router'\nexport default router({\n  '/': layout('./layouts/main.qx', {\n    '/': page('./pages/home.qx'),\n    '/lazy': page('./pages/lazy.qx'),\n  }),\n})\n",
   'src/keys.js': "export const Theme = Symbol('theme')\nexport const Prefs = Symbol('prefs')\n",
-  'src/prefs.js': "import { signal } from '@qat/core'\nexport const dark = signal(false)\n",
-  'src/stores/cart.js': "import { store } from '@qat/store'\nexport const cart = store({\n  state: { items: [], open: false },\n  derived: { count: (s) => s.items.length },\n  actions: { add(s, x) { s.items.push(x) }, toggle(s) { s.open = !s.open } },\n})\n",
+  'src/prefs.js': "import { signal } from '@qatjs/core'\nexport const dark = signal(false)\n",
+  'src/stores/cart.js': "import { store } from '@qatjs/store'\nexport const cart = store({\n  state: { items: [], open: false },\n  derived: { count: (s) => s.items.length },\n  actions: { add(s, x) { s.items.push(x) }, toggle(s) { s.open = !s.open } },\n})\n",
   'src/layouts/main.qx': "import { Prefs, Theme } from '../keys.js'\nimport { dark } from '../prefs.js'\nexport default function Main() {\n  provide(Theme, 'dark')\n  provide(Prefs, dark)\n  return <div class=\"main\"><qat-outlet /></div>\n}\n",
   'src/pages/lazy.qx': "import { Prefs, Theme } from '../keys.js'\nexport default function Lazy() {\n  const theme = inject(Theme)\n  const prefs = inject(Prefs)\n  return <p>{theme}{prefs}</p>\n}\n",
   'src/components/child.qx': "export default function Child() {\n  let emit = emits<{ pick: number }>()\n  return <button on:click={() => emit('pick', 1)}>pick</button>\n}\n",
@@ -56,23 +56,23 @@ const APP: Record<string, string> = {
 const REMOTE: Record<string, string> = {
   'package.json': '{ "name": "payments", "private": true, "type": "module" }',
   'qat.federate.js': "export default { name: 'payments', exposes: { './routes': './src/routes.js' } }\n",
-  'src/routes.js': "import { page } from '@qat/router'\nexport default {\n  '/': page('./pages/pay.qx'),\n}\n",
+  'src/routes.js': "import { page } from '@qatjs/router'\nexport default {\n  '/': page('./pages/pay.qx'),\n}\n",
   'src/pages/pay.qx': 'export default function Pay() {\n  let paid = state(false)\n  return <button on:click={() => (paid = true)}>{paid}</button>\n}\n',
 }
 const SHELL: Record<string, string> = {
   'index.html': APP['index.html'],
   'package.json': '{ "name": "shell", "private": true, "type": "module" }',
   'src/main.js': APP['src/main.js'],
-  'src/routes.js': "import { page, router } from '@qat/router'\nimport { remote } from '@qat/federate'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/pay/**': remote('payments', './routes'),\n})\n",
+  'src/routes.js': "import { page, router } from '@qatjs/router'\nimport { remote } from '@qatjs/federate'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/pay/**': remote('payments', './routes'),\n})\n",
   'src/pages/home.qx': 'export default function Home() {\n  return <p>shell</p>\n}\n',
 }
 
 const write = (dir: string, files: Record<string, string>) => {
   rmSync(dir, { recursive: true, force: true })
   for (const [f, t] of Object.entries(files)) mkdirSync(join(dir, f, '..'), { recursive: true }), writeFileSync(join(dir, f), t)
-  // (the app's @qat/store, installed: compress stops on an import nothing resolves, 14 D)
-  mkdirSync(join(dir, 'node_modules/@qat'), { recursive: true })
-  symlinkSync(join(import.meta.dirname, '../../store'), join(dir, 'node_modules/@qat/store'), 'junction')
+  // (the app's @qatjs/store, installed: compress stops on an import nothing resolves, 14 D)
+  mkdirSync(join(dir, 'node_modules/@qatjs'), { recursive: true })
+  symlinkSync(join(import.meta.dirname, '../../store'), join(dir, 'node_modules/@qatjs/store'), 'junction')
   return dir
 }
 
@@ -355,7 +355,7 @@ describe('compress: dist/graph.json and the route slices', () => {
     const part = index.nodes.find((n: any) => n.kind === 'chunk').file
     const slice = index.nodes.find((n: any) => n.kind === 'route').file
     const { preview } = await import('../src/preview.js')
-    const { serveStatic } = await import('@qat/server/node')
+    const { serveStatic } = await import('@qatjs/server/node')
     const node = serveStatic(dist)
     const server = await preview({ root: shop, out: 'dist-pwa', port: 0, log: null })
     try {
@@ -365,7 +365,7 @@ describe('compress: dist/graph.json and the route slices', () => {
         ['/' + part, 'public, max-age=31536000, immutable'],
         ['/' + slice, 'public, max-age=31536000, immutable'],
       ]) {
-        // (qat preview, and the node adapter's static files)
+        // (qatjs preview, and the node adapter's static files)
         expect([path, (await fetch(server.url + path)).headers.get('cache-control')]).toEqual([path, cache])
         expect([path, (await node(new Request('http://x' + path)))?.headers.get('cache-control')]).toEqual([path, cache])
       }
@@ -378,9 +378,9 @@ describe('compress: dist/graph.json and the route slices', () => {
   })
   it('dev-only code never reaches dist/: no HMR client, no __qat, no .qat path', () => {
     qat(['compress', shop])
-    for (const f of readdirSync(join(shop, 'dist/assets')).filter((f) => f.endsWith('.js'))) expect(readFileSync(join(shop, 'dist/assets', f), 'utf8')).not.toMatch(/@qat\/hmr|__qat_dev|\.qat\/graph|graphId/)
+    for (const f of readdirSync(join(shop, 'dist/assets')).filter((f) => f.endsWith('.js'))) expect(readFileSync(join(shop, 'dist/assets', f), 'utf8')).not.toMatch(/@qatjs\/hmr|__qat_dev|\.qat\/graph|graphId/)
   })
-  it('qat graph: a neighborhood as a table and as Mermaid, from dist/graph.json', () => {
+  it('qatjs graph: a neighborhood as a table and as Mermaid, from dist/graph.json', () => {
     const table = qat(['graph', shop, '--component', 'Checkout'])
     expect(table).toMatch(/^component\s+src\/pages\/checkout\.qx#Checkout:\d+:\d+/m)
     expect(table).toMatch(/calls\s+src\/pages\/checkout\.qx#Checkout\.on:submit<form>\s+→ src\/stores\/cart\.js#cart\.clear/)
@@ -396,7 +396,7 @@ describe('compress: dist/graph.json and the route slices', () => {
 describe('the worker gets only the graphs it reads (D198)', () => {
   const g = (imports: string[], reexports: string[] = []) => JSON.stringify({ nodes: [], edges: [], exports: {}, imports: imports.map((spec) => ({ spec })), reexports: reexports.map((spec) => ({ name: '*', spec })) })
   const mods: [string, { text: () => string; fresh?: boolean }, string][] = [
-    ['src/pages/a.qx', { text: () => g(['../stores/cart.js', '../lib/index.js', '@qat/core']), fresh: true }, 'k1'],
+    ['src/pages/a.qx', { text: () => g(['../stores/cart.js', '../lib/index.js', '@qatjs/core']), fresh: true }, 'k1'],
     ['src/stores/cart.js', { text: () => g(['./other.js']), fresh: false }, 'k2'],
     ['src/lib/index.js', { text: () => g([], ['./deep.js']), fresh: false }, 'k3'],
     ['src/lib/deep.js', { text: () => g(['./never.js']), fresh: false }, 'k4'],

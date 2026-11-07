@@ -6,7 +6,7 @@ import { Owner, computed, mountScope, renderEffect, runWithOwner, untrack } from
 /**
  * Conditional content: `select()` returns the index of the branch to show (or -1 for none).
  * The branch is rebuilt only when the index changes. Compiled from `{if}`/`{else if}`/`{else}` and
- * `{switch}`/`{case}`/`{default}`. (`keepBranch` in `@qat/core/keep` keeps switched-away branches alive.)
+ * `{switch}`/`{case}`/`{default}`. (`keepBranch` in `@qatjs/core/keep` keeps switched-away branches alive.)
  * @example branch(() => (user() ? 0 : 1), [() => profile(), () => login()])
  */
 export function branch(select: () => number, branches: (() => Content)[]): Node {

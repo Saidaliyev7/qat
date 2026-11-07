@@ -6,7 +6,7 @@ and the route's data are sent along.
 
 ```js
 // routes.js
-import { page, router } from '@qat/router'
+import { page, router } from '@qatjs/router'
 
 export default router({
   '/': page('./pages/home.qx', { mode: 'server' }),
@@ -23,11 +23,11 @@ export default router({
 | `'server'` | renders each request, streamed | resumes |
 | `'static'` | renders once (at build, or a path's first request) | resumes |
 | `'island'` | renders each request | resumes interactive components only |
-| `'auto'` | what `qat compress` picks: `'server'` or `'client'` | (as the pick) |
+| `'auto'` | what `qatjs compress` picks: `'server'` or `'client'` | (as the pick) |
 
 Write `mode` as a literal: the build reads it. A page's mode is its literal `mode`, else
-`QAT_MODE`, else `'client'`. `QAT_MODE=server qat compress` renders every route without a `mode`
-that way, for a trial, and `QAT_MODE=server qat check` checks them that way. On the server, setup
+`QAT_MODE`, else `'client'`. `QAT_MODE=server qatjs compress` renders every route without a `mode`
+that way, for a trial, and `QAT_MODE=server qatjs check` checks them that way. On the server, setup
 and the markup run; `mount`, `effect` and `idle` do not. Use `store.scoped` for per-user state. `throw redirect()` is a 302, `notFound()` a 404,
 `<Head>` goes into `<head>`, `{try}` renders its catch branch, and `define(…, { shadow: true })`
 is written as Declarative Shadow DOM. A `form(schema)` works without JavaScript: the browser posts
@@ -42,7 +42,7 @@ export default router({
 })
 ```
 
-`qat compress` runs the render-mode checks of `qat check` for every `'auto'` route as a server
+`qatjs compress` runs the render-mode checks of `qatjs check` for every `'auto'` route as a server
 route, route by route, and picks:
 
 - `'client'` behind a `guard()`: what it protects is the browser's to fetch;
@@ -54,7 +54,7 @@ It never picks a mode the checks fail, and never `'island'`: on the admin exampl
 island cost 783 B more JS than server, so it stays a choice you write. The pick replaces the
 literal in the built route table, and `dist/report.json` lists it under `decisions` with its
 reason (`--analyze` prints them). A route that names its mode keeps it: `mode: 'server'` pins it.
-In `qat dev` and `qat check` an `'auto'` route is a client route.
+In `qatjs dev` and `qatjs check` an `'auto'` route is a client route.
 
 ## `load` on the server
 
@@ -82,7 +82,7 @@ its interactive elements `aria-busy` meanwhile, with clicks and keys replayed wh
 
 ## What the server does not render
 
-`qat check` warns where a server-rendered page depends on the browser:
+`qatjs check` warns where a server-rendered page depends on the browser:
 
 | code | when | fix |
 |---|---|---|
@@ -114,7 +114,7 @@ holding a per-user or uncached value is `private, no-store`.
 
 ### The server target
 
-`dist/server/` is the server target: what `qat compress` builds for the server, next to the
+`dist/server/` is the server target: what `qatjs compress` builds for the server, next to the
 browser's `dist/assets/`, when a route is not `'client'`. Every adapter starts from it:
 
 | file | what it is |
@@ -125,7 +125,7 @@ browser's `dist/assets/`, when a route is not `'client'`. Every adapter starts f
 | `dist/server/cache.json` | the `'static'` load values, filled at build |
 
 The handler is the standard `Request → Response` function, so a host adapter is a few lines
-around it (Node's is `@qat/server/node`). The browser-only parts of the app — workers,
+around it (Node's is `@qatjs/server/node`). The browser-only parts of the app — workers,
 `mount`, handlers — are in the client build only: a worker started by a server-rendered page is
 the client build's own hashed entry ([workers](compress.md#workers)).
 
@@ -133,7 +133,7 @@ the client build's own hashed entry ([workers](compress.md#workers)).
 
 `package.json#qat.adapter` picks the target:
 
-| `adapter` | `qat compress` writes |
+| `adapter` | `qatjs compress` writes |
 |---|---|
 | `node` (default) | `dist/server/entry.mjs` (`node` it; `PORT=3000`) |
 | `edge` | `dist/_worker.js` (Cloudflare), `dist/server/fetch.mjs` (`{ fetch }`) |
@@ -143,12 +143,12 @@ the client build's own hashed entry ([workers](compress.md#workers)).
 Each fills `#qat-env` ([dev](dev.md#env)): node from `process.env`, edge from `env`, static from
 the build's environment.
 
-`qat compress --static` renders every `'static'` route at build (under `static`, `'server'` ones
+`qatjs compress --static` renders every `'static'` route at build (under `static`, `'server'` ones
 too), with its resume state. A route with params is rendered per entry of
 `paths: () => [{ slug: 'a' }]`. With `package.json#qat.site` (or `--site`) it writes
 `sitemap.xml`: those paths, no guarded route, no `'*'`.
 
-`qat preview` serves each build as its target would. `qat dev` renders every route in the browser.
+`qatjs preview` serves each build as its target would. `qatjs dev` renders every route in the browser.
 
 ### Edge
 
@@ -164,7 +164,7 @@ progressive forms, whose per-request context is `AsyncLocalStorage` (`node:async
 | federation `remote(…, { ssr: 'import' })` | yes | no: the browser's (`QX-EDGE-NO-EVAL`) | no: the browser's (`QX-EDGE-NO-EVAL`) | no |
 | a new deploy never breaks an open session (`versions.json`, its kept chunks) | yes | yes | yes | yes |
 | store migrations (`store({ version, migrate })`) | yes | yes | yes | yes |
-| a newer deploy switched in place (`@qat/core/version/live`) | client-rendered routes | client-rendered routes | client-rendered routes | yes: every route is the browser's |
+| a newer deploy switched in place (`@qatjs/core/version/live`) | client-rendered routes | client-rendered routes | client-rendered routes | yes: every route is the browser's |
 | Node APIs in the build | all | `node:async_hooks` only | none | — |
 
 Each column is tested:
@@ -183,7 +183,7 @@ Each column is tested:
 A deploy keeps an open session working only if it serves the files of the builds `versions.json`
 keeps (see [Deploying](compress.md#deploying-keep-the-earlier-builds)). A host that makes each
 deploy a fresh copy, as Vercel and Cloudflare Pages do, keeps them only if the build ran in the
-last deploy's `dist/`: restore it before `qat compress`. A server-rendered page also switches in
+last deploy's `dist/`: restore it before `qatjs compress`. A server-rendered page also switches in
 place when its markup is unchanged
 ([the live switch](compress.md#switching-in-place-qatversionlive)). The server restarts with the
 newer build, as any deploy does.
@@ -193,7 +193,7 @@ newer build, as any deploy does.
   page resumes; a POST without JavaScript is not answered.
 - **`edge-cloudflare`** answers forms posted without JavaScript, as the node adapter does. Its
   Worker needs the `nodejs_compat` compatibility flag. Qat writes no platform config, so set it in
-  your own wrangler file (`compatibility_flags = ["nodejs_compat"]`); `qat compress` prints this
+  your own wrangler file (`compatibility_flags = ["nodejs_compat"]`); `qatjs compress` prints this
   line. Without the flag, the Worker does not start: `No such module "node:async_hooks"`.
 - **`ssr: 'fragment'`** needs only `fetch`, so both targets render it. The worker asks the remote's
   own server (`/__qat/fragment`) within the timeout. A late remote leaves its marker, and the
@@ -203,7 +203,7 @@ newer build, as any deploy does.
   remote as if it had no `ssr`: the worker sends the shell, and the browser renders the remote.
   Use `'fragment'` on edge.
 
-`qat preview --target edge` serves either edge build (`dist/server/fetch.mjs`, with `dist/` as its
+`qatjs preview --target edge` serves either edge build (`dist/server/fetch.mjs`, with `dist/` as its
 `ASSETS`) and names the routes it leaves to the browser, one note per cause:
 
 ```

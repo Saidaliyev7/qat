@@ -31,10 +31,10 @@ export default function A() {
 }
 
 describe('virtual on the server', () => {
-  it('the first window is in the HTML, with the whole count; with @qat/server/styles its offsets and size too', async () => {
+  it('the first window is in the HTML, with the whole count; with @qatjs/server/styles its offsets and size too', async () => {
     vi.resetModules()
-    await import('@qat/server/styles')
-    const server = await import('@qat/server')
+    await import('@qatjs/server/styles')
+    const server = await import('@qatjs/server')
     const app = (await import(/* @vite-ignore */ build(files).server)).default
     const html = await (await server.createHandler({ app, template: TEMPLATE, mode: 'server' } as any)(new Request('http://localhost/'))).text()
     const rows = [...html.matchAll(/<div class="row"[^>]*>(?:<!--[^>]*-->)?row (\d+)<\/div>/g)].map((m) => Number(m[1]))

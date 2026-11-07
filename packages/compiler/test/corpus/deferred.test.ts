@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Corpus: 10b B1, D284 — an imported component `qat compress` deferred (the plan's `deferred`: it
+// Corpus: 10b B1, D284 — an imported component `qatjs compress` deferred (the plan's `deferred`: it
 // renders only in a closed {if}) is loaded on first render: no static import of its module, and the
 // component once the module is here — props live, events through, nothing before it arrives.
 import { describe, expect, it } from 'vitest'

@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test'
 import { freePort } from '../../scripts/test/free-port.mjs'
 
-// The server build, as an app ships: `qat add` copies the components, `qat compress` writes dist/
-// (with dist/server/), `qat preview` serves it.
-const qat = 'node ../../packages/toolchain/bin/qat.js'
+// The server build, as an app ships: `qatjs add` copies the components, `qatjs compress` writes dist/
+// (with dist/server/), `qatjs preview` serves it.
+const qat = 'node ../../packages/toolchain/bin/qatjs.js'
 const port = freePort('admin')
 export default defineConfig({
   testDir: 'e2e',

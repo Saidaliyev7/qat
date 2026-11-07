@@ -21,7 +21,7 @@ const SLOW = Number(arg('--slow', 30))
 const build = !process.argv.includes('--no-build')
 
 const load0 = loadavg()
-if (build) execFileSync(process.execPath, [join(here, '../../../packages/toolchain/bin/qat.js'), 'compress', app], { env: { ...process.env, QAT_MODE: mode }, stdio: 'ignore' })
+if (build) execFileSync(process.execPath, [join(here, '../../../packages/toolchain/bin/qatjs.js'), 'compress', app], { env: { ...process.env, QAT_MODE: mode }, stdio: 'ignore' })
 process.env.QAT_MODE = mode
 const { handler } = await import(pathToFileURL(join(app, 'dist/server/entry.mjs')).href + '?' + mode)
 const once = async () => {

@@ -2,7 +2,7 @@
 import type { Graph } from './index.js'
 
 export type Metric = 'LCP' | 'INP' | 'CLS'
-/** a stored @qat/vitals beacon: its route and metrics, and when it arrived (`t`, ms since the epoch) */
+/** a stored @qatjs/vitals beacon: its route and metrics, and when it arrived (`t`, ms since the epoch) */
 export interface VitalsRow {
   t?: number
   route: string
@@ -23,7 +23,7 @@ export interface BudgetRow {
   /** null: nothing to compare; `over`: 'build' and the metrics over their targets */
   status: { build: 'ok' | 'over' | null; field: 'ok' | 'over' | null; over: ('build' | Metric)[] }
 }
-/** schema `budget` v1 (@qat/schemas) */
+/** schema `budget` v1 (@qatjs/schemas) */
 export interface BudgetTable {
   $schema: 'https://qat.dev/schema/budget/v1.json'
   version: 1

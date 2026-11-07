@@ -1,4 +1,4 @@
-// @qat/core/sync's merge cost (Phase 14 A, the Phase 12 gate): 1,000 operations from three clients —
+// @qatjs/core/sync's merge cost (Phase 14 A, the Phase 12 gate): 1,000 operations from three clients —
 // inserts into a shared list, writes to the list items' fields, removals — delivered to a fresh
 // replica in a shuffled order (an operation whose element has not arrived waits for it), timed
 // from the first delivery to the last. Gate: ≤ 50 ms, here and on the CI runner. Median of --runs,
@@ -23,7 +23,7 @@ const rng = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-/** `n` operations from three clients on `{ items: [] }`: as @qat/core/sync writes them ([id, kind, node, a, b]) */
+/** `n` operations from three clients on `{ items: [] }`: as @qatjs/core/sync writes them ([id, kind, node, a, b]) */
 function history(n, random) {
   const ops = []
   const elems = []

@@ -7,7 +7,7 @@ import type { Diagnostic, Fix } from '../../src/diagnostics'
 import { compile } from '../../src/index'
 import { codes as codesOf, qx as compileQx } from '../harness'
 
-// (the warning is `qat check --unused`'s: asked for with `unused`)
+// (the warning is `qatjs check --unused`'s: asked for with `unused`)
 // (and the optimization on: the corpus harness turns it off for its fixtures, D279)
 const ON = { unused: true, optimize: { constState: true } }
 const qx = (src: string, options: { optimize?: object } = {}) => compileQx(src, { ...ON, ...options, optimize: { ...ON.optimize, ...options.optimize } })
@@ -39,7 +39,7 @@ describe('QX-STATE-NEVER-WRITTEN: positive, and a constant in the build', () => 
     expect(codes(`let unit = state('cups')\nexport default function A() { return <p>{unit}</p> }`)).toContain('QX-STATE-NEVER-WRITTEN')
   })
   it('in .tsx: every reference an explicit read', () => {
-    const src = `import { state } from '@qat/core'\nexport default function A() { const t = state('x'); return <p>{t()}</p> }`
+    const src = `import { state } from '@qatjs/core'\nexport default function A() { const t = state('x'); return <p>{t()}</p> }`
     expect(codes(src, { filename: 'case.tsx' })).toContain('QX-STATE-NEVER-WRITTEN')
   })
 })
@@ -63,7 +63,7 @@ describe('QX-STATE-NEVER-WRITTEN: negative (a write path, seen or possible)', ()
     expect(codes(`let unit = state('cups')\nexport { unit }\nexport default function A() { return <p>{unit}</p> }`)).not.toContain('QX-STATE-NEVER-WRITTEN')
   })
   it('in .tsx: set, updated or handed on', () => {
-    const tsx = (body: string) => codes(`import { state } from '@qat/core'\nexport default function A() { const n = state(0); ${body} }`, { filename: 'case.tsx' })
+    const tsx = (body: string) => codes(`import { state } from '@qatjs/core'\nexport default function A() { const n = state(0); ${body} }`, { filename: 'case.tsx' })
     expect(tsx('return <button on:click={() => n.set(1)}>{n()}</button>')).not.toContain('QX-STATE-NEVER-WRITTEN')
     expect(tsx('const f = (s) => s; f(n); return <p>{n()}</p>')).not.toContain('QX-STATE-NEVER-WRITTEN')
   })
@@ -78,7 +78,7 @@ describe('QX-STATE-NEVER-WRITTEN: negative (a write path, seen or possible)', ()
   })
 })
 
-describe('QX-STATE-NEVER-WRITTEN: reported by `qat check --unused`, not by every compile', () => {
+describe('QX-STATE-NEVER-WRITTEN: reported by `qatjs check --unused`, not by every compile', () => {
   it('a plain compile makes the constant and says nothing', () => {
     const r = compile(one("let title = state('Menu'); return <h2>{title}</h2>"), { filename: 'case.qx' })
     expect(r.diagnostics.map((w) => w.code)).not.toContain('QX-STATE-NEVER-WRITTEN')
@@ -99,7 +99,7 @@ describe('QX-STATE-NEVER-WRITTEN: the fix-its, round trip', () => {
     expect(apply(src, fixesOf(warning(src))[0])).toContain("const mode: 'a' | 'b' = 'a'")
   })
   it('in .tsx, its reads become the value', () => {
-    const src = `import { state } from '@qat/core'\nexport default function A() { const t = state('x'); return <p title={t()}>{t()}</p> }`
+    const src = `import { state } from '@qatjs/core'\nexport default function A() { const t = state('x'); return <p title={t()}>{t()}</p> }`
     const fixed = apply(src, fixesOf(warning(src, { filename: 'case.tsx' }))[0])
     expect(fixed).toContain("const t = 'x'; return <p title={t}>{t}</p>")
     expect(codes(fixed, { filename: 'case.tsx' })).not.toContain('QX-STATE-NEVER-WRITTEN')

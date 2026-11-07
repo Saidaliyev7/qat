@@ -1,2 +1,2 @@
-/** @jsxImportSource @qat/core */
-export default function Plain(): import("@qat/core").QatComponentResult<never, never>;
+/** @jsxImportSource @qatjs/core */
+export default function Plain(): import("@qatjs/core").QatComponentResult<never, never>;

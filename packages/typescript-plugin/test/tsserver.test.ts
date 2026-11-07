@@ -11,7 +11,7 @@ const files: Record<string, string> = {
   'card.qx': `export default function Card({ title }: { title: string }) {\n  let emit = emits<{ pick: number }>()\n  return <h2 on:click={() => emit('pick', 1)}>{title}</h2>\n}\n`,
   'main.tsx': `import Card from './card.qx'\nexport const view = <Card title="x" on:pick={(n) => n.toFixed()} />\nexport const bad = <Card title={1} />\n`,
   'tsconfig.json': JSON.stringify({
-    compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true, plugins: [{ name: '@qat/typescript-plugin' }] },
+    compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qatjs/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true, plugins: [{ name: '@qatjs/typescript-plugin' }] },
     include: ['*.tsx'],
   }),
 }
@@ -37,8 +37,8 @@ beforeAll(async () => {
   mkdirSync(dir, { recursive: true })
   for (const [f, src] of Object.entries(files)) writeFileSync(dir + f, src)
   // the plugin is found through a probe location, as an editor's typescriptServerPlugins provide
-  mkdirSync(dir + 'probe/node_modules/@qat', { recursive: true })
-  symlinkSync(pkg.slice(0, -1), dir + 'probe/node_modules/@qat/typescript-plugin', 'junction') // (no symlink privilege needed on Windows)
+  mkdirSync(dir + 'probe/node_modules/@qatjs', { recursive: true })
+  symlinkSync(pkg.slice(0, -1), dir + 'probe/node_modules/@qatjs/typescript-plugin', 'junction') // (no symlink privilege needed on Windows)
   // (a tsserver plugin runs in TypeScript 6's tsserver: TypeScript 7's native server loads no JavaScript plugins)
   const tsserver = createRequire(pkg + 'package.json').resolve('typescript-6/lib/tsserver.js')
   proc = spawn(process.execPath, [tsserver, '--disableAutomaticTypingAcquisition', '--pluginProbeLocations', dir + 'probe'], { stdio: ['pipe', 'pipe', 'inherit'] })
@@ -63,7 +63,7 @@ beforeAll(async () => {
 
 afterAll(() => proc?.kill())
 
-describe('@qat/typescript-plugin in tsserver', () => {
+describe('@qatjs/typescript-plugin in tsserver', () => {
   it('a .tsx consumer gets the component\'s prop and event types', async () => {
     const ds = await request('semanticDiagnosticsSync', { file: dir + 'main.tsx' })
     expect(ds.map((d: any) => `${d.start.line}:${d.start.offset} TS${d.code}`)).toEqual([`${at('main.tsx', 'title={1}').line}:${at('main.tsx', 'title={1}').offset} TS2322`])

@@ -9,7 +9,7 @@
 // focus: Page Up/Down, arrows, Home/End), since rows out of view are not in the DOM to tab to. Each
 // row is a `listitem` with `aria-setsize`/`aria-posinset`, so a screen reader announces "row 501
 // of 10,000" although only a window of rows exists.
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import { virtual } from './virtual/virtual.ts'
 
 export default function VirtualList<T>({ items, itemHeight, height = 400, overscan = 5, label, measure, children }: {

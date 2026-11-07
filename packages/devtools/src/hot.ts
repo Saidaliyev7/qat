@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/devtools/hot` (Phase 8 §6.3): what a recording build calls (`qat compress --report`,
- * `qat repro`). The compiler emits the same calls it emits for `qat dev`'s client — `hot.s` for a
+ * `@qatjs/devtools/hot` (Phase 8 §6.3): what a recording build calls (`qatjs compress --report`,
+ * `qatjs repro`). The compiler emits the same calls it emits for `qatjs dev`'s client — `hot.s` for a
  * component's state, `hot.store` for a store, `hot.h` for a handler, `hot.d` for a bound node — with
  * the file's graph path instead of its URL, so the action log and `snapshot()` name everything by
  * program-graph id in production too. Nothing is swapped: a component is called as it is.

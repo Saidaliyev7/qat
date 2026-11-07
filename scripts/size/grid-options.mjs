@@ -11,7 +11,7 @@ const dir = join(import.meta.dirname, '../../packages/ui/components/grid')
 const OPTIONS = ['reorder', 'pin', 'visibility', 'group', 'facets', 'sort', 'density', 'format', 'csv']
 const rows = []
 for (const name of OPTIONS) {
-  const r = await build({ entryPoints: [join(dir, `${name}.ts`)], bundle: true, minify: true, format: 'esm', write: false, logLevel: 'silent', external: ['@qat/core', '@qat/core/*', '../menu/menu.qx'] })
+  const r = await build({ entryPoints: [join(dir, `${name}.ts`)], bundle: true, minify: true, format: 'esm', write: false, logLevel: 'silent', external: ['@qatjs/core', '@qatjs/core/*', '../menu/menu.qx'] })
   rows.push({ option: name, bytes: gzipSync(r.outputFiles[0].contents, { level: 9 }).length })
 }
 if (process.argv.includes('--json')) console.log(JSON.stringify(rows, null, 2))

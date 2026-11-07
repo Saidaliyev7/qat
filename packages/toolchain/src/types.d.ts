@@ -19,11 +19,11 @@ export interface DevOptions {
   /** `--force`: drop the compiled components kept from earlier runs (node_modules/.qat/transform) */
   force?: boolean
   /**
-   * `qat replay <file>` (Phase 8 §6.3): every page starts restored to `start` (`snapshot` v1), and
+   * `qatjs replay <file>` (Phase 8 §6.3): every page starts restored to `start` (`snapshot` v1), and
    * plays `sequence` (a report's action log, `sequence` v1) unless `play` is false
    */
   replay?: { start?: unknown; sequence?: unknown; play?: boolean } | null
-  /** `--devtools`: the devtools drawer on every page (@qat/devtools-panel) */
+  /** `--devtools`: the devtools drawer on every page (@qatjs/devtools-panel) */
   devtools?: boolean
   /** `--count` (10b B4, D289): this session's route, component and signal counters, added to qat.profile.json */
   count?: boolean
@@ -42,7 +42,7 @@ export interface DevServer {
 }
 
 export interface CompressOptions {
-  /** `--profile <file>` (10b B4, D289): a local build profile (profile/v1, `qat dev --count`); its decisions go into report.json */
+  /** `--profile <file>` (10b B4, D289): a local build profile (profile/v1, `qatjs dev --count`); its decisions go into report.json */
   profile?: string | null
   root?: string
   out?: string
@@ -69,8 +69,8 @@ export interface CompressOptions {
   sign?: string | null
   /**
    * `--report`: a recording build (Phase 8 §6.3) — the compiler names state, handlers and bound
-   * nodes by graph id through `@qat/devtools/hot`, so `report()` (snapshot + the action log) works
-   * in production. The app must depend on @qat/devtools.
+   * nodes by graph id through `@qatjs/devtools/hot`, so `report()` (snapshot + the action log) works
+   * in production. The app must depend on @qatjs/devtools.
    */
   report?: boolean
   /** `--audience <name>`: build into `<out>/<name>/` without the pages whose `audience` does not name it */
@@ -180,7 +180,7 @@ export interface MigrateOptions {
   writePackage?: boolean
   /** what still holds React stays React, as islands (D122) */
   keepUnconverted?: boolean
-  /** each TODO:qat to the agent connected to `qat mcp` (D123) */
+  /** each TODO:qat to the agent connected to `qatjs mcp` (D123) */
   ai?: boolean
   /** --ai without asking */
   yes?: boolean

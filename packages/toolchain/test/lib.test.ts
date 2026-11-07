@@ -1,4 +1,4 @@
-// `qat compress --lib` (Phase 7b) on examples/lib-elements: ESM with dependencies left as imports,
+// `qatjs compress --lib` (Phase 7b) on examples/lib-elements: ESM with dependencies left as imports,
 // declarations, and the Custom Elements Manifest from the define() calls (props with types,
 // defaults and descriptions; events with their detail types). The React app that uses it is
 // examples/lib-react (Playwright).
@@ -17,11 +17,11 @@ beforeAll(async () => {
   r = await compress({ root: lib, out: '.out/lib', lib: true, log: null })
 }, 60_000)
 
-describe('qat compress --lib', () => {
+describe('qatjs compress --lib', () => {
   it('one ESM entry; qat stays an import (a dependency), each <style> registers itself', () => {
     const code = readFileSync(join(dist, 'index.js'), 'utf8')
-    expect(code).toMatch(/^import \{ define \} from "@qat\/core\/element";/)
-    expect(code).toContain('from "@qat/core"')
+    expect(code).toMatch(/^import \{ define \} from "@qatjs\/core\/element";/)
+    expect(code).toContain('from "@qatjs/core"')
     expect(code).not.toContain('function signal(')
     expect(code).toMatch(/css\("q-\w+", "\.counter\[q-\w+\]/)
     expect(existsSync(join(dist, 'index.js.map'))).toBe(true)

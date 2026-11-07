@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `@qat/core/deep/collections`: deep Map and Set. Importing it installs the handler; the compiler imports
+// `@qatjs/core/deep/collections`: deep Map and Set. Importing it installs the handler; the compiler imports
 // it when a `state` initializer is a Map/Set literal or constructor (DECISIONS: D9).
 import { KEYS, RAW, deep, own, raw, touch, track, useCollections } from './deep-proxy'
 import { batch } from './reactive'

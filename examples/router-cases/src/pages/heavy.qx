@@ -1,6 +1,6 @@
 // A page that costs something to build (3,000 rows), and logs when its setup, mount, effect and
 // cleanup run (globalThis.__trace), so the e2e tests can see what speculation runs before the click.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 
 const trace = (s: string) => ((globalThis as any).__trace ??= []).push(s)
 

@@ -1,4 +1,4 @@
-// A webpack 5 config as a React team writes it (written for qat migrate --config's coverage test:
+// A webpack 5 config as a React team writes it (written for qatjs migrate --config's coverage test:
 // the sections a real one has — entry, output, aliases, loaders, DefinePlugin, a dev proxy,
 // Module Federation, splitChunks — and two things Qat has no answer for).
 const path = require('path')

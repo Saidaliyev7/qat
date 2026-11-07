@@ -1,4 +1,4 @@
-// node_modules for the browser in `qat dev` (main spec §9): an import map over the project's
+// node_modules for the browser in `qatjs dev` (main spec §9): an import map over the project's
 // dependency graph. ESM packages are served as they are; CommonJS packages are pre-converted once
 // (esbuild, with splitting so shared code is not duplicated) and cached in node_modules/.qat/deps.
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
@@ -66,7 +66,7 @@ function isCJS(/** @type {string} */ dir, /** @type {any} */ pkg, /** @type {str
 
 /**
  * The project's packages: name → { dir, version, entries, cjs }. Walks `dependencies` (and the
- * dependencies and peers of each) from the project's package.json, and @qat/devtools when it is a
+ * dependencies and peers of each) from the project's package.json, and @qatjs/devtools when it is a
  * devDependency.
  */
 export function scanPackages(/** @type {string} */ root) {
@@ -90,8 +90,8 @@ export function scanPackages(/** @type {string} */ root) {
   }
   const pkg = read(join(root, 'package.json'))
   for (const d of Object.keys(pkg.dependencies ?? {})) visit(d, root)
-  // (@qat/devtools as a devDependency: `qat dev` serves it to the page, Phase 8 §6.3)
-  if (pkg.devDependencies?.['@qat/devtools']) visit('@qat/devtools', root)
+  // (@qatjs/devtools as a devDependency: `qatjs dev` serves it to the page, Phase 8 §6.3)
+  if (pkg.devDependencies?.['@qatjs/devtools']) visit('@qatjs/devtools', root)
   return pkgs
 }
 
@@ -199,7 +199,7 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
         for (const [spec, url] of Object.entries(map)) if (url === `/@deps/${id}.js`) delete map[spec]
       }
     if (Object.keys(entryPoints).length) await build({ entryPoints, ...options })
-    if (skipped.length) console.warn(`qat dev: not served to the browser (they need Node): ${skipped.join(', ')}`)
+    if (skipped.length) console.warn(`qatjs dev: not served to the browser (they need Node): ${skipped.join(', ')}`)
   }
   writeFileSync(metaFile, JSON.stringify({ stamp, map }))
   return map

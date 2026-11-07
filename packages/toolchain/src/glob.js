@@ -1,5 +1,5 @@
 // `import.meta.glob` (Phase 7b): a set of modules by pattern, expanded at transform time into plain
-// imports, the same way in `qat dev` (transform.js) and `qat compress` (a Rolldown plugin):
+// imports, the same way in `qatjs dev` (transform.js) and `qatjs compress` (a Rolldown plugin):
 //
 //   import.meta.glob('./pages/*.qx')                           { './pages/a.qx': () => import('./pages/a.qx'), … }
 //   import.meta.glob('./pages/*.qx', { eager: true })          { './pages/a.qx': <the module>, … }  (static imports)
@@ -208,7 +208,7 @@ export function matchesGlob(/** @type {{ patterns: string | string[] }[]} */ glo
   })
 }
 
-/** a Rolldown plugin: `import.meta.glob` in `qat compress` (after compress's own load) */
+/** a Rolldown plugin: `import.meta.glob` in `qatjs compress` (after compress's own load) */
 export function globPlugin(/** @type {{ root: string, onGlobs?: (file: string, globs: any[]) => void }} */ { root, onGlobs }) {
   return {
     name: 'qat:glob',
@@ -241,8 +241,8 @@ function sources(/** @type {string} */ root) {
 }
 
 /**
- * `glob.d.ts`: the record each literal pattern gives, from the files it matches now (`qat dev`,
- * `qat check` and `qat compress` write it when the app calls import.meta.glob). A pattern written
+ * `glob.d.ts`: the record each literal pattern gives, from the files it matches now (`qatjs dev`,
+ * `qatjs check` and `qatjs compress` write it when the app calls import.meta.glob). A pattern written
  * the same in two folders gets both folders' keys.
  * @param {string} root
  * @param {{ read?: (file: string) => string }} [options] `read`: a file's text (compress passes the

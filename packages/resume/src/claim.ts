@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 /**
- * The claim renderer and the boot of `@qat/resume` (see index.ts and packages/server/DESIGN.md §5).
+ * The claim renderer and the boot of `@qatjs/resume` (see index.ts and packages/server/DESIGN.md §5).
  * `later.ts` (prioritized resume, island) and `element.ts` (Declarative Shadow DOM) build on what
  * this module exports; they are separate entries, loaded only by the builds that use them.
  */
-import { type Renderer, dom, setRenderer } from '@qat/core'
-import { resumeLoads } from '@qat/load'
+import { type Renderer, dom, setRenderer } from '@qatjs/core'
+import { resumeLoads } from '@qatjs/load'
 
 type N = any
 /** a run of server siblings still to claim: from `n` up to `e` (exclusive; null: the parent's end) */

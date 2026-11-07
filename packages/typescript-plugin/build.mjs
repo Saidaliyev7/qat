@@ -7,7 +7,7 @@ await build({
   format: 'cjs',
   target: 'node20',
   outfile: 'dist/index.cjs',
-  external: ['typescript', 'oxc-parser', '@qat/compiler/qx-env.d.ts'],
+  external: ['typescript', 'oxc-parser', '@qatjs/compiler/qx-env.d.ts'],
   sourcemap: true,
   // the bundled compiler computes a default path from import.meta.url at load; give it one
   define: { 'import.meta.url': '__qat_url' },

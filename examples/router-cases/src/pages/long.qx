@@ -1,4 +1,4 @@
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 
 export default function Long() {
   globalThis.__longMounts = (globalThis.__longMounts ?? 0) + 1

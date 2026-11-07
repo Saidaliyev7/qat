@@ -1,5 +1,5 @@
 // <Progress>, <ProgressCircle> (qat/ui, 9b B2 wave 2), the .tsx twin of progress.qx: the same components, the same output.
-import { If, derived } from '@qat/core'
+import { If, derived } from '@qatjs/core'
 import './progress.css'
 
 /** a bar: `value` of `max` (100), or indeterminate without a value */

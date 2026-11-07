@@ -1,4 +1,4 @@
-// Every emitted file validates (Phase 7b, @qat/schemas): the shop (client, server and static
+// Every emitted file validates (Phase 7b, @qatjs/schemas): the shop (client, server and static
 // modes), the SSR example, the federation example (Qat, React and Angular remotes and the shell),
 // the docs site (the static adapter), one app under each deploy adapter (node with --static,
 // static, edge) and the bundle cases (in full, and as two audience builds) are built, and every
@@ -12,11 +12,11 @@ import { createServer, type Server } from 'node:http'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { CURRENT, readManifest, validate } from '@qat/schemas'
+import { CURRENT, readManifest, validate } from '@qatjs/schemas'
 import { devManifest } from '../src/federation.js'
 
 const repo = join(import.meta.dirname, '../../..')
-const bin = join(import.meta.dirname, '../bin/qat.js')
+const bin = join(import.meta.dirname, '../bin/qatjs.js')
 const out = join(import.meta.dirname, '.out/schemas')
 const examples = join(repo, 'examples')
 
@@ -47,15 +47,15 @@ const AUDIENCE: [RegExp, string] = [/^audience\.json$/, 'audience']
 /** the app's own JSON files: [output, path pattern, why it is not Qat's] */
 const OWN: [string, RegExp, string][] = [
   ['docs', /^assets\/search-[\w-]+\.json$/, "the docs site's search index, emitted by its own plugin (plugins/docs.js)"],
-  // (`qat federate`, B5: the standard Custom Elements Manifest, not a Qat format; custom-elements.test.ts validates it)
+  // (`qatjs federate`, B5: the standard Custom Elements Manifest, not a Qat format; custom-elements.test.ts validates it)
   ...['federation-widgets', 'federation-angular-widgets', 'federation-vue-widgets', 'federation-vue-dates', 'federation-ng-orders'].map((b): [string, RegExp, string] => [b, /^custom-elements\.json$/, 'the Custom Elements Manifest (schema 2.1.0)']),
 ]
 
 /** a small app with a route of each kind, built under each deploy adapter (package.json#qat.adapter) */
 const DEPLOY: Record<string, string> = {
   'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-  'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
-  'src/routes.js': "import { page, router } from '@qat/router'\nexport default router({\n  '/': page('./pages/home.qx', { mode: 'static' }),\n  '/now': page('./pages/home.qx', { mode: 'server' }),\n  '/p/:id': page('./pages/home.qx', { mode: 'static', paths: () => [{ id: 'a' }] }),\n  '/app': page('./pages/home.qx'),\n  '*': page('./pages/home.qx', { mode: 'static' }),\n})\n",
+  'src/main.js': "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+  'src/routes.js': "import { page, router } from '@qatjs/router'\nexport default router({\n  '/': page('./pages/home.qx', { mode: 'static' }),\n  '/now': page('./pages/home.qx', { mode: 'server' }),\n  '/p/:id': page('./pages/home.qx', { mode: 'static', paths: () => [{ id: 'a' }] }),\n  '/app': page('./pages/home.qx'),\n  '*': page('./pages/home.qx', { mode: 'static' }),\n})\n",
   'src/pages/home.qx': "export default function Home() {\n  let n = load(async () => 42, { cache: 'static' })\n  return <p>{n.data}</p>\n}\n",
 }
 
@@ -84,7 +84,7 @@ beforeAll(async () => {
   build('shop-static', shop, [], { QAT_MODE: 'static' })
   build('ssr', join(examples, 'ssr'))
   build('docs', join(examples, 'docs'))
-  // the deploy adapters (under examples/ssr: its node_modules has qat, @qat/router and @qat/load)
+  // the deploy adapters (under examples/ssr: its node_modules has qat, @qatjs/router and @qatjs/load)
   for (const adapter of ['node', 'static', 'edge']) {
     const app = join(examples, 'ssr/.out/schemas-deploy-' + adapter)
     rmSync(app, { recursive: true, force: true })
@@ -120,7 +120,7 @@ beforeAll(async () => {
   )
   const shellOut = join(out, 'federation-shell')
   await new Promise((resolve, reject) =>
-    spawn(process.execPath, [bin, 'federate', join(fed, 'shell'), '--out', shellOut], { stdio: 'pipe' }).on('exit', (code) => (code ? reject(new Error('qat federate shell: ' + code)) : resolve(code))),
+    spawn(process.execPath, [bin, 'federate', join(fed, 'shell'), '--out', shellOut], { stdio: 'pipe' }).on('exit', (code) => (code ? reject(new Error('qatjs federate shell: ' + code)) : resolve(code))),
   )
   builds['federation-shell'] = [shellOut, join(fed, 'shell')]
   // the bundle cases: in full, and `--audience officer --audience admin` (dist/officer/, dist/admin/)
@@ -213,7 +213,7 @@ describe('every JSON file in the outputs', () => {
     expect(core.removed.length).toBeGreaterThan(0)
   })
 
-  it('the dev form of qat.json (qat dev) is the same format', () => {
+  it('the dev form of qat.json (qatjs dev) is the same format', () => {
     const m = devManifest(join(examples, 'federation/payments'), { name: 'payments', framework: 'qat', exposes: { './routes': './src/routes.js' }, env: ['PUBLIC_API_URL'] }, { origin: 'http://localhost:5174', imports: {} })
     expect(validate(m)).toEqual([])
   })
@@ -248,8 +248,8 @@ describe('the readers take the unversioned form and the new one', () => {
     const files: Record<string, string> = {
       'package.json': JSON.stringify({ name: 'schemas-cache', private: true, type: 'module' }),
       'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-      'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
-      'src/routes.js': "import { page, router } from '@qat/router'\nexport default router({\n  '/': page('./pages/price.qx', { mode: 'static' }),\n  '/p/:id': page('./pages/price.qx', { mode: 'server' }),\n})\n",
+      'src/main.js': "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+      'src/routes.js': "import { page, router } from '@qatjs/router'\nexport default router({\n  '/': page('./pages/price.qx', { mode: 'static' }),\n  '/p/:id': page('./pages/price.qx', { mode: 'server' }),\n})\n",
       'src/pages/price.qx': "export default function Price() {\n  let price = load(() => Promise.resolve('fetched'), { key: ['price'], cache: 'static', stream: 'critical' })\n  return <p id=\"price\">{price.data}</p>\n}\n",
     }
     for (const [f, text] of Object.entries(files)) mkdirSync(join(app, f, '..'), { recursive: true }), writeFileSync(join(app, f), text)

@@ -1,4 +1,4 @@
-// `qat preview`: a prerendered directory serves its own index.html, any other path the app's;
+// `qatjs preview`: a prerendered directory serves its own index.html, any other path the app's;
 // hashed files are immutable; text and .wasm are gzipped when the client accepts it.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
@@ -37,7 +37,7 @@ afterAll(async () => {
   rmSync(root, { recursive: true, force: true })
 })
 
-describe('qat preview', () => {
+describe('qatjs preview', () => {
   it('a directory with an index.html serves it (with or without the slash); other paths get the app', async () => {
     expect(String((await get('/guide')).body)).toBe('<p>guide, prerendered</p>')
     expect(String((await get('/guide/')).body)).toBe('<p>guide, prerendered</p>')

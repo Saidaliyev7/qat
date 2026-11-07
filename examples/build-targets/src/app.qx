@@ -5,7 +5,7 @@ import { primes } from './primes.ts'
 const widgets = import.meta.glob('./widgets/*.qx', { eager: true, import: 'default' })
 // lazy: a function per file, called when the note is opened (`?raw`: the file's text)
 const notes = import.meta.glob('./notes/*.md', { query: '?raw', import: 'default' })
-// lazy modules: loaded on demand, each its own chunk in `qat compress`
+// lazy modules: loaded on demand, each its own chunk in `qatjs compress`
 const shapes = import.meta.glob('./shapes/*.ts')
 
 export default function App() {

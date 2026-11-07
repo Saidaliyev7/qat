@@ -1,5 +1,5 @@
 /**
- * @qat/compiler — compiles `.qx` (SPEC.md) to readable ESM with a source map.
+ * @qatjs/compiler — compiles `.qx` (SPEC.md) to readable ESM with a source map.
  *
  * Pipeline: scan (same-length placeholders for .qx syntax) → oxc parse → block restructuring →
  * scope analysis → script transforms (macros, references, lints, TS erasure) → JSX codegen → print
@@ -70,13 +70,13 @@ export interface CompileResult {
     usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean; attrs: { key: string; start: number; end: number }[] }[]
     /** with `graph: true`: what each state, derived, load and prop of each component is read by */
     graph?: ComponentGraph[]
-    /** with `boundary: true`: what matters when a route renders the file on the server (`qat check`) */
+    /** with `boundary: true`: what matters when a route renders the file on the server (`qatjs check`) */
     boundary?: BoundaryFacts
-    /** what `qat compress` reads beyond imports: package calls with constant arguments, `t()` keys, links (facts.ts) */
+    /** what `qatjs compress` reads beyond imports: package calls with constant arguments, `t()` keys, links (facts.ts) */
     facts?: BundleFacts
-    /** the file's `invariant()` rules, when it has any (9c B6: what `qat check --explore` reports on) */
+    /** the file's `invariant()` rules, when it has any (9c B6: what `qatjs check --explore` reports on) */
     invariants?: Invariant[]
-    /** 10b B6: each `derived` collection chain — whether it runs in delta mode, and why (`qat check --suggest`) */
+    /** 10b B6: each `derived` collection chain — whether it runs in delta mode, and why (`qatjs check --suggest`) */
     incremental?: { name: string; line: number; col: number; applied: boolean; reason: string }[]
     /** the Phase 10a output optimizations this file used, when any (the do-not-touch gate's list) */
     optimized?: string[]
@@ -205,7 +205,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   for (const entry of ctx.sideEffectImports) header.push(gen(`import '${entry}'\n`, 0))
   const register = css !== null && !options.extractCss
   // dev: the HMR client registers the sheet, so an edit to <style> replaces it in place
-  if (register && options.hmr) header.push(gen(`import { hot as _hot$css } from '/@qat/hmr.js'\n`, 0))
+  if (register && options.hmr) header.push(gen(`import { hot as _hot$css } from '/@qatjs/hmr.js'\n`, 0))
   else if (register) header.push(gen(`import { css as _css$ } from '${ENTRY.style}'\n`, 0))
   for (const h of ctx.hoisted) header.push(gen(h + '\n', 0))
   if (register) header.push(gen(`${options.hmr ? '_hot$css.css' : '_css$'}(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, cssAt))

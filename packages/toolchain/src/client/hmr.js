@@ -1,13 +1,13 @@
-// The qat dev client (served at /@qat/hmr.js, never part of dist/): the error overlay and HMR
+// The qatjs dev client (served at /@qatjs/hmr.js, never part of dist/): the error overlay and HMR
 // (additions §2, fix prompt B10/B11). The compiler's dev output calls `hot.*`; the server decides
 // the update kind and sends it over the WebSocket.
 //
 // Federation (Phase 4 addition): one client per page. A remote's modules import its own server's
-// /@qat/hmr.js; that instance hands everything to the first one loaded (the shell's), so there is
+// /@qatjs/hmr.js; that instance hands everything to the first one loaded (the shell's), so there is
 // one registry and one swap mechanism over the one shared runtime. The client connects to its own
 // server and to every remote whose manifest is in dev form (`hmr`); keys of a remote's files are
 // prefixed with its name (B10), so two remotes' `button.qx` never collide.
-import { SIG, batch, component, computed, dom, dynamic, effect, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } from '@qat/core'
+import { SIG, batch, component, computed, dom, dynamic, effect, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } from '@qatjs/core'
 
 /** the page's globals this client shares with other instances and packages */
 const G = /** @type {any} */ (globalThis)
@@ -62,14 +62,14 @@ G.__qat_invariant ??= (/** @type {() => unknown} */ rule, /** @type {string} */ 
   })
 }
 /**
- * @qat/devtools (Phase 8 §6.3): every state, store, load, form, handler and bound node, named by
- * its graph id, is told to `globalThis.__qat_dev_reg` — queued until @qat/devtools takes it over
- * (`qat dev` loads it before the app when the app has it).
+ * @qatjs/devtools (Phase 8 §6.3): every state, store, load, form, handler and bound node, named by
+ * its graph id, is told to `globalThis.__qat_dev_reg` — queued until @qatjs/devtools takes it over
+ * (`qatjs dev` loads it before the app when the app has it).
  *
  * The queue is kept only while something can still take it over (D216): at most `QUEUE` entries,
  * until the first tick after the page's load (every module script of the page has run by then, so
- * @qat/devtools has, if the app has it). Then, with nothing attached, it is dropped and the
- * registrations stop (`__qat_dev_reg` is `false`); @qat/devtools attached later takes only those
+ * @qatjs/devtools has, if the app has it). Then, with nothing attached, it is dropped and the
+ * registrations stop (`__qat_dev_reg` is `false`); @qatjs/devtools attached later takes only those
  * made after it.
  */
 const QUEUE = 10_000
@@ -87,7 +87,7 @@ const tell = (/** @type {string} */ method, /** @type {any[]} */ ...args) => {
     typeof document === 'undefined' || document.readyState === 'complete' ? close() : addEventListener('load', close, { once: true })
   }
 }
-/** the dev client's instance as @qat/devtools names it: its graph id and the URL it was created at */
+/** the dev client's instance as @qatjs/devtools names it: its graph id and the URL it was created at */
 const instRef = (/** @type {any} */ inst) => inst && { ref: inst, id: graphId(`${inst.rec.file}#${inst.rec.name}`), at: inst.at }
 /** a file's key: `<remote>:` (a federation remote's file, by its origin) + its path */
 const base = (/** @type {string} */ url) => bases.get(url) ?? fileKey(url)
@@ -226,9 +226,9 @@ const own = {
     tell('add', 'store', graphId(base(url) + '#' + name), s, instRef(current), def)
     return s
   },
-  /** a component's load, by name (@qat/devtools: the load cache by graph id) */
+  /** a component's load, by name (@qatjs/devtools: the load cache by graph id) */
   l(/** @type {string} */ name, /** @type {any} */ create, /** @type {any} */ fn, /** @type {any} */ options) {
-    // (@qat/devtools wraps its function: a restore answers it, a response is attributed to its event)
+    // (@qatjs/devtools wraps its function: a restore answers it, a response is attributed to its event)
     const r = G.__qat_dev_reg
     const w = r && !Array.isArray(r) && r.lf && typeof fn === 'function' ? r.lf(fn) : null
     const l = create(w ? w.fn : fn, options)
@@ -241,12 +241,12 @@ const own = {
     if (current) tell('add', kind, `${graphId(`${current.rec.file}#${current.rec.name}`)}.${name}`, v, instRef(current))
     return v
   },
-  /** a handler, by its graph id (@qat/devtools: which handler wrote a signal) */
+  /** a handler, by its graph id (@qatjs/devtools: which handler wrote a signal) */
   h(/** @type {string} */ url, /** @type {string} */ id, /** @type {any} */ fn) {
     const r = G.__qat_dev_reg
     return r && !Array.isArray(r) ? r.h(graphId(base(url)) + '#' + id, fn) : fn
   },
-  /** a route's load in routes.js, by the route's graph id (@qat/devtools: snapshot and restore) */
+  /** a route's load in routes.js, by the route's graph id (@qatjs/devtools: snapshot and restore) */
   rl(/** @type {string} */ url, /** @type {string} */ id, /** @type {any} */ fn) {
     const r = G.__qat_dev_reg
     return r && !Array.isArray(r) && r.rl ? r.rl(graphId(base(url)) + '#' + id, fn) : fn
@@ -261,7 +261,7 @@ const own = {
     const r = G.__qat_dev_reg
     return r && !Array.isArray(r) && r.w ? r.w(a, v) : v
   },
-  /** a t() call's text with its key and place (@qat/core/i18n): what the devtools' key overlay shows */
+  /** a t() call's text with its key and place (@qatjs/core/i18n): what the devtools' key overlay shows */
   tk(/** @type {string} */ at, /** @type {string | null} */ key, /** @type {string} */ value) {
     if (key) {
       const by = words.get(value) ?? new Map()
@@ -358,7 +358,7 @@ function keyed(/** @type {any} */ key, /** @type {string} */ tag, /** @type {any
 
 // ---------------------------------------------------------------- __qat.explain (dev only)
 
-/** a secret (@qat/core/secret): a wrapper that serializes as `[secret]` */
+/** a secret (@qatjs/core/secret): a wrapper that serializes as `[secret]` */
 const isSecret = (/** @type {any} */ v) => {
   try {
     return typeof v === 'object' && typeof v.toJSON === 'function' && v.toJSON() === '[secret]'
@@ -373,7 +373,7 @@ const isSecret = (/** @type {any} */ v) => {
  */
 function summary(/** @type {any} */ v, depth = 0) {
   if (v == null || typeof v === 'boolean' || typeof v === 'number') return v
-  // (a secret, @qat/core/secret: shown locked, never its value — 13.1)
+  // (a secret, @qatjs/core/secret: shown locked, never its value — 13.1)
   if (isSecret(v)) return '🔒 secret'
   if (typeof v === 'string') return v.length > 80 ? v.slice(0, 77) + '…' : v
   if (typeof v === 'function') return v.set ? summary(untrack(v), depth) : '[function]'
@@ -385,8 +385,8 @@ function summary(/** @type {any} */ v, depth = 0) {
 
 /**
  * A runtime key as the program graph's id (additions §6.3): `/src/cart.qx#Cart` → `src/cart.qx#Cart`
- * (a federation remote's `payments:/src/…` → `payments:src/…`, as @qat/graph's merge() names it).
- * So `__qat.explain()` and .qat/graph.json (`@qat/graph`, `qat graph`) join by id.
+ * (a federation remote's `payments:/src/…` → `payments:src/…`, as @qatjs/graph's merge() names it).
+ * So `__qat.explain()` and .qat/graph.json (`@qatjs/graph`, `qatjs graph`) join by id.
  */
 const graphId = (/** @type {string} */ key) => key.replace(/^((?:[\w-]+:)?)\//, '$1')
 
@@ -460,7 +460,7 @@ let prodAsked = 0
 async function production() {
   const n = ++prodAsked
   try {
-    const v = await (await fetch(`/@qat/prod?path=${encodeURIComponent(location.pathname)}`)).json()
+    const v = await (await fetch(`/@qatjs/prod?path=${encodeURIComponent(location.pathname)}`)).json()
     if (n !== prodAsked || v.error) return
     G.__qat_prod = v
     badge(v)
@@ -677,11 +677,11 @@ if (!primary) {
     overlay,
     HMR,
     connect,
-    // (what the devtools read, `qat dev --devtools` or the extension: dev only, never in a build)
+    // (what the devtools read, `qatjs dev --devtools` or the extension: dev only, never in a build)
     dev: { instances, owners, modules, graphId, summary, words, qat: { SIG, computed, dom, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } },
   }
   G.__qat_devtools_agent?.attach?.(G.__qat_hmr_client)
-  // this server, then every remote served by `qat dev` (federate() ran before the app's modules)
+  // this server, then every remote served by `qatjs dev` (federate() ran before the app's modules)
   connect(`${new URL(import.meta.url).protocol === 'https:' ? 'wss' : 'ws'}://${new URL(import.meta.url).host}/__qat/hmr`)
   for (const r of /** @type {any[]} */ (Object.values(G.__qat_federation ?? {}))) if (r.dev && r.hmr) connect(r.hmr)
   let why = null

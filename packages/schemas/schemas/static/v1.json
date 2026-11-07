@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/static/v1.json",
-  "title": "static.json (what qat compress --static prerendered)",
-  "description": "The deploy adapter (`package.json#qat.adapter`) and, for `qat compress --static` or the static adapter, every page rendered at build with its file in dist/ (the '*' page is dist/404.html, status 404), the routes not prerendered and why, the shell a host serves for the rest (null: none needed), and the sitemap. Written into dist/ for deploy tooling and tests; `qat preview` reads `shell`.",
+  "title": "static.json (what qatjs compress --static prerendered)",
+  "description": "The deploy adapter (`package.json#qat.adapter`) and, for `qatjs compress --static` or the static adapter, every page rendered at build with its file in dist/ (the '*' page is dist/404.html, status 404), the routes not prerendered and why, the shell a host serves for the rest (null: none needed), and the sitemap. Written into dist/ for deploy tooling and tests; `qatjs preview` reads `shell`.",
   "type": "object",
   "required": ["$schema", "version", "adapter", "pages", "skipped", "shell", "sitemap"],
   "additionalProperties": false,

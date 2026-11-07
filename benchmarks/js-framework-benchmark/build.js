@@ -1,5 +1,5 @@
 // Builds each implementation into build/<framework>/ (minified production bundles). The Qat apps get
-// the core `qat compress` would ship them (core trimming, additions §6.2): a first pass reads what
+// the core `qatjs compress` would ship them (core trimming, additions §6.2): a first pass reads what
 // they use of the runtime, the build then takes the core from qat/dist/units with only those units
 // (`--full-core`: the whole core, as before).
 import { transformAsync } from '@babel/core'
@@ -20,13 +20,13 @@ const solid = {
     })
   },
 }
-// .qx (Phase 2) and Qat .tsx (Phase 2b) files are compiled by @qat/compiler (`options`: more
+// .qx (Phase 2) and Qat .tsx (Phase 2b) files are compiled by @qatjs/compiler (`options`: more
 // compile options — qat-qx-10a-off turns every Phase 10a output optimization off)
 const qxWith = (options = {}) => ({
   name: 'qx',
   setup(b) {
     b.onLoad({ filter: /\.(qx|tsx)$/ }, async (args) => {
-      const { compile } = await import('@qat/compiler')
+      const { compile } = await import('@qatjs/compiler')
       const r = compile(readFileSync(args.path, 'utf8'), { filename: args.path, ...options })
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
       if (errors.length) return { errors: errors.map((d) => ({ text: `${d.code} ${d.message}`, location: { file: args.path, line: d.line, column: d.col - 1 } })) }
@@ -51,7 +51,7 @@ let scan = null
 const units = (define) => ({
   name: 'qat-units',
   setup(b) {
-    b.onResolve({ filter: /^@qat\/core(\/.*)?$/ }, (args) => (cat.exports[args.path] ? { path: cat.exports[args.path] } : undefined))
+    b.onResolve({ filter: /^@qatjs\/core(\/.*)?$/ }, (args) => (cat.exports[args.path] ? { path: cat.exports[args.path] } : undefined))
     b.initialOptions.define = { ...b.initialOptions.define, ...define }
   },
 })

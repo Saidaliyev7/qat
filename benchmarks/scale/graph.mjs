@@ -8,8 +8,8 @@
 //              transform's path);
 //   size     — graph.json's nodes and edges, and the route slices' sizes (gzip).
 //   slices   — (--only slices) the files each build writes for the graph and its time, in process (D207)
-//   stages   — (--only stages) the graph's work by stage (QAT_GRAPH_TIMES=1), per toolchain: --bins name=bin/qat.js,…
-//   node graph.mjs --base <bin/qat.js of the checkout to compare with> [--runs 5] [--label phase-8-b1] [--only compress|dev|size|slices]
+//   stages   — (--only stages) the graph's work by stage (QAT_GRAPH_TIMES=1), per toolchain: --bins name=bin/qatjs.js,…
+//   node graph.mjs --base <bin/qatjs.js of the checkout to compare with> [--runs 5] [--label phase-8-b1] [--only compress|dev|size|slices]
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,7 +18,7 @@ import { gzipSync } from 'node:zlib'
 const here = import.meta.dirname
 const app = join(here, 'app')
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
-const qat = join(here, '../../packages/toolchain/bin/qat.js')
+const qat = join(here, '../../packages/toolchain/bin/qatjs.js')
 const base = arg('--base', null)
 const RUNS = Number(arg('--runs', 5))
 const label = arg('--label', null)
@@ -29,7 +29,7 @@ const out = { runs: RUNS }
 execFileSync(process.execPath, [join(here, 'generate.js')], { stdio: 'ignore' })
 
 if (!only || only === 'compress') {
-  if (!base) throw new Error('graph.mjs: --base <bin/qat.js> (a checkout without the program graph, built) to compare with')
+  if (!base) throw new Error('graph.mjs: --base <bin/qatjs.js> (a checkout without the program graph, built) to compare with')
   /** one build: the time compress reports, in ms (to the ms: `result.ms` through --json is not printed, so the line's two decimals and the process's wall time) */
   const build = (bin, flags = []) => {
     const t0 = performance.now()
@@ -74,8 +74,8 @@ if (!only || only === 'compress') {
 }
 
 if (!only || only === 'dev') {
-  const { compile, compileRoutes, moduleGraph } = await import('@qat/compiler')
-  const { devGraph } = await import('@qat/toolchain/src/program-graph.js').catch(() => import(join(here, '../../packages/toolchain/src/program-graph.js')))
+  const { compile, compileRoutes, moduleGraph } = await import('@qatjs/compiler')
+  const { devGraph } = await import('@qatjs/toolchain/src/program-graph.js').catch(() => import(join(here, '../../packages/toolchain/src/program-graph.js')))
   const FILES = ['src/components/c0.qx', 'src/components/c150.qx', 'src/components/c299.qx', 'src/pages/p1.qx', 'src/pages/p500.qx', 'src/layouts/main.qx', 'src/stores/session.js', 'src/routes.js']
   // the whole app's graph first (dev's after the first page and a navigation or two)
   const g = devGraph(app, { wait: 1e9 })
@@ -186,7 +186,7 @@ if (only === 'slices') {
 }
 
 if (only === 'stages') {
-  // (Phase 8 close-out) the graph's work by stage, per toolchain (`--bins name=bin/qat.js,…`; default:
+  // (Phase 8 close-out) the graph's work by stage, per toolchain (`--bins name=bin/qatjs.js,…`; default:
   // this one), interleaved: compress with QAT_GRAPH_TIMES=1 prints the main thread's part, its wait for
   // the worker and the worker's stages (bundle/program.js); clean, no change, one file (a store edit
   // that keeps its interface, one that adds a field, the shared header), the median of RUNS per stage
@@ -195,7 +195,7 @@ if (only === 'stages') {
     const t0 = performance.now()
     const p = spawnSync(process.execPath, [bin, 'compress', app, ...flags], { encoding: 'utf8', maxBuffer: 64 << 20, env: { ...process.env, QAT_GRAPH_TIMES: '1' } })
     if (p.status) throw new Error(p.stderr)
-    const line = /qat compress: graph times (\{.*\})/.exec(p.stderr)?.[1]
+    const line = /qatjs compress: graph times (\{.*\})/.exec(p.stderr)?.[1]
     return { total: Math.round(Number(/in ([\d.]+) s/.exec(p.stdout)?.[1]) * 1000), wall: Math.round(performance.now() - t0), ...(line ? JSON.parse(line) : {}) }
   }
   const edit = (file, from, to) => {

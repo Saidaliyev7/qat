@@ -1,5 +1,5 @@
 // Where the permit form's handler navigates: the application it filed, by reference number.
-import { Head } from '@qat/head'
+import { Head } from '@qatjs/head'
 
 export default function Applied(props: { data: { name: string; permit: string; age: number } | null }) {
   return (

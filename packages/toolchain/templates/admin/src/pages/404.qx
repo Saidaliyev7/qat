@@ -1,5 +1,5 @@
-import { Head } from '@qat/head'
-import { t } from '@qat/core/i18n'
+import { Head } from '@qatjs/head'
+import { t } from '@qatjs/core/i18n'
 
 export default function NotFound() {
   return (

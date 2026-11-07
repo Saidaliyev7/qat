@@ -1,4 +1,4 @@
-// Speculative navigation (additions §6.2, `@qat/router/speculate`): `/fast/:id` is speculated, `/slow/:id`
+// Speculative navigation (additions §6.2, `@qatjs/router/speculate`): `/fast/:id` is speculated, `/slow/:id`
 // is the same page without it. The page logs its setup, mount, effect and cleanup in __trace; the
 // route load logs its calls in __loads.
 import { expect, test } from '@playwright/test'

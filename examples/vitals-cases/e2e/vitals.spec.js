@@ -1,4 +1,4 @@
-// @qat/vitals in Chrome (Phase 7a): the beacons a two-route visit sends, their shape, and the
+// @qatjs/vitals in Chrome (Phase 7a): the beacons a two-route visit sends, their shape, and the
 // same-origin rule.
 import { expect, test } from '@playwright/test'
 
@@ -67,7 +67,7 @@ test('a cross-origin endpoint throws at setup; a same-origin URL does not', asyn
         return e.message
       }
     }, endpoint)
-  expect(await tryEndpoint('https://collector.example/vitals')).toBe('@qat/vitals: the endpoint must be same-origin: https://collector.example/vitals')
+  expect(await tryEndpoint('https://collector.example/vitals')).toBe('@qatjs/vitals: the endpoint must be same-origin: https://collector.example/vitals')
   expect(await tryEndpoint('//collector.example/vitals')).toMatch(/must be same-origin/)
   expect(await tryEndpoint(new URL('/vitals', page.url()).href)).toBe('ok')
 })

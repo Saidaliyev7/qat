@@ -1,5 +1,5 @@
 // <Listbox> (qat/ui, 9b B2), the .tsx twin of listbox.qx: the same component, the same output.
-import { For, If, derived, effect, mount, withModifiers } from '@qat/core'
+import { For, If, derived, effect, mount, withModifiers } from '@qatjs/core'
 import { float, say } from '../_core/core.ts'
 import '../_core/core.css'
 import '../menu/menu.css'

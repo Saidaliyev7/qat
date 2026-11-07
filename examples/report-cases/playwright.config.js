@@ -3,11 +3,11 @@ import { freePort } from '../../scripts/test/free-port.mjs'
 
 const port = freePort('report-cases')
 
-// QAT_SERVER=dev (default): `qat dev --devtools` (inline source maps, report() in the page);
-// =preview: dist/ from `qat compress --sourcemap` (its .map files beside the chunks).
+// QAT_SERVER=dev (default): `qatjs dev --devtools` (inline source maps, report() in the page);
+// =preview: dist/ from `qatjs compress --sourcemap` (its .map files beside the chunks).
 const servers = {
-  dev: { command: `node ../../packages/toolchain/bin/qat.js dev . --port ${port} --devtools`, port },
-  preview: { command: `node ../../packages/toolchain/bin/qat.js compress . --sourcemap && node ../../packages/toolchain/bin/qat.js preview . --port ${port}`, port },
+  dev: { command: `node ../../packages/toolchain/bin/qatjs.js dev . --port ${port} --devtools`, port },
+  preview: { command: `node ../../packages/toolchain/bin/qatjs.js compress . --sourcemap && node ../../packages/toolchain/bin/qatjs.js preview . --port ${port}`, port },
 }
 const s = servers[process.env.QAT_SERVER ?? 'dev']
 

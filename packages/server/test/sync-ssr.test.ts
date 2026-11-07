@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// @qat/core/sync on a server-rendered route (Phase 12 B1, D312): the server's shared() mirrors the relay,
+// @qatjs/core/sync on a server-rendered route (Phase 12 B1, D312): the server's shared() mirrors the relay,
 // withSync seeds the page with the room's log and keeps it out of shared caches, and the browser,
 // starting from the seed, resumes the server's nodes — none is made again.
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -13,17 +13,17 @@ afterEach(() => {
   delete (globalThis as any).__qat_sync_read
 })
 
-describe('@qat/core/sync, server-rendered', () => {
+describe('@qatjs/core/sync, server-rendered', () => {
   it('rendered from the relay, seeded, private; resumed without a node made again', async () => {
     const r = relay()
     r.join('todos', { send() {}, close() {} }).message(JSON.stringify(['j', 1, 0, [['1.a', 1, '0.', '', { text: 'Milk', done: false }], ['2.a', 1, '0.', '1.a', { text: 'Bread', done: true }]], 'a']))
     await tick(10)
     const f = build({
       'a.qx': `import { todos } from './todos.js'\nexport default function A() { return <ul>{for (const t of todos)}<li key={t} class:done={t.done}>{t.text}</li>{/for}</ul> }`,
-      'todos.js': `import { shared } from '@qat/core/sync'\nexport const todos = shared([], { room: 'todos' })\n`,
+      'todos.js': `import { shared } from '@qatjs/core/sync'\nexport const todos = shared([], { room: 'todos' })\n`,
     })
     vi.resetModules()
-    const server = await import('@qat/server')
+    const server = await import('@qatjs/server')
     // (as a server's own entry: the app imported first, its shared() made before withSync; no socket on a server)
     const ws = (globalThis as any).WebSocket
     ;(globalThis as any).WebSocket = undefined

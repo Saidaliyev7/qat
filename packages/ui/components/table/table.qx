@@ -9,7 +9,7 @@
 //
 //   <Table label="Orders" columns={[{ key: 'id', label: 'Order', mono: true }, { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true }]}
 //          rows={orders} rowKey={(o) => o.id} selectable bind:selected={picked} actions={(o) => <Button label="Edit" … />} />
-import type { QatNode } from '@qat/core'
+import type { QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import './table.css'
 import { say } from '../_core/core.ts'

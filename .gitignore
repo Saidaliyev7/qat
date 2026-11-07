@@ -27,7 +27,7 @@ examples/shop/playwright-report
 examples/shop/src/routes.d.ts
 examples/shop/.out
 examples/federation/*/dist
-# (written by qat check from the remotes' custom-elements.json, which needs them served)
+# (written by qatjs check from the remotes' custom-elements.json, which needs them served)
 examples/federation/shell/remotes.d.ts
 examples/federation/test-results
 examples/plugins/test-results
@@ -86,7 +86,7 @@ examples/shop/src/ui/theme
 packages/devtools/test/.out
 packages/test/test/.out
 
-# a local build profile (qat dev --count, 10b B4): the app's own data
+# a local build profile (qatjs dev --count, 10b B4): the app's own data
 qat.profile.json
 examples/sync/test-results
 examples/vault-notes/src/ui

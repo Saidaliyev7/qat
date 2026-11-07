@@ -18,12 +18,12 @@
 //
 //   const report = await explore(Save, { mock: { api } })
 //   const report = await explore({ load: async () => (vi.resetModules(), (await import('./save.qx')).default) }, { mock: async () => ({ api: (await import('./api.js')).api }) })
-import { untrack } from '@qat/core'
+import { untrack } from '@qatjs/core'
 import { render, normalize } from './index.js'
 import { broken, keyOf, rules, state } from './rules.js'
 
 /** @type {any} */ let devtools = null
-await import('@qat/devtools').then(
+await import('@qatjs/devtools').then(
   (m) => (devtools = m),
   () => {},
 )
@@ -44,9 +44,9 @@ const platform = { fetch: G.fetch, XMLHttpRequest: G.XMLHttpRequest, WebSocket: 
 const refuse = (/** @type {string} */ what) => (strays.push(what), new TypeError(`explore: ${what} outside a run, not sent`))
 if (platform.fetch)
   G.fetch = function (/** @type {any} */ input, /** @type {any} */ init) {
-    // (@qat/core/i18n's dev catalog, `/@qat/i18n/en.json`: the framework's own, answered here from the
-    // catalogs qat test compiled — empty without — never sent, whether a run is on or not)
-    const cat = /\/@qat\/i18n\/([\w-]+)\.json$/.exec(String(input?.url ?? input))
+    // (@qatjs/core/i18n's dev catalog, `/@qatjs/i18n/en.json`: the framework's own, answered here from the
+    // catalogs qatjs test compiled — empty without — never sent, whether a run is on or not)
+    const cat = /\/@qatjs\/i18n\/([\w-]+)\.json$/.exec(String(input?.url ?? input))
     if (cat && (net || state.exploring)) return Promise.resolve(new Response(JSON.stringify({ locale: cat[1], messages: G.__qat_test_catalogs?.[cat[1]] ?? {} }), { headers: { 'content-type': 'application/json' } }))
     if (net) return net.fetch(input, init)
     if (state.exploring) return Promise.reject(refuse(`fetch ${String(input?.url ?? input)}`))
@@ -60,7 +60,7 @@ for (const k of /** @type {const} */ (['XMLHttpRequest', 'WebSocket', 'EventSour
       return new platform[k](...a)
     }
 /**
- * Load the component to explore (`qat check --explore`'s spec does): a request its modules make as
+ * Load the component to explore (`qatjs check --explore`'s spec does): a request its modules make as
  * they load is refused and recorded, and the exploration that follows stops on it — QX-EXPLORE-UNMOCKED.
  * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
  */
@@ -76,8 +76,8 @@ export async function loading(fn) {
 const real = { setTimeout: G.setTimeout, clearTimeout: G.clearTimeout, setInterval: G.setInterval, clearInterval: G.clearInterval, now: Date.now, raf: G.requestAnimationFrame, caf: G.cancelAnimationFrame, ric: G.requestIdleCallback, cic: G.cancelIdleCallback, immediate: G.setImmediate }
 const T0 = 1_767_225_600_000 // (2026-01-01: every run starts at the same time)
 const SELF = new URL(import.meta.url).pathname
-/** a stack frame of an instrument (its timers are not the app's): @qat/devtools, qat/test's own sources */
-const TOOL = /[\\/](?:@qat[\\/])?devtools[\\/](?:src|dist)[\\/]|[\\/](?:packages|@qat)[\\/]test[\\/]src[\\/]/
+/** a stack frame of an instrument (its timers are not the app's): @qatjs/devtools, qat/test's own sources */
+const TOOL = /[\\/](?:@qatjs[\\/])?devtools[\\/](?:src|dist)[\\/]|[\\/](?:packages|@qatjs)[\\/]test[\\/]src[\\/]/
 
 /**
  * @typedef {{ kind: string, event?: string, target?: string, value?: unknown, key?: string, load?: string, outcome?: string, nth?: number, ms?: number, handler?: string }} Step
@@ -182,7 +182,7 @@ class Session {
       return id
     }
     const drop = (/** @type {any} */ id, /** @type {Function} */ platform) => (this.timers.some((t) => t.id === id) ? void (this.timers = this.timers.filter((t) => t.id !== id)) : platform(id))
-    // The clock is the app's: the timers the instruments set — @qat/devtools (its per-event
+    // The clock is the app's: the timers the instruments set — @qatjs/devtools (its per-event
     // context, cleared on the next tick), qat/test — run on the real one. A tool's timer caught here
     // would never fire, and what it guards would stay set for every later run (9c's case 07).
     // (the caller: the first frame outside this file — a handler runs under qat/test's own frames, so
@@ -408,7 +408,7 @@ class Session {
         c.status = 'done'
         const answers = this.o.answers ?? {}
         // (`through`: an ok is what the app's own function returns, called now — the order is the
-        // explorer's, the value the app's; qat check --explore answers so, 14 D Q10)
+        // explorer's, the value the app's; qatjs check --explore answers so, 14 D Q10)
         if (s.outcome === 'ok' && !(c.name in answers) && this.o.through && c.real) Promise.resolve().then(() => c.real?.(...c.args)).then(c.resolve, c.reject)
         else if (s.outcome === 'ok') c.resolve(typeof answers[c.name] === 'function' ? answers[c.name](c.args, c.n) : (answers[c.name] ?? null))
         else if (s.outcome === 'error') c.reject(Object.assign(new Error(`explore: ${c.name} failed`), { status: 500 }))
@@ -783,7 +783,7 @@ export async function replay(/** @type {any} */ target, /** @type {{ steps: Step
   }
 }
 
-/** a finding as a sequence (v1): what qat replay opens, and the generated test replays */
+/** a finding as a sequence (v1): what qatjs replay opens, and the generated test replays */
 export function toSequence(/** @type {Finding} */ f, /** @type {string} */ url = 'http://localhost/') {
   return { $schema: 'https://qat.dev/schema/sequence/v1.json', version: 1, start: null, url, steps: f.sequence.map((s, i) => ({ at: i * 100, ...s })), expect: { invariant: { message: f.message, where: f.where } } }
 }

@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/report-sentry` (Phase 9a B5): errors no `{try}` caught, to Sentry, with each frame at its
- * `.qx` line (@qat/stack) — no Sentry SDK, its envelope endpoint directly.
+ * `@qatjs/report-sentry` (Phase 9a B5): errors no `{try}` caught, to Sentry, with each frame at its
+ * `.qx` line (@qatjs/stack) — no Sentry SDK, its envelope endpoint directly.
  *
- *   import { onError } from '@qat/core'
- *   import { sentry } from '@qat/report-sentry'
+ *   import { onError } from '@qatjs/core'
+ *   import { sentry } from '@qatjs/report-sentry'
  *   onError(sentry({ dsn: import.meta.env.PUBLIC_SENTRY_DSN, release: '1.4.0' }))
  *
- * With @qat/devtools in the page (`qat dev`, `qat compress --report`) and `report: true`, Phase 8's
+ * With @qatjs/devtools in the page (`qatjs dev`, `qatjs compress --report`) and `report: true`, Phase 8's
  * `report()` — snapshot, action log, the last errors — goes with each event as the attachment
  * `qat-report.json`. It is the page's state: opt in only where your Sentry may hold it.
  */
-import { context, resolve, type Resolved } from '@qat/stack'
+import { context, resolve, type Resolved } from '@qatjs/stack'
 
 export interface SentryOptions {
   /** the project's DSN: `https://<key>@<host>/<project id>` */
   dsn: string
   release?: string
   environment?: string
-  /** attach `report()` when @qat/devtools is present (default false: the page's state, which a third party then holds — 14 D, H1) */
+  /** attach `report()` when @qatjs/devtools is present (default false: the page's state, which a third party then holds — 14 D, H1) */
   report?: boolean
   /** change the event, or drop it (null), before it is sent */
   beforeSend?: (event: SentryEvent) => SentryEvent | null
@@ -51,7 +51,7 @@ export function endpoint(dsn: string): string {
   const u = new URL(dsn)
   const at = u.pathname.lastIndexOf('/')
   const project = u.pathname.slice(at + 1)
-  if (!u.username || !project) throw new Error(`@qat/report-sentry: not a DSN: ${dsn} (https://<key>@<host>/<project id>)`)
+  if (!u.username || !project) throw new Error(`@qatjs/report-sentry: not a DSN: ${dsn} (https://<key>@<host>/<project id>)`)
   return `${u.protocol}//${u.host}${u.pathname.slice(0, at)}/api/${project}/envelope/?sentry_key=${u.username}&sentry_version=7&sentry_client=qat.report-sentry/${VERSION}`
 }
 
@@ -115,5 +115,5 @@ export async function capture(error: unknown, o: SentryOptions): Promise<string 
  */
 export function sentry(o: SentryOptions): (error: unknown) => void {
   endpoint(o.dsn)
-  return (error) => void capture(error, o).catch((x) => console.warn('@qat/report-sentry: not sent', x))
+  return (error) => void capture(error, o).catch((x) => console.warn('@qatjs/report-sentry: not sent', x))
 }

@@ -1,9 +1,9 @@
 // The dashboard: the menu of the week (static(): built once, at compress), a live order status (the
 // server pushes each change), the week's revenue over 10,000 lines (delta mode: one line changed,
 // only its part runs again), and last year's orders (a cold store, scoped to the page).
-import { t } from '@qat/core/i18n'
-import { invariant } from '@qat/core/invariant'
-import { store } from '@qat/store'
+import { t } from '@qatjs/core/i18n'
+import { invariant } from '@qatjs/core/invariant'
+import { store } from '@qatjs/store'
 import { archived, sales } from '../data.js'
 
 const MENU = static(() => ['Plov', 'Dolma', 'Qutab', 'Dovğa', 'Kükü', 'Paxlava', 'Şəkərbura'])

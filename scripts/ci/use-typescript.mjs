@@ -2,13 +2,13 @@
 // one difference. `node scripts/ci/use-typescript.mjs 7` points the workspace's TypeScript (the
 // root's node_modules/typescript: `tsc` in `pnpm typecheck`, and what every app the tests make
 // resolves) and each example's at TypeScript 7.0.2 — the copy the
-// lockfile already pins for @qat/language (`typescript-7`): nothing is downloaded, package.json and
+// lockfile already pins for @qatjs/language (`typescript-7`): nothing is downloaded, package.json and
 // the lockfile stay as they are. `… 6` puts the TypeScript 6 links back (the job's own install
 // has them; locally, after a `7`).
 //
-// Not switched: the packages' own links (@qat/language, the TypeScript and Prettier plugins). There
+// Not switched: the packages' own links (@qatjs/language, the TypeScript and Prettier plugins). There
 // TypeScript is a library — the classic API that Volar, tsserver and the editor support are built
-// on, which TypeScript 7 does not have; what TS 7 changes is the project's checker (`qat check`
+// on, which TypeScript 7 does not have; what TS 7 changes is the project's checker (`qatjs check`
 // resolves the project's TypeScript and takes the native path, D121).
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, rmdirSync, symlinkSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'

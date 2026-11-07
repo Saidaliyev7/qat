@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/graph/budget`: the table `qat budget` prints and the devtools Routes panel shows (additions
+ * `@qatjs/graph/budget`: the table `qatjs budget` prints and the devtools Routes panel shows (additions
  * §6.3, Phase 8 B4) — one row per route joining what the build made with what visitors measured:
  *
  *   route · build kB · limit · p75 LCP · p75 INP · p75 CLS · target · status
@@ -8,19 +8,19 @@
  * - **build kB**: the route's initial chunk set, read from the program graph (its `chunk` edges,
  *   the chunks they import, and the entry's chunks), each chunk's gzip size from report.json.
  * - **limit**: `page(p, { budget })`, the route node's `budget`.
- * - **p75 LCP / INP / CLS**: over the `@qat/vitals` rows (D164's payload, stored with the time it
+ * - **p75 LCP / INP / CLS**: over the `@qatjs/vitals` rows (D164's payload, stored with the time it
  *   arrived, `t`) inside the window, per metric over the rows that have it.
  * - **target**: the field targets (default: the "good" thresholds, LCP 2.5 s, INP 200 ms, CLS 0.1).
  * - **status**: `ok`, `over: build`, `over: LCP, INP`, …; `—` when there is nothing to compare.
  *
  * Missing field data is `null` (printed `—`) and never fails. Pure: no I/O, so a browser panel
- * calls it with what it fetched, and `qat budget` with what it read.
+ * calls it with what it fetched, and `qatjs budget` with what it read.
  *
- *   import { budgetTable, budgetText } from '@qat/graph/budget'
+ *   import { budgetTable, budgetText } from '@qatjs/graph/budget'
  *   const table = budgetTable({ graph, report, rows, now: Date.now(), window: 28 * DAY })
  *   console.log(budgetText(table))
  */
-import { stamp } from '@qat/schemas'
+import { stamp } from '@qatjs/schemas'
 import { Graph } from './index.js'
 
 /** one day, in ms */
@@ -176,7 +176,7 @@ const ms = (/** @type {number} */ v) => (v >= 1000 ? `${(v / 1000).toFixed(2)} s
 const dash = '—'
 
 /**
- * The table's cells, as `qat budget` prints them (and a panel may show them): one array per
+ * The table's cells, as `qatjs budget` prints them (and a panel may show them): one array per
  * route, in the columns' order, numbers formatted, missing values `—`.
  * @param {BudgetTable} t
  * @returns {{ head: string[], rows: string[][] }}

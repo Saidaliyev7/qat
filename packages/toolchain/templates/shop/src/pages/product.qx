@@ -1,6 +1,6 @@
 // One product: its details from the route's load, a quantity, and Add to cart.
-import { Head } from '@qat/head'
-import { t } from '@qat/core/i18n'
+import { Head } from '@qatjs/head'
+import { t } from '@qatjs/core/i18n'
 import { to } from '../routes.js'
 import { money, type Product } from '../data.js'
 import { cart } from '../stores/cart.js'

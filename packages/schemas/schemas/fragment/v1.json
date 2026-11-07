@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/fragment/v1.json",
   "title": "a federation remote's fragment (GET /__qat/fragment)",
-  "description": "What a remote's `fragmentHandler()` (@qat/server/federate) answers a shell rendering it with `remote(…, { ssr: 'fragment' })`: the remote's routes rendered as they go into the shell's outlet (`html`), how many loads its pass created (`n`), its resume state (`l` settled loads by position, `d` route data by loader, `m` the chain's client modules) and its stylesheets. A redirect of the remote's routes is `{ redirect }` instead, with status 409.",
+  "description": "What a remote's `fragmentHandler()` (@qatjs/server/federate) answers a shell rendering it with `remote(…, { ssr: 'fragment' })`: the remote's routes rendered as they go into the shell's outlet (`html`), how many loads its pass created (`n`), its resume state (`l` settled loads by position, `d` route data by loader, `m` the chain's client modules) and its stylesheets. A redirect of the remote's routes is `{ redirect }` instead, with status 409.",
   "type": "object",
   "required": ["$schema", "version"],
   "additionalProperties": false,

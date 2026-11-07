@@ -112,11 +112,17 @@ export function signatureChanges(before, now) {
   /** @type {{ id: string, entry: string, name: string, before: string, now: string }[]} */ const out = []
   for (const [entry, names] of Object.entries(now))
     for (const [name, text] of Object.entries(names)) {
-      const was = before[entry]?.[name]
-      if (was !== undefined && unnamed(was) !== unnamed(text)) out.push({ id: `${entry}#${name}`, entry, name, before: was, now: text })
+      const was = (before[entry] ?? before[formerly(entry)])?.[name]
+      // (the packages' names before the @qatjs scope, in the types too: a rename is not a change, 14 D)
+      if (was !== undefined && unnamed(renamedTypes(was)) !== unnamed(text)) out.push({ id: `${entry}#${name}`, entry, name, before: was, now: text })
     }
   return out
 }
+
+/** an entry point's name before 0.9.0-rc.2's scoped-packages: @qatjs/core/x was qat/x, @qatjs/x was @qat/x */
+const formerly = (/** @type {string} */ entry) => entry.replace(/^@qatjs\/core(?=\/|$)/, 'qat').replace(/^@qatjs\//, '@qat/')
+/** a type's text with the packages' former names written as today's */
+const renamedTypes = (/** @type {string} */ text) => text.replace(/(import\((["']))qat((?:\/[\w.-]+)*)(?=\2\))/g, '$1@qatjs/core$3').replace(/(import\(["'])@qat\/(?!js)/g, '$1@qatjs/')
 
 /** the changes as a `.d.ts` diff, one block per entry point */
 export function dtsDiff(/** @type {ReturnType<typeof signatureChanges>} */ changed) {

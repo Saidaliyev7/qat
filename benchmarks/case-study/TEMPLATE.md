@@ -6,12 +6,12 @@ only: [PRIVACY.md](PRIVACY.md) says what was read and what was not.*
 ## The app
 
 (What it is, who uses it, how big it is: routes, components, lines. What it was built with
-before, if it was migrated, and how: `qat migrate`, by hand, or new.)
+before, if it was migrated, and how: `qatjs migrate`, by hand, or new.)
 
 ## What each route loads
 
 The build's own numbers: each route's first-load JavaScript (gzip) and its chunks, from the build
-(`qat budget`). The field's: p75 over {{window}} from the app's own `@qat/vitals` endpoint
+(`qatjs budget`). The field's: p75 over {{window}} from the app's own `@qatjs/vitals` endpoint
 ({{field}}).
 
 {{routes}}

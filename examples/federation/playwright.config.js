@@ -2,8 +2,8 @@ import { defineConfig } from '@playwright/test'
 import { origin, port } from './ports.js'
 
 // The shell and its remotes payments, widgets (React), angular-widgets and account, each on a port
-// the system picks (ports.js) and served from its dist/ (`qat federate` then `qat preview`, which sends CORS headers).
-const qat = 'node ../../packages/toolchain/bin/qat.js'
+// the system picks (ports.js) and served from its dist/ (`qatjs federate` then `qatjs preview`, which sends CORS headers).
+const qat = 'node ../../packages/toolchain/bin/qatjs.js'
 const serve = (app) => ({ command: `${qat} preview ${app} --port ${port[app]}`, url: `${origin(app)}/qat.json`, reuseExistingServer: false, timeout: 60_000 })
 
 export default defineConfig({

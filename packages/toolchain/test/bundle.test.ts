@@ -1,8 +1,8 @@
-// Phase 7b's bundler mechanisms in `qat compress` (additions §6.2.1), on whole builds:
+// Phase 7b's bundler mechanisms in `qatjs compress` (additions §6.2.1), on whole builds:
 // - semantic shaking: a fixture date formatter that declares qat.shake.json (examples/bundle-cases/
 //   vendor/tiny-date) drops the name tables its callers never select; without the manifest, nothing;
 // - audience builds: dist/<name>/ has no trace of the routes the audience lacks (a grep over every
-//   file), its own SRI, CSP and audit; a link into a removed route fails the build and `qat check`;
+//   file), its own SRI, CSP and audit; a link into a removed route fails the build and `qatjs check`;
 // - locale-split chunks: per-chunk, per-locale message files from `t('literal')` calls.
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -13,16 +13,16 @@ import { negotiate } from '../src/bundle/locale.js'
 import { readManifest } from '../src/bundle/shake.js'
 
 const repo = process.cwd()
-const bin = join(repo, 'packages/toolchain/bin/qat.js')
+const bin = join(repo, 'packages/toolchain/bin/qatjs.js')
 const example = join(repo, 'examples/bundle-cases')
 const out = join(repo, 'packages/toolchain/test/.out')
 const quiet = () => {}
 
-/** a project outside the workspace packages (qat and @qat/router resolve from the toolchain's node_modules) */
+/** a project outside the workspace packages (qat and @qatjs/router resolve from the toolchain's node_modules) */
 function app(name: string, files: Record<string, string>, deps: Record<string, string> = {}) {
   const root = join(out, name)
   rmSync(root, { recursive: true, force: true })
-  const base = { 'package.json': JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qat/core': '*', ...deps } }), 'index.html': '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' }
+  const base = { 'package.json': JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qatjs/core': '*', ...deps } }), 'index.html': '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' }
   for (const [f, c] of Object.entries({ ...base, ...files })) {
     mkdirSync(join(root, f, '..'), { recursive: true })
     writeFileSync(join(root, f), c)
@@ -48,7 +48,7 @@ function files(dir: string, acc: Record<string, string> = {}): Record<string, st
 }
 const allJS = (root: string) => Object.entries(files(join(root, 'dist/assets'))).filter(([f]) => f.endsWith('.js')).map(([, t]) => t).join('\n')
 const dateApp = (name: string, body: string, opts?: Parameters<typeof withTinyDate>[1]) =>
-  withTinyDate(app(name, { 'src/main.js': `import { render } from '@qat/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`, 'src/app.qx': body }, { 'tiny-date': '1.0.0' }), opts)
+  withTinyDate(app(name, { 'src/main.js': `import { render } from '@qatjs/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`, 'src/app.qx': body }, { 'tiny-date': '1.0.0' }), opts)
 
 describe('semantic shaking (qat.shake.json)', () => {
   it('only numeric patterns: every name table is dropped; shake.json says why', async () => {
@@ -150,21 +150,21 @@ describe('audience builds (page(p, { audience }), --audience)', () => {
       const csp = JSON.parse(readFileSync(join(dist, a, 'csp.json'), 'utf8'))
       expect(csp.policy).toMatch(/script-src 'self' 'sha256-/)
       const audit = JSON.parse(readFileSync(join(dist, a, 'audit.json'), 'utf8'))
-      expect(audit.packages.map((p: any) => p.name)).toEqual(expect.arrayContaining(['@qat/core', '@qat/router', 'tiny-date']))
-      expect(audit.packages.some((p: any) => p.name === '@qat/store')).toBe(a === 'admin') // (only the admin page uses a store)
+      expect(audit.packages.map((p: any) => p.name)).toEqual(expect.arrayContaining(['@qatjs/core', '@qatjs/router', 'tiny-date']))
+      expect(audit.packages.some((p: any) => p.name === '@qatjs/store')).toBe(a === 'admin') // (only the admin page uses a store)
     }
     const officerMap = /<script type="importmap"[^>]*>(.*?)<\/script>/.exec(readFileSync(join(dist, 'officer', 'index.html'), 'utf8'))![1]
     expect(officerMap).not.toMatch(/admin/)
   }, 30_000)
 
   it('--audience must be one the route tables name', async () => {
-    await expect(build('guest')).rejects.toThrow("qat compress --audience guest: no route names it. The route tables name 'admin', 'officer'")
+    await expect(build('guest')).rejects.toThrow("qatjs compress --audience guest: no route names it. The route tables name 'admin', 'officer'")
   })
 
   const linkApp = (shell: string) =>
     app('audience-link', {
-      'src/main.js': `import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n`,
-      'src/routes.js': `import { layout, page, router } from '@qat/router'\nexport default router({\n  '/': layout('./shell.qx', {\n    '/': page('./home.qx'),\n    '/admin': page('./admin.qx', { audience: ['admin'] }),\n    '/desk': page('./desk.qx', { audience: ['officer', 'admin'] }),\n  }),\n})\n`,
+      'src/main.js': `import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n`,
+      'src/routes.js': `import { layout, page, router } from '@qatjs/router'\nexport default router({\n  '/': layout('./shell.qx', {\n    '/': page('./home.qx'),\n    '/admin': page('./admin.qx', { audience: ['admin'] }),\n    '/desk': page('./desk.qx', { audience: ['officer', 'admin'] }),\n  }),\n})\n`,
       'src/shell.qx': shell,
       'src/home.qx': `export default function Home() { return <h1>Home</h1> }\n`,
       'src/admin.qx': `export default function Admin() { return <h1>Admin</h1> }\n`,
@@ -179,7 +179,7 @@ describe('audience builds (page(p, { audience }), --audience)', () => {
     await compress({ root, log: quiet })
   }, 30_000)
 
-  it('the CLI: one build per --audience; `qat check` reports the same link', () => {
+  it('the CLI: one build per --audience; `qatjs check` reports the same link', () => {
     const root = linkApp(`export default function Shell() {\n  return <main><a href="/desk">desk</a><qat-outlet /></main>\n}\n`)
     execFileSync(process.execPath, [bin, 'compress', root, '--audience', 'officer', '--audience', 'admin'], { encoding: 'utf8' })
     expect(existsSync(join(root, 'dist/officer/index.html')) && existsSync(join(root, 'dist/admin/index.html'))).toBe(true)
@@ -228,7 +228,7 @@ describe('locale-split chunks (locales/*.json, t())', () => {
 
   const i18nApp = (name: string, body: string, dict: Record<string, any> = { en: { a: { one: '1', two: '2' }, b: 'B' }, az: { a: { one: 'bir' } } }) =>
     app(name, {
-      'src/main.js': `import { render } from '@qat/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`,
+      'src/main.js': `import { render } from '@qatjs/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`,
       'src/i18n.js': `export const t = (k) => k\n`,
       'src/app.qx': body,
       ...Object.fromEntries(Object.entries(dict).map(([l, d]) => [`locales/${l}.json`, JSON.stringify(d)])),

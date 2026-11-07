@@ -29,21 +29,21 @@ describe('the public surface', () => {
   })
   it('it covers every published entry point and qat/ui file', () => {
     const s = surface(repo)
-    expect(s['@qat/core']).toEqual(expect.arrayContaining(['signal', 'computed', 'effect', 'batch', 'root']))
-    expect(s['@qat/load/pages']).toEqual(['Page', 'pages'])
-    expect(s['@qat/tanstack-query']).toEqual(expect.arrayContaining(['query', 'queryClient', 'invalidate']))
-    expect(s['@qat/ui:calendar/calendar.qx']).toEqual(expect.arrayContaining(['Calendar', 'firstDay', 'weeks']))
+    expect(s['@qatjs/core']).toEqual(expect.arrayContaining(['signal', 'computed', 'effect', 'batch', 'root']))
+    expect(s['@qatjs/load/pages']).toEqual(['Page', 'pages'])
+    expect(s['@qatjs/tanstack-query']).toEqual(expect.arrayContaining(['query', 'queryClient', 'invalidate']))
+    expect(s['@qatjs/ui:calendar/calendar.qx']).toEqual(expect.arrayContaining(['Calendar', 'firstDay', 'weeks']))
   })
   it('a name removed with no ledger entry is reported; one the ledger lists is not', () => {
-    const { removed } = changes({ qat: ['signal', 'gone'], '@qat/ui:date/date.qx': ['Calendar', 'DatePicker'] }, { qat: ['signal'], '@qat/ui:date/date.qx': ['DatePicker'] })
-    expect(removed).toEqual(['qat#gone', '@qat/ui:date/date.qx#Calendar'])
+    const { removed } = changes({ qat: ['signal', 'gone'], '@qatjs/ui:date/date.qx': ['Calendar', 'DatePicker'] }, { qat: ['signal'], '@qatjs/ui:date/date.qx': ['DatePicker'] })
+    expect(removed).toEqual(['qat#gone', '@qatjs/ui:date/date.qx#Calendar'])
     expect(unledgered(removed, ledger)).toEqual(['qat#gone'])
   })
   it.runIf(hasTag('phase-9'))('since phase-9: every name that left a qat/ui file is in the ledger', () => {
     const at = (ref: string) => {
       const out: Record<string, string[]> = {}
       for (const f of git(['ls-tree', '-r', '--name-only', ref, 'packages/ui/components']).split('\n').filter((f) => /\.(qx|tsx|ts)$/.test(f)))
-        out[`@qat/ui:${f.replace('packages/ui/components/', '')}`] = [...exportsOf(git(['show', `${ref}:${f}`]))]
+        out[`@qatjs/ui:${f.replace('packages/ui/components/', '')}`] = [...exportsOf(git(['show', `${ref}:${f}`]))]
       return out
     }
     const { removed } = changes(at('phase-9'), at('HEAD'))
@@ -60,10 +60,10 @@ describe('the public surface by signature (Phase 12 A6, D309)', () => {
 
   it('each name with its type: functions by their signatures, interfaces and aliases by their members', () => {
     const s = JSON.parse(readFileSync(join(import.meta.dirname, '../surface-types.json'), 'utf8')).signatures
-    expect(s['@qat/core'].signal).toBe('{ <T>(initial: T) => Signal<T> }')
-    expect(s['@qat/core'].Signal).toBe('type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }')
-    expect(s['@qat/router'].query).toBe('{ (name: string, fallback: string) => Signal<string>; (name: string, fallback: number) => Signal<number> }')
-    expect(s['@qat/store'].Adapter).toBe('interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }')
+    expect(s['@qatjs/core'].signal).toBe('{ <T>(initial: T) => Signal<T> }')
+    expect(s['@qatjs/core'].Signal).toBe('type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }')
+    expect(s['@qatjs/router'].query).toBe('{ (name: string, fallback: string) => Signal<string>; (name: string, fallback: number) => Signal<number> }')
+    expect(s['@qatjs/store'].Adapter).toBe('interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }')
     expect(JSON.stringify(s)).not.toContain(repo)
   })
 
@@ -72,27 +72,27 @@ describe('the public surface by signature (Phase 12 A6, D309)', () => {
     try {
       const write = (src: string) => {
         mkdirSync(join(dir, 'packages/x/src'), { recursive: true })
-        writeFileSync(join(dir, 'packages/x/package.json'), JSON.stringify({ name: '@qat/x', exports: { '.': './dist/index.js' } }))
+        writeFileSync(join(dir, 'packages/x/package.json'), JSON.stringify({ name: '@qatjs/x', exports: { '.': './dist/index.js' } }))
         writeFileSync(join(dir, 'packages/x/src/index.ts'), src)
         mkdirSync(join(dir, 'packages/ui/components'), { recursive: true })
         return signatures(dir)
       }
       const before = write(`export function go(to: string): void {}\nexport interface O { a?: number }\nexport type Mode = 'b' | 'a'`)
       const now = write(`export function go(to: string, o: { replace: boolean }): void {}\nexport interface O { a?: number; b: 'z' | 'y' }\nexport type Mode = 'a' | 'b'`)
-      expect(before['@qat/x'].Mode).toBe('type = "a" | "b"')
+      expect(before['@qatjs/x'].Mode).toBe('type = "a" | "b"')
       const changed = signatureChanges(before, now)
-      expect(changed.map((x) => x.id)).toEqual(['@qat/x#O', '@qat/x#go'])
+      expect(changed.map((x) => x.id)).toEqual(['@qatjs/x#O', '@qatjs/x#go'])
       expect(dtsDiff(changed)).toBe(
         [
-          '--- @qat/x.d.ts',
-          '+++ @qat/x.d.ts',
+          '--- @qatjs/x.d.ts',
+          '+++ @qatjs/x.d.ts',
           '- export O: interface { a?: number | undefined }',
           '+ export O: interface { a?: number | undefined; b: "y" | "z" }',
           '- export go: { (to: string) => void }',
           '+ export go: { (to: string, o: { replace: boolean; }) => void }',
         ].join('\n'),
       )
-      expect(unledgered(changed.map((x) => x.id), ledger)).toEqual(['@qat/x#O', '@qat/x#go'])
+      expect(unledgered(changed.map((x) => x.id), ledger)).toEqual(['@qatjs/x#O', '@qatjs/x#go'])
       // (a parameter renamed is not a change)
       expect(signatureChanges(now, write(`export function go(where: string, opts: { replace: boolean }): void {}\nexport interface O { a?: number; b: 'z' | 'y' }\nexport type Mode = 'a' | 'b'`))).toEqual([])
     } finally {

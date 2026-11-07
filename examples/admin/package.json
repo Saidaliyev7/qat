@@ -2,26 +2,26 @@
   "name": "admin",
   "private": true,
   "type": "module",
-  "description": "An orders page built from qat/ui (design: \"UI Orders Page\"): search, a status filter, selection, the order's side sheet, a cancel confirm, a toast with undo — on a server route, on a desktop and a phone. The components are added the way an app adds them: `qat add`.",
+  "description": "An orders page built from qat/ui (design: \"UI Orders Page\"): search, a status filter, selection, the order's side sheet, a cancel confirm, a toast with undo — on a server route, on a desktop and a phone. The components are added the way an app adds them: `qatjs add`.",
   "scripts": {
-    "ui": "qat add button shell input select table badge avatar breadcrumb dialog list timeline toast form empty --qx --force",
-    "dev": "npm run ui && qat dev",
-    "build": "npm run ui && qat compress",
+    "ui": "qatjs add button shell input select table badge avatar breadcrumb dialog list timeline toast form empty --qx --force",
+    "dev": "npm run ui && qatjs dev",
+    "build": "npm run ui && qatjs compress",
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@qat/core": "workspace:*",
-    "@qat/router": "workspace:*",
-    "@qat/head": "workspace:*",
-    "@qat/ui": "workspace:*",
-    "@qat/form": "workspace:*",
-    "@qat/load": "workspace:*",
-    "@qat/server": "workspace:*"
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/head": "workspace:*",
+    "@qatjs/ui": "workspace:*",
+    "@qatjs/form": "workspace:*",
+    "@qatjs/load": "workspace:*",
+    "@qatjs/server": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
+    "@qatjs/toolchain": "workspace:*",
     "@playwright/test": "1.64.1",
     "@axe-core/playwright": "4.14.0",
-    "@qat/test": "workspace:*"
+    "@qatjs/test": "workspace:*"
   }
 }

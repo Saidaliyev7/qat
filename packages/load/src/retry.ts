@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-// `@qat/load/retry` (Phase 11a A3, D295): a load's function retried — `count` times, after an
+// `@qatjs/load/retry` (Phase 11a A3, D295): a load's function retried — `count` times, after an
 // exponential (×2 from `delay`) or a fixed backoff, each wait jittered (half to all of it, so many
 // clients do not retry in step), only while `when(err)` says so, and never once the load's signal
 // is aborted (a wait in progress ends with it). A write is retried only when it is idempotent:
-// `idempotent: true`, or a `qat api` operation marked so (`fn.idempotent`).
+// `idempotent: true`, or a `qatjs api` operation marked so (`fn.idempotent`).
 //   load(retry(({ signal }) => api.orders.list({ signal }), { count: 4 }))
 //   retry(() => api.orders.cancel({ id }), { idempotent: true })   (a mutate's commit)
-// (built apart: it shares nothing with @qat/load's core and must not move its bytes)
+// (built apart: it shares nothing with @qatjs/load's core and must not move its bytes)
 
 export interface RetryOptions {
   /** retries after the first failure; default 3 */

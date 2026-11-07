@@ -11,8 +11,8 @@ process.env.TZ = 'UTC'
 const { flags } = JSON.parse(readFileSync(new URL('./packages/qat/units.json', import.meta.url), 'utf8'))
 
 export default defineConfig({
-  // (@qat/vault/sync imports its package by name — built apart, its bytes its own: the tests' copy is the source's)
-  resolve: { alias: [{ find: /^@qat\/vault$/, replacement: new URL('./packages/vault/src/index.ts', import.meta.url).pathname }] },
+  // (@qatjs/vault/sync imports its package by name — built apart, its bytes its own: the tests' copy is the source's)
+  resolve: { alias: [{ find: /^@qatjs\/vault$/, replacement: new URL('./packages/vault/src/index.ts', import.meta.url).pathname }] },
   define: Object.fromEntries(Object.entries(flags).map(([k, v]) => [k, JSON.stringify(v)])),
   // (the explorer's determinism test keeps every core busy for its 20 runs: alone, after the suite —
   // `pnpm test` runs it as its second step — never beside timing-sensitive tests, Phase 10 A1)

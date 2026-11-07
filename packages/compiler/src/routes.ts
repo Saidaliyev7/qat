@@ -9,7 +9,7 @@
  * `compileRoutes` turns string specifiers (page, layout, `catch:`) into split points
  * (`() => import('./pages/home.qx')`), appends the `to` helpers named after the page files
  * (`to.users.detail({ id })` → '/users/7'), and returns `routes.d.ts`: the helpers' types and the
- * app's hrefs, which narrow `<a href>` so `qat check` (and `tsc`) report a link to no route.
+ * app's hrefs, which narrow `<a href>` so `qatjs check` (and `tsc`) report a link to no route.
  */
 import { type Node, type OxcOptions, RAW, oxcParse } from './ast'
 import { routesGraph } from './program'
@@ -24,7 +24,7 @@ export interface RouteInfo {
   params: string[]
   /** the layout module specifiers above the page, outermost first (what renders with it) */
   layouts: string[]
-  /** `page(p, { budget })`: the route's initial JavaScript limit in bytes (gzip), for `qat compress` */
+  /** `page(p, { budget })`: the route's initial JavaScript limit in bytes (gzip), for `qatjs compress` */
   budget?: number
   /** `page(p, { mode })`, when written as a string (absent: the default, `'client'`) */
   mode?: string
@@ -38,13 +38,13 @@ export interface RouteInfo {
 export const RENDER_MODES = ['client', 'server', 'static', 'island', 'auto'] as const
 
 /**
- * A page's effective mode, as `qat compress`, `qat check` and the server resolve it: its literal
+ * A page's effective mode, as `qatjs compress`, `qatjs check` and the server resolve it: its literal
  * `mode`, else the app's default (`QAT_MODE`, read by the toolchain), else `'client'`.
  */
 export const routeMode = (literal: string | null | undefined, fallback?: string | null): string => literal ?? fallback ?? 'client'
 
 /**
- * A page of the table with what the render-mode checks of `qat check` need: every page (the
+ * A page of the table with what the render-mode checks of `qatjs check` need: every page (the
  * catch-all too), where its `mode` is written, and the functions the route itself runs.
  */
 export interface RouteSite {
@@ -68,7 +68,7 @@ export interface RouteSite {
   runs: ({ start: number; end: number } | { name: string })[]
   /** where the page's call is written (`page('./x.qx', …)`: the program graph's span) */
   at?: { start: number; end: number }
-  /** `page(p, { budget })` in bytes (gzip): the program graph's route `budget` (`qat budget`) */
+  /** `page(p, { budget })` in bytes (gzip): the program graph's route `budget` (`qatjs budget`) */
   budget?: number
 }
 
@@ -109,13 +109,13 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
 /**
  * `resume` (a build with server-rendered routes, Phase 7): each split point becomes
  * `__qat_route(n, () => import(…))` and each route `load` `__qat_load(n, …)`, numbered in source
- * order, so the server and `@qat/resume` agree on which module and data belong to which route.
+ * order, so the server and `@qatjs/resume` agree on which module and data belong to which route.
  *
- * A table with `page(p, { speculate: true })` is built through `@qat/router/speculate`:
+ * A table with `page(p, { speculate: true })` is built through `@qatjs/router/speculate`:
  * `router(table)` becomes `__qat_speculate(router, table)`, so an app without one never loads it
  * (`speculate: false`: a server build, which never speculates).
  *
- * `base` (`qat compress --base`, 7b §9): the app is served below a path. The top-level table's
+ * `base` (`qatjs compress --base`, 7b §9): the app is served below a path. The top-level table's
  * keys, `redirect('/…')` literals and guard redirects of the module, and the `to` helpers get
  * the prefix, so the router matches and links under it with no base code of its own. A string is
  * the prefix ('/shop'); `{ code }` is an expression the browser evaluates (a relative build).
@@ -134,7 +134,7 @@ export function compileRoutes(
     prefix?: string
     mode?: string
     program?: boolean
-    /** `qat dev`: the router is registered with the dev client (`hot.r`), for @qat/devtools */
+    /** `qatjs dev`: the router is registered with the dev client (`hot.r`), for @qatjs/devtools */
     dev?: boolean
     /**
      * 10b B1, D286 (the server's table): the route-data paths a page or layout (by its spec as written)
@@ -143,9 +143,9 @@ export function compileRoutes(
      * A streamed level (`stream: 'deferred'`) keeps all: its data arrives before its DOM
      */
     seedOmit?: (spec: string) => string[] | undefined
-    /** 10b B5, D290: each `mode: 'auto'` route's chosen mode, by path (`qat compress` chose it) */
+    /** 10b B5, D290: each `mode: 'auto'` route's chosen mode, by path (`qatjs compress` chose it) */
     autoModes?: Record<string, string>
-    /** a recording build (`qat compress --report`, `qat repro`): the file's graph path; the router is registered with @qat/devtools/hot */
+    /** a recording build (`qatjs compress --report`, `qatjs repro`): the file's graph path; the router is registered with @qatjs/devtools/hot */
     record?: string
   } = {},
 ): RoutesResult {
@@ -308,9 +308,9 @@ export function compileRoutes(
   if (speculated && options.speculate !== false)
     for (const c of calls) edits.push([c.callee.start, c.callee.end, '__qat_speculate'], [c.arguments[0].start, c.arguments[0].start, `${source.slice(c.callee.start, c.callee.end)}, `])
   // (resume) every numbered level gets a load wrapper (`__qat_load(n, load, path)`), so that a
-  // navigation asks the server for a delta once for the whole chain (@qat/resume/delta); the page's
+  // navigation asks the server for a delta once for the whole chain (@qatjs/resume/delta); the page's
   // `path` says it may (its pattern) or may not ('') navigate by delta
-  // dev and recording builds (§6.3): each route's load is named for @qat/devtools, `__qat_rec.rl(file, "/products/:id", load)`
+  // dev and recording builds (§6.3): each route's load is named for @qatjs/devtools, `__qat_rec.rl(file, "/products/:id", load)`
   // (snapshot records what it settled with; a restore answers it without a request)
   const rec = options.record ? JSON.stringify(options.record) : options.dev ? 'import.meta.url' : null
   const recOpen = (load: Node) => (rec && at.router && recLoads.has(load) ? `__qat_rec.rl(${rec}, ${JSON.stringify(recLoads.get(load))}, ` : '')
@@ -336,21 +336,21 @@ export function compileRoutes(
   if (options.resume && at.router) edits.push([at.router.start, at.router.start, '__qat_app('], [at.router.end, at.router.end, ')'])
   for (const load of recLoads.keys())
     if (!recDone.has(load) && recOpen(load)) edits.push([load.start, load.start, recOpen(load)], [load.end, load.end, ')'])
-  // dev and recording builds (§6.3): the router is told to @qat/devtools (its route, params, navigations)
+  // dev and recording builds (§6.3): the router is told to @qatjs/devtools (its route, params, navigations)
   if (rec && at.router) edits.push([at.router.start, at.router.start, `__qat_rec.r(${rec}, `], [at.router.end, at.router.end, ')'])
 
   let code = source
   // (at one position: closing edits, then replacements, then insertions — which end up first)
   const rank = (e: [number, number, string]) => (e[2].endsWith(')') && !e[2].startsWith('__qat') ? 0 : e[1] > e[0] ? 1 : 2)
   for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || rank(a) - rank(b))) code = code.slice(0, s) + t + code.slice(e)
-  if (options.resume) code = `import { app as __qat_app, route as __qat_route, routeLoad as __qat_load } from '@qat/resume/delta'\n` + code
+  if (options.resume) code = `import { app as __qat_app, route as __qat_route, routeLoad as __qat_load } from '@qatjs/resume/delta'\n` + code
   // (10b B1: what the seed leaves out — the paths' last keys made not enumerable, so JSON skips them)
   if (hides)
     code =
       `const __qat_hide = (load, paths) => (a) => { const hide = (v) => { for (const p of paths) { const k = p.split('.'); let o = v; for (let i = 0; i < k.length - 1 && o; i++) o = o[k[i]]; try { if (o && typeof o == 'object' && Object.hasOwn(o, k[k.length - 1])) Object.defineProperty(o, k[k.length - 1], { enumerable: false }) } catch {} } return v }; const r = load(a); return r && typeof r.then == 'function' ? r.then(hide) : hide(r) }\n` +
       code
-  if (rec && at.router) code = `import { hot as __qat_rec } from '${options.record ? '@qat/devtools/hot' : '/@qat/hmr.js'}'; ` + code
-  if (speculated && options.speculate !== false && calls.length) code = `import { speculate as __qat_speculate } from '@qat/router/speculate'\n` + code
+  if (rec && at.router) code = `import { hot as __qat_rec } from '${options.record ? '@qatjs/devtools/hot' : '/@qatjs/hmr.js'}'; ` + code
+  if (speculated && options.speculate !== false && calls.length) code = `import { speculate as __qat_speculate } from '@qatjs/router/speculate'\n` + code
   // (on the first line: the module's lines stay where they were)
   if (base && typeof base !== 'string') code = `const __qat_base = ${base.code}; ` + code
 
@@ -375,8 +375,8 @@ export function compileRoutes(
   code += `\n/** typed links, generated from the route table (\`to.users.detail({ id })\`) */\nexport const to = ${js(tree, 0)}\n`
   const remoteHrefs = mounts.flatMap((m) => ['`' + m + '`', '`' + m.replace(/\/$/, '') + '/${string}`'])
   const hrefs = [...new Set([...routes.map(typeOf), ...remoteHrefs])].join(' | ') || 'never'
-  const dts = `// Generated by @qat/compiler from ${file.replace(/^.*\//, '')}: do not edit.
-declare const routes: import('@qat/router').Router
+  const dts = `// Generated by @qatjs/compiler from ${file.replace(/^.*\//, '')}: do not edit.
+declare const routes: import('@qatjs/router').Router
 export default routes
 /** the table's paths (a link may add a query or a fragment: \`/long#part\`) */
 type RoutePath = ${hrefs}

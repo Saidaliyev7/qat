@@ -1,4 +1,4 @@
-// Phase 10a (f), D280: the plan `qat compress` makes before the build — each component's props no
+// Phase 10a (f), D280: the plan `qatjs compress` makes before the build — each component's props no
 // call site passes a changing value — and the boundaries where it stops.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -26,7 +26,7 @@ describe('the static-props plan', () => {
   })
 
   it.each([
-    ['a route renders it', 'src/routes.js', "import { router, page } from '@qat/router'\nexport default router({ '/': page('./card.qx') })\n"],
+    ['a route renders it', 'src/routes.js', "import { router, page } from '@qatjs/router'\nexport default router({ '/': page('./card.qx') })\n"],
     ['a plain module imports it', 'src/registry.js', "export { default as Card } from './card.qx'\n"],
     ['it is imported lazily', 'src/lazy.qx', "export default function L() {\n  const C = import('./card.qx')\n  return <p>{String(!!C)}</p>\n}\n"],
     ['it is used as a value', 'src/value.qx', "import Card from './card.qx'\nexport default function V() {\n  return <Dynamic component={Card} title=\"x\" />\n}\n"],

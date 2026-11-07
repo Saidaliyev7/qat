@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/shake-report/v1.json",
   "title": "shake.json (what semantic shaking kept and dropped)",
-  "description": "Per library that declares qat.shake.json: every call of its exports the build reaches (each argument a constant `{ value }`, `{ undefined: true }`, or null when it is not a constant; `args` null when the export is used as a value), and every flag, kept or dropped, what it gates and the call sites (up to five) that kept it. Written by `qat compress` into dist/.",
+  "description": "Per library that declares qat.shake.json: every call of its exports the build reaches (each argument a constant `{ value }`, `{ undefined: true }`, or null when it is not a constant; `args` null when the export is used as a value), and every flag, kept or dropped, what it gates and the call sites (up to five) that kept it. Written by `qatjs compress` into dist/.",
   "type": "object",
   "required": ["$schema", "version", "libraries"],
   "additionalProperties": false,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/devtools` (Phase 8 §6.3): the app's whole reactive state as one JSON object, and back.
+ * `@qatjs/devtools` (Phase 8 §6.3): the app's whole reactive state as one JSON object, and back.
  *
  *   snapshot()                  every store (global and scoped), the load cache, keyless and route
  *                               loads, the router (URL, params, kept instances), form values and <Head> — signals by their
@@ -10,17 +10,17 @@
  *   actions(), onAction(fn), lastWriter(id)   the action log: user-originated signal writes
  *
  * Nothing here reads program structure from source (D194): the compiler names what it emits.
- * In `qat dev` the dev client tells this module of every state, store, load, form, handler and
- * bound node (`globalThis.__qat_dev_reg`); a recording build (`qat compress --report`) calls the
- * same hooks through `@qat/devtools/hot`. Without either, there is nothing to snapshot but the URL
+ * In `qatjs dev` the dev client tells this module of every state, store, load, form, handler and
+ * bound node (`globalThis.__qat_dev_reg`); a recording build (`qatjs compress --report`) calls the
+ * same hooks through `@qatjs/devtools/hot`. Without either, there is nothing to snapshot but the URL
  * and <Head>.
  */
-import { batch, effect, getOwner, onCleanup, root, untrack } from '@qat/core'
-import { deep, raw } from '@qat/core/deep'
-import { keyOf } from '@qat/load'
+import { batch, effect, getOwner, onCleanup, root, untrack } from '@qatjs/core'
+import { deep, raw } from '@qatjs/core/deep'
+import { keyOf } from '@qatjs/load'
 
 const G: any = globalThis
-/** the schemas (`@qat/schemas`): `snapshot` v1 and `sequence` v1 */
+/** the schemas (`@qatjs/schemas`): `snapshot` v1 and `sequence` v1 */
 export const SNAPSHOT_SCHEMA = 'https://qat.dev/schema/snapshot/v1.json'
 export const SEQUENCE_SCHEMA = 'https://qat.dev/schema/sequence/v1.json'
 
@@ -73,7 +73,7 @@ export interface InstanceState {
 }
 
 export interface LoadState {
-  /** the cache key (as `@qat/load` writes it: JSON, object keys sorted) */
+  /** the cache key (as `@qatjs/load` writes it: JSON, object keys sorted) */
   key: string
   data?: unknown
   error?: unknown
@@ -146,7 +146,7 @@ export interface ErrorEntry {
 
 /**
  * The `sequence` v1 document: a start state and the steps that follow it. `report()` and
- * `qat replay` write it from the action log; Phase 9's `qat check --explore` emits the same shape.
+ * `qatjs replay` write it from the action log; Phase 9's `qatjs check --explore` emits the same shape.
  */
 export interface Sequence {
   $schema: string
@@ -156,7 +156,7 @@ export interface Sequence {
   /** where the first step happens */
   url: string
   steps: Step[]
-  /** the signals' values after the last step (summaries, by graph id), what `qat repro` asserts */
+  /** the signals' values after the last step (summaries, by graph id), what `qatjs repro` asserts */
   expect: Record<string, unknown>
   /** the log had dropped steps before the oldest start it kept */
   truncated?: true
@@ -218,7 +218,7 @@ const regs = new Set<Reg>()
 const loadRegs = new WeakMap<object, Reg>()
 const insts: Inst[] = []
 const instOf = new WeakMap<object, Inst>()
-/** graph id → elements registered under it (bound nodes: `qat replay --to-test` asserts on them) */
+/** graph id → elements registered under it (bound nodes: `qatjs replay --to-test` asserts on them) */
 const doms = new Map<string, Set<WeakRef<Element>>>()
 let router: any = null
 let routerFile = ''
@@ -245,7 +245,7 @@ const fieldsOf = (r: Reg): [string, () => unknown][] =>
         : [[r.id, () => r.value()]]
 
 /**
- * Told by the dev client and `@qat/devtools/hot`: a store, a module signal, a component's state,
+ * Told by the dev client and `@qatjs/devtools/hot`: a store, a module signal, a component's state,
  * load or form. Called during module evaluation or a component's setup (its owner disposes it).
  */
 export function register(kind: Kind, id: string, value: any, ref: InstanceRef | null = null, extra?: any): void {
@@ -769,7 +769,7 @@ function loadsState(red: (id: string) => boolean): LoadState[] {
     untrack(() => ((s.data = clone(r.value.data())), (s.error = clone(r.value.error()))))
     live.set(key, s)
   }
-  // `qat dev`: the whole cache (route prefetches too), from @qat/load's dev hook
+  // `qatjs dev`: the whole cache (route prefetches too), from @qatjs/load's dev hook
   for (const e of G.__qat_dev_load?.() ?? []) {
     const s = live.get(e.key) ?? { key: e.key, time: 0 }
     Object.assign(s, { data: clone(e.data), error: clone(e.error), time: e.time })
@@ -1003,7 +1003,7 @@ export function patch(id: string, value: unknown, o: { instance?: number } = {})
       if (fieldsOf(r).some(([f]) => f === id)) return { ...base, instances: [{ component: inst.id, n: o.instance ?? 0, signals: { [id]: v } }] }
     }
   if (id.startsWith('load:')) return { ...base, loads: [{ key: id.slice(5), data: v }] }
-  throw new Error(`@qat/devtools: no live signal ${id}`)
+  throw new Error(`@qatjs/devtools: no live signal ${id}`)
 }
 
 // ---------------------------------------------------------------- report
@@ -1067,7 +1067,7 @@ export function sequence(o: SnapshotOptions = {}): Sequence {
  * The production bug-report path: the state now, the last 50 errors that reached onError, the
  * user agent, and the action log as a sequence from its start state. Values of redacted ids
  * (store `redact`, `o.redact`, password fields) are absent everywhere; their ids are listed.
- * Needs a build that records (`qat dev`, or `qat compress --report`).
+ * Needs a build that records (`qatjs dev`, or `qatjs compress --report`).
  */
 export function report(o: SnapshotOptions = {}): Snapshot {
   const s = snapshot(o)
@@ -1078,7 +1078,7 @@ export function report(o: SnapshotOptions = {}): Snapshot {
 export const routerOf = (): any => router
 
 /**
- * The live values of `ids`, summarized as the action log summarizes them (what `qat repro`
+ * The live values of `ids`, summarized as the action log summarizes them (what `qatjs repro`
  * compares with `sequence.expect`). A component's signal: its newest live instance's.
  */
 export function current(ids: string[]): Record<string, unknown> {
@@ -1116,7 +1116,7 @@ const api: Record<string, any> = {
 /** the dev client's (and the panel's) way in: `globalThis.__qat_devtools` */
 if (!G.__qat_devtools) {
   G.__qat_devtools = api
-  // (the devtools panel's way in, @qat/devtools-panel: the contract's names, exactly)
+  // (the devtools panel's way in, @qatjs/devtools-panel: the contract's names, exactly)
   G.__qat_devtools_api = { snapshot, restore, patch, actions, onAction, lastWriter, report }
   if (typeof addEventListener === 'function') {
     for (const t of USER_EVENTS) addEventListener(t, begin, true)
@@ -1139,6 +1139,6 @@ if (!G.__qat_devtools) {
   const q = G.__qat_dev_reg
   G.__qat_dev_reg = { add: register, h: handler, d: dom, r: useRouter, lf: loadFn, rl: routeLoad, k: active, w: resume }
   if (Array.isArray(q)) for (const [m, ...a] of q) (G.__qat_dev_reg as any)[m](...a)
-  // `qat replay`: the page starts in the snapshot's state (`ready` settles when it has)
+  // `qatjs replay`: the page starts in the snapshot's state (`ready` settles when it has)
   api.ready = G.__qat_restore ? restore(G.__qat_restore).catch(caught) : Promise.resolve()
 }

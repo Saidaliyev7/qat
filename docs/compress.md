@@ -1,11 +1,11 @@
-# Shipping: `qat compress`, `qat preview`
+# Shipping: `qatjs compress`, `qatjs preview`
 
 ```sh
-qat compress
-qat preview --port 4180
+qatjs compress
+qatjs preview --port 4180
 ```
 
-`qat compress` builds `dist/` with Rolldown, from the same compiler output `qat dev` serves:
+`qatjs compress` builds `dist/` with Rolldown, from the same compiler output `qatjs dev` serves:
 
 - **Each route loads exactly what it needs** ([route sets](#exact-route-sets)): every `page()`,
   `layout()` and `remote()` is its own chunk, and every other module goes where the routes that
@@ -30,7 +30,7 @@ a second build with nothing changed takes 0.07 s. Every build also writes `repor
 `proof.json` ([below](#the-report-and-the-regression-gate)).
 
 ```sh
-qat compress --analyze
+qatjs compress --analyze
 ```
 
 prints each chunk's gzip size, then every route's set, then each chunk with the rule that placed
@@ -48,9 +48,9 @@ home                             1.17 kB  split
     merged    src/components/likes.qx  → into src/pages/home.qx
     split     src/pages/home.qx
 form                             1.13 kB  route-set
-    route-set @qat/form/dist/chunk-5W73D4DT.js
+    route-set @qatjs/form/dist/chunk-5W73D4DT.js
 qat                              7.17 kB  package
-    package   9 modules of qat, @qat/router, @qat/store
+    package   9 modules of qat, @qatjs/router, @qatjs/store
 …
 ```
 
@@ -92,7 +92,7 @@ reserved word. What `--analyze` lists as `split` includes these chunks.
 
 ## Build-time values: `static()`
 
-`static(() => …)` runs at build, not in the browser (10b B2, D287): `qat compress` (and `qat dev`)
+`static(() => …)` runs at build, not in the browser (10b B2, D287): `qatjs compress` (and `qatjs dev`)
 runs the function in Node with the file's imports, and writes its result where the call was, as a
 literal. The function and what only it imports are not in the output.
 
@@ -122,14 +122,14 @@ export default function Nav() {
   everything it imports), so unchanged code does not run again.
 - **A string, number, boolean or null folds** the `{if}` or `{switch}` it decides: only the chosen
   branch is in the output. A `const` holding any result is static where it is read: no effect.
-- In `qat dev` it runs when its file changes (not when only what it imports does).
+- In `qatjs dev` it runs when its file changes (not when only what it imports does).
 - Compiled without the toolchain (a test, the playground), `static(f)` is `f()`: the same value, at
   run time. `static` is a reserved word in `.qx` (`.tsx` has no `static()`: its name cannot be an
   identifier there).
 
 ## A build profile: `--profile`
 
-`qat dev --count` adds up what the app's own sessions did: route visits and transitions (by
+`qatjs dev --count` adds up what the app's own sessions did: route visits and transitions (by
 pattern), how many of each component's elements were rendered and how many were ever in view. It
 writes them, counters only, to `qat.profile.json` in the app (profile/v1; ignored by git). `qat
 compress --profile qat.profile.json` reads it, and `dist/report.json` lists what the build decided
@@ -143,9 +143,9 @@ and why (`decisions`):
   (`merge`). These are proposed, not applied: each says why. No route's initial chunk set grows
   from a profile.
 
-`qat check --suggest` (with `--profile`, or the app's `qat.profile.json`) lists them with fix-its,
+`qatjs check --suggest` (with `--profile`, or the app's `qat.profile.json`) lists them with fix-its,
 and the states nothing writes. **Qat never sends data to Qat.** Any endpoint is the project's own; production collection is opt-in,
-identifier-free, counters only. A build profile (`qat dev --count`, `qat compress --profile`) is a
+identifier-free, counters only. A build profile (`qatjs dev --count`, `qatjs compress --profile`) is a
 file of the project's: nothing reads it but its own toolchain.
 
 ## Exact route sets
@@ -160,7 +160,7 @@ this order, and `--analyze` names the one it used:
 |---|---|
 | `entry` | index.html's module script (or a federation expose): its own chunk |
 | `split` | a `page()`/`layout()`/`remote()` target, or a component loaded on first render: its own chunk |
-| `package` | a package's modules of one route set are one unit (`qat` and `@qat/*` count as one package) |
+| `package` | a package's modules of one route set are one unit (`qat` and `@qatjs/*` count as one package) |
 | `own` | a module (or unit) of 3 kB or more, minified: its own chunk |
 | `merged` | under 3 kB: merged into its most common requester among the modules of the *same* route set |
 | `route-set` | under 3 kB with no requester of its set: one chunk per route set |
@@ -200,7 +200,7 @@ and writes only the files whose bytes changed — unchanged chunks keep their na
 no longer produces is removed from `dist/`.
 
 ```sh
-qat compress --no-cache
+qatjs compress --no-cache
 ```
 
 is a full build (it writes the cache again).
@@ -216,16 +216,16 @@ its dependencies (`name@version`), its i18n keys (literal `t('…')` calls of an
 the env names it reads; per chunk, its file, sizes and rule; per module, its chunk and rule.
 
 ```sh
-qat compress --compare dist/report.json --fail-on size,deps,budget
-qat compare dist/report.json dist/report.json --markdown
+qatjs compress --compare dist/report.json --fail-on size,deps,budget
+qatjs compare dist/report.json dist/report.json --markdown
 ```
 
 After a build, `compress` prints what changed against `--compare` (by default the last build's
 report): size deltas per route, the runtime units a change brings in (“this change brings `portal`
 into 12 routes, +80 B each”), new dependencies, budgets crossed, i18n keys lost. `--fail-on` makes
 the exit code 1 when a route grew (`size`), a dependency is new (`deps`) or a route is over its
-budget (`budget`). `qat compare` diffs two existing reports (`--markdown` for a pull-request
-comment). `node_modules/@qat/toolchain/templates/github/qat-report.yml` is a GitHub Action that builds a pull request's base and head and posts that
+budget (`budget`). `qatjs compare` diffs two existing reports (`--markdown` for a pull-request
+comment). `node_modules/@qatjs/toolchain/templates/github/qat-report.yml` is a GitHub Action that builds a pull request's base and head and posts that
 diff as one comment, updated on each push.
 
 ## Deterministic, provable output
@@ -239,12 +239,12 @@ directories and diffs; CI runs it on both systems and diffs them too).
 the toolchain and compiler versions, the lockfile's SHA-256 and every output file's hash:
 
 ```sh
-qat verify dist/proof.json
+qatjs verify dist/proof.json
 ```
 
 checks every file of the build against the proof. With a project key (ed25519:
-`openssl genpkey -algorithm ed25519 -out release.pem`, and its public half), `qat compress --sign
-release.pem` signs the proof and `qat verify dist/proof.json --key release.pub.pem` checks that
+`openssl genpkey -algorithm ed25519 -out release.pem`, and its public half), `qatjs compress --sign
+release.pem` signs the proof and `qatjs verify dist/proof.json --key release.pub.pem` checks that
 signature too.
 
 A changed, added or missing file fails the check; with `--key`, so does a proof signed by another
@@ -252,11 +252,11 @@ key, or not signed.
 
 ## The production size while you work
 
-`qat dev` shows, in a corner of the page, what the current route costs in production — “this
+`qatjs dev` shows, in a corner of the page, what the current route costs in production — “this
 route: 13.9 kB in production, budget 15.0 kB, 10 chunks” — and `__qat.explain().production` has
 the details (each chunk, its size and rule). It is computed from the compiler's module graph with
 the same plan as `compress`, without bundling: the app's modules are compiled and measured as
-`compress` would ship them, packages as the last `qat compress` shipped them. It updates after
+`compress` would ship them, packages as the last `qatjs compress` shipped them. It updates after
 each navigation and each hot update.
 
 ## Streaming output (deferred)
@@ -267,15 +267,15 @@ serves a finished `dist/`; nothing consumes a partial one, and chunk names are o
 every chunk is hashed. It waits for an adapter that uploads as it goes.
 
 ```sh
-qat compress --sourcemap
-qat compress --sourcemap hidden
+qatjs compress --sourcemap
+qatjs compress --sourcemap hidden
 ```
 
 write source maps (`.map` next to each file, pointing at your `.qx` sources); `hidden` leaves the
 `//# sourceMappingURL` comment out, for an error tracker that has the maps but users do not.
 
 ```sh
-qat compress --out build --mode staging
+qatjs compress --out build --mode staging
 ```
 
 builds into `build/` with `.env.staging`.
@@ -283,7 +283,7 @@ builds into `build/` with `.env.staging`.
 ## Serving from a subdirectory: `--base`
 
 ```sh
-qat compress --base /shop/
+qatjs compress --base /shop/
 ```
 
 builds an app served at `https://example.com/shop/`. The same setting can live in `package.json`,
@@ -301,12 +301,12 @@ as `"qat": { "base": "/shop/" }`; the flag wins. Everything the build writes is 
   and `scope` are the base;
 - **server-rendered routes**: the server matches below the base, serves `dist/` there and
   prerenders `'static'` pages at their URLs under it;
-- **`import.meta.env.BASE_URL`**: the base (`/` in `qat dev` and without `--base`), for URLs
+- **`import.meta.env.BASE_URL`**: the base (`/` in `qatjs dev` and without `--base`), for URLs
   the build cannot see: `fetch(import.meta.env.BASE_URL + 'hours.json')`.
 
 Chunks already import each other by relative URLs, so they are the same with any base. What is not
 rewritten is a path you write yourself in a component: `<a href="/products">`, `navigate('/done')`
-or `fetch('/data.json')`. Use `to.*` for routes and `BASE_URL` for files, and `qat dev` (which
+or `fetch('/data.json')`. Use `to.*` for routes and `BASE_URL` for files, and `qatjs dev` (which
 serves at `/`) and the build agree.
 
 `--base ./` writes relative URLs (`./assets/main-x.js`), for a page served from a directory whose
@@ -316,7 +316,7 @@ URL of the chunk that holds the route table. A relative page only works at its o
 deep link such as `/shop/products/3` would load `./assets/…` from `/shop/products/`. An app with
 routes uses an absolute base, and server-rendered routes require one.
 
-`qat preview` serves a build under its base (read from `dist/index.html`): `/` redirects to the
+`qatjs preview` serves a build under its base (read from `dist/index.html`): `/` redirects to the
 base, and anything else outside it is a 404.
 
 ## Sets of modules: `import.meta.glob`
@@ -329,7 +329,7 @@ const posts = import.meta.glob('./posts/*.md', { query: '?raw', import: 'default
 
 A pattern (relative to the file, or `/src/…` from the project; `**`, `{a,b}`, `!` to leave
 files out, an array for several) becomes plain imports when the module is transformed, the same
-in `qat dev` and `qat compress`:
+in `qatjs dev` and `qatjs compress`:
 
 | options | each value | in `dist/` |
 |---|---|---|
@@ -339,9 +339,9 @@ in `qat dev` and `qat compress`:
 | `{ query: '?raw' }` | the file's text (`{ default: text }`, or the text with `import: 'default'`) | inlined |
 
 Keys are the patterns' own form, sorted. The arguments must be literals (`QX-GLOB` says where
-otherwise). In `qat dev`, adding or removing a matching file re-runs the module that globs it.
+otherwise). In `qatjs dev`, adding or removing a matching file re-runs the module that globs it.
 
-The results are typed: `qat dev`, `qat check` and `qat compress` write `glob.d.ts` next to
+The results are typed: `qatjs dev`, `qatjs check` and `qatjs compress` write `glob.d.ts` next to
 `env.d.ts`, with the files each literal pattern matches, so `pages['./pages/a.qx']` is that
 module's type and a key no file has is an error. An app that never calls `import.meta.glob` gets
 no file.
@@ -354,9 +354,9 @@ const worker = new Worker(new URL('./workers/search.ts', import.meta.url), { typ
 
 is the one way to write a worker, the one the browser understands with no build at all.
 
-- **`qat dev`** serves the worker's modules marked `?worker`. A worker has no import map, so its
-  bare imports (`import { signal } from '@qat/core'`) are resolved on the server.
-- **`qat compress`** builds each worker as its own entry: one file with everything it imports
+- **`qatjs dev`** serves the worker's modules marked `?worker`. A worker has no import map, so its
+  bare imports (`import { signal } from '@qatjs/core'`) are resolved on the server.
+- **`qatjs compress`** builds each worker as its own entry: one file with everything it imports
   (a worker is its own realm and shares no chunk with the page), minified, hashed
   (`assets/search-<hash>.js`), and the URL in the importing chunk rewritten to it. Without
   `{ type: 'module' }` it is a classic worker, built as an IIFE.
@@ -374,7 +374,7 @@ When a route's `page()` sets a `mode` other than `'client'`, `compress` also wri
 `entry.mjs` (a `(request) => Promise<Response>` handler, and a server when run with
 `node dist/server/entry.mjs`), the pages of `'static'` routes rendered at build, and their
 `'static'` load values. The browser build resumes those pages instead of rendering them, and
-`qat preview` serves the build through `entry.mjs`; `qat preview --target edge` serves an edge
+`qatjs preview` serves the build through `entry.mjs`; `qatjs preview --target edge` serves an edge
 adapter's build (`edge` or `edge-cloudflare`) through `dist/server/fetch.mjs` and names the
 routes it leaves to the browser (`QX-EDGE-NO-ALS`, `QX-EDGE-NO-EVAL`, [edge](server.md#edge)). See [server rendering](server.md).
 
@@ -382,15 +382,15 @@ routes it leaves to the browser (`QX-EDGE-NO-ALS`, `QX-EDGE-NO-EVAL`, [edge](ser
 
 The runtime core is a set of units — the `{for}` reconciler, `{if}`/`{switch}`, the delegated
 event table, each binder, SVG templates, `transition:` leave hooks, `{try}` routing — and
-`qat compress` ships only the ones your app uses. The compiled modules are standard ESM calling
+`qatjs compress` ships only the ones your app uses. The compiled modules are standard ESM calling
 the public runtime API, so a first pass reads every call (`.qx`, `.tsx`, plain `.js`/`.ts` and
 packages alike) with the arguments that pick an algorithm: `on:`'s event type and modifiers, a
 `{for}`'s `key` and index, an `<svg>` template, `render(…, { onError })`. The build then takes the
 core from `qat/dist/units/` with the units it does not need folded away. Nothing is configured,
 and nothing changes in the compiled code: an algorithm the app uses is the same code as in the
-full core. Anything the reader cannot follow — `import * as q from '@qat/core'`, a runtime function
+full core. Anything the reader cannot follow — `import * as q from '@qatjs/core'`, a runtime function
 passed around as a value, an event type that is not a literal — keeps everything it could reach.
-`qat dev` always loads the full core.
+`qatjs dev` always loads the full core.
 
 A static landing page ships 1.6 kB of core; the shop 3.6 kB; the full core is 4.1 kB.
 `--analyze` lists every unit, kept or removed, and why — the syntax, file and line that needed it:
@@ -412,7 +412,7 @@ core units — core 3.65 kB gzip (the full core: 4.06 kB)
   …
 ```
 
-The same, as data, is `dist/core.json`. `qat compress --full-core` ships the whole core. In a
+The same, as data, is `dist/core.json`. `qatjs compress --full-core` ships the whole core. In a
 federation the shell's core serves its remotes too, so it keeps the union of every party's units
 (each `qat.json` declares its `uses`): see [federation](federation.md#core-trimming).
 
@@ -439,7 +439,7 @@ checks that a tampered chunk does not run.
 ## Offline and installable: `--pwa`
 
 ```sh
-qat compress --pwa
+qatjs compress --pwa
 ```
 
 adds three files to `dist/`, each built from what `compress` already knows. There is still no config:
@@ -454,7 +454,7 @@ adds three files to `dist/`, each built from what `compress` already knows. Ther
   | a `load`'s GET | fresh within the load's `stale` from the cache (no request); after that, the network, with the cache as the offline answer |
   | anything else | not touched (POSTs, other origins, plain `fetch` outside a `load`) |
 
-  `@qat/load` marks each request's `signal` with its `stale`. While the worker controls the page,
+  `@qatjs/load` marks each request's `signal` with its `stale`. While the worker controls the page,
   the page's `fetch` carries that value to the worker in an `x-qat-stale` header, and the worker
   removes the header before the request leaves. A new build gets a new worker. The first worker
   takes over at once. A later one waits until the pages of the old build are closed, so a running
@@ -477,14 +477,14 @@ The worker also replays the queue of [offline forms](form.md#offline-forms) on B
 ## Route budgets
 
 ```js
-import { page, router } from '@qat/router'
+import { page, router } from '@qatjs/router'
 
 export default router({
   '/products/:id': page('./pages/products/detail.qx', { budget: '30kb' }),
 })
 ```
 
-A route's `budget` (gzip: `'30kb'`, `'1.5 kB'`, or bytes) is checked by `qat compress` against
+A route's `budget` (gzip: `'30kb'`, `'1.5 kB'`, or bytes) is checked by `qatjs compress` against
 the route's initial JavaScript. That covers the entry's chunks plus the route's layouts and page,
 with everything they import statically: what the browser loads to show it. Over the budget, the
 build fails, naming the route, the sizes and the files. `--analyze` shows every route:
@@ -495,14 +495,14 @@ route                          initial JS   budget
 /products/:id                    13.88 kB   30.00 kB ok
 ```
 
-### Build and field side by side: `qat budget`
+### Build and field side by side: `qatjs budget`
 
-`qat budget` puts each route's build numbers beside what visitors measured with
-[`@qat/vitals`](vitals.md): p75 LCP, INP and CLS over a window.
+`qatjs budget` puts each route's build numbers beside what visitors measured with
+[`@qatjs/vitals`](vitals.md): p75 LCP, INP and CLS over a window.
 
 ```sh
-qat compress
-qat budget --endpoint vitals.ndjson --window 28d --fail-on both
+qatjs compress
+qatjs budget --endpoint vitals.ndjson --window 28d --fail-on both
 ```
 
 ```
@@ -525,52 +525,52 @@ field: 412 visits in the last 28 days from vitals.ndjson
 - **Without the flags**, the endpoint and window are `package.json#qat.vitals = { endpoint, window }`
   ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)): a path
   such as `/vitals` (read from `qat.site`'s origin), a file, or a URL on the site's origin. Another
-  origin is the warning `QX-VITALS-FOREIGN-ENDPOINT` and is not read. `qat dev --devtools` reads
+  origin is the warning `QX-VITALS-FOREIGN-ENDPOINT` and is not read. `qatjs dev --devtools` reads
   the same key for the Routes tab.
 - **target** defaults to the "good" thresholds (LCP 2.5 s, INP 200 ms, CLS 0.1);
   `--target LCP=2000,INP=150` changes any of them.
 - **Missing field data is `—` and never fails**: no `--endpoint`, an endpoint that cannot be read
   (a warning says why), a route nobody visited, a metric a browser did not report.
 - `--fail-on build` exits 1 when a route is over its limit, `--fail-on field` when a p75 is over
-  its target, `--fail-on both` on either. Without it, `qat budget` only reports. A build it cannot
-  read (no `dist/graph.json`: run `qat compress` first) exits 2.
+  its target, `--fail-on both` on either. Without it, `qatjs budget` only reports. A build it cannot
+  read (no `dist/graph.json`: run `qatjs compress` first) exits 2.
 - `--json` prints the table (schema `budget` v1). The same object comes from `budgetTable()` in
-  `@qat/graph/budget`, which the devtools Routes panel calls with what it fetched:
+  `@qatjs/graph/budget`, which the devtools Routes panel calls with what it fetched:
 
 ```js
-import { budgetTable, budgetText } from '@qat/graph/budget'
+import { budgetTable, budgetText } from '@qatjs/graph/budget'
 
 const table = budgetTable({ graph, report, rows, window: 28 * 86_400_000 })
 console.log(budgetText(table))
 ```
 
-`qat preview` serves `dist/` as it would be deployed: hashed files cached forever, a directory's
+`qatjs preview` serves `dist/` as it would be deployed: hashed files cached forever, a directory's
 own `index.html` (a prerendered page: `dist/guide/index.html` for `/guide`), `index.html` for any
 other path (the router takes it from there), gzip for text and `.wasm` when the browser accepts it,
 and CORS headers (a federation remote's files load from other origins).
 
-`qat federate` is `qat compress` for an app with `qat.federate.js`: exposes as entries, the shared
+`qatjs federate` is `qatjs compress` for an app with `qat.federate.js`: exposes as entries, the shared
 packages built once, and `qat.json` — see [federation](federation.md).
 
 ## Deploying: keep the earlier builds
 
-A deploy never breaks a session that is open. `qat compress` writes `dist/versions.json`: this
+A deploy never breaks a session that is open. `qatjs compress` writes `dist/versions.json`: this
 build, then the earlier builds, newest first, up to `package.json#qat.retain` (3). Their chunks
 stay in `dist/assets/`, so a page opened on an earlier build still loads its own lazy chunks.
 Deploy `dist/` as it is: what it lists, it holds.
 
 Retention needs the last deploy's `dist/` to build into. A CI job that builds from an empty
 directory keeps nothing, so restore the deployed `assets/` and `versions.json` first (from the
-host, an artifact or a cache). `qat preview` says when no earlier build is kept, or when one it
+host, an artifact or a cache). `qatjs preview` says when no earlier build is kept, or when one it
 lists lost chunks: `QX-DEPLOY-NO-RETENTION`.
 
-The page can tell its user. With `@qat/core/version` imported, the build names itself in the page
+The page can tell its user. With `@qatjs/core/version` imported, the build names itself in the page
 (`<meta name="qat-version">`). At each navigation, and when the tab comes back, the page reads
 `versions.json`; a newer build sets `outdated`:
 
 ```jsx
 // update-bar.qx
-import { outdated } from '@qat/core/version'
+import { outdated } from '@qatjs/core/version'
 
 export default function UpdateBar() {
   return <div>{if (outdated())}<p role="status">A new version is available. <a href="">Reload</a></p>{/if}</div>
@@ -580,12 +580,12 @@ export default function UpdateBar() {
 Nothing reloads by itself. A navigation to a path only the newer build has a route for loads that
 build, as a full navigation. Every other navigation stays in the running build.
 
-### Switching in place: `@qat/core/version/live`
+### Switching in place: `@qatjs/core/version/live`
 
-With `import '@qat/core/version/live'`, or a store with `version:` (see
+With `import '@qatjs/core/version/live'`, or a store with `version:` (see
 [state.md](state.md#a-state-that-changes-between-deploys-version-and-migrate)), the build is a
 live build, and a newer deploy is switched into the open page in place when that is provably safe.
-Each component sits behind a wrapper and each state is kept by name, as in `qat dev`'s HMR. The
+Each component sits behind a wrapper and each state is kept by name, as in `qatjs dev`'s HMR. The
 build also writes, for each build it keeps, its changed chunks again under `assets/live/<id>/`, with
 their imports pointing at the files themselves: the page's import map cannot change.
 
@@ -594,7 +594,7 @@ When `outdated` turns, the switch is decided from `versions.json`. It goes ahead
 - every running component in a changed module keeps its state: the same `state`, `derived`,
   `load`, `form` and prop names, kinds and types;
 - the runtime and the route table are the same;
-- every `qat api` operation the page calls is in the newer build unchanged (an added one is fine);
+- every `qatjs api` operation the page calls is in the newer build unchanged (an added one is fine);
 - every changed module is a component's or a store's.
 
 It waits for a quiet moment (no request in flight, no focused input, no running animation), then
@@ -638,36 +638,36 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 
 | File or output | Written by | Schema |
 |---|---|---|
-| `qat.json` | `qat federate`, `qat dev` | `qat` |
-| `dist/env.json`, `csp.json`, `audit.json`, `core.json`, `manifest.json` | `qat compress` | `env`, `csp`, `audit`, `core`, `manifest` |
-| `dist/report.json`, `dist/proof.json` | `qat compress` | `report`, `proof` |
-| `dist/server/routes.json`, `dist/server/cache.json` | `qat compress` (server routes) | `routes`, `cache` |
-| `dist/static.json` | `qat compress --static` | `static` |
-| `dist/graph.json`, `dist/graph/**/*.json`, `.qat/graph.json` | `qat compress`, `qat dev` ([graph.md](graph.md)) | `graph` (v2: the slices' index maps chunk → part) |
+| `qat.json` | `qatjs federate`, `qatjs dev` | `qat` |
+| `dist/env.json`, `csp.json`, `audit.json`, `core.json`, `manifest.json` | `qatjs compress` | `env`, `csp`, `audit`, `core`, `manifest` |
+| `dist/report.json`, `dist/proof.json` | `qatjs compress` | `report`, `proof` |
+| `dist/server/routes.json`, `dist/server/cache.json` | `qatjs compress` (server routes) | `routes`, `cache` |
+| `dist/static.json` | `qatjs compress --static` | `static` |
+| `dist/graph.json`, `dist/graph/**/*.json`, `.qat/graph.json` | `qatjs compress`, `qatjs dev` ([graph.md](graph.md)) | `graph` (v2: the slices' index maps chunk → part) |
 | `GET /__qat/fragment` | a federation remote's server | `fragment` |
-| `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
-| `qat migrate --config … --json` | the CLI | `migrate-config` |
-| `qat budget --json`, `budgetTable()` | the CLI, `@qat/graph/budget` | `budget` |
-| `upgrade-ledger.json` (in `@qat/toolchain`) | each release that changes an API; read by `qat upgrade` | `upgrade-ledger` |
-| `dist/custom-elements.json` (`--lib`) | `qat compress --lib` | the standard [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (its own `$schema` and `schemaVersion`) |
-| the `@qat/vitals` beacon | the browser | `vitals` |
+| `qatjs check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
+| `qatjs migrate --config … --json` | the CLI | `migrate-config` |
+| `qatjs budget --json`, `budgetTable()` | the CLI, `@qatjs/graph/budget` | `budget` |
+| `upgrade-ledger.json` (in `@qatjs/toolchain`) | each release that changes an API; read by `qatjs upgrade` | `upgrade-ledger` |
+| `dist/custom-elements.json` (`--lib`) | `qatjs compress --lib` | the standard [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (its own `$schema` and `schemaVersion`) |
+| the `@qatjs/vitals` beacon | the browser | `vitals` |
 
-The schemas ship in `@qat/schemas` (`@qat/schemas/schemas/<name>/v<n>.json`). Read a file through
+The schemas ship in `@qatjs/schemas` (`@qatjs/schemas/schemas/<name>/v<n>.json`). Read a file through
 `readManifest`: it takes any version ever written, including the unversioned files from before
 schemas (v0), and returns the current shape, validated. A file from a newer Qat is refused.
 
 ```js
-import { readManifest, validate } from '@qat/schemas'
+import { readManifest, validate } from '@qatjs/schemas'
 
 const remote = readManifest(await (await fetch('https://pay.example/qat.json')).json(), 'qat')
 validate(JSON.parse(readFileSync('dist/csp.json', 'utf8'))) // [] when valid
 ```
 
-`qat check --json` was a bare array until 0.9.0-rc.1. `--json=0` still prints that array until
+`qatjs check --json` was a bare array until 0.9.0-rc.1. `--json=0` still prints that array until
 0.10.0 (the first entry of the upgrade ledger); `readManifest(json, 'check')` reads both.
 
-`qat.json` and `proof.json` may be signed (ed25519): `qat federate --sign key.pem` adds a
-`signature` over the file's canonical JSON. `qat verify dist/qat.json --key public.pem` checks
+`qat.json` and `proof.json` may be signed (ed25519): `qatjs federate --sign key.pem` adds a
+`signature` over the file's canonical JSON. `qatjs verify dist/qat.json --key public.pem` checks
 the schema and that signature. Make a key with `openssl genpkey -algorithm ed25519 -out key.pem`
 and its public half with `openssl pkey -in key.pem -pubout -out public.pem`.
 
@@ -678,7 +678,7 @@ others' builds entirely, instead of being hidden behind a guard.
 
 ```js
 // routes.js
-import { layout, page, router } from '@qat/router'
+import { layout, page, router } from '@qatjs/router'
 
 export default router({
   '/': layout('./layouts/shell.qx', {
@@ -692,7 +692,7 @@ export default router({
 
 ```sh
 cd ../bundle-cases
-qat compress --audience officer --audience admin
+qatjs compress --audience officer --audience admin
 ```
 
 writes `dist/officer/` and `dist/admin/`, one build each (the example is
@@ -707,21 +707,21 @@ writes `dist/officer/` and `dist/admin/`, one build each (the example is
   do. `audience` is read at build time: write it as a list of string literals on `page()`
   (`QX-AUDIENCE-VALUE` otherwise).
 - **Links are checked.** A link (`<a href>`, `navigate()`, `to.…()`) from code a build ships to a
-  route that build does not have is `QX-AUDIENCE-LINK`: it fails `qat compress --audience` for
-  that build, and `qat check` reports it for every audience the tables name, at the link. Show the
+  route that build does not have is `QX-AUDIENCE-LINK`: it fails `qatjs compress --audience` for
+  that build, and `qatjs check` reports it for every audience the tables name, at the link. Show the
   link from code only that route's audience reaches (the admin layout, not the shell), or add the
   audience to the route. It is suppressed like a lint (`// qat-ignore QX-AUDIENCE-LINK`).
 - **Each build is complete:** its own `index.html` with SRI, `csp.json`, `audit.json` (only the
   packages that build ships) and `audience.json`: the routes it has and how many were removed.
 - `--audience` names one of the audiences the tables name; anything else is an error listing
-  them. Without `--audience`, `qat compress` builds every route, as before.
+  them. Without `--audience`, `qatjs compress` builds every route, as before.
 
-Phase 9's `@qat/policy` supplies the same mechanism from `can()` instead of route annotations.
+Phase 9's `@qatjs/policy` supplies the same mechanism from `can()` instead of route annotations.
 
 ## Locale-split messages
 
 With a `locales/` folder at the app root (`locales/en.json`, `locales/az.json`, … flat keys or
-nested objects), `qat compress` splits the dictionaries by chunk instead of shipping one per
+nested objects), `qatjs compress` splits the dictionaries by chunk instead of shipping one per
 locale. Every call of an imported `t` with a literal key (`t('cart.title')`) is a request for
 that key; a template key takes its static prefix (`` t(`nav.${k}`) `` asks for every `nav.*`
 key); any other argument asks for every key, and that chunk gets the whole dictionary
@@ -731,10 +731,10 @@ key); any other argument asks for every key, and that chunk gets the whole dicti
   (`{ "$schema", "version": 1, "locale", "messages" }`) with only its keys, and registers them
   first thing when it runs:
   `await (globalThis.__qat_i18n ||= []).push([import.meta.url, { en: [url, integrity], … }])`.
-- A helper (the example's `src/i18n.js` is 40 lines; `@qat/core/i18n` will be the first-party one) takes
+- A helper (the example's `src/i18n.js` is 40 lines; `@qatjs/core/i18n` will be the first-party one) takes
   the entries registered before it loaded, then answers each push with a fetch of the active
   locale's file (with its SRI hash), so a route's chunk runs once its messages are in. A locale
-  change fetches that locale's file of every chunk loaded so far, and nothing more. In `qat dev`
+  change fetches that locale's file of every chunk loaded so far, and nothing more. In `qatjs dev`
   there are no chunks: the helper reads `locales/<locale>.json` whole.
 - `dist/i18n.json` lists each chunk's files and, per route and locale, every file the route loads,
   for a server that picks the locale from `Accept-Language` and preloads them; and the keys a
@@ -745,11 +745,11 @@ key); any other argument asks for every key, and that chunk gets the whole dicti
 
 Tree shaking removes unused exports. A library can go further — drop the features its callers
 never select — when it declares how in a `qat.shake.json` next to its `package.json`. The compiler
-tells `qat compress` which functions of which packages are called, with which constant arguments;
+tells `qatjs compress` which functions of which packages are called, with which constant arguments;
 nothing is guessed about a package without the file.
 
 ```sh
-qat compress
+qatjs compress
 ```
 
 With the example's date formatter (`vendor/tiny-date`), an app that only calls
@@ -788,9 +788,9 @@ library's side:
   or `import()` of the package, an import of a subpath.
 - An invalid file is an error naming it; a package without one is left as it is.
 
-The first-party packages will declare theirs the same way when they exist: `@qat/core/i18n`, its
+The first-party packages will declare theirs the same way when they exist: `@qatjs/core/i18n`, its
 plural and number-format rules per locale (`plural(n, 'cart.items')` with a constant key keeps only
-the rules of the locales that have that key); `qat/ui`, which is copied into the app (`qat add`),
+the rules of the locales that have that key); `qat/ui`, which is copied into the app (`qatjs add`),
 needs none for its components, and would declare its optional parts (`<DatePicker>`'s calendar
 names) as flags on the exports that select them.
 
@@ -798,7 +798,7 @@ names) as flags on the exports that select them.
 
 ```sh
 cd ../lib-elements
-qat compress --lib
+qatjs compress --lib
 cd ../shop
 ```
 

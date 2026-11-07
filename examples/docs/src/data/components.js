@@ -1,7 +1,7 @@
-// qat/ui's pages (/ui/<folder>): one per folder of the set — what `qat add <folder>` copies — in the
+// qat/ui's pages (/ui/<folder>): one per folder of the set — what `qatjs add <folder>` copies — in the
 // sidebar's order, with the components each one holds (the palette finds them by name). The key
 // maps are in plugins/ui-keys.js (read at build only), the props and events of each component
-// come from @qat/ui's custom-elements.json and the live example from src/ui-examples/<folder>.qx
+// come from @qatjs/ui's custom-elements.json and the live example from src/ui-examples/<folder>.qx
 // (plugins/docs.js, `~docs/ui/<folder>`).
 
 /** @typedef {{ slug: string, name: string, tag: string }} UIPage */

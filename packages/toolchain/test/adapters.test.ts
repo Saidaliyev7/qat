@@ -1,4 +1,4 @@
-// Deploy adapters (package.json#qat.adapter: node | edge | static) and `qat compress --static`:
+// Deploy adapters (package.json#qat.adapter: node | edge | static) and `qatjs compress --static`:
 // one small app built three ways. Each output is run here without its platform: the node entry
 // in-process, the generic fetch handler and the Workers module with Node's own Request/Response
 // (the Workers one with a minimal shim for its ASSETS binding and ctx), the static output from
@@ -9,17 +9,17 @@ import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
 import { preview } from '../src/preview.js'
-import { validate } from '@qat/schemas'
+import { validate } from '@qatjs/schemas'
 
-// (under examples/ssr: its node_modules has qat, @qat/router and @qat/load)
+// (under examples/ssr: its node_modules has qat, @qatjs/router and @qatjs/load)
 const base = join(process.cwd(), 'examples/ssr/.out')
 
 const FILES: Record<string, string> = {
   '.env': 'PUBLIC_API=runtime\nPUBLIC_NAME=fixture\n',
   'index.html': '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Fixture</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>\n',
   'public/robots.txt': 'User-agent: *\nAllow: /\n',
-  'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
-  'src/routes.js': `import { guard, page, router } from '@qat/router'
+  'src/main.js': "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+  'src/routes.js': `import { guard, page, router } from '@qatjs/router'
 const POSTS = ['hello', 'second post']
 export default router({
   '/': page('./pages/home.qx', { mode: 'static' }),
@@ -178,7 +178,7 @@ describe('the static adapter', () => {
     expect([...readFileSync(join(dist, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual(SITEMAP)
   })
 
-  it('qat preview serves it as a static host: pages, the shell for any other path', async () => {
+  it('qatjs preview serves it as a static host: pages, the shell for any other path', async () => {
     const s: any = await preview({ root, port: 0, log: null })
     try {
       const blog = await fetch(s.url + '/blog/hello')
@@ -281,7 +281,7 @@ describe('the edge adapter', () => {
     expect(now).toContain('<p class="api"><!--,-->https://api.workers</p>')
   })
 
-  it('qat preview --target edge serves it, dist/ as its ASSETS; no route needs what it lacks: no note', async () => {
+  it('qatjs preview --target edge serves it, dist/ as its ASSETS; no route needs what it lacks: no note', async () => {
     const lines: string[] = []
     const s: any = await preview({ root, port: 0, target: 'edge', log: (l: string) => lines.push(l) })
     try {
@@ -297,11 +297,11 @@ describe('the edge adapter', () => {
   })
 })
 
-describe('qat preview --target edge: QX-EDGE-NO-ALS (the edge build has no AsyncLocalStorage), QX-EDGE-NO-EVAL', () => {
+describe('qatjs preview --target edge: QX-EDGE-NO-ALS (the edge build has no AsyncLocalStorage), QX-EDGE-NO-EVAL', () => {
   it('reads the pages’ modes and the remote(…, { ssr }) mounts from the route table', async () => {
     const { tableFacts } = await import('../src/adapters/edge-limits.js')
-    const facts = tableFacts(`import { guard, layout, page, router } from '@qat/router'
-import { remote } from '@qat/federate'
+    const facts = tableFacts(`import { guard, layout, page, router } from '@qatjs/router'
+import { remote } from '@qatjs/federate'
 export default router({
   '/': page('./home.qx', { mode: 'server' }),
   '/ssr': layout('./l.qx', {
@@ -327,7 +327,7 @@ export default router({
     // a form on a server route (listed) and on a client route (the browser's anyway: not listed)
     writeFileSync(
       join(root, 'src/pages/apply.qx'),
-      `import { form } from '@qat/form'
+      `import { form } from '@qatjs/form'
 export default function Apply() {
   let f = form({ name: { required: true } })
   return <main><form on:submit={f.submit(() => {})}><label>Name <input ref={f.field('name')} /></label><button>Send</button></form></main>
@@ -363,8 +363,8 @@ export default function Apply() {
     mkdirSync(join(shell, 'src'), { recursive: true })
     writeFileSync(
       join(shell, 'src/routes.js'),
-      `import { layout, page, router } from '@qat/router'
-import { remote } from '@qat/federate'
+      `import { layout, page, router } from '@qatjs/router'
+import { remote } from '@qatjs/federate'
 export default router({ '/': layout('./l.qx', { '/pay/**': remote('payments', './routes', { ssr: 'import' }), '/account/**': remote('account', './routes', { ssr: 'fragment' }) }) })`,
     )
     for (const target of ['edge', 'edge-cloudflare']) {
@@ -387,8 +387,8 @@ describe('the edge-cloudflare adapter: the edge build plus progressive forms (no
     root = app('edge-cloudflare')
     writeFileSync(
       join(root, 'src/pages/apply.qx'),
-      `import { form } from '@qat/form'
-import { navigate } from '@qat/router'
+      `import { form } from '@qatjs/form'
+import { navigate } from '@qatjs/router'
 export default function Apply() {
   let f = form({ name: { required: true, minLength: 2 } })
   return <main><form on:submit={f.submit(() => navigate('/now'))}><label>Name <input ref={f.field('name')} /></label><button>Send</button></form></main>
@@ -397,7 +397,7 @@ export default function Apply() {
     )
     writeFileSync(join(root, 'src/routes.js'), readFileSync(join(root, 'src/routes.js'), 'utf8').replace("  '/app':", "  '/apply': page('./pages/apply.qx', { mode: 'server' }),\n  '/app':"))
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ ...pkg, dependencies: { '@qat/form': 'workspace:*' } }, null, 2))
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ ...pkg, dependencies: { '@qatjs/form': 'workspace:*' } }, null, 2))
     dist = join(root, 'dist')
     r = await build(root, {})
   }, 60_000)

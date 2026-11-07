@@ -1,6 +1,6 @@
 // The public surface (11b B1, D299): every name each entry point of every published package exports
-// (`qat`, `@qat/core/deep`, `@qat/load/pages`, …), and every name each qat/ui file `qat add` copies
-// exports (`@qat/ui:date/date.qx`). surface.json keeps it; a change that removes a name needs a
+// (`qat`, `@qatjs/core/deep`, `@qatjs/load/pages`, …), and every name each qat/ui file `qatjs add` copies
+// exports (`@qatjs/ui:date/date.qx`). surface.json keeps it; a change that removes a name needs a
 // ledger entry that lists it in `exports` (its codemod, or how to adapt), and the file is written
 // again (`node scripts/upgrade/surface.mjs --update`). CI runs the check (test/surface.test.ts).
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -67,7 +67,7 @@ export function surface(/** @type {string} */ root) {
   // qat/ui's copied files: each one's own exports (an app imports them by path)
   const components = join(packages, 'ui/components')
   for (const folder of readdirSync(components, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort())
-    for (const f of readdirSync(join(components, folder)).filter((f) => /\.(qx|tsx|ts)$/.test(f)).sort()) out[`@qat/ui:${folder}/${f}`] = [...exportsOf(readFileSync(join(components, folder, f), 'utf8'))].sort()
+    for (const f of readdirSync(join(components, folder)).filter((f) => /\.(qx|tsx|ts)$/.test(f)).sort()) out[`@qatjs/ui:${folder}/${f}`] = [...exportsOf(readFileSync(join(components, folder, f), 'utf8'))].sort()
   return Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]))
 }
 
@@ -93,5 +93,7 @@ export function changes(before, now) {
 /** the names that went without a ledger entry listing them */
 export function unledgered(/** @type {string[]} */ removed, /** @type {{ entries: { exports?: string[] }[] }} */ ledger) {
   const listed = new Set(ledger.entries.flatMap((e) => e.exports ?? []))
-  return removed.filter((r) => !listed.has(r))
+  // (an entry written before the @qatjs scope lists the names as they were: qat#x, @qat/x#y, 14 D)
+  const formerly = (/** @type {string} */ id) => id.replace(/^@qatjs\/core(?=[/#])/, 'qat').replace(/^@qatjs\//, '@qat/')
+  return removed.filter((r) => !listed.has(r) && !listed.has(formerly(r)))
 }

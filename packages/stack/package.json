@@ -1,7 +1,7 @@
 {
-  "name": "@qat/stack",
+  "name": "@qatjs/stack",
   "version": "0.9.0-rc.2",
-  "description": "An error's stack, source-mapped to the .qx line: frames from V8, Firefox and Safari stacks, read through each script's source map (qat dev's inline maps, qat compress --sourcemap); what @qat/report-sentry and @qat/report-otel send.",
+  "description": "An error's stack, source-mapped to the .qx line: frames from V8, Firefox and Safari stacks, read through each script's source map (qatjs dev's inline maps, qatjs compress --sourcemap); what @qatjs/report-sentry and @qatjs/report-otel send.",
   "type": "module",
   "license": "MIT",
   "engines": {

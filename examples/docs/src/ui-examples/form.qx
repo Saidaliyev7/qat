@@ -1,4 +1,4 @@
-import { form } from '@qat/form'
+import { form } from '@qatjs/form'
 import Button from '../ui/button/button.qx'
 import { Field, Form } from '../ui/form/form.qx'
 

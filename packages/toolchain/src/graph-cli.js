@@ -1,22 +1,22 @@
-// `qat graph [dir] [--route /checkout | --signal checkout.items | --component Cart] [--mermaid]
+// `qatjs graph [dir] [--route /checkout | --signal checkout.items | --component Cart] [--mermaid]
 // [--json] [--from dist/graph.json]` (additions §6.3): a neighborhood of the program graph — the
 // node, what it declares, and the edges in and out of them — as a table or a Mermaid graph. The
 // graph is the build's (dist/graph.json), else dev's (.qat/graph.json), else made from the files
 // now (the same compile; nothing is written).
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { readGraph } from '@qat/graph'
+import { readGraph } from '@qatjs/graph'
 
 const SIGNALS = new Set(['state', 'derived', 'load', 'form', 'prop', 'store'])
 
 /**
- * The graph `qat graph` reads, and where from.
+ * The graph `qatjs graph` reads, and where from.
  * @param {string} root @param {string | undefined} from
  */
 export async function loadGraph(root, from) {
   const files = from ? [resolve(from)] : [join(root, 'dist/graph.json'), join(root, '.qat/graph.json')]
   for (const f of files) if (existsSync(f)) return { graph: readGraph(readFileSync(f, 'utf8')), source: f }
-  if (from) throw new Error(`qat graph: no ${from}`)
+  if (from) throw new Error(`qatjs graph: no ${from}`)
   const { buildGraph } = await import('./program-graph.js')
   return { graph: readGraph((await buildGraph(root)).text()), source: '(made from the source)' }
 }
@@ -24,18 +24,18 @@ export async function loadGraph(root, from) {
 /**
  * The nodes in focus and their neighborhood: the nodes, what they declare (a component's signals,
  * a store's fields), and every edge touching one of them.
- * @param {import('@qat/graph').Graph} g
+ * @param {import('@qatjs/graph').Graph} g
  * @param {{ route?: string, signal?: string, component?: string }} q
  */
 export function neighborhood(g, q) {
-  /** @type {import('@qat/graph').GraphNode[]} */ let focus = []
+  /** @type {import('@qatjs/graph').GraphNode[]} */ let focus = []
   if (q.route) focus = g.find(q.route, 'route')
   else if (q.component) focus = g.find(q.component, 'component')
   else if (q.signal) focus = g.find(q.signal).filter((n) => SIGNALS.has(n.kind))
   const what = q.route ? `route ${q.route}` : q.component ? `component ${q.component}` : `signal ${q.signal}`
-  if (!focus.length) throw new Error(`qat graph: no ${what} in the graph`)
+  if (!focus.length) throw new Error(`qatjs graph: no ${what} in the graph`)
   const ids = new Set(focus.flatMap((n) => (n.kind === 'component' || n.kind === 'store' ? g.within(n.id) : [n.id])))
-  /** @type {import('@qat/graph').GraphEdge[]} */ const edges = []
+  /** @type {import('@qatjs/graph').GraphEdge[]} */ const edges = []
   const seen = new Set()
   for (const id of ids)
     for (const e of [...g.out(id), ...g.in(id)]) {
@@ -46,7 +46,7 @@ export function neighborhood(g, q) {
 }
 
 /** the table: each node in focus, then each edge `kind  from → to` */
-export function formatTable(/** @type {ReturnType<typeof neighborhood>} */ n, /** @type {import('@qat/graph').Graph} */ g) {
+export function formatTable(/** @type {ReturnType<typeof neighborhood>} */ n, /** @type {import('@qatjs/graph').Graph} */ g) {
   const where = (/** @type {any} */ x) => (x?.span ? `:${x.span[0]}:${x.span[1]}` : '')
   const lines = []
   for (const x of n.nodes) lines.push(`${x.kind.padEnd(10)} ${x.id}${where(x)}${x.domain && x.domain !== 'opaque' ? `  ∈ ${x.domain.join(' | ')}` : ''}`)
@@ -58,7 +58,7 @@ export function formatTable(/** @type {ReturnType<typeof neighborhood>} */ n, /*
 }
 
 /** the Mermaid graph of a neighborhood (`graph LR`; ids shortened to the declaration) */
-export function formatMermaid(/** @type {ReturnType<typeof neighborhood>} */ n, /** @type {import('@qat/graph').Graph} */ g) {
+export function formatMermaid(/** @type {ReturnType<typeof neighborhood>} */ n, /** @type {import('@qatjs/graph').Graph} */ g) {
   /** @type {Map<string, string>} */ const short = new Map()
   const ref = (/** @type {string} */ id) => {
     let s = short.get(id)
@@ -78,8 +78,8 @@ export function formatMermaid(/** @type {ReturnType<typeof neighborhood>} */ n, 
   return lines.join('\n')
 }
 
-/** counts by kind: what `qat graph` prints with no focus */
-export function formatSummary(/** @type {import('@qat/graph').Graph} */ g, /** @type {string} */ source) {
+/** counts by kind: what `qatjs graph` prints with no focus */
+export function formatSummary(/** @type {import('@qatjs/graph').Graph} */ g, /** @type {string} */ source) {
   /** @type {Record<string, number>} */ const kinds = {}
   for (const n of g.nodes) kinds[n.kind] = (kinds[n.kind] ?? 0) + 1
   /** @type {Record<string, number>} */ const edges = {}

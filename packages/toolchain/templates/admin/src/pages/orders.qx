@@ -1,13 +1,13 @@
-// The orders page, built from qat/ui (its components are in src/ui: `qat add` copied them, and they
+// The orders page, built from qat/ui (its components are in src/ui: `qatjs add` copied them, and they
 // are yours to change). The server renders the list as the URL asks (?q= and ?status=: query(),
 // bound both ways); in the browser: search, the status filter, selection with its bar, an order's
 // side sheet (its details, history and a note), cancelling behind a confirm, and a toast whose Undo
 // puts the order back. On a phone the table is cards and the navigation a sheet behind "Menu".
 // Every text is a message (locales/*.json): t('key', 'English') — the English is the catalog's
-// default, which `qat i18n extract` writes for you.
-import { Head } from '@qat/head'
-import { query } from '@qat/router'
-import { locale, setLocale, t } from '@qat/core/i18n'
+// default, which `qatjs i18n extract` writes for you.
+import { Head } from '@qatjs/head'
+import { query } from '@qatjs/router'
+import { locale, setLocale, t } from '@qatjs/core/i18n'
 import Button from '../ui/button/button.qx'
 import { type NavItem, Sidebar, TopBar } from '../ui/shell/shell.qx'
 import { SearchField, TextArea } from '../ui/input/input.qx'

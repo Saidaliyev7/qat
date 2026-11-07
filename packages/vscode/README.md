@@ -1,6 +1,6 @@
 # Qat for VS Code
 
-`.qx` support on the TypeScript language service, through `qat lsp` (`@qat/language`):
+`.qx` support on the TypeScript language service, through `qatjs lsp` (`@qatjs/language`):
 
 - **Diagnostics:** TypeScript errors on your `.qx` source, plus the compiler's own errors and lints. Their fix-its appear as quick fixes.
 - **Completion and hover:** for state variables, props, macros, components and DOM attributes.
@@ -13,7 +13,7 @@
 
   A block tag must be on one line.
 
-In `.ts` and `.tsx` files, imports of `.qx` components are typed. VS Code's own TypeScript loads `@qat/typescript-plugin` (through `typescriptServerPlugins`) to do this.
+In `.ts` and `.tsx` files, imports of `.qx` components are typed. VS Code's own TypeScript loads `@qatjs/typescript-plugin` (through `typescriptServerPlugins`) to do this.
 
 ## Try it from the repository
 

@@ -1,9 +1,9 @@
-// @qat/graph/budget: the route budget table qat budget prints and the devtools Routes panel shows —
+// @qatjs/graph/budget: the route budget table qatjs budget prints and the devtools Routes panel shows —
 // the build's numbers from the graph (route → chunk edges, the entry's chunks, the chunks' imports)
 // and report.json (sizes), the field's p75 from vitals rows in a window, and what --fail-on fails.
 import { describe, expect, it } from 'vitest'
-import { validate } from '@qat/schemas'
-import { DAY, budgetCells, budgetTable, budgetText, p75, parseRows } from '@qat/graph/budget'
+import { validate } from '@qatjs/schemas'
+import { DAY, budgetCells, budgetTable, budgetText, p75, parseRows } from '@qatjs/graph/budget'
 
 const SCHEMA = 'https://qat.dev/schema/graph/v1.json'
 const graph = {

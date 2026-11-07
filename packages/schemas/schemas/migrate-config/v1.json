@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/migrate-config/v1.json",
-  "title": "qat migrate --config --json (a build config mapped onto Qat's conventions)",
-  "description": "Each section of a webpack, Vite or Create React App config and what it became: `mapped` (written into index.html, package.json, .env, qat.federate.js or a package script), `convention` (Qat does it with nothing written: delete it) or `manual` (with a note saying what to do). The config file is removed only when no section is manual. Printed by `qat migrate <dir> --config <file> --json`.",
+  "title": "qatjs migrate --config --json (a build config mapped onto Qat's conventions)",
+  "description": "Each section of a webpack, Vite or Create React App config and what it became: `mapped` (written into index.html, package.json, .env, qat.federate.js or a package script), `convention` (Qat does it with nothing written: delete it) or `manual` (with a note saying what to do). The config file is removed only when no section is manual. Printed by `qatjs migrate <dir> --config <file> --json`.",
   "type": "object",
   "required": ["$schema", "version", "tool", "config", "sections", "mapped", "total", "coverage", "manual", "removed", "written", "rewritten"],
   "properties": {

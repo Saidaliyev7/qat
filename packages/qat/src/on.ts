@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/core/events` (Phase 9b B3, additions §6.4 "Event layer"): what the parameterized modifiers, the
+ * `@qatjs/core/events` (Phase 9b B3, additions §6.4 "Event layer"): what the parameterized modifiers, the
  * gestures and events as signals compile to. Native events pass through unchanged; each helper is
  * imported only where the compiler emits it, and nothing of this is in the core. What the compiler
  * can say from literals it says inline (D237): a `|key:` combination, `on:escape` and `on:enter`
@@ -14,7 +14,7 @@
  *   on:swipe:left={f}                pointer(el, (p, e, x, y) => p == 2 && x < -30 && x * x > y * y && f(e))
  *   let y = on:scroll(window, map)   const y = listen(window, 'scroll', map)
  */
-import { onCleanup, signal, type Signal } from '@qat/core'
+import { onCleanup, signal, type Signal } from '@qatjs/core'
 
 type F = (e: any) => void
 

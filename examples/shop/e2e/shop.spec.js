@@ -194,7 +194,7 @@ test('form(api.orders.create): the contract’s rules, and a 422 from the backen
   await expect(page).toHaveURL(/\/done$/)
 })
 
-test('@qat/policy: can() follows the role — a guard and a block (policy.json’s three roles)', async ({ page }) => {
+test('@qatjs/policy: can() follows the role — a guard and a block (policy.json’s three roles)', async ({ page }) => {
   // customer (the default): no reports, no edit button
   await page.goto('/reports')
   await expect(page).toHaveURL(/\/$/)

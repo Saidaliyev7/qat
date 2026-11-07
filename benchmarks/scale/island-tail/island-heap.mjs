@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 const app = '/Users/saidaliyev/Desktop/qat/benchmarks/scale/app', mode = process.argv[2]
 process.env.QAT_MODE = mode
 const { execFileSync } = await import('node:child_process')
-execFileSync(process.execPath, [join(app, '../../../packages/toolchain/bin/qat.js'), 'compress', app], { env: { ...process.env, QAT_MODE: mode }, stdio: 'ignore' })
+execFileSync(process.execPath, [join(app, '../../../packages/toolchain/bin/qatjs.js'), 'compress', app], { env: { ...process.env, QAT_MODE: mode }, stdio: 'ignore' })
 const { handler } = await import(pathToFileURL(join(app, 'dist/server/entry.mjs')).href)
 const mb = () => (global.gc(), global.gc(), +(process.memoryUsage().heapUsed / 2 ** 20).toFixed(1))
 const row = { 0: mb() }

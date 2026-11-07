@@ -1,6 +1,6 @@
 # Docs site (examples/docs): build, prerender, verify, e2e and Lighthouse. The deploy job is a
 # TEMPLATE (D116): the host is unset and nothing is deployed pre-launch; locally the site is built
-# to examples/docs/dist/, served with `qat preview` and measured with Lighthouse there.
+# to examples/docs/dist/, served with `qatjs preview` and measured with Lighthouse there.
 #
 # To deploy later:
 #   1. pick the host: set the repository variable DOCS_HOST and fill the deploy step (its secret,
@@ -35,8 +35,8 @@ jobs:
       # the suites drive the installed Chrome (channel: 'chrome')
       - run: npx playwright install --with-deps chrome
       # compiler diagnostics + TypeScript on the site (ci.yml runs it on every push as well)
-      - run: node ../../packages/toolchain/bin/qat.js check .
-      # qat compress --static: every route rendered at build to dist/<route>/index.html, with resume state
+      - run: node ../../packages/toolchain/bin/qatjs.js check .
+      # qatjs compress --static: every route rendered at build to dist/<route>/index.html, with resume state
       - run: node prerender.mjs
       - run: node verify-prerender.mjs
       - run: npx playwright test

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-// @qat/sync-yjs (Phase 12 B4, D316): two people editing one text through @qat/sync-server's relay,
+// @qatjs/sync-yjs (Phase 12 B4, D316): two people editing one text through @qatjs/sync-server's relay,
 // in process (a WebSocket stand-in, a message a task later): concurrent inserts merge into one text;
 // edits made offline queue and merge on reconnect; the text is a signal. The relay keeps each update
 // by its id and never reads it.
 import { describe, expect, it } from 'vitest'
-import { effect, root } from '@qat/core'
+import { effect, root } from '@qatjs/core'
 import { relay } from '../../sync-server/src/index'
 import { yjs } from '../src/index'
 
@@ -45,7 +45,7 @@ const settle = async (n = 30) => {
   for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r))
 }
 
-describe('@qat/sync-yjs', () => {
+describe('@qatjs/sync-yjs', () => {
   it('two editors, one text: concurrent edits merge; the text is a signal', async () => {
     const a = yjs('doc')
     const b = yjs('doc')

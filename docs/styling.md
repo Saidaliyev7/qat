@@ -33,12 +33,12 @@ scoped the same way; a plain `import './x.css'` is global.
 
 ## Checked at compile time
 
-`qat check` (and the editor) checks styles against what actually exists — the file's `<style>`,
+`qatjs check` (and the editor) checks styles against what actually exists — the file's `<style>`,
 the project's global stylesheets, and Tailwind's utilities when the project uses Tailwind. A
 stylesheet is global when anything on the page loads it (CSS is not scoped): those `index.html`
 links, and every plain CSS import anywhere in the import graph of its module scripts — a
 component's own `import './card.css'` included — with the `@import`s inside them, relative or from
-a package (`@import '@qat/ui/theme/tokens.css'`):
+a package (`@import '@qatjs/ui/theme/tokens.css'`):
 
 | diagnostic | when |
 |---|---|

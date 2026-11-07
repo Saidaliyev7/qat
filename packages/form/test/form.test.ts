@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { root } from '@qat/core'
+import { root } from '@qatjs/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { form } from '../src'
 

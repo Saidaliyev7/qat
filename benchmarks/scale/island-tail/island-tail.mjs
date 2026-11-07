@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { PerformanceObserver, performance } from 'node:perf_hooks'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-const scale = '/Users/saidaliyev/Desktop/qat/benchmarks/scale', app = join(scale, 'app'), qat = join(scale, '../../packages/toolchain/bin/qat.js')
+const scale = '/Users/saidaliyev/Desktop/qat/benchmarks/scale', app = join(scale, 'app'), qat = join(scale, '../../packages/toolchain/bin/qatjs.js')
 const mode = process.argv[2], N = 200
 execFileSync(process.execPath, [qat, 'compress', app], { env: { ...process.env, QAT_MODE: mode }, stdio: 'ignore' })
 process.env.QAT_MODE = mode

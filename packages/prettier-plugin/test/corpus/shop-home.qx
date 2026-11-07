@@ -1,4 +1,4 @@
-import { Head } from "@qat/head";
+import { Head } from "@qatjs/head";
 import { to } from "../routes.js";
 import Tabs from "../components/tabs.qx";
 import Likes from "../components/likes.qx";

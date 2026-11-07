@@ -1,7 +1,7 @@
-// The shell: the remotes it boots with (their qat.json). qat dev and qat compress inline the boot
-// (@qat/federate) into index.html; it maps the remotes' exposes and one shared qat for everyone.
-// In dev, `qat dev --remote payments=http://localhost:5174` or PUBLIC_QAT_REMOTE_PAYMENTS in
-// .env.development points a remote elsewhere; `overrides` lets `qat dev --shell` (run in a remote)
+// The shell: the remotes it boots with (their qat.json). qatjs dev and qatjs compress inline the boot
+// (@qatjs/federate) into index.html; it maps the remotes' exposes and one shared qat for everyone.
+// In dev, `qatjs dev --remote payments=http://localhost:5174` or PUBLIC_QAT_REMOTE_PAYMENTS in
+// .env.development points a remote elsewhere; `overrides` lets `qatjs dev --shell` (run in a remote)
 // do the same on a built shell, for whoever has the token. `env` lists what the remotes get.
 // (the federation tests serve each remote on a port the system picks: QAT_TEST_PORT_FED_<APP>, ../ports.js)
 const at = (app, port) => `http://localhost:${process.env[`QAT_TEST_PORT_FED_${app}`] ?? port}/qat.json`

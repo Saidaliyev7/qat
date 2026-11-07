@@ -1,7 +1,7 @@
 {
   "name": "webpack-dashboard",
   "private": true,
-  "description": "A sample React app built with webpack (the input of qat migrate --config's coverage test). Not installed: migrate reads the config and the sources, it never runs them.",
+  "description": "A sample React app built with webpack (the input of qatjs migrate --config's coverage test). Not installed: migrate reads the config and the sources, it never runs them.",
   "scripts": {
     "start": "webpack serve --mode development",
     "build": "webpack --mode production"

@@ -1,7 +1,7 @@
 // The node adapter in its own process, for measure-ssr.js: serves the built app and samples its own
 // heap (IPC 'start' → baseline after a GC, sampling every 2 ms; 'stop' → the peak).
 import { pathToFileURL } from 'node:url'
-import { listen } from '@qat/server/node'
+import { listen } from '@qatjs/server/node'
 
 const [entry, port] = process.argv.slice(2)
 const { handler } = await import(pathToFileURL(entry).href)

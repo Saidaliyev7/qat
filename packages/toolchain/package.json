@@ -1,5 +1,5 @@
 {
-  "name": "@qat/toolchain",
+  "name": "@qatjs/toolchain",
   "version": "0.9.0-rc.2",
   "description": "The qat CLI: dev, compress, preview, check, init, federate, migrate, dts, lsp. Optional: sass-embedded (<style lang=\"scss\">), postcss (<style lang=\"postcss\">), tailwindcss (@apply in <style>).",
   "type": "module",
@@ -8,6 +8,7 @@
     "node": ">=22.12"
   },
   "bin": {
+    "qatjs": "./bin/qatjs.js",
     "qat": "./bin/qat.js"
   },
   "files": [
@@ -25,15 +26,15 @@
     "prepack": "node -e \"require('fs').cpSync('../../docs','docs',{recursive:true})\""
   },
   "dependencies": {
-    "@qat/compiler": "workspace:*",
-    "@qat/devtools-panel": "workspace:*",
-    "@qat/graph": "workspace:*",
-    "@qat/sync-server": "workspace:*",
-    "@qat/language": "workspace:*",
-    "@qat/resume": "workspace:*",
-    "@qat/schemas": "workspace:*",
-    "@qat/server": "workspace:*",
-    "@qat/ui": "workspace:*",
+    "@qatjs/compiler": "workspace:*",
+    "@qatjs/devtools-panel": "workspace:*",
+    "@qatjs/graph": "workspace:*",
+    "@qatjs/sync-server": "workspace:*",
+    "@qatjs/language": "workspace:*",
+    "@qatjs/resume": "workspace:*",
+    "@qatjs/schemas": "workspace:*",
+    "@qatjs/server": "workspace:*",
+    "@qatjs/ui": "workspace:*",
     "browserslist": "^4.29.3",
     "esbuild": "^0.28.2",
     "lightningcss": "1.33.0",
@@ -63,12 +64,12 @@
     }
   },
   "devDependencies": {
-    "@qat/federate": "workspace:*",
-    "@qat/router": "workspace:*",
+    "@qatjs/federate": "workspace:*",
+    "@qatjs/router": "workspace:*",
     "custom-elements-manifest": "2.1.0",
     "playwright-core": "1.64.1",
     "postcss": "8.5.30",
-    "@qat/core": "workspace:*",
+    "@qatjs/core": "workspace:*",
     "sass-embedded": "1.105.2",
     "tailwindcss": "4.3.3"
   }

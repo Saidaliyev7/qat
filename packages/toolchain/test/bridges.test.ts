@@ -21,7 +21,7 @@ describe('bridgesOf: a framework from the package (its peer) or the local file',
     expect(bridgesOf(vue, readFileSync(vue, 'utf8'))).toEqual({ '@vuepic/vue-datepicker': 'vue' })
     const ng = ex('bridge-angular', 'src/app.qx')
     expect(bridgesOf(ng, readFileSync(ng, 'utf8'))).toEqual({ './orders-table.component.ts': 'angular' })
-    expect(bridgesOf(ng, `import { MatTableModule } from '@angular/material/table'\nimport { signal } from '@qat/core'\nimport type { X } from 'vue'`)).toEqual({})
+    expect(bridgesOf(ng, `import { MatTableModule } from '@angular/material/table'\nimport { signal } from '@qatjs/core'\nimport type { X } from 'vue'`)).toEqual({})
   })
 })
 
@@ -98,7 +98,7 @@ describe('compress: what a bridge costs, said', () => {
   })
 })
 
-describe('qat check: a bridged component typed from its own types', () => {
+describe('qatjs check: a bridged component typed from its own types', () => {
   const run = (name: string, extra: Record<string, string>) => {
     const copy = join(repo, 'packages/toolchain/test/.out', `bridge-types-${name}`)
     rmSync(copy, { recursive: true, force: true })
@@ -106,7 +106,7 @@ describe('qat check: a bridged component typed from its own types', () => {
     for (const f of ['src', 'package.json', 'index.html']) cpSync(ex(name, f), join(copy, f), { recursive: true })
     symlinkSync(ex(name, 'node_modules'), join(copy, 'node_modules'), 'dir')
     for (const [f, t] of Object.entries(extra)) writeFileSync(join(copy, f), t)
-    const r = spawnSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'check', copy, '--json'], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [join(repo, 'packages/toolchain/bin/qatjs.js'), 'check', copy, '--json'], { encoding: 'utf8' })
     return JSON.parse(r.stdout).diagnostics.filter((d: any) => d.code.startsWith('TS')).map((d: any) => `${d.file}:${d.line} ${d.code}`)
   }
   it('Vue: its props, events and v-model checked (a wrong value, an event it does not emit)', () => {

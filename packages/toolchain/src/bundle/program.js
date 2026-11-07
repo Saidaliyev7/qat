@@ -1,4 +1,4 @@
-// The program graph in `qat compress` (additions §6.3): dist/graph.json and the route slices under
+// The program graph in `qatjs compress` (additions §6.3): dist/graph.json and the route slices under
 // dist/graph/, joined from the graphs the build's own compiles made (program-graph.js).
 //
 // Off the main thread: `graphJob` hands the files' graphs (the JSON text the compile cache already
@@ -22,7 +22,7 @@ import { writeFile } from 'node:fs/promises'
 import { deserialize, serialize } from 'node:v8'
 import { Worker } from 'node:worker_threads'
 import { dirname, join, posix } from 'node:path'
-import { moduleCandidates } from '@qat/compiler'
+import { moduleCandidates } from '@qatjs/compiler'
 import { INDEX_FILE, graphBuilder, graphPath, hashedName, partFile, shapeText, sliceFile, sliceIndex } from '../program-graph.js'
 
 const md5 = (/** @type {string} */ t) => createHash('md5').update(t).digest('base64url')
@@ -330,7 +330,7 @@ export function graphJob(o) {
       // (the worker needs graphs it was not given: of unchanged files a new one resolves into)
       if (m.need) return worker.postMessage({ texts: m.need.map((/** @type {string} */ rel) => [rel, /** @type {any} */ (o.modules.get(/** @type {string} */ (fileOf.get(rel))))?.text() ?? null]) })
       void worker.terminate()
-      if (m.error) return reject(new Error('qat compress: the program graph: ' + m.error))
+      if (m.error) return reject(new Error('qatjs compress: the program graph: ' + m.error))
       // (one string, not a list of pairs: a message of thousands of small arrays costs this thread)
       for (const l of /** @type {string} */ (m.files).split('\n')) {
         if (!l) continue

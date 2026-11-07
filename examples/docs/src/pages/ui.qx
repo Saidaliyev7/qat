@@ -1,6 +1,6 @@
 // qat/ui's index (/ui): every folder of the set, each a link to its page with its components' names.
-import { Head } from '@qat/head'
-import { t } from '@qat/core/i18n'
+import { Head } from '@qatjs/head'
+import { t } from '@qatjs/core/i18n'
 import { COMPONENTS as ALL } from '../data/components.js'
 
 /** qat/ui's pages, written into this module at build (10b B2: the data module is not loaded) */
@@ -11,11 +11,11 @@ export default function UIIndex() {
   return (
     <Head>
       <title i18n-ignore>qat/ui · Qat</title>
-      <meta name="description" content="qat/ui: 66 accessible components in .qx and .tsx, copied into your app by qat add — each one with a live example, its props, events and keys." />
+      <meta name="description" content="qat/ui: 66 accessible components in .qx and .tsx, copied into your app by qatjs add — each one with a live example, its props, events and keys." />
     </Head>
     <article class="prose">
       <h1 i18n-ignore>qat/ui</h1>
-      <p class="lead">{t('ui.indexLead', { command: 'qat add <name>', dir: 'ui/' })}</p>
+      <p class="lead">{t('ui.indexLead', { command: 'qatjs add <name>', dir: 'ui/' })}</p>
       <ul class="ui-cards">
         {for (const c of COMPONENTS)}
           <li><a href={`/ui/${c.slug}`}><strong>{c.name}</strong><span>{c.tag.split(' ').join(', ')}</span></a></li>
