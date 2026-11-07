@@ -64,6 +64,37 @@ export function sharedPackages(/** @type {string} */ root, /** @type {any} */ cf
     .filter(Boolean)
 }
 
+/**
+ * A shared module's import-map key (14 D, D324): what a federated build imports a shared package
+ * by, and what the import map maps. Derived from the specifier alone — a shell and its remotes are
+ * built apart and agree with no coordination — and invertible:
+ *   @qatjs/core          → #q            @qatjs/core/<entry>   → #q/<entry>
+ *   @qatjs/<pkg>         → #<pkg>        @qatjs/<pkg>/<entry>  → #<pkg>/<entry>
+ *   anything else (vue, rxjs, a shared dayjs) → itself
+ * (`#` starts no package name and no URL, so no key is ever another specifier; `q` is no
+ * @qatjs package's name. Shorter than any name it stands for: a federated page no longer carries
+ * the runtime's package names in every module that imports them — +135 B on examples/everything
+ * after the @qatjs rename, 0 with the keys.)
+ * @param {string} spec
+ */
+export const shareKey = (spec) => (spec === '@qatjs/core' ? '#q' : spec.startsWith('@qatjs/core/') ? '#q/' + spec.slice('@qatjs/core/'.length) : spec.startsWith('@qatjs/') ? '#' + spec.slice('@qatjs/'.length) : spec)
+/** the specifier a key stands for (the inverse of shareKey) */
+export const keyedSpec = (/** @type {string} */ key) => (key === '#q' ? '@qatjs/core' : key.startsWith('#q/') ? '@qatjs/core/' + key.slice(3) : key.startsWith('#') ? '@qatjs/' + key.slice(1) : key)
+
+/**
+ * A module's imports of shared packages, by their keys (qatjs dev: the modules it serves to a
+ * federated page, as a build writes them — one key, dev and prod)
+ * @param {string} code @param {(spec: string) => boolean} shared
+ */
+export const keyedImports = (code, shared) =>
+  code.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*|\bexport\s*\*\s*from\s*)(['"])([^'"./][^'"]*)\2/g, (m, pre, q, spec) => (shared(spec) && shareKey(spec) !== spec ? `${pre}${q}${shareKey(spec)}${q}` : m))
+
+/** a Rolldown plugin: each import of a shared package, external by its key (a federated build) */
+export const keyedExternals = (/** @type {(spec: string) => boolean} */ shared) => ({
+  name: 'qat-federation-keys',
+  resolveId: (/** @type {string} */ id, /** @type {string | undefined} */ importer) => (importer && /^[^./]/.test(id) && shared(id) ? { id: shareKey(id), external: true } : null),
+})
+
 /** is `id` (a bare specifier) one of the shared packages or their entries? */
 export const isShared = (/** @type {any} */ packages, /** @type {string} */ id) => packages.some((/** @type {any} */ p) => id === p.name || id.startsWith(p.name + '/'))
 
@@ -90,9 +121,9 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
     input,
     cwd: root,
     platform: 'browser',
-    // a shared module imports the other shared ones by name (one instance each on the page); a
+    // a shared module imports the other shared ones by their keys (one instance each on the page); a
     // framework's runtime too (a bridge's Vue or Angular is the import map's: the remotes' singleton)
-    external: (id, importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && (isShared(packages, id) || FRAMEWORK_RUNTIME.test(id)),
+    plugins: [keyedExternals((id) => isShared(packages, id) || FRAMEWORK_RUNTIME.test(id))],
     transform: { define: { ...(units ? (units.trim ? units.trim.define : fullDefine(units.cat)) : {}), 'import.meta.env.DEV': 'false' } },
     preserveEntrySignatures: 'strict',
     logLevel: 'silent',
@@ -108,7 +139,7 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
       // a trimmed core names the units it left out (the boot refuses a remote that uses one)
       const trimmed = p.name === '@qatjs/core' && units?.trim ? { trimmed: trimmedOf(units.cat, units.trim), ...(units.trim.events ? { events: units.trim.events } : {}) } : {}
       shared[p.name] ??= { version: p.version, imports: {}, ...(p.singleton ? {} : { singleton: false }), ...trimmed }
-      shared[p.name].imports[spec] = 'assets/shared/' + c.fileName
+      shared[p.name].imports[shareKey(spec)] = 'assets/shared/' + c.fileName
     }
   return shared
 }
@@ -296,7 +327,8 @@ export function devManifest(/** @type {string} */ root, /** @type {any} */ cfg, 
   const packages = sharedPackages(root, cfg)
   const shared = Object.fromEntries(packages.map((/** @type {any} */ p) => [p.name, { version: p.version, imports: {} }]))
   // this remote's own packages, from its dev server (federate() scopes them to this origin)
-  const own = Object.fromEntries(Object.entries(imports).filter(([k]) => !isShared(packages, k.replace(/\/$/, ''))).map(([k, v]) => [k, origin + v]))
+  // (a key, #q…, is a shared one's: the shell's map has it)
+  const own = Object.fromEntries(Object.entries(imports).filter(([k]) => !k.startsWith('#') && !isShared(packages, k.replace(/\/$/, ''))).map(([k, v]) => [k, origin + v]))
   return { ...manifest(cfg, { exposes, shared: cfg.framework === 'qat' ? shared : {} }), dev: true, hmr: origin.replace(/^http/, 'ws') + '/__qat/hmr', imports: own }
 }
 
@@ -304,7 +336,10 @@ export function devManifest(/** @type {string} */ root, /** @type {any} */ cfg, 
 export function manifest(/** @type {any} */ cfg, /** @type {any} */ { exposes, shared, uses }) {
   // `uses`: the runtime units this party's code needs (core trimming: a shell's core keeps the union)
   // (a framework remote qat builds shares its runtime: B3; one built by its own tooling passes none)
-  return stamp('qat', { name: cfg.name, framework: cfg.framework, exposes, shared, ...(cfg.framework === 'qat' && uses ? { uses } : {}), ...(cfg.env?.length && !Object.keys(cfg.remotes ?? {}).length ? { env: cfg.env } : {}) })
+  // (`keys`: each import-map key its shared imports use, and the specifier it stands for — for tools
+  // that show names: qatjs explain, devtools; the boot reads `imports` alone)
+  const keys = Object.fromEntries(Object.values(shared ?? {}).flatMap((/** @type {any} */ s) => Object.keys(s.imports ?? {})).filter((k) => k.startsWith('#')).map((k) => [k, keyedSpec(k)]))
+  return stamp('qat', { name: cfg.name, framework: cfg.framework, exposes, shared, ...(Object.keys(keys).length ? { keys } : {}), ...(cfg.framework === 'qat' && uses ? { uses } : {}), ...(cfg.env?.length && !Object.keys(cfg.remotes ?? {}).length ? { env: cfg.env } : {}) })
 }
 
 /**

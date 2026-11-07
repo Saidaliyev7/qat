@@ -21,7 +21,7 @@ import { parseSync } from 'oxc-parser'
 import { isAngularComponent } from './angular.js'
 import { AOT_DEFS, angularAot, angularAotPlugin } from './angular-aot.js'
 import { ANGULAR_DEFS, VUE_FLAGS } from './bridges.js'
-import { manifest } from './federation.js'
+import { keyedExternals, keyedSpec, manifest, shareKey } from './federation.js'
 import { entriesOf, packageDir } from './modules.js'
 
 /** the packages of a framework's runtime (shared, singletons) */
@@ -161,11 +161,11 @@ async function buildRuntime(root, fw, specs, outDir, /** @type {ReturnType<typeo
     input,
     cwd: root,
     platform: /** @type {const} */ ('browser'),
-    external: (/** @type {string} */ id, /** @type {string | undefined} */ importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && sharedSpec(fw, id),
     transform: { define: { ...(fw === 'vue' ? VUE_FLAGS : { ...ANGULAR_DEFS, ...AOT_DEFS }), 'process.env.NODE_ENV': '"production"' } },
     resolve: { conditionNames: ['browser', 'import', 'module', 'default'] },
-    // (Angular's packages linked: Material's partial declarations in full, D269)
-    plugins: aot ? [angularAotPlugin(aot)] : [],
+    // (each shared one external by its import-map key, D324; Angular's packages linked: Material's
+    // partial declarations in full, D269)
+    plugins: [keyedExternals((id) => sharedSpec(fw, id)), ...(aot ? [angularAotPlugin(aot)] : [])],
     preserveEntrySignatures: /** @type {const} */ ('strict'),
     logLevel: /** @type {const} */ ('silent'),
   })
@@ -176,7 +176,7 @@ async function buildRuntime(root, fw, specs, outDir, /** @type {ReturnType<typeo
     const b = await rolldown(options(Object.fromEntries([...specs].map((s) => [key(s), fileOf[s]]))))
     const { output } = await b.generate({ format: 'esm' })
     await b.close()
-    const more = output.flatMap((c) => (c.type === 'chunk' ? c.imports : [])).filter((i) => sharedSpec(fw, i) && !specs.has(i))
+    const more = output.flatMap((c) => (c.type === 'chunk' ? c.imports.map(keyedSpec) : [])).filter((i) => sharedSpec(fw, i) && !specs.has(i))
     if (!more.length) break
     for (const m of more) specs.add(m)
   }
@@ -191,7 +191,7 @@ async function buildRuntime(root, fw, specs, outDir, /** @type {ReturnType<typeo
     const name = spec ? split(spec)[0] : /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(c.moduleIds[0] ?? '')?.[1] ?? fw
     const dir = dirs.map((d) => packageDir(name, d)).find(Boolean)
     shared[name] ??= { version: dir ? JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version : '0.0.0', imports: {}, singleton: true, gzip: 0 }
-    if (spec) shared[name].imports[spec] = 'assets/shared/' + c.fileName
+    if (spec) shared[name].imports[shareKey(spec)] = 'assets/shared/' + c.fileName
     shared[name].gzip += gzipSync(c.code).length
   }
   return shared
@@ -264,7 +264,7 @@ export function devBridged(root, cfg) {
         if (!RUNTIME[fw].test(spec.replace(/\/$/, '')) || spec.endsWith('/')) continue
         const name = split(spec)[0]
         out[name] ??= { version: versionOf(name), imports: {}, singleton: true }
-        out[name].imports[spec] = origin + url
+        out[name].imports[shareKey(spec)] = origin + url
       }
       return out
     },
@@ -300,9 +300,9 @@ export async function compressFramework(root, cfg, { outDir, log, t0 }) {
     input,
     cwd: root,
     platform: 'browser',
-    external: (id) => !id.startsWith('.') && !id.startsWith('/') && !id.startsWith('\0') && sharedSpec(fw, id),
     resolve: { conditionNames: ['style', 'browser', 'import', 'module', 'default'] },
     plugins: [
+      keyedExternals((id) => !id.startsWith('\0') && sharedSpec(fw, id)),
       {
         name: 'qat-expose',
         resolveId: (id) => (wrappers[id] ? id : null),
@@ -325,7 +325,7 @@ export async function compressFramework(root, cfg, { outDir, log, t0 }) {
   const out = await bundle.write({ dir: join(outDir, 'assets'), format: 'esm', minify: true, entryFileNames: '[name]-[hash].js', chunkFileNames: '[name]-[hash].js' })
   await bundle.close()
   // the runtime the exposes import, once
-  const specs = new Set(out.output.flatMap((c) => (c.type === 'chunk' ? c.imports : [])).filter((i) => sharedSpec(fw, i)))
+  const specs = new Set(out.output.flatMap((c) => (c.type === 'chunk' ? c.imports.map(keyedSpec) : [])).filter((i) => sharedSpec(fw, i)))
   const shared = await buildRuntime(root, fw, specs, outDir, fw === 'angular' ? aot : null)
   /** @type {Record<string, any>} */ const exposes = {}
   for (const [key, e] of Object.entries(cfg.exposes)) {

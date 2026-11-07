@@ -12,13 +12,13 @@ test('isolation: the Angular remote the Angular CLI built brings its own Angular
   const m = await map(page)
   // (Angular in the import map is ngorders' only: the remote qat builds shares it, B3; the CLI's
   // remote declares nothing and carries its own)
-  expect(Object.entries(m.imports).filter(([k]) => /angular|rxjs|zone/.test(k) && !k.startsWith('@qatjs/')).every(([, v]) => v.startsWith(origin('ng-orders') + '/'))).toBe(true)
+  expect(Object.entries(m.imports).filter(([k]) => /angular|rxjs|zone/.test(k) && !k.startsWith('#')).every(([, v]) => v.startsWith(origin('ng-orders') + '/'))).toBe(true)
   expect(m.imports['ngwidgets/Rating']).toMatch(new RegExp(`^${origin('angular-widgets')}/angular/browser/main-\\w+\\.js$`))
   expect(await (await page.request.get(`${origin('angular-widgets')}/qat.json`)).json()).toMatchObject({ framework: 'angular', shared: {} })
   expect(await page.evaluate(() => typeof globalThis.ng === 'undefined' || !globalThis.ng.getComponent)).toBe(true)
   const shellFiles = await page.evaluate((shell) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith(shell)), `${origin('shell')}/`)
   // (the shell loads the bridge, which has no Angular in it, and nothing else of Angular's)
-  expect(shellFiles.filter((f) => /angular/i.test(f)).map((f) => f.replace(/-[\w-]{8}\.js$/, ''))).toEqual([`${origin('shell')}/assets/shared/qat-bridge-angular`])
+  expect(shellFiles.filter((f) => /angular/i.test(f)).map((f) => f.replace(/-[\w-]{8}\.js$/, ''))).toEqual([`${origin('shell')}/assets/shared/qatjs-bridge-angular`])
 })
 
 test('props in, events out: value and max as properties, rate as a CustomEvent', async ({ page }) => {

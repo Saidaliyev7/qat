@@ -16,7 +16,7 @@ import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
 import { stamp } from '@qatjs/schemas'
-import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteFrameworks, remoteUses, scanShared, sharedPackages } from './federation.js'
+import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, keyedExternals, shellEnv, isShared, manifest as fedManifest, readFederation, remoteFrameworks, remoteUses, scanShared, sharedPackages } from './federation.js'
 import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.js'
 import { runStatics } from './static-eval.js'
 import { staticPropsPlan } from './static-props.js'
@@ -495,9 +495,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const options = (/** @type {any[]} */ plugins, /** @type {Record<string, string>} */ more = {}) => ({
     input,
     cwd: root,
-    plugins: [...user.rollup, ...plugins, angularAotPlugin(aot), ...after],
+    // (a federated party: each shared package external, imported by its import-map key, D324)
+    plugins: [...(shared.length ? [keyedExternals((id) => isShared(shared, id))] : []), ...user.rollup, ...plugins, angularAotPlugin(aot), ...after],
     platform: /** @type {const} */ ('browser'),
-    ...(shared.length ? { external: (/** @type {string} */ id) => isShared(shared, id) } : {}),
     transform: { define: { ...define, ...more }, ...(Object.keys(builtinInject).length ? { inject: builtinInject } : {}) },
     // ('style': a package's stylesheet is exported under it — Angular Material's themes)
     resolve: { conditionNames: ['browser', 'import', 'module', 'style', 'default'], ...(Object.keys(builtinAlias).length ? { alias: builtinAlias } : {}) },

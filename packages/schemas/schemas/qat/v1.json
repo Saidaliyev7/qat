@@ -89,6 +89,7 @@
           },
           "imports": {
             "type": "object",
+            "description": "import-map key → URL (relative to this file). A shared @qatjs package's key is derived from its specifier (`keys` below); any other package's key is its name",
             "additionalProperties": {
               "type": "string"
             }
@@ -109,6 +110,13 @@
             }
           }
         }
+      }
+    },
+    "keys": {
+      "type": "object",
+      "description": "each import-map key the shared imports use → the specifier it stands for, for tools that show names (the boot reads `imports` alone). The key is derived from the specifier, so a shell and its remotes, built apart, agree: @qatjs/core → #q, @qatjs/core/<entry> → #q/<entry>, @qatjs/<pkg>[/<entry>] → #<pkg>[/<entry>]; any other package keeps its name",
+      "additionalProperties": {
+        "type": "string"
       }
     },
     "uses": {

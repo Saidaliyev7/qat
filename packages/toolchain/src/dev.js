@@ -8,7 +8,7 @@ import { createSecureServer } from 'node:http2'
 import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { envBootHTML, loadEnv, writeEnvTypes } from './env.js'
-import { bootCode, bootHTML, devManifest, readFederation, sharedPackages, shellEnv } from './federation.js'
+import { bootCode, bootHTML, devManifest, isShared, keyedImports, readFederation, shareKey, sharedPackages, shellEnv } from './federation.js'
 import { devFooter, isBridged } from './federation-bridged.js'
 import { importMap, moduleFile, scanPackages } from './modules.js'
 import { TransformError, createTransformer, diskCache, envPrelude, isModule } from './transform.js'
@@ -142,6 +142,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
   /** this server's origin, once it listens (the devtools' budget reads a path endpoint from it) */ let selfOrigin = /** @type {string | null} */ (null)
   let fed = await readFederation(root, env)
+  // (a federated party: its shared packages imported by their import-map keys, as a build imports
+  // them — one key in dev and in prod, D324; each name stays in the map, at the same URL: one module)
+  const fedShared = fed ? sharedPackages(root, fed) : []
+  for (const [k, v] of fedShared.length ? Object.entries({ ...map.imports }) : []) if (isShared(fedShared, k.replace(/\/$/, ''))) map.imports[shareKey(k.replace(/\/$/, '')) + (k.endsWith('/') ? '/' : '')] = v
+  const keyed = fedShared.length ? (/** @type {string} */ c) => keyedImports(c, (spec) => isShared(fedShared, spec)) : (/** @type {string} */ c) => c
   // (a bridged expose's component registers itself: its next version swaps the mounted ones, B3)
   const bridgedFooter = (/** @type {string} */ file, /** @type {string} */ code) => {
     const exposed = isBridged(fed) ? Object.entries(fed.exposes).find(([, e]) => join(root, String(typeof e === 'string' ? e : /** @type {any} */ (e).file)) === file) : null
@@ -186,7 +191,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         if (!key) return notFound(res)
         const e = fed.exposes[key]
         const { devExpose } = await import('./federation-bridged.js')
-        return send200(res, '.js', devExpose(fed, key, '/' + String(typeof e === 'string' ? e : e.file).replace(/^\.\//, '')))
+        return send200(res, '.js', keyed(devExpose(fed, key, '/' + String(typeof e === 'string' ? e : e.file).replace(/^\.\//, ''))))
       }
       // the production view of a route (bundle/dev-view.js): the dev overlay and __qat.explain() ask for it
       if (path === '/@qatjs/prod') {
@@ -213,7 +218,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         return send200(res, '.json', JSON.stringify(stamp('messages', { locale: l, messages: compileDictionary(dicts[l]).messages })), true)
       }
       // `--count` (10b B4, D289): the session's counters, added to the app's local profile
-      if (count && path === '/@qatjs/count.js') return send200(res, '.js', readFileSync(join(dirname(CLIENT), 'count.js'), 'utf8'))
+      if (count && path === '/@qatjs/count.js') return send200(res, '.js', keyed(readFileSync(join(dirname(CLIENT), 'count.js'), 'utf8')))
       if (count && path === '/@qatjs/count' && req.method === 'POST') {
         let body = ''
         for await (const chunk of req) body += chunk
@@ -221,19 +226,20 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         res.writeHead(204).end()
         return
       }
-      if (path === '/@qatjs/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
+      // (the dev client too: inside a built shell, whose import map has the keys alone)
+      if (path === '/@qatjs/hmr.js') return send200(res, '.js', keyed(readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload')))))
       // --devtools: the drawer (agent, then the panel when it opens), and the seam for `qatjs budget`
       if (devtools && path.startsWith('/@qatjs/devtools/')) {
         const f = fileOfURL(devtoolsDir(), path.slice('/@qatjs/devtools'.length))
-        return f && existsSync(f) ? send200(res, '.js', readFileSync(f), true) : notFound(res)
+        return f && existsSync(f) ? send200(res, '.js', /\.m?js$/.test(f) ? keyed(readFileSync(f, 'utf8')) : readFileSync(f), true) : notFound(res)
       }
       if (devtools && path === '/@qatjs/budget') return send200(res, '.json', JSON.stringify(await budgetRows(root, selfOrigin)), true)
       if (path.startsWith('/@id/')) {
         const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
-        return code == null ? notFound(res) : send200(res, '.js', code)
+        return code == null ? notFound(res) : send200(res, '.js', keyed(code))
       }
       // (a worker's modules: `?worker`, bare specifiers resolved here — a worker has no import map)
-      const forWorker = url.searchParams.has('worker') ? (/** @type {string} */ c) => workerModule(c, map) : (/** @type {string} */ c) => c
+      const forWorker = url.searchParams.has('worker') ? (/** @type {string} */ c) => workerModule(keyed(c), map) : keyed
       if (path.startsWith('/@deps/')) return send200(res, '.js', forWorker(readFileSync(join(root, 'node_modules/.qat/deps', path.slice(7)), 'utf8')))
       if (path.startsWith('/@modules/')) {
         const f = moduleFile(pkgs, path)
@@ -254,11 +260,12 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (!(existsSync(file) && statSync(file).isFile()) && pub && path !== '/' && path !== '/index.html' && existsSync(pub) && statSync(pub).isFile()) file = pub
       const isFile = existsSync(file) && statSync(file).isFile()
       if (url.searchParams.has('import') && isFile) return send200(res, '.js', hot.versioned(file, await importModule(file, path)))
-      if (isFile && isModule(file) && url.searchParams.has('worker')) return send200(res, '.js', workerModule((await tx.transform(file)).code, map), true)
+      if (isFile && isModule(file) && url.searchParams.has('worker')) return send200(res, '.js', workerModule(keyed((await tx.transform(file)).code), map), true)
       if (isFile && isModule(file)) {
+        // (the HMR graph reads the module's imports as compiled; the page gets them by their keys)
         const code = bridgedFooter(file, (await tx.transform(file)).code)
         hot.record(file, code)
-        return send200(res, '.js', hot.versioned(file, code), true)
+        return send200(res, '.js', keyed(hot.versioned(file, code)), true)
       }
       if (isFile && /\.(css|scss|sass)$/.test(file)) return hot.sheet(file), send200(res, '.css', await stylesheet(file))
       if (isFile && extname(file) !== '.html') return send200(res, extname(file), readFileSync(file))

@@ -19,10 +19,10 @@ async function qatVersion(page, remote, version) {
 async function shellVersion(page, version) {
   await page.route((url) => url.port === String(port.shell) && !url.pathname.includes('.'), async (route) => {
     const html = await (await route.fetch()).text()
-    await route.fulfill({ body: html.replace(/("qat":\{"version":)"[^"]*"/, `$1"${version}"`), contentType: 'text/html' })
+    await route.fulfill({ body: html.replace(/("@qatjs\/core":\{"version":)"[^"]*"/, `$1"${version}"`), contentType: 'text/html' })
   })
 }
-const qatLoads = (page) => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/assets\/shared\/qat-[\w-]{8}\.js$/.test(n)))
+const qatLoads = (page) => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/assets\/shared\/qatjs-core-[\w-]{8}\.js$/.test(n)))
 
 // (the shell's copy, whatever version a remote claims: a remote no longer supplies the runtime every
 // module imports — the shell's guard pins it, 14 D, H2)
@@ -33,14 +33,15 @@ test('singleton merge: qat@1.2 and qat@1.5 remotes (shell 1.3) → the shell’s
   await page.goto('/pay')
   await expect(page.locator('.payer')).toHaveText('Paying as Ada')
   const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
-  expect(map.imports['@qatjs/core']).toMatch(new RegExp(`^${origin('shell')}/assets/shared/qat-[\\w-]{8}\\.js$`))
+  // (the core by its import-map key, #q: D324)
+  expect(map.imports['#q']).toMatch(new RegExp(`^${origin('shell')}/assets/shared/qatjs-core-[\\w-]{8}\\.js$`))
   expect(map.scopes).toEqual({})
   await page.locator('header a', { hasText: 'Account' }).click()
   await expect(page.locator('.profile .name')).toHaveText('Profile of Ada')
   await page.locator('.switch').click()
   await expect(page.locator('.profile .name')).toHaveText('Profile of Grace')
   await expect(page.locator('.who')).toHaveText('Signed in as Grace')
-  expect(await qatLoads(page)).toEqual([map.imports['@qatjs/core']]) // one runtime for the shell and both remotes
+  expect(await qatLoads(page)).toEqual([map.imports['#q']]) // one runtime for the shell and both remotes
 })
 
 test('major mismatch: a remote on qat@2 → QatFederationError naming each app and version; the app does not start', async ({ page }) => {
@@ -50,7 +51,7 @@ test('major mismatch: a remote on qat@2 → QatFederationError naming each app a
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.goto('/')
   const message = page.locator('[data-qat-federation-error]')
-  await expect(message).toHaveText(`qat federation: qat must have one major version, found shop qat@1.4.0, payments qat@2.0.0, account qat@${workspaceQat}. The app was not started.`)
+  await expect(message).toHaveText(`qat federation: @qatjs/core must have one major version, found shop @qatjs/core@1.4.0, payments @qatjs/core@2.0.0, account @qatjs/core@${workspaceQat}. The app was not started.`)
   await expect(page.locator('#app')).toBeEmpty()
   expect(await qatLoads(page)).toEqual([])
   expect(errors.join('\n')).toContain('QatFederationError')

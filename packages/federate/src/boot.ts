@@ -10,7 +10,7 @@
  * `QatFederationError` naming each party and version, and the shell does not boot. Other shared
  * packages are singletons when they say so; otherwise the highest version per major is used, and a
  * remote whose major differs from the shell's gets its own copy through import-map `scopes`.
- * Remotes of another framework (`react`, `angular`, `vue`): `@qatjs/bridge-<framework>` defines their
+ * Remotes of another framework (`react`, `angular`, `vue`): `@qatjs/bridge-<framework>` (imported by its key, `#bridge-<framework>`) defines their
  * exposes as Custom Elements. A remote qat builds shares its framework's runtime as a singleton
  * (B3), so the page loads one copy for every remote of that framework; one built by its own tooling
  * (the Angular CLI, a React remote) carries its own.
@@ -215,8 +215,9 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
  * @example checkUnits(options.shared, await federate(options))
  */
 export function checkUnits(shell: FederateOptions['shared'], { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap }): void {
-  const own = (shell as Record<string, Shared> | undefined)?.qat
-  if (!own?.trimmed || importMap.imports['@qatjs/core'] !== new URL(own.imports['@qatjs/core'], location.href).href) return
+  // (the core is shared under its import-map key, #q: qatjs compress writes it so, D324)
+  const own = (shell as Record<string, Shared> | undefined)?.['@qatjs/core']
+  if (!own?.trimmed || importMap.imports['#q'] !== new URL(own.imports['#q'], location.href).href) return
   for (const r of Object.values(remotes))
     for (const u of (!r.error && r.uses) || []) {
       const [unit, type] = u.split(':')
@@ -286,7 +287,8 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
   ;(globalThis as any).__qat_shell_env = Object.freeze(Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, v ?? runtime[k]])))
   for (const fw of new Set(Object.values(remotes).map((r) => r.framework ?? 'qat')))
     if (fw !== 'qat') {
-      const bridge = await import(/* @vite-ignore */ '@qatjs/bridge-' + fw).catch((e) => {
+      // (by its import-map key, #bridge-<framework>, as the shell's build shares it: D324)
+      const bridge = await import(/* @vite-ignore */ '#bridge-' + fw).catch((e) => {
         throw new QatFederationError(`qat federation: ${fw} remotes need @qatjs/bridge-${fw} in the shell (${e.message})`)
       })
       for (const r of Object.values(remotes)) if (r.framework === fw) bridge.define(r)

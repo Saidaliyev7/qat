@@ -125,7 +125,7 @@ export default function Checkout() {
 
 ## Shared packages and versions (B7)
 
-- `qat` and every `@qatjs/*` package are **singletons**, always: all apps' versions must share a
+- `@qatjs/core` and every other `@qatjs/*` package are **singletons**, always: all apps' versions must share a
   major (below 1.0, the minor: semver's caret). The **shell's** copy is loaded once, for everyone:
   a remote that claims a newer version does not replace it. A remote built against a newer minor
   than the shell's runs on the shell's, so deploy the shell first.
@@ -136,29 +136,50 @@ export default function Checkout() {
   from `localhost`.
 - Different majors: `federate()` throws `QatFederationError` naming each app and its version, and
   the shell does not start (the message is shown on the page):
-  `qat must have one major version, found shop qat@1.4.0, payments qat@2.0.0`.
+  `@qatjs/core must have one major version, found shop @qatjs/core@1.4.0, payments @qatjs/core@2.0.0`.
 - Other packages listed in `shared: ['dayjs']` are shared per major: the shell's major for every app
   on it; an app on another major keeps its own copy, through import-map `scopes`. A package marked
-  `singleton: true` in a manifest conflicts like `qat` does.
+  `singleton: true` in a manifest conflicts like `@qatjs/core` does.
 - A Vue or Angular remote that qat builds shares its framework's runtime the same way, as a
   singleton: one Vue (or Angular) for every remote of that framework on the page, and another
   major stops the boot, naming each remote ([below](#vue-and-angular-remotes-qat-builds)).
 
+### Import-map keys
+
+A federated build imports each shared `@qatjs` package by a short **key**, and the import map maps
+the key. It is derived from the package's name alone, so a shell and its remotes, built apart and
+on their own schedules, always agree:
+
+| specifier | key |
+|---|---|
+| `@qatjs/core` | `#q` |
+| `@qatjs/core/<entry>` (`@qatjs/core/deep`) | `#q/<entry>` (`#q/deep`) |
+| `@qatjs/<pkg>` (`@qatjs/router`) | `#<pkg>` (`#router`) |
+| `@qatjs/<pkg>/<entry>` (`@qatjs/load/pages`) | `#<pkg>/<entry>` (`#load/pages`) |
+| any other shared package (`vue`, `dayjs`) | its name |
+
+`#` begins no package name and no URL, so a key is never some other specifier. A key is shorter
+than the name it stands for, and every module of a federated page that imports the runtime carries
+it. `qatjs dev` uses the same keys: it maps both the key and the name to one URL, so each package
+is one module, and it serves its modules with keyed imports, as a build writes them.
+`qat.json` lists each key it uses with the name, `"keys": { "#q": "@qatjs/core", "#router": "@qatjs/router" }`,
+for tools that show names. The boot reads only `imports`.
+
 ### Core trimming
 
 `qatjs compress` keeps only the runtime units an app uses ([compress](compress.md#the-core-trimmed-to-the-app)).
-A shell's `qat` serves every remote, so `qatjs federate` writes what each party uses into its
+A shell's core serves every remote, so `qatjs federate` writes what each party uses into its
 `qat.json` (`"uses": ["branch", "events.delegated:click", "list", "list.key"]`), and a shell's
 build reads every remote's `qat.json` at its URL and keeps the union. A remote's own shared copy
 is the full core. If a remote's manifest cannot be read at build time, the shell keeps the full
 core and says so (`--analyze`, `dist/core.json`).
 
-The shell's shared `qat` then lists what it left out (`"trimmed": ["list.index", "transition", …]`,
+The shell's shared core then lists what it left out (`"trimmed": ["list.index", "transition", …]`,
 `"events": ["click", "input"]`). A remote redeployed later with a unit the shell's core does not
 have stops the boot with `QatFederationError` naming the remote and the unit —
 `qat federation: remote payments uses transition, which the shell's core leaves out` — the boot
 calls `checkUnits(options.shared, await federate(options))` before any module runs. Rebuild the
-shell to take it in. When the boot picks another party's copy of `qat` (a newer version), the
+shell to take it in. When the boot picks another party's copy of the core (a newer version), the
 shell's trim does not apply.
 
 The shell's state reaches a remote like any context: the shell `provide`s, the remote `inject`s,
