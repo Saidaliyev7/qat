@@ -24,6 +24,9 @@ interface Case {
   quiet: string[]
   /** the fix-it's inserted/replacing text */
   fix: string
+  /** the fix-it is a placeholder to fill in (a name only you know): applied, the warning stays, with
+   * no fix-it again (so `eslint --fix` stops); filled, it is quiet (14 D) */
+  placeholder?: true
 }
 
 const CASES: Case[] = [
@@ -53,6 +56,7 @@ const CASES: Case[] = [
       '<button>{children}</button>',
     ],
     fix: ' aria-label=""',
+    placeholder: true,
   },
   {
     code: 'QX-A11Y-CLICK',
@@ -92,6 +96,7 @@ const CASES: Case[] = [
       '<input type={kind} />',
     ],
     fix: ' aria-label=""',
+    placeholder: true,
   },
   {
     code: 'QX-A11Y-TABINDEX',
@@ -123,6 +128,11 @@ for (const c of CASES) {
         const [d] = a11y(src)
         expect(d.fix!.edits.map((e) => e.text)).toEqual([c.fix])
         const fixed = applyFix(src, d)
+        if (c.placeholder) {
+          expect(a11y(fixed).map((x) => [x.code, !!x.fix]), fixed).toEqual([[c.code, false]])
+          expect(codes(fixed.replace('aria-label=""', 'aria-label="Close"')), fixed).toEqual([])
+          continue
+        }
         expect(codes(fixed), fixed).toEqual([])
         expect(compile(fixed, { filename: 'case.qx' }).diagnostics.filter((x) => x.severity === 'error')).toEqual([])
       }
@@ -150,7 +160,9 @@ for (const c of CASES) {
         const src = TSX_IMPORT(toTsx(body))
         const ds = a11y(src, 'case.tsx')
         expect(ds.map((d) => d.code), body).toEqual([c.code])
-        expect(codes(applyFix(src, ds[0]), 'case.tsx')).toEqual([])
+        const fixed = applyFix(src, ds[0])
+        expect(codes(c.placeholder ? fixed.replace('aria-label=""', 'aria-label="Close"') : fixed, 'case.tsx')).toEqual([])
+        if (c.placeholder) expect(codes(fixed, 'case.tsx')).toEqual([c.code])
       }
       for (const body of c.quiet) expect(codes(TSX_IMPORT(toTsx(body)), 'case.tsx'), body).toEqual([])
     })

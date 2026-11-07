@@ -104,9 +104,9 @@ export function checkA11y(ctx: Ctx) {
   }
   visit(ctx.program, [])
 
-  const report = (code: string, el: Node, at: Node, args: Record<string, string>, fix: { message: string; start: number; end: number; text: string }) => {
+  const report = (code: string, el: Node, at: Node, args: Record<string, string>, fix?: { message: string; start: number; end: number; text: string }) => {
     if (ctx.ignored(el.start, code) || ctx.ignored(at.start, code)) return
-    ctx.error(code, at, args, [{ message: fix.message, edits: [{ start: fix.start, end: fix.end, text: fix.text }] }])
+    ctx.error(code, at, args, fix ? [{ message: fix.message, edits: [{ start: fix.start, end: fix.end, text: fix.text }] }] : undefined)
   }
 
   for (const [el, ancestors] of elements) {
@@ -114,12 +114,15 @@ export function checkA11y(ctx: Ctx) {
     const tag = tagOf(el)!
     const name = el.openingElement.name
     const insert = (code: string, text: string, message: string, at: Node = name) => report(code, el, at, { tag }, { message, start: name.end, end: name.end, text })
-    const named = () => NAMING.some((k) => attr(el, k))
+    // (an empty static name names nothing: `aria-label=""` — the fix-it's placeholder — still warns,
+    // with no fix-it again, so `eslint --fix` leaves it to be filled; a dynamic one counts, 14 D)
+    const named = () => NAMING.some((k) => attr(el, k) && staticValue(attr(el, k))?.trim() !== '')
+    const placeholder = () => NAMING.some((k) => staticValue(attr(el, k))?.trim() === '')
+    const unnamed = (code: string) => (placeholder() ? report(code, el, name, { tag }) : insert(code, ' aria-label=""', 'add aria-label="" and fill it in'))
 
     if (tag === 'img' && !attr(el, 'alt')) insert('QX-A11Y-ALT', ' alt=""', 'add alt="" (describe the image, or leave it empty if it is decorative)')
 
-    if ((tag === 'button' || (tag === 'a' && attr(el, 'href'))) && !named() && !namedByContent(el.children))
-      insert('QX-A11Y-NAME', ' aria-label=""', 'add aria-label=""')
+    if ((tag === 'button' || (tag === 'a' && attr(el, 'href'))) && !named() && !namedByContent(el.children)) unnamed('QX-A11Y-NAME')
 
     const click = attr(el, 'on:click')
     if (click && NON_INTERACTIVE.has(tag) && !attr(el, 'role') && !KEYS.some((k) => attr(el, 'on:' + k)))
@@ -135,7 +138,7 @@ export function checkA11y(ctx: Ctx) {
       // control given to a component with a `label` — <Field label="Note"><textarea /></Field> — is
       // that component's to label)
       if (!exempt && !named() && !(idAttr && id === undefined) && !(id && labelled.has(id)) && !ancestors.some((a) => tagOf(a) === 'label' || (!tagOf(a) && attr(a, 'label'))))
-        insert('QX-A11Y-LABEL', ' aria-label=""', 'add aria-label=""')
+        unnamed('QX-A11Y-LABEL')
     }
 
     const tabindex = attr(el, 'tabindex')
