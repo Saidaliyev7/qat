@@ -62,7 +62,7 @@ export function seedWarning(route: string, state: string, max = SEED_MAX): SeedW
     size,
     max,
     top,
-    message: `the route \`${route}\` sends ${kb(size)} of seeds for resume (more than ${kb(max)}): ${parts}. Stream what is not needed first (\`stream: 'deferred'\`), send less (chunk or page the data), or leave per-user data to the browser (\`cache: 'user'\`)${hint}`,
+    message: `the route \`${route}\` sends ${kb(size)} of seeds for resume (more than ${kb(max)}): ${parts}. Stream what is not needed first (\`stream: 'deferred'\`), send less (chunk or page the data), or leave per-user data to the browser (\`then: 'user'\`)${hint}`,
   }
 }
 
