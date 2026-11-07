@@ -32,7 +32,9 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
   if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qatjs init: ${dir} is not empty`)
   const name = basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'app'
   if (template) return fromTemplate(dir, name, template, log)
-  const deps = { '@qatjs/core': VERSION, '@qatjs/router': VERSION, ...(shell || remote ? { '@qatjs/federate': VERSION } : {}) }
+  // (the language's macros compile to these: `load(…)` to @qatjs/load, `form(…)` to @qatjs/form —
+  // missing, dev's page was blank on the first `load`, quick-start Q3, 14 D)
+  const deps = { '@qatjs/core': VERSION, '@qatjs/router': VERSION, '@qatjs/load': VERSION, '@qatjs/form': VERSION, ...(shell || remote ? { '@qatjs/federate': VERSION } : {}) }
   /** @type {Record<string, string>} */
   const files = {
     'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' }, dependencies: deps, devDependencies: { '@qatjs/toolchain': VERSION } }, null, 2) + '\n',

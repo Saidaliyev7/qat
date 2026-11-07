@@ -26,7 +26,9 @@ describe('qatjs init', () => {
     for (const f of ['package.json', 'index.html', 'src/main.js', 'src/routes.js', 'src/pages/home.qx', 'src/pages/404.qx', 'src/global.css', '.gitignore']) expect(existsSync(join(dir, f)), f).toBe(true)
     for (const f of ['vite.config.js', 'qat.config.js', 'tsconfig.json', 'qat.federate.js']) expect(existsSync(join(dir, f)), f).toBe(false)
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    expect(pkg.dependencies).toEqual({ '@qatjs/core': range, '@qatjs/router': range }) // D46: you import @qatjs/core and @qatjs/*
+    // (D46: you import @qatjs/core and @qatjs/*; and what the macros compile to, `load` and `form`, 14 D Q3)
+    expect(pkg.dependencies).toEqual({ '@qatjs/core': range, '@qatjs/router': range, '@qatjs/load': range, '@qatjs/form': range })
+    expect(Object.keys(pkg.dependencies).every((n) => n.startsWith('@qatjs/'))).toBe(true) // (no name this project does not own)
     expect(pkg.devDependencies).toEqual({ '@qatjs/toolchain': range })
     expect(pkg.scripts).toEqual({ dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' })
   })

@@ -1,7 +1,9 @@
 # Forms
 
 `form(schema)` puts forms on the browser's own constraint validation — the same rules the browser
-enforces and `:invalid` styles, with reactive values, errors and submit state:
+enforces and `:invalid` styles, with reactive values, errors and submit state. It is
+`@qatjs/form`, which `qatjs init` lists in `package.json` (in an app made another way,
+`npm i @qatjs/form`):
 
 ```jsx
 // signup.qx

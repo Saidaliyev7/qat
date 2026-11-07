@@ -11,8 +11,10 @@
   },
   "dependencies": {
     "@qatjs/core": "__QAT_RANGE__",
-    "@qatjs/router": "__QAT_RANGE__",
+    "@qatjs/form": "__QAT_RANGE__",
     "@qatjs/head": "__QAT_RANGE__",
+    "@qatjs/load": "__QAT_RANGE__",
+    "@qatjs/router": "__QAT_RANGE__",
     "@qatjs/ui": "__QAT_RANGE__"
   },
   "devDependencies": {

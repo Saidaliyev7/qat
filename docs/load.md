@@ -17,6 +17,8 @@ export default function User({ id }) {
 }
 ```
 
+- `load` compiles to an import of `@qatjs/load`: `qatjs init` lists it in `package.json`; in an
+  app made another way, `npm i @qatjs/load`.
 - `user.loading`, `user.data`, `user.error` are reactive values; an error is a value, not a throw.
 - **It refetches** when anything `fn` read changes (here the `id` prop), and the superseded request
   is aborted through `signal`. It is aborted too when the component goes away.
