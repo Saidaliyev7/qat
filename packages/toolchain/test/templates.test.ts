@@ -62,22 +62,21 @@ describe.each(Object.keys(TEMPLATES))('qatjs init --template %s', (template) => 
     expect(routes).not.toContain('@qatjs/ui/components')
   })
 
-  it('qatjs check: nothing to report but the Azerbaijani messages to write (each az value TODO, D252; QX-I18N-UNTRANSLATED, D324)', () => {
+  it('qatjs check: nothing to report, no i18n warning either (its az catalog is Azerbaijani, D324 superseding D252)', () => {
     const r = JSON.parse(qat(dir, 'check', '.', '--json'))
-    const az = JSON.parse(readFileSync(join(dir, 'locales/az.json'), 'utf8'))
-    const lines = readFileSync(join(dir, 'locales/az.json'), 'utf8').split('\n')
-    expect(r.diagnostics.filter((d: any) => d.code !== 'QX-I18N-UNTRANSLATED').map((d: any) => `${d.file}:${d.line} ${d.code} ${d.message}`)).toEqual([])
-    // (one warning per key, at its own line)
-    expect(r.diagnostics.filter((d: any) => d.code === 'QX-I18N-UNTRANSLATED').map((d: any) => [d.severity, d.line])).toEqual(Object.keys(az).map((k) => ['warning', lines.findIndex((l) => l.includes(JSON.stringify(k) + ':')) + 1]))
+    expect(r.diagnostics.map((d: any) => `${d.file}:${d.line} ${d.code} ${d.message}`)).toEqual([])
   }, 120_000)
 
-  it('the messages: every key in English, every Azerbaijani value TODO, nothing for extract to add', () => {
+  it('the messages: every key in English and in Azerbaijani, with the same params, none TODO, nothing for extract to add', () => {
     expect(qat(dir, 'i18n', 'extract', '.')).toContain('every locale has them')
     const en = JSON.parse(readFileSync(join(dir, 'locales/en.json'), 'utf8'))
     const az = JSON.parse(readFileSync(join(dir, 'locales/az.json'), 'utf8'))
     expect(Object.keys(az).sort()).toEqual(Object.keys(en).sort())
-    expect(Object.values(az).every((v) => v === 'TODO')).toBe(true)
+    expect(Object.values(az).some((v) => v === 'TODO')).toBe(false)
     expect(Object.values(en).some((v) => v === 'TODO')).toBe(false)
+    // (each Azerbaijani message takes the English one's params: {name}, {count}, …)
+    const params = (m: string) => [...new Set([...m.matchAll(/\{(\w+)/g)].map((x) => x[1]))].sort()
+    for (const k of Object.keys(en)) expect(params(az[k]), k).toEqual(params(en[k]))
   }, 120_000)
 
   it('qatjs dev: the first page in a browser, under a minute from qatjs init', async () => {

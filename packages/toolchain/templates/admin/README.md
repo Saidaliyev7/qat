@@ -23,7 +23,7 @@ There is no config file. The files are the configuration.
 | `src/data.js` | Sample orders. Replace `orders()` with a call to your API. |
 | `src/ui/` | qat/ui components, copied in. They are your code now: change them freely. |
 | `src/app.css` | The theme import and the page's layout |
-| `locales/en.json`, `locales/az.json` | The messages: English, and Azerbaijani to translate |
+| `locales/en.json`, `locales/az.json` | The messages: English and Azerbaijani |
 | `public/` | Files served as they are (the favicon is a placeholder) |
 | `AGENTS.md` | The rules for coding agents (Claude, Copilot, …) |
 
@@ -53,7 +53,8 @@ Every text is a message: `t('orders.heading', 'Orders')`. The English after the 
 `npm run i18n` (`qatjs i18n extract`) writes new keys into `locales/en.json` and adds them to every
 other locale as `TODO`.
 
-- **Translate:** replace the `TODO`s in `locales/az.json`. The language menu in the top bar switches
+- **New words:** a key `npm run i18n` adds is `TODO` in `locales/az.json` until you translate it, and
+  `qatjs check` says so (`QX-I18N-UNTRANSLATED`). The language menu in the top bar switches
   between English and Azerbaijani.
 - **Add a language:** create `locales/de.json` with `{}`, run `npm run i18n`, translate, and add an
   `<option>` to the menu.

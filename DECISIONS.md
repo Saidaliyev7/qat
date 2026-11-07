@@ -7525,10 +7525,13 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - **Q15** (aria-label, placeholder, alt not checked by QX-I18N-BARE-TEXT): a documented
       limitation, carried over to Part E's accessibility work, target Phase 15.
     - **Head canonical:** carried over after 1.0 (above).
-  - **For the owner (open):** QX-I18N-UNTRANSLATED meets D252: the templates' `az` catalogs are
-    every value TODO (the owner's choice then), so a new template app now reports one warning per
-    key (69, 43, 15). The templates' test expects exactly those (ef6958c). Translated catalogs are
-    ready to replace them if the owner prefers a template that checks clean.
+  - **D252's az catalogs superseded (owner, 2026-11-08):** QX-I18N-UNTRANSLATED met D252's choice
+    (the templates' `az` catalogs every value TODO), and a new template app reported one warning
+    per key (69, 43, 15). The owner's decision: the three templates ship their `az` catalogs in
+    Azerbaijani (127 messages, the same params as the English ones, wording approved by the owner);
+    QX-I18N-UNTRANSLATED stays as it is. A new app — `create-qatjs` (no locales) or `qatjs init
+    --template admin | shop | docs` — has no i18n warning. The templates' READMEs say a key
+    `npm run i18n` adds is TODO until translated, and that check says so.
   - **CI, the later layers** (runs 42404366095, 42406260689; reports/14-d/5-ci-triage.md): golden's
     graph keys on Windows, upgrade's reach, three tests' Windows paths; examples/admin's server
     killed by `database is locked` in the SQLite adapter's poll (46311ec, real since f39fe60);

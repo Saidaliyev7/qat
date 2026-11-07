@@ -39,7 +39,7 @@ it shows up in the sidebar and in search.
 | `src/pages/doc.qx` | A page: its HTML, "On this page", previous and next |
 | `src/ui/` | qat/ui components, copied in. They are your code now: change them freely. |
 | `src/app.css` | The theme import and the site's layout |
-| `locales/en.json`, `locales/az.json` | The interface's words: English, and Azerbaijani to translate |
+| `locales/en.json`, `locales/az.json` | The interface's words: English and Azerbaijani |
 | `public/` | Files served as they are: images for your pages, the favicon (a placeholder) |
 | `AGENTS.md` | The rules for coding agents (Claude, Copilot, …) |
 
@@ -56,7 +56,8 @@ The interface's words (Search, On this page, Previous, Next) are messages:
 `t('toc.title', 'On this page')`. `npm run i18n` (`qatjs i18n extract`) writes new keys into
 `locales/en.json` and adds them to every other locale as `TODO`.
 
-- **Translate:** replace the `TODO`s in `locales/az.json`. The language menu switches between
+- **New words:** a key `npm run i18n` adds is `TODO` in `locales/az.json` until you translate it, and
+  `qatjs check` says so (`QX-I18N-UNTRANSLATED`). The language menu switches between
   English and Azerbaijani.
 - **Add a language:** create `locales/de.json` with `{}`, run `npm run i18n`, translate, and add an
   `<option>` to the menu in `src/layouts/site.qx`.

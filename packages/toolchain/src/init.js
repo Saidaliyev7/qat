@@ -5,7 +5,7 @@
 // `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qatjs dev and qat
 // compress from it, so it always matches the installed @qatjs/federate).
 // `--template admin | shop | docs` (9c A2, D252) starts from a whole app instead: templates/<name>/,
-// its brand a placeholder, its messages in locales/en.json with locales/az.json to translate, its
+// its brand a placeholder, its messages in locales/en.json and locales/az.json (Azerbaijani: D324), its
 // qat/ui components copied in by `qatjs add`, a CI workflow and a README for the first hour.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
