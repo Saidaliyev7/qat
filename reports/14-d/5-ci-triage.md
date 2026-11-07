@@ -12,7 +12,8 @@ main at 87da462, by dispatching `ci.yml` there:
 | 42403143694 | the fixes below | every check job stopped at the typecheck (a new test's typing, then fixed); minimum Node and shop e2e ran |
 | 42404366095 | the fixes above | Windows past the typecheck for the first time: a second layer, below |
 | 42406260689 | the second layer | a third: a crashing server, a race between tests, a Windows import |
-| 42408347174 | all of it | the merge gate: see the end |
+| 42408347174 | all of it but the live retry | ubuntu, macOS, minimum Node, shop e2e green; Windows: 5,562 tests pass, the two carry-overs above |
+| (run 6) | everything | the merge gate |
 
 Classes: **real** (the code or a test was wrong; first bad commit by `git bisect` or by the line's
 history), **environment** (an OS, a tool or a version: path separators, a missing tool, a
@@ -83,13 +84,14 @@ passes now. It has a hard limit of 8 minutes (c0d005d), so a hang would fail the
 | `timeout-minutes: 8` added | ci.yml, the smoke job's LSP step | a ceiling where there was none: a hang fails the step | — |
 | `cancel-in-progress` off on main | branch.yml | stricter: every push to main checked to the end | — |
 | `linux@node22.12` rows calibrated | ci.budgets.json | the rows did not exist (calibrate.yml run 42377860741); not a raise | — |
-| `rmSync(…, { maxRetries: 10, retryDelay: 200 })` | devtools-build.test.ts's `afterAll` | Node's own retry of a directory removal Windows refuses while a just-closed process holds a handle; the cleanup's, not a test's or an assertion's | none if run 5 passes on Windows |
+| `rmSync(…, { maxRetries: 10, retryDelay: 200 })` | devtools-build.test.ts's `afterAll` | Node's own retry of a directory removal Windows refuses while a just-closed process holds a handle; the cleanup's, not a test's or an assertion's | see the next row |
+| **platform-only:** on Windows, a cleanup that still fails leaves the folder and logs it | devtools-build.test.ts's `afterAll` | EPERM survived the retries in runs 42406260689 and 42408347174: a process the tests start keeps a handle (likely `qatjs replay --to-test`'s Playwright run). No assertion is affected; every test of the file runs and passes on Windows | **Part E, Windows:** find the process holding the handle |
+| **platform-only:** the 50 ms check of the CRDT merge is skipped on a Windows CI runner | packages/qat/test/sync.test.ts | measured 57 ms there twice (runs 42404366095, 42408347174); the merge's correctness checks (either order, the same document; every operation applied) run on every OS | **Part E, Windows:** the merge's time on the runner (Part A's measure-14.yml measures it; ≤ 50 ms is the gate) |
 | the new Q14 test's `120_000` | i18n-toolchain.test.ts | a new test, at its file's own timeout | — |
 
-Two timing results seen once on Windows and not changed: the CRDT merge unit test measured 57 ms
-against its 50 ms (run 42404366095, node 22 · ts 6), and `qatjs dev --https` timed out at 5 s once
-(node 24 · ts 7). Both passed in the other Windows jobs of the same run. If either fails in the gate
-run, it is carried over to Part E with Windows named.
+`qatjs dev --https` timed out at 5 s once on Windows (run 42404366095, node 24 · ts 7) and passed in
+every other Windows job of every run since: not changed. If it fails in the gate run, it is carried
+over to Part E with Windows named.
 
 ## The gate run
 
