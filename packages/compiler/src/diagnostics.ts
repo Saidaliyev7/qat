@@ -102,7 +102,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-FRAGMENT': ['error', 'A fragment wraps the roots, and Qat needs none', 'Return the elements directly'],
   'QX-ADJACENT-ROOTS': ['error', 'Two root elements touch, with nothing between them', 'Separate them with a space or a line break'],
   'QX-SPREAD-ELEMENT': ['error', 'Attributes are spread onto an element, which is not supported', 'Set the attributes one by one'],
-  'QX-HTML': ['warning', '`innerHTML` inserts markup as it is, unescaped, so untrusted text could run as code', 'Insert only markup you trust or have sanitized'],
+  'QX-HTML': ['warning', '`{name}` inserts markup as it is, unescaped, so untrusted text could run as code', 'Insert only markup you trust or have sanitized'],
   'QX-FOR-KEY-FOCUS': ['warning', 'This {for} keys its rows by their value (`{item}`), so a changed value draws its row again and the {what} in it loses the focus', 'Key the rows by their index: `entries()` in the {for}, the index as the key'],
   'QX-KEY-OUTSIDE-FOR': ['warning', '`key` stands outside the direct child of {for}, where it has no effect', 'Remove it, or move it to the row of {for}'],
   'QX-BIND-TARGET': ['error', '`bind:{what}` has no assignable target, so the value cannot flow back', 'Bind a state variable or a property of one'],

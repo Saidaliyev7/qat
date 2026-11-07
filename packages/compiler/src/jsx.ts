@@ -837,12 +837,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       }
       // a URL from data must not be script: `javascript:` (and vbscript:) URLs are refused, by a
       // helper this module carries (the runtime has no check to pay for; D135)
-      if (URL_ATTRS.has(name) && !staticText(expr, ctx)) {
+      if ((URL_ATTRS.has(name) || (name === 'data' && tag === 'object')) && !staticText(expr, ctx)) {
         const safe = ctx.helper('_url$', `const _url$ = (u) => (/^(javascript|vbscript):/i.test(String(u ?? '').replace(/[\\u0000-\\u0020]/g, '')) ? 'about:blank#blocked' : u)`)
         op((el) => [gen(`${ctx.core(PROPS.has(name) || custom ? 'prop' : 'attr')}(${el}, ${quote(name)}, () => ${safe}(`, a.start), ...p.print(expr), gen('))', a.end)])
         return ''
       }
-      if (name === 'innerHTML' && !staticText(expr, ctx) && !ctx.ignored(a.start, 'QX-HTML')) ctx.error('QX-HTML', a, {})
+      // (an iframe's srcdoc is a whole document from markup, scripts and all: the same warning)
+      if ((name === 'innerHTML' || name === 'srcdoc') && !staticText(expr, ctx) && !ctx.ignored(a.start, 'QX-HTML')) ctx.error('QX-HTML', a, { name })
       if (name === 'class') bind(svg ? 'attr' : 'prop', svg ? 'class' : 'className')
       else if (PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name))) bind('prop', name, custom && !PROPS.has(name))
       else bind('attr', name)

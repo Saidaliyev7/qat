@@ -72,6 +72,10 @@ describe('innerHTML is the one HTML path, and it says so', () => {
     expect(codes('export default function A({ h }: { h: string }) {\n  return (\n    <main>\n      {/* qat-ignore QX-HTML — our own Markdown, rendered at build */}\n      <div innerHTML={h} />\n    </main>\n  )\n}\n')).toEqual([])
     expect(codes('export default function A() {\n  return <div innerHTML={"<b>ok</b>"} />\n}\n')).toEqual([])
   })
+  it('an iframe’s srcdoc from data is a document from markup: the same QX-HTML warning (14 D, docs audit)', () => {
+    expect(codes('export default function A({ h }: { h: string }) {\n  return <iframe srcdoc={h} />\n}\n')).toEqual(['QX-HTML'])
+    expect(codes('export default function A() {\n  return <iframe srcdoc="<p>ok</p>" />\n}\n')).toEqual([])
+  })
   it('it does insert markup (that is what it is for)', async () => {
     const a = await app('export default function A({ h }: { h: string }) {\n  return <div class="h" innerHTML={h} />\n}\n', { h: '<b>bold</b>' })
     expect(a.q('.h b')?.textContent).toBe('bold')
@@ -92,6 +96,15 @@ describe('URL attributes refuse javascript: (and vbscript:) from data', () => {
         expect(a.q(sel).getAttribute(attr), `${sel} ${attr} ${JSON.stringify(u)}`).toBe('about:blank#blocked')
       a.dispose()
     }
+  })
+  it('an <object>’s data too (14 D, docs audit); another element’s `data` prop is its own', async () => {
+    for (const u of urls) {
+      const a = await app(`export default function A({ u }: { u: string }) {\n  return <object data={u}></object>\n}`, { u })
+      expect(a.q('object').getAttribute('data'), JSON.stringify(u)).toBe('about:blank#blocked')
+      a.dispose()
+    }
+    const ok = await app('export default function A({ u }: { u: string }) {\n  return <object data={u}></object>\n}\n', { u: '/files/a.pdf' })
+    expect(ok.q('object').getAttribute('data')).toBe('/files/a.pdf')
   })
   it('ordinary URLs pass unchanged, and a static URL is the author’s own', async () => {
     for (const u of ['/products/1', 'https://example.com/a?b#c', 'mailto:a@b.c', 'tel:+1', '#top', 'data:image/png;base64,AAAA', null]) {
