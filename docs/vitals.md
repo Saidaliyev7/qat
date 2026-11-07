@@ -56,6 +56,10 @@ Notes on the definitions:
   route that is showing when the browser reports it, which happens after the next paint.
 - Metrics a browser does not support are left out of the entry. A missing key means
   "not measured"; it never means 0.
+- When LCP stops and when an interaction is reported are the browser's rules (the Largest
+  Contentful Paint and Event Timing specifications), not Qat's. `examples/vitals-cases`' e2e
+  checks what Qat adds: one entry per route pattern, free of identifiers, sent to the app's own
+  origin only.
 - Values are numbers as the browser reports them, so the milliseconds can have fractions.
 
 ## Payload format (v1)
