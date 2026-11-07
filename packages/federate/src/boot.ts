@@ -157,7 +157,7 @@ const exposeFile = (e: string | Expose) => (typeof e === 'string' ? e : (e.file 
 export function plan(shell: { name: string; shared: Record<string, Shared>; url?: string }, remotes: Record<string, Remote>): ImportMap {
   const imports: Record<string, string> = {}
   const scopes: Record<string, Record<string, string>> = {}
-  const base = shell.url ?? (typeof location == 'object' ? location.href : 'http://localhost/')
+  const base = shell.url ?? (typeof location == 'object' ? (location as any) : 'http://localhost/')
   type Party = { who: string; base: string; shared: Shared; shell?: boolean }
   const packages = new Map<string, Party[]>()
   const add = (who: string, at: string, shared: Record<string, Shared> = {}, isShell = false) => {
@@ -217,7 +217,7 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
 export function checkUnits(shell: FederateOptions['shared'], { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap }): void {
   // (the core is shared under its import-map key, #q: qatjs compress writes it so, D324)
   const own = (shell as Record<string, Shared> | undefined)?.['@qatjs/core']
-  if (!own?.trimmed || importMap.imports['#q'] !== new URL(own.imports['#q'], location.href).href) return
+  if (!own?.trimmed || importMap.imports['#q'] != new URL(own.imports['#q'], location as any).href) return
   for (const r of Object.values(remotes))
     for (const u of (!r.error && r.uses) || []) {
       const [unit, type] = u.split(':')
@@ -263,7 +263,7 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
   const [urls, source] = overridden(options)
   await Promise.all(
     Object.entries(urls).map(async ([name, href]) => {
-      const url = new URL(href, location.href).href
+      const url = new URL(href, location as any).href
       // (in the configured order, whichever answers first: messages name the remotes in that order)
       remotes[name] = 0 as any
       try {
@@ -286,7 +286,7 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
   const runtime = (globalThis as any).__qat_env ?? {}
   ;(globalThis as any).__qat_shell_env = Object.freeze(Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, v ?? runtime[k]])))
   for (const fw of new Set(Object.values(remotes).map((r) => r.framework ?? 'qat')))
-    if (fw !== 'qat') {
+    if (fw != 'qat') {
       // (by its import-map key, #bridge-<framework>, as the shell's build shares it: D324)
       const bridge = await import(/* @vite-ignore */ '#bridge-' + fw).catch((e) => {
         throw new QatFederationError(`qat federation: ${fw} remotes need @qatjs/bridge-${fw} in the shell (${e.message})`)
