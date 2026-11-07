@@ -61,9 +61,9 @@ export function checkUntranslated(root, lint = {}) {
     const file = `locales/${locale}.json`
     const lines = readFileSync(join(root, file), 'utf8').split('\n')
     for (const key of todo) {
-      // (the line that holds the key's last part and the TODO: flat or nested, the same line)
-      const last = key.split('.').at(-1)
-      const i = Math.max(0, lines.findIndex((l) => l.includes(JSON.stringify(last)) && l.includes('"TODO"')))
+      // (the line that holds the key — flat, `"cart.title": "TODO"` — or, nested, its last part)
+      const on = (/** @type {string} */ k) => lines.findIndex((l) => l.includes(JSON.stringify(k) + ':') && l.includes('"TODO"'))
+      const i = Math.max(0, on(key) >= 0 ? on(key) : on(/** @type {string} */ (key.split('.').at(-1))))
       const col = Math.max(1, (lines[i] ?? '').indexOf('"TODO"') + 1)
       out.push({ file, line: i + 1, col, endLine: i + 1, endCol: col + 6, start: 0, end: 0, code: 'QX-I18N-UNTRANSLATED', severity: /** @type {'warning' | 'error'} */ (level === 'error' ? 'error' : 'warning'), message: `'${key}' is not translated into ${locale} yet: its message is "TODO", which its users would read` })
     }

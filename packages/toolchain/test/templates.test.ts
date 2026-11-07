@@ -62,9 +62,13 @@ describe.each(Object.keys(TEMPLATES))('qatjs init --template %s', (template) => 
     expect(routes).not.toContain('@qatjs/ui/components')
   })
 
-  it('qatjs check: nothing to report', () => {
+  it('qatjs check: nothing to report but the Azerbaijani messages to write (each az value TODO, D252; QX-I18N-UNTRANSLATED, D324)', () => {
     const r = JSON.parse(qat(dir, 'check', '.', '--json'))
-    expect(r.diagnostics.map((d: any) => `${d.file}:${d.line} ${d.code} ${d.message}`)).toEqual([])
+    const az = JSON.parse(readFileSync(join(dir, 'locales/az.json'), 'utf8'))
+    const lines = readFileSync(join(dir, 'locales/az.json'), 'utf8').split('\n')
+    expect(r.diagnostics.filter((d: any) => d.code !== 'QX-I18N-UNTRANSLATED').map((d: any) => `${d.file}:${d.line} ${d.code} ${d.message}`)).toEqual([])
+    // (one warning per key, at its own line)
+    expect(r.diagnostics.filter((d: any) => d.code === 'QX-I18N-UNTRANSLATED').map((d: any) => [d.severity, d.line])).toEqual(Object.keys(az).map((k) => ['warning', lines.findIndex((l) => l.includes(JSON.stringify(k) + ':')) + 1]))
   }, 120_000)
 
   it('the messages: every key in English, every Azerbaijani value TODO, nothing for extract to add', () => {
