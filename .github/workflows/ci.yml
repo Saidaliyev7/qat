@@ -143,7 +143,7 @@ jobs:
       - run: node packages/toolchain/bin/qatjs.js check examples/devtools-cases
       - run: cd examples/devtools-cases && npx playwright test
       # 9b B5: an orders page from qat/ui, added as an app adds it (qatjs add), server-rendered, on a desktop and a phone, axe
-      - run: cd examples/admin && node ../../packages/toolchain/bin/qatjs.js add button shell input select table badge avatar breadcrumb dialog list timeline toggle toast empty --qx --force && node ../../packages/toolchain/bin/qatjs.js check . && npx playwright test
+      - run: cd examples/admin && node ../../packages/toolchain/bin/qatjs.js add button shell input select table badge avatar breadcrumb dialog list timeline toggle toast empty form --qx --force && node ../../packages/toolchain/bin/qatjs.js check . && npx playwright test
 
   workerd:
     # The edge builds in workerd, Cloudflare's runtime (D207), through miniflare (a pinned
