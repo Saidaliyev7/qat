@@ -382,7 +382,7 @@ counts too).
 | app | lines | converted | lowest categories |
 |---|---|---|---|
 | [angular-realworld-example-app](https://github.com/realworld-apps/angular-realworld-example-app) `dd99ed2` (MIT; Angular 21) | 2.5k | 620 of 634, **97.8%** | 5 accessibility errors of the source (below); forms 97% |
-| [ng-matero](https://github.com/ng-matero/ng-matero) `d351bf5` (MIT; Angular 22, Material) | 16.4k | 2,740 of 3,061, **89.5%** | third-party components 0 of 60 (@ng-matero/extensions, ngx-permissions, formly); RxJS 57%; services 81%; Material 88% |
+| [ng-matero](https://github.com/ng-matero/ng-matero) `d351bf5` (MIT; Angular 22, Material) | 16.4k | 2,829 of 3,179, **89.0%** | third-party components 0 of 60 (@ng-matero/extensions, ngx-permissions, formly); RxJS 57%; services 79%; Material 87% |
 | [jhipster-sample-app](https://github.com/jhipster/jhipster-sample-app) `6b000b5` (Apache-2.0; Angular 22) | 13.1k | 2,480 of 2,581, **96.1%** | third-party components 0 of 13 (ng-bootstrap); RxJS 85% |
 
 With `--keep-unconverted`, a component not converted in full stays Angular, mounted through

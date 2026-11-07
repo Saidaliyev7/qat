@@ -3,7 +3,7 @@
 // every output compiling), --keep-unconverted, the DI map, the audit, package.json, and the
 // converted fixture built with `qat compress`.
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseTemplate } from '../src/migrate-angular/template.js'
@@ -179,6 +179,58 @@ describe('--keep-unconverted, the map, the audit, package.json', () => {
     expect(changes.added).toEqual(expect.arrayContaining(['@qat/router', '@qat/form', 'qat', '@qat/toolchain']))
     expect(pkg.scripts).toEqual({ start: 'qat dev', build: 'qat compress' })
   })
+  it('package.json for what the migrated app still needs: Sass for its SCSS, the packages its SCSS uses, Angular for a library it imports; the builders go (14 D, ng-matero)', () => {
+    const { changes, pkg } = writeAngularPackage(fixture, { write: false, scss: true, styles: ['@angular/material'] })
+    expect(pkg.devDependencies['sass-embedded']).toBe('^1.105.2')
+    expect(pkg.dependencies['@angular/material']).toBe('^22.0.0')
+    expect(changes.styles).toEqual(['@angular/material'])
+    expect(pkg.qat.lint).toEqual({ 'class-unknown': 'warn' })
+    const bridged = writeAngularPackage(fixture, { write: false, keepAngular: true }).pkg
+    expect(bridged.dependencies).toMatchObject({ '@angular/core': '^22.0.0', rxjs: '^7.8.0', '@qat/bridge-angular': expect.any(String) })
+    expect(Object.fromEntries(auditAngular(fixture).map((r) => [r.name, r.verdict]))['@angular/cli']).toBe('replaced by')
+  })
+  it('the qat/ui table names each component as qat/ui exports it (a default export imported in braces was undefined, 14 D)', async () => {
+    const { MATERIAL } = await import('../src/migrate-angular/material.js')
+    for (const [k, v] of Object.entries(MATERIAL) as [string, any][]) {
+      const src = readFileSync(join(repo, 'packages/ui/components', v.ui.file), 'utf8')
+      expect(new RegExp(`^export ${v.ui.default ? 'default ' : ''}function ${v.ui.name}\\b`, 'm').test(src), k).toBe(true)
+    }
+  })
+})
+
+describe('what large apps had that the fixture did not (14 D: ng-matero, jhipster)', () => {
+  it('a file of two components keeps both; a tsconfig alias and a barrel’s re-export name the converted files', () => {
+    const dir = join(repo, 'packages/toolchain/test/.out/angular-14d')
+    rmSync(dir, { recursive: true, force: true })
+    const put = (f: string, t: string) => (mkdirSync(join(dir, f, '..'), { recursive: true }), writeFileSync(join(dir, f), t))
+    put('package.json', JSON.stringify({ name: 'a', dependencies: { '@angular/core': '^22.0.0' } }))
+    put('tsconfig.json', '{\n  // comments, as Angular writes them\n  "compilerOptions": { "paths": { "@shared": ["./src/app/shared"], "@shared/*": ["./src/app/shared/*"] } }\n}\n')
+    const comp = (name: string, sel: string, text: string) => `@Component({ selector: '${sel}', template: '<p>${text}</p>' })\nexport class ${name} {}\n`
+    put('src/app/shared/badge/badge.component.ts', "import { Component } from '@angular/core'\n" + comp('Badge', 'app-badge', 'badge'))
+    put('src/app/shared/index.ts', "export * from './badge/badge.component'\n")
+    put('src/app/wrappers.ts', "import { Component } from '@angular/core'\n" + comp('WrapperCard', 'app-card', 'card') + comp('WrapperDiv', 'app-div', 'div'))
+    put('src/app/page.component.ts', "import { Component } from '@angular/core'\nimport { Badge } from '@shared'\nimport { WrapperDiv } from './wrappers'\n@Component({ selector: 'app-page', imports: [Badge, WrapperDiv], template: '<app-badge /><app-div />' })\nexport class Page {}\n")
+    put('src/app/util.ts', "import { Badge } from '@shared/badge/badge.component'\nexport const all = [Badge]\n")
+    put('src/app/service/item.service.ts', "import { Injectable } from '@angular/core'\n@Injectable({ providedIn: 'root' })\nexport class ItemService {\n  find(id: string) { return Promise.resolve(id) }\n}\n")
+    put('src/app/route/item-resolve.ts', "import { inject } from '@angular/core'\nimport { ActivatedRouteSnapshot } from '@angular/router'\nimport { ItemService } from '../service/item.service'\nconst itemResolve = (route: ActivatedRouteSnapshot) => {\n  const service = inject(ItemService)\n  return service.find(route.params['id'])\n}\nexport default itemResolve\n")
+    put('src/app/app.routes.ts', "import { Routes } from '@angular/router'\nimport ItemResolve from './route/item-resolve'\nexport const routes: Routes = [{ path: 'x/:id', loadComponent: () => import('./page.component').then((m) => m.Page), resolve: { item: ItemResolve } }]\n")
+    migrateAngularProject(dir, { write: true })
+    const read = (f: string) => readFileSync(join(dir, f), 'utf8')
+    expect(read('src/app/shared/index.ts')).toContain('export * from "./badge/badge.qx"')
+    expect(read('src/app/wrappers.qx')).toMatch(/export function WrapperCard\(/)
+    expect(read('src/app/wrappers.qx')).toContain('export { WrapperDiv } from "./wrappers.wrapper-div.qx"')
+    expect(read('src/app/wrappers.wrapper-div.qx')).toMatch(/export function WrapperDiv\(/)
+    const page = read('src/app/page.qx')
+    expect(page).toMatch(/from "\.\/shared\/index\.ts"/)
+    expect(page).not.toContain('@shared')
+    expect(read('src/app/util.ts')).toMatch(/from "\.\/shared\/badge\/badge\.qx"/)
+    // (a resolver's local alias of a service is the singleton, and its import is the service's path)
+    const resolver = read('src/app/route/item-resolve.ts')
+    expect(resolver).toContain('import { itemService } from "../service/item.service.ts"')
+    expect(resolver).toContain('return itemService.find(')
+    // (a default import stays one)
+    expect(read('src/app/routes.js')).toContain('import ItemResolve from "./route/item-resolve.ts"')
+  })
 })
 
 describe('the converted fixture builds (qat migrate, qat add, qat compress)', () => {
@@ -193,8 +245,9 @@ describe('the converted fixture builds (qat migrate, qat add, qat compress)', ()
     expect(existsSync(join(copy, 'src/app/orders/orders.component.ts'))).toBe(false) // (the Angular files replaced go)
     mkdirSync(join(copy, 'node_modules/@qat'), { recursive: true })
     for (const [name, dir] of [['qat', 'qat'], ['@qat/router', 'router'], ['@qat/form', 'form'], ['@qat/load', 'load'], ['@qat/toolchain', 'toolchain'], ['@qat/ui', 'ui']]) symlinkSync(join(repo, 'packages', dir), join(copy, 'node_modules', name), 'dir')
-    const add = spawnSync(process.execPath, [qat, 'add', 'menu', 'checkbox'], { encoding: 'utf8', cwd: copy })
-    expect(add.status, add.stderr).toBe(0)
+    // (migrate copied the qat/ui components the templates import, as `qat add` does, 14 D)
+    expect(m.stdout).toMatch(/qat\/ui: checkbox, menu copied into src\/ui/)
+    expect(existsSync(join(copy, 'src/ui/menu/menu.qx')) && existsSync(join(copy, 'src/ui/checkbox/checkbox.qx'))).toBe(true)
     const c = spawnSync(process.execPath, [qat, 'compress'], { encoding: 'utf8', cwd: copy })
     expect(c.status, c.stderr.slice(0, 2000)).toBe(0)
     expect(readFileSync(join(copy, 'dist/index.html'), 'utf8')).toContain('<div id="app"></div>')

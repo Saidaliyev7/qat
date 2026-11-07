@@ -1,7 +1,7 @@
 // `qat migrate <dir>` on an Angular app (Phase 10 B2): the same command and flags as for React —
 // `--dry`, `--json`, `--audit`, `--write-package`, `--keep-unconverted`, `--ai`, `--map`,
 // `--apply-map` — on the Angular converter (index.js) and its DI map (map.js).
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { RANGE } from '../version.js'
 import { migrateAngularProject } from './index.js'
@@ -59,6 +59,11 @@ export function auditAngular(dir) {
       rows.push({ name, verdict: 'replaced by', detail: /** @type {any} */ (REPLACED)[name] })
       continue
     }
+    // (the Angular CLI's builders and its service worker: the build is qat's now, 14 D ng-matero)
+    if (/^@angular-builders\//.test(name) || name === '@angular/service-worker') {
+      rows.push({ name, verdict: 'replaced by', detail: name === '@angular/service-worker' ? 'qat compress --pwa' : 'qat dev / qat compress' })
+      continue
+    }
     let meta = null
     try {
       meta = JSON.parse(readFileSync(join(dir, 'node_modules', name, 'package.json'), 'utf8'))
@@ -71,13 +76,37 @@ export function auditAngular(dir) {
   return rows
 }
 
+/**
+ * The packages the app's SCSS takes stylesheets from — `@use '@angular/material' as mat` — in the
+ * migrated components' <style> and the project's .scss files (and what those packages' own SCSS
+ * uses: Angular Material's, the CDK)
+ */
+export function scssPackages(/** @type {string} */ dir, /** @type {string[]} */ codes) {
+  const out = new Set()
+  const scan = (/** @type {string} */ text) => {
+    for (const m of text.matchAll(/@(?:use|import|forward)\s+['"](?:pkg:)?(@[^/'"]+\/[^/'"]+|[^./~'"][^/'"]*)/g)) if (!/^(sass|math|color|list|map|meta|selector|string)$/.test(m[1].replace(/^sass:/, 'sass'))) out.add(m[1])
+  }
+  for (const c of codes) for (const m of c.matchAll(/<style\b[^>]*lang=["']s[ac]ss["'][^>]*>([^]*?)<\/style>/g)) scan(m[1])
+  const walk = (/** @type {string} */ d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name.startsWith('.') || e.name === 'dist') continue
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (/\.s[ac]ss$/.test(e.name)) scan(readFileSync(p, 'utf8'))
+    }
+  }
+  if (existsSync(join(dir, 'src'))) walk(join(dir, 'src'))
+  if (out.has('@angular/material')) out.add('@angular/cdk')
+  return [...out]
+}
+
 /** package.json for the migrated app: Angular's packages go, Qat's come; scripts move to qat */
-export function writeAngularPackage(/** @type {string} */ dir, { write = true, keepAngular = false, extra = /** @type {string[]} */ ([]) } = {}) {
+export function writeAngularPackage(/** @type {string} */ dir, { write = true, keepAngular = false, extra = /** @type {string[]} */ ([]), scss = false, styles = /** @type {string[]} */ ([]) } = {}) {
   dir = resolve(dir)
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
-  /** @type {{ removed: string[], added: string[], kept: string[], raised: string[], scripts: Record<string, string> }} */
-  const changes = { removed: [], added: [], kept: [], raised: [], scripts: {} }
+  /** @type {{ removed: string[], added: string[], kept: string[], styles: string[], bridgedOn: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
+  const changes = { removed: [], added: [], kept: [], styles: [], bridgedOn: [], raised: [], scripts: {} }
   const deps = { ...pkg.dependencies }
   const dev = { ...pkg.devDependencies }
   const add = (/** @type {string} */ name, to = deps, range = RANGE) => {
@@ -86,7 +115,8 @@ export function writeAngularPackage(/** @type {string} */ dir, { write = true, k
     changes.added.push(name)
   }
   // (--keep-unconverted: the bridged components run on Angular, so its runtime stays, with the bridge)
-  const runtime = /^(@angular\/(core|common|compiler|platform-browser|forms|animations|material|cdk|router)|rxjs|tslib|zone\.js)$/
+  // (and the compiler-cli: the build compiles the bridged components ahead of time)
+  const runtime = /^(@angular\/(core|common|compiler|compiler-cli|platform-browser|forms|animations|material|cdk|router)|rxjs|tslib|zone\.js)$/
   if (keepAngular) add('@qat/bridge-angular')
   for (const r of auditAngular(dir)) {
     if (r.verdict !== 'replaced by') {
@@ -99,6 +129,14 @@ export function writeAngularPackage(/** @type {string} */ dir, { write = true, k
     else if (q) add(q)
     if (keepAngular && runtime.test(r.name)) {
       changes.kept.push(r.name)
+      changes.bridgedOn.push(r.name)
+      continue
+    }
+    // (a package whose stylesheets the components' SCSS still uses — Angular Material's theme
+    // mixins, and the CDK they use — stays, for its .scss, 14 D ng-matero)
+    if (styles.includes(r.name)) {
+      changes.kept.push(r.name)
+      changes.styles.push(r.name)
       continue
     }
     delete deps[r.name]
@@ -108,9 +146,16 @@ export function writeAngularPackage(/** @type {string} */ dir, { write = true, k
   for (const e of extra) add(e)
   add('qat')
   add('@qat/toolchain', dev)
+  // (the components' SCSS: the Angular CLI compiled it with its own Sass; qat compiles it through
+  // sass-embedded, the app's — without it the build stopped at the first <style lang="scss">, 14 D)
+  if (scss && !deps.sass && !dev.sass) add('sass-embedded', dev, '^1.105.2')
+  // (the classes the templates used with no rule anywhere: Angular never checked them; warnings
+  // until defined, as for React — 14 D M3)
+  if (pkg.qat?.lint?.['class-unknown'] === undefined) (pkg.qat ??= {}), (pkg.qat.lint = { ...pkg.qat.lint, 'class-unknown': 'warn' }), (changes.lint = { 'class-unknown': 'warn' })
   const scripts = { ...pkg.scripts }
   for (const [k, v] of Object.entries(scripts)) {
-    const next = String(v).replace(/\bng serve\b[^&|;]*/, 'qat dev').replace(/\bng build\b[^&|;]*/, 'qat compress').replace(/\bng test\b[^&|;]*/, 'qat test')
+    // (the flags go, the space before `&&` stays: `qat compress&& npm run …` was the output, 14 D)
+    const next = String(v).replace(/\bng serve\b[^&|;]*?(?=\s*(?:[&|;]|$))/, 'qat dev').replace(/\bng build\b[^&|;]*?(?=\s*(?:[&|;]|$))/, 'qat compress').replace(/\bng test\b[^&|;]*?(?=\s*(?:[&|;]|$))/, 'qat test')
     if (next !== v) (scripts[k] = next), (changes.scripts[k] = next)
   }
   const sorted = (/** @type {any} */ o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)))
@@ -143,12 +188,26 @@ export async function migrateAngular(dir, o = {}) {
     log('by category:\n' + Object.entries(report.categories).sort((a, b) => b[1].all - a[1].all).map(([k, v]) => `  ${k.padEnd(28)} ${String(v.auto).padStart(5)} / ${String(v.all).padEnd(5)} ${Math.round((v.auto / v.all) * 1000) / 10}%`).join('\n'))
     if (report.bridged.length) log(`kept Angular (--keep-unconverted): ${report.bridged.length} component${report.bridged.length === 1 ? '' : 's'} through @qat/bridge-angular — ${report.bridgedConstructs} construct${report.bridgedConstructs === 1 ? '' : 's'} running as Angular`)
     if (report.unresolved.length) log('left by hand, by kind:\n' + report.unresolved.slice(0, 12).map((/** @type {[string, number]} */ [k, n]) => `  ${String(n).padStart(4)}  ${k}`).join('\n'))
-    if (report.files.some((/** @type {any} */ f) => /qat-migrate\/fa-icon\.qx|ui\//.test(f.code ?? ''))) log('qat/ui components it uses: `qat add` them (src/ui); FaIcon needs @fortawesome/fontawesome-svg-core')
+    if (report.files.some((/** @type {any} */ f) => /qat-migrate\/fa-icon\.qx/.test(f.code ?? ''))) log('FaIcon needs @fortawesome/fontawesome-svg-core')
+  }
+  // (the qat/ui components the converted templates import: copied, as `qat add` does — left to the
+  // user, every page that used one failed to build, 14 D ng-matero)
+  const ui = [...new Set(report.files.flatMap((/** @type {any} */ f) => [...(f.code ?? '').matchAll(/['"](?:\.\.?\/)+ui\/([a-z][\w-]*)\/\1\.qx['"]/g)].map((m) => m[1])))].sort()
+  if (ui.length && !o.dry) {
+    const { add } = await import('../add.js')
+    const r = await add(dir, ui, { surface: 'qx', log: () => {} })
+    if (!o.json) log(`qat/ui: ${ui.join(', ')} copied into src/ui (as \`qat add\` does: ${r.copied.length} files${r.unchanged.length + r.kept.length ? `, ${r.unchanged.length + r.kept.length} already there` : ''}) — import src/ui/theme/fonts.css and tokens.css once, from the global CSS`)
   }
   if (o.writePackage) {
-    const { changes } = writeAngularPackage(dir, { write: !o.dry, keepAngular: report.bridged.length > 0, extra: ['@qat/router', '@qat/form', '@qat/load'] })
+    const scss = report.files.some((/** @type {any} */ f) => /<style\s+lang=["']s[ac]ss["']|\.s[ac]ss["']/.test(f.code ?? ''))
+    const styles = scssPackages(dir, report.files.map((/** @type {any} */ f) => f.code ?? ''))
+    // (an Angular library the converted code still imports — @ng-matero/extensions' components —
+    // runs in a bridge-angular island, on Angular: its runtime and compiler stay, 14 D ng-matero)
+    const libs = auditAngular(dir).filter((r) => r.verdict === 'keep via bridge-angular').map((r) => r.name)
+    const usesLib = report.files.some((/** @type {any} */ f) => libs.some((l) => new RegExp(`from\\s*['"]${l.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(/[^'"]*)?['"]`).test(f.code ?? '')))
+    const { changes } = writeAngularPackage(dir, { write: !o.dry, keepAngular: report.bridged.length > 0 || usesLib, extra: ['@qat/router', '@qat/form', '@qat/load'], scss, styles })
     if (o.json) log(JSON.stringify({ package: changes }, null, 2))
-    else log(`package.json${o.dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}`)
+    else log(`package.json${o.dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes the templates used with no rule: warnings until defined)' : ''}${changes.styles.length ? `; kept ${changes.styles.join(', ')} (for the stylesheets the components' SCSS uses: \`@use '${changes.styles.find((n) => n !== '@angular/cdk') ?? changes.styles[0]}'\`)` : ''}${changes.bridgedOn.length ? `; kept ${changes.bridgedOn.join(', ')} (the Angular libraries the code imports run on them, in bridge-angular islands)` : ''}`)
   }
   // --ai: each TODO:qat left goes to the agent connected to `qat mcp`, as for React
   if (o.ai && !o.dry) {

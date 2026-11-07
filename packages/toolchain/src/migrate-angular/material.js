@@ -21,9 +21,9 @@ const textOf = (/** @type {any} */ n) => {
 export const MATERIAL = {
   checkbox: { ui: { name: 'Checkbox', file: 'checkbox/checkbox.qx' } },
   radio: { ui: { name: 'RadioGroup', file: 'checkbox/checkbox.qx' } },
-  toggle: { ui: { name: 'Toggle', file: 'toggle/toggle.qx' } },
+  toggle: { ui: { name: 'Toggle', file: 'toggle/toggle.qx', default: true } },
   menu: { ui: { name: 'Menu', file: 'menu/menu.qx' } },
-  segmented: { ui: { name: 'Segmented', file: 'segmented/segmented.qx' } },
+  segmented: { ui: { name: 'Segmented', file: 'segmented/segmented.qx', default: true } },
   tabs: { ui: { name: 'Tabs', file: 'tabs/tabs.qx', default: true } },
 }
 

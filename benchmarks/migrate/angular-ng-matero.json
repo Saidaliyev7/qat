@@ -6,62 +6,62 @@
   "note": "an Angular Material admin template, Angular 22; 16.4k lines",
   "ms": {
     "map": 43,
-    "migrate": 227
+    "migrate": 332
   },
-  "files": 153,
-  "constructs": 3061,
-  "auto": 2740,
-  "coverage": 0.895,
+  "files": 163,
+  "constructs": 3179,
+  "auto": 2829,
+  "coverage": 0.89,
   "categories": {
-    "Angular Material": {
-      "all": 1195,
-      "auto": 1054,
-      "coverage": 0.882
-    },
-    "templates": {
-      "all": 715,
-      "auto": 682,
-      "coverage": 0.954
-    },
-    "components": {
-      "all": 432,
-      "auto": 428,
-      "coverage": 0.991
-    },
     "other": {
-      "all": 127,
-      "auto": 99,
-      "coverage": 0.78
+      "all": 131,
+      "auto": 103,
+      "coverage": 0.786
     },
     "router": {
-      "all": 122,
-      "auto": 122,
+      "all": 125,
+      "auto": 125,
       "coverage": 1
     },
-    "forms": {
-      "all": 113,
-      "auto": 112,
+    "components": {
+      "all": 454,
+      "auto": 450,
       "coverage": 0.991
     },
     "services and DI": {
-      "all": 112,
+      "all": 115,
       "auto": 91,
-      "coverage": 0.813
+      "coverage": 0.791
+    },
+    "RxJS": {
+      "all": 76,
+      "auto": 43,
+      "coverage": 0.566
+    },
+    "templates": {
+      "all": 743,
+      "auto": 707,
+      "coverage": 0.952
+    },
+    "third-party components": {
+      "all": 60,
+      "auto": 0,
+      "coverage": 0
+    },
+    "Angular Material": {
+      "all": 1252,
+      "auto": 1089,
+      "coverage": 0.87
     },
     "pipes": {
       "all": 110,
       "auto": 109,
       "coverage": 0.991
     },
-    "RxJS": {
-      "all": 75,
-      "auto": 43,
-      "coverage": 0.573
-    },
-    "third-party components": {
-      "all": 60,
-      "auto": 0,
-      "coverage": 0
+    "forms": {
+      "all": 113,
+      "auto": 112,
+      "coverage": 0.991
     }
   },
   "unconverted": {

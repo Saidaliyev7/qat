@@ -21,6 +21,7 @@ import { compile } from '@qat/compiler'
 import { PIPES_MODULE, convertExpr, splitTop } from './expr.js'
 import { ngForParams, parseTemplate } from './template.js'
 import { MATERIAL, materialElement, menusOf } from './material.js'
+import { tsAliases, viaAlias } from '../migrate-paths.js'
 import { REQUEST_OPS, kindOf, opName, serviceStreams, valueOf } from './streams.js'
 
 const posix = (/** @type {string} */ p) => p.split('\\').join('/')
@@ -75,8 +76,14 @@ export function indexProject(root) {
   /** @type {Map<string, any>} */ const selectors = new Map() // selector (element) → component
   /** @type {any[]} */ const routeFiles = []
   /** @type {Map<string, { text: string, ast: any }>} */ const parsed = new Map()
+  // (tsconfig `paths` — `@shared`, `app/config` — read as the relative imports they name: the
+  // converted files' names then apply to them, 14 D ng-matero, jhipster)
+  let up = root
+  for (let i = 0; i < 4 && !existsSync(join(up, 'tsconfig.json')) && dirname(up) !== up; i++) up = dirname(up)
+  const aliases = tsAliases(up)
   for (const file of files(root)) {
-    const text = readFileSync(file, 'utf8')
+    const read = readFileSync(file, 'utf8')
+    const text = aliases.length ? read.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])([^'"./][^'"]*)\2/g, (m, pre, q, spec) => { const rel = viaAlias(aliases, file, spec); return rel ? pre + q + rel + q : m }) : read
     let ast
     try {
       ast = parseSync(file, text, { sourceType: 'module', lang: 'ts' }).program
@@ -153,6 +160,7 @@ function convertAll(dir, o, kept) {
     let r
     try {
       if (here.some((c) => c.kind === 'component' && project.kept.has(c.name))) r = { out: null, code: null, constructs: [], todos: [], bridged: here.filter((c) => c.kind === 'component').map((c) => c.name) }
+      else if (here.filter((c) => c.kind === 'component').length > 1) r = convertComponents(file, text, ast, here.filter((c) => c.kind === 'component'), project, pipesOf)
       else if (here.some((c) => c.kind === 'component')) r = convertComponentFile(file, text, ast, project, pipesOf)
       else if (here.some((c) => c.kind === 'service')) r = convertServiceFile(file, text, ast, project)
       else if (here.some((c) => c.kind === 'pipe')) r = convertPipeFile(file, text, ast, project)
@@ -638,6 +646,12 @@ function simpleRx(/** @type {string} */ out, /** @type {{ construct: (k: string,
 function rewriteImports(/** @type {string} */ text, /** @type {any} */ ast, /** @type {string} */ file, /** @type {any} */ project, /** @type {Set<string>} */ drop = new Set()) {
   /** @type {{ start: number, end: number, text: string }[]} */ const edits = []
   for (const st of ast.body) {
+    // (a barrel's `export * from './x/x'`, `export { A } from './a'`: the converted file's name too, 14 D ng-matero)
+    if ((st.type === 'ExportAllDeclaration' || st.type === 'ExportNamedDeclaration') && st.source && String(st.source.value).startsWith('.')) {
+      const target = convertedPath(file, String(st.source.value), project)
+      if (target !== st.source.value) edits.push({ start: st.source.start, end: st.source.end, text: JSON.stringify(target) })
+      continue
+    }
     if (st.type !== 'ImportDeclaration') continue
     const spec = String(st.source.value)
     if (/^@angular\/|^rxjs/.test(spec)) {
@@ -688,6 +702,16 @@ function typesOf(/** @type {string} */ file, /** @type {string} */ spec, /** @ty
 }
 
 /** what an import of `spec` from `file` names after migration: a component's .qx, the rest with its extension */
+/** an import of one binding, as the source wrote it: default, namespace, named or renamed (a
+ * default written as `{ LabelResolve }` was undefined, 14 D jhipster) */
+function importLineOf(/** @type {any} */ sp, /** @type {string} */ from) {
+  if (!sp || sp.type === 'ImportSpecifier') {
+    const imported = sp ? (sp.imported.name ?? sp.imported.value) : null
+    return `import { ${imported && imported !== sp.local.name ? `${imported} as ${sp.local.name}` : sp ? sp.local.name : ''} } from ${JSON.stringify(from)}`
+  }
+  return `import ${sp.type === 'ImportNamespaceSpecifier' ? '* as ' : ''}${sp.local.name} from ${JSON.stringify(from)}`
+}
+
 function convertedPath(/** @type {string} */ file, /** @type {string} */ spec, /** @type {any} */ project) {
   const base = resolve(dirname(file), spec)
   const hit = [base, base + '.ts', join(base, 'index.ts')].find((p) => project.parsed.has(p))
@@ -950,6 +974,7 @@ function convertAppConfig(/** @type {string} */ file, /** @type {string} */ text
   /** @type {string[]} */ const todos = []
   const c = (/** @type {string} */ k, /** @type {boolean} */ a) => constructs.push({ kind: k, auto: a })
   const importOf = new Map(ast.body.filter((/** @type {any} */ st) => st.type === 'ImportDeclaration').flatMap((/** @type {any} */ st) => st.specifiers.map((/** @type {any} */ sp) => [sp.local.name, String(st.source.value)])))
+  const specOf = new Map(ast.body.filter((/** @type {any} */ st) => st.type === 'ImportDeclaration').flatMap((/** @type {any} */ st) => st.specifiers.map((/** @type {any} */ sp) => [sp.local.name, sp])))
   const list = /withInterceptors\(\s*\[([^\]]*)\]/.exec(text)?.[1].split(',').map((x) => x.trim()).filter(Boolean) ?? []
   for (const n of list) c('interceptor registration → http.use()', importOf.has(n))
   // the initializers: provideAppInitializer(fn), { provide: APP_INITIALIZER, useFactory }
@@ -970,8 +995,8 @@ function convertAppConfig(/** @type {string} */ file, /** @type {string} */ text
   const lines = [
     `// Written by qat migrate from ${basename(file)}: the app's HTTP interceptors (in their order) and its initializers`,
     `import { http } from ${JSON.stringify(helperPath(file, project, 'http.js'))}`,
-    ...list.filter((n) => importOf.has(n)).map((n) => `import { ${n} } from ${JSON.stringify(convertedPath(file, importOf.get(n), project))}`),
-    ...[...importOf].filter(([n, sp]) => sp.startsWith('.') && !list.includes(n) && new RegExp(`\\b${n}\\b`).test(helpers + initCode.join(''))).map(([n, sp]) => `import { ${n} } from ${JSON.stringify(convertedPath(file, sp, project))}`),
+    ...list.filter((n) => importOf.has(n)).map((n) => importLineOf(specOf.get(n), convertedPath(file, importOf.get(n), project))),
+    ...[...importOf].filter(([n, sp]) => sp.startsWith('.') && !list.includes(n) && new RegExp(`\\b${n}\\b`).test(helpers + initCode.join(''))).map(([n, sp]) => importLineOf(specOf.get(n), convertedPath(file, sp, project))),
   ]
   const body = [...list.filter((n) => importOf.has(n)).map((n) => `http.use(${n})`), helpers, inits.length ? `\n/** run by main.js before it renders (not awaited: an EMPTY in a chain never settles) */\nexport const initializers = [\n${initCode.map((t) => '  ' + t).join(',\n')},\n]` : ''].filter(Boolean)
   const code = lines.join('\n') + '\n' + injectImports(body.join('\n'), file, project) + '\n' + body.join('\n') + '\n'
@@ -1009,7 +1034,8 @@ function convertRoutesFile(/** @type {string} */ file, /** @type {string} */ tex
   if (!arr) return { out: file, code: text, constructs: [{ kind: 'route table (not an array literal)', auto: false }], todos: ['a route table the converter could not read'] }
   const src = (/** @type {any} */ n) => text.slice(n.start, n.end)
   const importOf = new Map()
-  for (const st of ast.body) if (st.type === 'ImportDeclaration') for (const sp of st.specifiers) importOf.set(sp.local.name, String(st.source.value))
+  const specOf = new Map()
+  for (const st of ast.body) if (st.type === 'ImportDeclaration') for (const sp of st.specifiers) importOf.set(sp.local.name, String(st.source.value)), specOf.set(sp.local.name, sp)
   /** @type {Set<string>} */ const used = new Set()
   /** @type {Set<string>} */ const needed = new Set()
   /** @type {Set<string>} */ const helpers = new Set()
@@ -1099,7 +1125,7 @@ function convertRoutesFile(/** @type {string} */ file, /** @type {string} */ tex
   const rel = (/** @type {string} */ to) => { let r = posix(relative(dirname(out), to)); return r.startsWith('.') ? r : './' + r }
   const fromHere = [...needed].filter((n) => localNames.has(n))
   if (fromHere.length) imports.push(`import { ${fromHere.join(', ')} } from ${JSON.stringify(rel(guardsFile))}`)
-  for (const n of needed) if (!localNames.has(n) && importOf.has(n)) imports.push(`import { ${n} } from ${JSON.stringify(convertedPath(file, importOf.get(n), project))}`)
+  for (const n of needed) if (!localNames.has(n) && importOf.has(n)) imports.push(importLineOf(specOf.get(n), convertedPath(file, importOf.get(n), project)))
   if (helpers.size) imports.push(`import { ${[...helpers].join(', ')} } from ${JSON.stringify(rel(join(project.root, 'qat-migrate', 'router.js')))}`)
   /** @type {any[]} */ const extra = []
   if (fromHere.length) {
@@ -1145,7 +1171,12 @@ export function convertGuardCode(code, project, construct, todo, used, /** @type
   code = code.replace(/\binject\(\s*Router\s*\)/g, '__router')
   // other injections: the app's services by their singletons; a local alias of one, its singleton
   code = code.replace(/(?:const|let)\s+([\w$]+)\s*=\s*inject\(\s*([\w$]+)\s*\)(?=\s*(?:;|\n))\s*;?[ \t]*\n?/g, (m, n, c) => (project.singletons.has(camel(c)) ? ((code = code), aliases.push([n, camel(c)]), '') : m))
-  for (const [n, c] of aliases.splice(0)) code = code.replace(new RegExp(`(^|[^\\w$.])${n.replace(/\$/g, '\\$')}\\b`, 'g'), `$1${c}`)
+  // (not in an import's path: `const service = inject(LabelService)` made '../service/label.service'
+  // '../labelService/label.service', and the import read as the singleton's, 14 D jhipster)
+  for (const [n, c] of aliases.splice(0)) {
+    const re = new RegExp(`(^|[^\\w$./'"\`-])${n.replace(/\$/g, '\\$')}\\b(?![/'"\`-])`, 'g')
+    code = code.split('\n').map((l) => (/^\s*(import|export)\b[^\n]*\bfrom\s*['"]/.test(l) ? l : l.replace(re, `$1${c}`))).join('\n')
+  }
   code = code.replace(/\binject\(\s*([\w$]+)\s*\)/g, (m, c) => (project.singletons.has(camel(c)) ? camel(c) : (construct(`inject ${c} (in a guard)`, false), todo(`\`inject(${c})\` in a guard`), m)))
   for (const r of routers) {
     const R = r.replace(/\$/g, '\\$')
@@ -1243,6 +1274,47 @@ const readTarget = (/** @type {string} */ from, /** @type {string} */ spec, /** 
 }
 
 // ---------------------------------------------------------------- components
+
+/**
+ * A file of several components (ng-matero's formly-wrappers.ts): each converted alone, the others'
+ * classes blanked out; the first stays in the file, each other in a file of its own beside it, which
+ * the first re-exports — its importers keep their path. (One was kept, the last: the rest were
+ * gone, 14 D ng-matero)
+ * @param {string} file @param {string} text @param {any} ast @param {any[]} comps @param {any} project @param {Map<string, string>} pipesOf
+ */
+function convertComponents(file, text, ast, comps, project, pipesOf) {
+  const stmtOf = (/** @type {any} */ c) => ast.body.find((/** @type {any} */ st) => st === c.node || st.declaration === c.node)
+  const without = (/** @type {any} */ keep) => {
+    let t = text
+    for (const c of comps) {
+      if (c === keep) continue
+      const st = stmtOf(c)
+      if (!st) continue
+      const a = Math.min(st.start, ...(c.node.decorators ?? []).map((/** @type {any} */ d) => d.start))
+      t = t.slice(0, a) + t.slice(a, st.end).replace(/[^\n]/g, ' ') + t.slice(st.end)
+    }
+    return t
+  }
+  const one = (/** @type {any} */ c) => {
+    const t = without(c)
+    return convertComponentFile(file, t, parseSync(file, t, { sourceType: 'module', lang: 'ts' }).program, project, pipesOf)
+  }
+  const [first, ...rest] = comps
+  const main = one(first)
+  const base = basename(file).replace(/(\.component)?\.ts$/, '')
+  const kebab = (/** @type {string} */ n) => n.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
+  const extra = rest.map((c) => {
+    const r = one(c)
+    const out = join(dirname(file), `${base}.${kebab(c.name)}.qx`)
+    return { file: out, out, code: r.code, constructs: r.constructs, todos: r.todos, generated: true }
+  })
+  const reexports = rest.map((c) => `export { ${c.name} } from ${JSON.stringify(`./${base}.${kebab(c.name)}.qx`)}`).join('\n')
+  const lines = String(main.code).split('\n')
+  let at = 0
+  for (let i = 0; i < lines.length; i++) if (/^import\b/.test(lines[i])) at = i + 1
+  lines.splice(at, 0, reexports)
+  return { ...main, code: lines.join('\n'), extra: [...(/** @type {any} */ (main).extra ?? []), ...extra] }
+}
 
 /**
  * A component file: the class and its template → a `.qx` component.
