@@ -217,6 +217,12 @@ export default hub
   those parts (`hub.changed()`: every key), in each session, and pushes the ones whose value
   differs.
 - **Coalescing:** changes within 50 ms (`every`) go out as one push per session.
+- **A key that fails to resolve** (its database locked by another writer, a service down) is not
+  dropped: it is resolved again after 100 ms, doubling to 1 s, until it resolves, and its error is
+  logged once. No change is lost, but changes made while it fails coalesce: the page gets the value
+  as it is once the key resolves, not each value in between. After a lock is released, the push
+  comes within 1.05 s (the retry's 1 s cap and the 50 ms window); a write the lock's holder made
+  moves `data_version` and reaches the page within the adapter's 200 ms and the window.
 - **Cap:** a session holds at most 50 keys (`cap`); the rest are left out.
 - **One read:** `GET /__qat/live?k=<key>` returns a key's value once. A live load can read its
   first value there, and so can the server render, in process, through `withLive(handler, hub)`.
@@ -232,7 +238,7 @@ Adapters turn your database's changes into `changed()`:
 |---|---|
 | `postgres(hub, client, { channel })` | `LISTEN qat_live`; `NOTIFY qat_live, '["stock","5"]'` is `hub.changed('stock', '5')` |
 | `poll(hub, { every })` | poll and diff: every key resolved again every `every` ms (1000), pushed when it changed |
-| `sqlite(hub, db, { every })` | a write by another connection or process moves `PRAGMA data_version`; checked every 200 ms. After a write through the same connection, call `hub.changed()` yourself |
+| `sqlite(hub, db, { every })` | a write by another connection or process moves `PRAGMA data_version`; checked every 200 ms. After a write through the same connection, call `hub.changed()` yourself. A check that meets a locked database is made again at the next tick |
 
 Where it runs:
 

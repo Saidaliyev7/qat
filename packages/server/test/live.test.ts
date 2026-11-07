@@ -171,6 +171,34 @@ describe('@qatjs/server/live', () => {
       again()
       expect(q.pushes().at(-1)).toEqual([['["stock","5"]', 7]])
       other.close()
+      // (nothing lost under the lock: the server's own change — hub.changed(), the database read
+      // by its resolver — made while another connection holds a write lock fails to resolve
+      // (`database is locked`); it is resolved again, after 100 ms doubling to 1 s, and pushed once
+      // the lock is gone, before a later change and in order with it, 14 D owner's item 1)
+      let bonus = 0
+      const hub2 = live({ resolve: { stock: ([id]) => (mine.prepare('select n from stock where id = ?').get(id as string) as any).n + bonus } })
+      const q2 = await page(hub2)
+      await q2.keys(['stock', '5'])
+      await tick(80)
+      expect(q2.pushes().at(-1)).toEqual([['["stock","5"]', 7]])
+      const holder = new DatabaseSync(file)
+      holder.exec('begin exclusive')
+      bonus = 1
+      hub2.changed('stock', '5')
+      await tick(300) // (the lock held across the first retries)
+      expect(q2.pushes().at(-1)).toEqual([['["stock","5"]', 7]])
+      holder.exec('commit')
+      holder.close()
+      const released = Date.now()
+      while (JSON.stringify(q2.pushes().at(-1)) !== JSON.stringify([['["stock","5"]', 8]]) && Date.now() - released < 2000) await tick(10)
+      expect(q2.pushes().at(-1)).toEqual([['["stock","5"]', 8]])
+      // (its worst case after the release: the retry's cap, 1 s, and the 50 ms window)
+      expect(Date.now() - released).toBeLessThan(1100)
+      bonus = 2
+      hub2.changed('stock', '5')
+      await tick(120)
+      expect(q2.pushes().slice(-2)).toEqual([[['["stock","5"]', 8]], [['["stock","5"]', 9]]])
+      q2.close()
       mine.close()
       q.close()
     } finally {
