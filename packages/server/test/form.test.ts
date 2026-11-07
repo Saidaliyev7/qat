@@ -88,25 +88,41 @@ describe('progressive forms (no JavaScript)', () => {
     const f = build({ 'apply.qx': APPLY })
     const handler = await server(f.server)
     expect((await post(handler, 'http://localhost/apply?qat-form=0', VALID, { origin: 'https://evil.example' })).status).toBe(403)
-    const json = await handler(new Request('http://localhost/apply?qat-form=0', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } }))
+    const json = await handler(new Request('http://localhost/apply?qat-form=0', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', origin: 'http://localhost' } }))
     expect(json.status).toBe(415)
     expect((globalThis as any).__saved).toBeUndefined()
   })
 
-  it('an opaque origin (`null`, or none) from another site is refused; the page’s own under no-referrer is not (14 D, docs audit)', async () => {
-    const f = build({ 'apply.qx': APPLY })
-    const handler = await server(f.server)
+  // (the post's origin, D324: Sec-Fetch-Site when the browser sends it; else Origin, else the Referer)
+  describe('only the page’s own post is taken (14 D, owner’s CSRF cases)', () => {
     const url = 'http://localhost/apply?qat-form=0'
-    // (a sandboxed frame on another site posts with `Origin: null`; an old client may send none)
-    expect((await post(handler, url, VALID, { origin: 'null', 'sec-fetch-site': 'cross-site' })).status).toBe(403)
-    expect((await post(handler, url, VALID, { origin: 'null', 'sec-fetch-site': 'same-site' })).status).toBe(403)
-    const none = await handler(new Request(url, { method: 'POST', body: new URLSearchParams(VALID), headers: { 'sec-fetch-site': 'cross-site' } }))
-    expect(none.status).toBe(403)
-    expect((globalThis as any).__saved).toBeUndefined()
-    // (the page's own form under `Referrer-Policy: no-referrer` says null and same-origin; a client
-    // that sends neither header is let through, as before)
-    expect((await post(handler, url, VALID, { origin: 'null', 'sec-fetch-site': 'same-origin' })).status).not.toBe(403)
-    expect((await handler(new Request(url, { method: 'POST', body: new URLSearchParams(VALID) }))).status).not.toBe(403)
+    const send = async (headers: Record<string, string>) => {
+      const handler = await server(build({ 'apply.qx': APPLY }).server)
+      return (await handler(new Request(url, { method: 'POST', body: new URLSearchParams(VALID), headers }))).status
+    }
+    const cases: [string, Record<string, string>, boolean][] = [
+      // Sec-Fetch-Site absent (Safari before 16.4, a client that is not a browser)
+      ['no Sec-Fetch-Site, the app’s Origin: taken', { origin: 'http://localhost' }, true],
+      ['no Sec-Fetch-Site, a foreign Origin: refused', { origin: 'https://evil.example' }, false],
+      ['no Sec-Fetch-Site, no Origin, no Referer: refused', {}, false],
+      ['no Sec-Fetch-Site, Origin: null: refused', { origin: 'null' }, false],
+      ['no Sec-Fetch-Site, no Origin, the app’s Referer: taken', { referer: 'http://localhost/apply?x=1' }, true],
+      ['no Sec-Fetch-Site, no Origin, a foreign Referer: refused', { referer: 'https://evil.example/localhost' }, false],
+      ['no Sec-Fetch-Site, a foreign Origin, the app’s Referer: refused (Origin decides)', { origin: 'https://evil.example', referer: 'http://localhost/' }, false],
+      // Sec-Fetch-Site present: it decides
+      ['same-origin: taken', { 'sec-fetch-site': 'same-origin', origin: 'http://localhost' }, true],
+      ['same-origin under Referrer-Policy: no-referrer (Origin: null): taken', { 'sec-fetch-site': 'same-origin', origin: 'null' }, true],
+      ['cross-site, Origin: null (a sandboxed frame): refused', { 'sec-fetch-site': 'cross-site', origin: 'null' }, false],
+      ['cross-site, no Origin: refused', { 'sec-fetch-site': 'cross-site' }, false],
+      ['same-site (a sibling subdomain): refused', { 'sec-fetch-site': 'same-site', origin: 'http://a.localhost' }, false],
+      ['none (not from a page): refused', { 'sec-fetch-site': 'none' }, false],
+    ]
+    for (const [name, headers, taken] of cases)
+      it(name, async () => {
+        const status = await send(headers)
+        expect(status === 403, `status ${status}`).toBe(!taken)
+        if (!taken) expect((globalThis as any).__saved).toBeUndefined()
+      })
   })
 })
 
