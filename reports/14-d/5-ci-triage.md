@@ -91,6 +91,43 @@ passes now. It has a hard limit of 8 minutes (c0d005d), so a hang would fail the
 
 
 
-## The gate run
+## The gate run, and CI stopping
 
-(42408347174: filled in when it completes)
+Run 42408347174 (all fixes but the live retry) and run 42409941542 (`c37b590`, all of them):
+ubuntu (4 jobs), macOS, minimum Node 22.12, shop e2e, smoke, deterministic and vsix green; on
+Windows 5,561–5,562 tests passed in each job, and two Windows-only causes were left. Their fixes
+are in `5c01388`.
+
+Run 42411814354 was not started: GitHub refused every job ("recent account payments have failed
+or your spending limit needs to be increased"). The owner's decision (2026-11-08): no wait for CI;
+the branch is merged on run 42409941542 and on local verification (below), and what needs CI is
+listed in [needs-ci.md](needs-ci.md).
+
+**Windows fixes 5c01388 (devtools-build's cleanup; dev --https's 30 s on Windows) unverified in CI
+as of 2026-11-08; verify on first CI run after billing.** (Both were made in one commit; the owner's
+note named two.)
+
+## Local verification before the merge (owner, 2026-11-08)
+
+On `6541211`, this machine (Apple M3 Pro, macOS, Node 22.22.0), 2026-11-08. It was not idle: the
+owner's Chrome, Spotlight's indexer and other daemons kept the load average near 8 before any
+step, and the suite drove it to 20–46.
+
+| step | result |
+|---|---|
+| `pnpm build` | exit 0 |
+| `npx vitest run` | 271 files: **5,784 passed, 1 failed, 1 skipped** of 5,786 |
+| (again) | 5,783 passed, 2 failed (the same, and `deferred.test`'s render, 3 of 3 alone) |
+| (again, `--maxWorkers=6`) | 5,784 passed, 1 failed, 1 skipped |
+| `pnpm typecheck` | exit 0 |
+| `pnpm lint` | exit 0 |
+| `pnpm size` | exit 0; frozen packages: none grew (14 checked) |
+| shop e2e (`node build.js && npx playwright test`) | **29 passed**, 45 skipped (the specs of other modes) |
+| `sh scripts/14/measure.sh --smoke` | exit 0: 15 steps, 461 s; its outputs moved out of the repository |
+| pre-push size guard | ran on the push |
+
+**The one failure is a timing gate under load, not a behaviour:** the CRDT merge's 50 ms
+(`packages/qat/test/sync.test.ts`) measured 98.9, 78.9 and 67.2 ms inside the full suite, and passed
+5 of 5 alone. It is the gate [needs-ci.md](needs-ci.md) #2 holds for the Windows runner and Part A's
+gate 11 measures on the idle machine; nothing in `@qatjs/core/sync` changed in this phase. The
+owner's decision to merge on run 42409941542 stands on this record.
