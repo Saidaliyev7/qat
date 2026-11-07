@@ -874,7 +874,7 @@
   },
   "@qatjs/ui/intl-load-az": {},
   "@qatjs/ui/virtual": {
-   "Virtual": "interface<T> { readonly total: number; readonly first: number; readonly last: number; attach: (el: HTMLElement) => () => void; offset: (i: number) => number; scrollTo: (i: number) => void; list: (map: (item: () => T, index: () => number) => Node) => Node; __@iterator@82: () => Iterator<T, any, any> }",
+   "Virtual": "interface<T> { readonly total: number; readonly first: number; readonly last: number; attach: (el: HTMLElement) => () => void; offset: (i: number) => number; scrollTo: (i: number) => void; list: (map: (item: () => T, index: () => number) => Node) => Node; [Symbol.iterator]: () => Iterator<T, any, any> }",
    "VirtualOptions": "interface { size: number | (() => number); overscan?: number | undefined; axis?: \"x\" | \"y\" | undefined; measure?: boolean | undefined; view?: number | undefined }",
    "virtual": "{ <T>(items: T[] | (() => T[]), o: VirtualOptions) => Virtual<T> }"
   },

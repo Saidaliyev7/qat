@@ -21,7 +21,10 @@ const params = (/** @type {ts.Declaration | undefined} */ d) => {
 function member(/** @type {ts.TypeChecker} */ c, /** @type {ts.Symbol} */ p) {
   const opt = p.flags & ts.SymbolFlags.Optional ? '?' : ''
   const ro = p.declarations?.some((d) => ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Readonly) ? 'readonly ' : ''
-  return `${ro}${p.name}${opt}: ${c.typeToString(c.getTypeOfSymbol(p), undefined, F)}`
+  // (a well-known symbol's member: TypeScript's internal name carries a symbol id, `__@iterator@82`,
+  // which moves with the program — another TypeScript, another lib — not with the API, 14 D)
+  const name = p.name.replace(/^__@(\w+)@\d+$/, '[Symbol.$1]')
+  return `${ro}${name}${opt}: ${c.typeToString(c.getTypeOfSymbol(p), undefined, F)}`
 }
 
 /** the members of an object type, call and construct signatures first */
