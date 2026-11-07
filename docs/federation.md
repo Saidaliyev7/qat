@@ -123,7 +123,7 @@ export default function Checkout() {
   that the shell does not pass (`QX-FEDERATION-ENV`, an error); a remote it cannot reach is a
   warning.
 
-## Shared packages and versions (B7)
+## Shared packages and versions
 
 - `@qatjs/core` and every other `@qatjs/*` package are **singletons**, always: all apps' versions must share a
   major (below 1.0, the minor: semver's caret). The **shell's** copy is loaded once, for everyone:
@@ -244,8 +244,9 @@ export default adapter(createCustomElement(RatingComponent, { injector: app.inje
 
 With `@qatjs/bridge-angular` in the shell, `<ngwidgets-rating value={stars} label={user} on:rate={…} />`
 works like the React one: inputs are properties, outputs are `CustomEvent`s, a shell signal passed
-as a prop is re-passed when it changes. The remote carries its own Angular (zoneless: about 37 kB
-gzip for one component).
+as a prop is re-passed when it changes. The remote carries its own Angular (zoneless: 42.1 kB gzip
+for one component with Angular 22.2.3, its `main-*.js` as `ng build` writes it for
+examples/federation).
 
 ## Vue and Angular remotes qat builds
 
@@ -287,13 +288,15 @@ export default { name: 'ngorders', framework: 'angular', exposes: { './Table': '
 
   ```
   remotes: Vue 52.52 kB gzip, one copy shared by vuedates, vuewidgets for vuedates/Picker, vuewidgets/Stars
-  remotes: Angular 366.86 kB gzip, one copy shared by ngorders for ngorders/Table
+  remotes: Angular 197.72 kB gzip, one copy shared by ngorders for ngorders/Table
   remotes: Angular (own copy each) carried by each remote (ngwidgets: built by its own tooling) for ngwidgets/Rating
   ```
 
   A shared runtime keeps each package's whole entry, since another remote may use exports this
-  one does not. So Vue shared is 52.5 kB, where one component bundled alone was 32 kB (B1).
-  Angular's 367 kB includes its JIT compiler (163 kB), until its AOT build.
+  one does not. So Vue shared is 52.5 kB, where one component bundled alone is about 32 kB.
+  Angular's is compiled ahead of time, without its JIT compiler (366.86 kB with it); that build
+  needs `typescript` and `@angular/compiler-cli` installed in the remote. (The numbers: examples/federation
+  as `node build.js` builds it, each package's gzip from its `qat.json`.)
 - **The contract.** `qatjs federate` writes `custom-elements.json` beside `qat.json`, typed from the
   component. `qatjs check` on the shell reads each remote's manifest and writes `remotes.d.ts`, which
   types each element. A prop of the wrong type, an attribute or an event the remote does not
@@ -431,7 +434,7 @@ qatjs dev shell --remote payments=http://localhost:5174
   packages (its import map, minus the shared ones), which `federate()` scopes to its origin. It
   sends CORS headers.
 - **Updates** follow the [HMR table](dev.md#hmr) unchanged, two hops (remote server → shell page,
-  well under 100 ms): a remote component re-renders in place with its state kept (B10 keys are
+  well under 100 ms): a remote component re-renders in place with its state kept (its HMR keys are
   prefixed with the remote's name, so two remotes' `button.qx` never collide); a remote `routes.js`
   replaces that table in the shell's router with the current page kept; a change to a remote's
   `qat.federate.js` (an expose added, shared versions changed) is a full reload, with the overlay
