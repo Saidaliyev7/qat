@@ -10,7 +10,7 @@ are the configuration.
 npm create qatjs my-app
 ```
 
-`npm create qatjs` (or `pnpm create qat`, `yarn create qat`) needs no global install. npm fetches
+`npm create qatjs` (or `pnpm create qatjs`, `yarn create qatjs`) needs no global install. npm fetches
 `create-qatjs`, which runs `qatjs init` from its own `@qatjs/toolchain` and prints the next steps:
 `cd my-app`, `npm install`, `npm run dev`. With npm, flags go after `--`:
 `npm create qatjs my-shell -- --shell`, `npm create qatjs payments -- --remote payments`.
@@ -27,7 +27,9 @@ qatjs dev
 stylesheet — no config file — and `AGENTS.md` (with a `CLAUDE.md` that includes it). That file
 gives coding agents the React → Qat dictionary, the reserved names, the rules (one way per
 concept, the closure rule, the two surfaces) and `qatjs check --json`. `qatjs init --agents` writes
-both again in an existing project. (`npm install` first if you are outside this repository.) Its
+both again in an existing project. (`npm install` first if you are outside this repository's
+pnpm workspace: only `packages/*`, `examples/*` and `benchmarks/*` resolve the workspace's packages
+without it.) Its
 `package.json` lists what the language compiles to: `@qatjs/core`, `@qatjs/router`, and
 `@qatjs/load` and `@qatjs/form`, which a `load(…)` and a `form(…)` import.
 `qatjs init my-shell --shell` and `qatjs init payments --remote payments` add `qat.federate.js` for

@@ -113,8 +113,10 @@ let picked = state(null)             // 3. untyped: also deep-capable, to be saf
    as `state<number | null>(null)` it was 0.81× Solid's again. Type the empty state when it holds
    primitives.
 
-An empty array needs a type under `strict` TypeScript (`[]` alone is `never[]`), and a large list
-is usually `shallow`:
+An empty array needs a type under `strict` TypeScript: `[]` alone is `never[]`, so
+`let items = state([]); items.push(todo)` is a type error in `qatjs check` ("not assignable to
+parameter of type 'never'"). Give the type argument, `state<Todo[]>([])` (a JSDoc cast does not
+reach it). A large list is usually `shallow`:
 
 ```jsx
 let rows = shallow<Row[]>([])        // the idiom for a list you replace rather than mutate
@@ -186,7 +188,7 @@ again.
 import { sortBy, sum } from '@qatjs/core/collections'
 
 export default function Report() {
-  let rows = state([]) // a deep store, filled by a load or a store action
+  let rows = state<Row[]>([]) // a deep store, filled by a load or a store action
   let total = derived(rows.filter((r) => r.qty > 0).map((r) => r.price * r.qty).reduce(sum, 0), { incremental: true })
   let cheapest = derived(sortBy(rows.filter((r) => r.open), (r) => r.price), { incremental: true })
   return <p>{total} · {cheapest[0]?.name}</p>

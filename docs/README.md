@@ -3,6 +3,18 @@
 **React, finished.** The JSX you know, without hooks, re-renders, dependency arrays or memo.
 A component function runs once; updates go straight to the DOM nodes that depend on them.
 
+## Getting started
+
+```sh
+npm create qatjs my-app     # a new app: package.json, index.html, routes, two pages
+cd my-app && npm install
+npx qatjs dev               # the dev server; qatjs compress builds, qatjs check checks
+```
+
+Nothing is on npm yet (0.9.0-rc.2 is in this repository only). Inside it,
+`node packages/toolchain/bin/qatjs.js init examples/my-app` does the same, and `examples/` resolves
+the workspace's packages without an install. The rest is in [dev.md](./dev.md).
+
 ## React → Qat
 
 | React | Qat |

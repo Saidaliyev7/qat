@@ -46,7 +46,7 @@ a package (`@import '@qatjs/ui/theme/tokens.css'`):
 
 | diagnostic | when |
 |---|---|
-| `QX-CLASS-UNKNOWN` (error) | a static class (`class="…"`, `class:name`) no stylesheet defines — with the nearest existing name as a fix-it |
+| `QX-CLASS-UNKNOWN` (error) | a static class (`class="…"`, `class:name`) no stylesheet defines — with the nearest existing name as a fix-it. Every static class needs a rule somewhere: a class used only as a hook (a test's selector, `class="remove"`) is reported too. Lint key `class-unknown` (`"warn"` or `"off"`), or give the hook a `data-` attribute instead |
 | `QX-CSS-UNUSED` (warning) | a `<style>` rule no element of the file can match; production builds drop it (mark it `/* keep */`, or use `:global()`) |
 | `QX-TOKEN-UNKNOWN` (warning) | a `var(--token)` declared nowhere in the file or the project's CSS (Tailwind's theme included) — in a `<style>`, and in the project's own `.css` files (a `var(--x, fallback)` needs no declaration). Lint key `token-unknown` |
 | `QX-VARIANT-UNSTYLED` (warning) | `class:size={value}` where `value` has a string-union type written in the file (`state<'s' \| 'l'>`) and a member has no `.size-<member>` rule. A prop's type is not followed yet: `class:tone={tone}` with `tone: 'info' \| 'warn'` is not checked |

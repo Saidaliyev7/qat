@@ -210,8 +210,10 @@ qatjs check --explore --json       # { schema: 1, components, diagnostics, writt
 qatjs check --explore --only src/pages/checkout.qx --depth 5 --walk 10
 ```
 
-For each component with rules, it searches the event orders that break one. Each sequence runs in
-the real runtime, in happy-dom:
+For each component with rules, it searches the event orders that break one. It reads the `.qx`, `.tsx`
+and `.jsx` files under the app's `src/`, and explores each exported component that has `invariant()`
+rules; with none, it says so (`explored 0 components: …`). Each sequence runs in the real runtime,
+in happy-dom:
 
 - **Events:** each element with an `on:` handler (one row of a list per handler), with a value its
   field accepts; each call the component awaits from your modules, answered ok or failed, in any

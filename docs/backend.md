@@ -221,11 +221,20 @@ export default function Header() {
 }
 ```
 
+A message's params come after the key, or after the default text:
+`t('cart.items', { count })`, `t('cart.items', 'Your cart', { count })`. `setLocale(l)` returns a
+promise, settled once that locale's messages are in. The chosen locale is not kept: a reload starts
+from `<html lang>` again, so store the choice yourself (a persisted store) and call `setLocale` with
+it at startup.
+
 A key a locale lacks is `QX-I18N-MISSING-KEY`, naming the locale; prose in JSX that is not a `t()`
-call is `QX-I18N-BARE-TEXT` (mark an element `i18n-ignore` to say it is not prose). The second
+call is `QX-I18N-BARE-TEXT` (mark an element `i18n-ignore` to say it is not prose). It checks text
+children only: the text of `aria-label`, `placeholder`, `title` and `alt` is not checked, so give
+those `t()` too. The second
 argument, the default text, is written in the source locale — index.html's `<html lang>` — and
 never reaches the output; `qatjs i18n extract` writes it into the source catalog and `TODO` into the
-others, and `QX-I18N-DEFAULT-DRIFT` says when the two diverge (`--defaults` makes the catalog follow
+others. A message still `TODO` is `QX-I18N-UNTRANSLATED` in `qatjs check`, a warning at its line
+(lint key `i18n-untranslated`). `QX-I18N-DEFAULT-DRIFT` says when the default and the catalog diverge (`--defaults` makes the catalog follow
 the code):
 
 ```sh
