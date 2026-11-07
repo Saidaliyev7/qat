@@ -23,8 +23,10 @@ export default function Article({ html }) {
 }
 ```
 
-`innerHTML` inserts markup as it is, unescaped. It is the only way to do that, and with a value
-from data it is a `QX-HTML` warning, so every such place shows up in `qatjs check`. Give it only
+`innerHTML` inserts markup as it is, unescaped. It is the one way to put markup into an element,
+and with a value from data it is a `QX-HTML` warning, so every such place shows up in
+`qatjs check`. An iframe's `srcdoc={…}` makes a whole document from markup (its scripts run, on the
+page's origin unless the iframe has `sandbox`): from data, it is the same warning. Give it only
 markup you trust, or have sanitized (DOMPurify, or your server's sanitizer). `qatjs migrate`
 converts React's `dangerouslySetInnerHTML={{ __html: x }}` to it.
 
@@ -34,8 +36,9 @@ converts React's `dangerouslySetInnerHTML={{ __html: x }}` to it.
 ## URLs from data cannot be script
 
 A `javascript:` or `vbscript:` URL that reaches `href`, `src`, `action`, `formaction`, `poster`,
-`cite` or `xlink:href` from data becomes `about:blank#blocked`. That includes mixed case, leading
-spaces and control characters, and tabs or newlines inside the scheme. Other URLs pass unchanged
+`cite`, `xlink:href` or an `<object>`'s `data` from data becomes `about:blank#blocked`. That
+includes mixed case, leading spaces and control characters, and tabs or newlines inside the
+scheme. Other URLs pass unchanged
 (`/path`, `https:`, `mailto:`, `tel:`, `#hash`, `data:` images). A static URL in your own markup
 is yours.
 
