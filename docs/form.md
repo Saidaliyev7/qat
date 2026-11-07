@@ -35,10 +35,12 @@ export default function Signup() {
 - **Errors** are the element's native validity, as a message: the schema's `message` (one string,
   or one per validity flag: `valueMissing`, `typeMismatch`, `patternMismatch`, `tooShort`,
   `tooLong`, `rangeUnderflow`, `rangeOverflow`, `stepMismatch`, `badInput`), else the browser's own
-  localized message. A field's error shows once it was blurred or a submit was attempted; the
-  element gets `aria-invalid`.
+  localized message. A field's error shows once it was blurred or a submit was attempted. The
+  element's `aria-invalid` follows its validity from the start, though: a just-mounted empty
+  `required` field already says `aria-invalid="true"`, before any error is shown.
 - **`validate(value, values)`** adds a rule (it may compare fields) through `setCustomValidity`:
-  return a message or `false` when invalid.
+  return a message or `false` when invalid. `false` shows the schema's `message`, else the word
+  `invalid`: return a message instead.
 - **`f.submit(handler)`** is an `on:submit` handler: it prevents the default, shows every error,
   focuses the first invalid field, or runs `handler(values)` (plain values) with `f.submitting`
   true meanwhile. A submit while one is pending (Enter in a field, with the button disabled) is
@@ -100,7 +102,9 @@ export default function Apply() {
     Without either, the answer is a 303 back to the page (POST/redirect/GET), so a reload never
     submits twice. The handler gets the same plain values as in the browser: numbers for
     `type: 'number'`, booleans for checkboxes.
-  - **A post from another site** (its `Origin` is not the page's) is refused with 403.
+  - **A post from another site** is refused with 403: its `Origin` is another origin, or it is
+    `null` or missing and the browser's `Sec-Fetch-Site` says `cross-site` or `same-site` (a
+    sandboxed frame posts with `Origin: null`). A client that sends neither header is let through.
 - **With JavaScript**, the page resumes and the same nodes become the reactive form: errors as
   the user types, focus on the first invalid field, and the handler runs in the browser with no
   page load. What the user typed before the page resumed is kept. A submit made before then is
@@ -117,7 +121,7 @@ submissions itself, so its route stays `'client'`.
 The validation rules are tested to agree with Chrome's own, row by row, from one table
 (`packages/server/test/form-validity.cases.js`). The server side is `@qatjs/server/form`: a server
 build includes it when the app depends on `@qatjs/form`, and the browser gets none of it. The form
-core grows by 65 B for it (1.21 kB).
+core grows by 65 B for it (1.20 kB, `pnpm size`).
 
 ## Offline forms
 
@@ -170,6 +174,10 @@ export default function Contact() {
 - `name` (default: `` `${method} ${action}` ``) routes the results. `queue` replaces the
   IndexedDB store (`idbQueue`) with any `{ add, all, delete }`, for tests.
 - Without `offline: true`, a network failure is `onFailed({ status: 0, … })`.
+- **The queue keeps the whole request**, its `headers` too, in IndexedDB in the clear, and replays
+  it later as it was. Do not put a token in `headers` (an `Authorization` header would sit on the
+  device and be sent after it may have expired): let a cookie carry the session, or the server
+  answer the replay's 401 through `onFailed`.
 
-The entry is separate: an app that does not import it pays nothing. The form core is 1.21 kB;
+The entry is separate: an app that does not import it pays nothing. The form core is 1.20 kB;
 `@qatjs/form/offline` adds about 0.94 kB.
