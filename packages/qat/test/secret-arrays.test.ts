@@ -18,7 +18,8 @@ const ops: [string, string][] = [
 ]
 
 describe('an array secret', () => {
-  const cards = () => secret(['4111', '5500', '3400'])
+  // (untyped here: what the run-time wrapper does; to TypeScript each element is a Secret<string>)
+  const cards = () => secret(['4111', '5500', '3400']) as any
   it('map, filter and forEach see its elements', () => {
     expect(cards().map((x: string) => x.slice(0, 2))).toEqual(['41', '55', '34'])
     expect(cards().filter((x: string) => x > '4')).toEqual(['4111', '5500'])
