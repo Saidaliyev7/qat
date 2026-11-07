@@ -196,7 +196,7 @@ describe('@qatjs/sync-server', () => {
       await until(() => a.got.some((m) => m[0] == 'o' && m[1].length))
       a.ws.close()
       await r.flush()
-      const out = execFileSync(process.execPath, [join(import.meta.dirname, '../bin/qat-sync-server.js'), '--room', 'board', '--store', 'file:' + dir], { encoding: 'utf8' })
+      const out = execFileSync(process.execPath, [join(import.meta.dirname, '../bin/qatjs-sync-server.js'), '--room', 'board', '--store', 'file:' + dir], { encoding: 'utf8' })
       expect(JSON.parse(out)).toMatchObject({ room: 'board', version: 3, ops: 1, clients: 0 })
       expect(out).not.toContain('private plan')
     } finally {

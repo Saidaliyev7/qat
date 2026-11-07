@@ -15,7 +15,7 @@
     }
   },
   "bin": {
-    "qat-sync-server": "./bin/qat-sync-server.js"
+    "qatjs-sync-server": "./bin/qatjs-sync-server.js"
   },
   "files": [
     "bin",

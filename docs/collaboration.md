@@ -162,7 +162,7 @@ server.listen(3000)
   values)`, such as `pg`'s).
 - **It never reads content.** It keeps an operation or not by its id, and counts bytes. Each
   client drops an operation whose id holds no valid clock, and a key `__proto__`.
-- **The inspector:** `qat-sync-server --room board --store file:./rooms` prints a room's version,
+- **The inspector:** `qatjs-sync-server --room board --store file:./rooms` prints a room's version,
   size and clients, never its content.
 - **Server rendering:** `withSync(handler, rooms)` wraps your server's handler. It seeds a page
   that read a room, and keeps that page out of shared caches.
