@@ -10,8 +10,12 @@ qatjs test            # once
 qatjs test --watch    # on every save
 ```
 
-Every test on this page is a file of `examples/shop`, and runs there: the page is tested as the
-shop is.
+Every test on this page runs against `examples/shop`: `packages/toolchain/test/docs-testing.test.ts`
+writes each one into a copy of the shop, under the name on its first line, and runs it with
+`qatjs test`.
+
+`qatjs test` takes Vitest's usual test files (`*.test.ts`, `*.spec.js`, …) except under `e2e/`,
+where Playwright's specs live. With a `vitest.config.*` of your own, that config decides instead.
 
 ## Reactive-graph tests: what one action updates
 
@@ -148,12 +152,13 @@ it('every state of the search field', async () => {
 An optional prop counts its absence as one more value: four sizes (`sm`, `md`, `lg`, none) times
 three for `disabled` (`true`, `false`, none) are the twelve states. A change shows as a diff for
 each combination that changed, named by its state:
-`SearchField {"prop:disabled":true,"prop:size":"lg"}`. When the change is the one you meant,
+`SearchField {"prop:size":"lg","prop:disabled":true}`. When the change is the one you meant,
 `qatjs test --update` accepts it. `states: [{ open: true }]` replaces the automatic set with the ones
 you name; `extra: [...]` adds to it; `answers: { 'api.stats': data }` is what an answered call
 returns.
 
-This is how qat/ui covers its visual states: 955 states over 67 components, with no stories to
+This is how `@qatjs/ui` covers its visual states: 940 states over 69 components
+(`packages/test/test/ui-golden.test.ts`), with no stories to
 write. In the editor, a component that has golden states shows `golden states (n)` above it, and the
 lens opens their snapshots.
 
@@ -313,5 +318,9 @@ from the start. See [migrate](migrate.md#the-state-flow-first---map).
 ## Messages
 
 When the app has `locales/`, `qatjs test` serves its catalogs to `@qatjs/core/i18n`, so `t()` reads the
-messages it would read in `qatjs dev`. Outside `qatjs test`, call
-`messages({ en: compiledCatalog })` before importing a component that reads `t()`.
+messages it would read in `qatjs dev`. Outside `qatjs test`, call `messages()` from `@qatjs/test`
+before importing a component that reads `t()`. It takes compiled catalogs, locale → key →
+message. A message without parameters compiles to itself, so
+`messages({ en: { 'cart.title': 'Cart' } })` works as it is. A message with ICU parameters
+(`{count, plural, …}`) has no public compiler: test such components under `qatjs test`, which
+compiles `locales/` itself.
