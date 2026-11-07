@@ -32,15 +32,17 @@ export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefine
   })
   /** the page after (1) or before (0); a failure rejects the call (the first page's is `error()`) */
   const more = async (d: 0 | 1) => {
-    const c = at()[d]
-    if (c == null || busy()) return
+    const a = at()
+    if (a[d] == null || busy()) return
     busy.set(true)
     // (a later page has no signal: it is the user's to stop, not a key's; `busy` until its items and
-    // cursor are in, so a follower woken by it never asks for the same page twice)
+    // cursor are in, so a follower woken by it never asks for the same page twice. A page that comes
+    // after a new first page — a new key, a reload — belongs to the list before it: dropped)
     try {
-      const p = await fetch(c, {})
+      const p = await fetch(a[d], {})
+      if (at() != a) return
       items[d ? 'push' : 'unshift'](...p.items)
-      const x = [...at()]
+      const x = [...a]
       x[d] = p[d ? 'next' : 'prev']
       at.set(x)
     } finally {

@@ -149,4 +149,24 @@ describe('@qatjs/load/pages', () => {
     await flush()
     expect([...p.items]).toEqual([31, 32])
   })
+  it('a page in flight when the key changes belongs to the old list: dropped, its cursor too (14 D, docs audit)', async () => {
+    const key = signal('a')
+    const late: ((v: unknown) => void)[] = []
+    const fetch = (c: number | undefined) => (c == null ? Promise.resolve({ items: [key() + '-0'], next: 1 }) : new Promise<any>((r) => late.push(r)))
+    let p: any
+    root(() => (p = pages(() => ['race', key()], fetch)))
+    await flush()
+    const next = p.next() // (a's page 2, still on its way)
+    key.set('b')
+    await flush()
+    expect([...p.items]).toEqual(['b-0'])
+    late[0]({ items: ['a-1'], next: null })
+    await next
+    expect([[...p.items], p.hasNext(), p.loading()]).toEqual([['b-0'], true, false])
+    // (b's own page 2 is asked as usual once a's is gone)
+    const again = p.next()
+    late[1]({ items: ['b-1'], next: null })
+    await again
+    expect([[...p.items], p.hasNext()]).toEqual([['b-0', 'b-1'], false])
+  })
 })
