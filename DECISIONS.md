@@ -7306,6 +7306,9 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - resume creates 0 nodes on all four pages measured;
     - `--explore` finds nothing;
     - first load 53.6 kB, against 60 kB;
+      - correction (2026-11-07, D324): 53.6 kB (method not preserved) → 41.4 kB by
+        scripts/14/first-load.mjs (41,443 B at 1c7722a, the tree before the @qatjs rename); D322
+        acceptance stands on the new number.
     - a deploy mid-session switches in place, or is kept with its reason;
     - Lighthouse: a measurement-day step. Its first run, on a busy machine, gave performance 97
       light and 99 dark, and 100 in the other three categories.
