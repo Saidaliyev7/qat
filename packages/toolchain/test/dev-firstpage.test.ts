@@ -162,5 +162,7 @@ describe('qatjs dev --https', () => {
     } finally {
       await s.close()
     }
-  })
+  // (on Windows the first certificate comes from Git's openssl, past 5 s twice on the runner (runs
+  // 42404366095, 42409941542): 30 s there — carried over to Part E, Windows named; 5 s elsewhere, D324)
+  }, process.platform === 'win32' ? 30_000 : undefined)
 })

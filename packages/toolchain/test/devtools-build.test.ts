@@ -45,16 +45,14 @@ const unlinkLinks = (dir: string) => {
     else if (e.startsWith('@')) unlinkLinks(p)
   }
 }
-// (and Node's own retry of a removal Windows refuses while a just-closed server or browser still
-// holds a handle — EPERM, EBUSY: the cleanup's, not a test's, 14 D)
-// On Windows the removal still met EPERM after its retries (runs 42406260689, 42408347174): a
+// On Windows the removal meets EPERM, with or without retries (runs 42406260689, 42408347174): a
 // process the tests started keeps a handle. There the folder is left, and said — carried over to
 // Part E, Windows named (find that handle); everywhere else a failed cleanup fails the file, D324.
 afterAll(() => {
   if (process.env.QAT_KEEP_OUT) return
   unlinkLinks(join(shop, 'node_modules'))
   try {
-    rmSync(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+    rmSync(out, { recursive: true, force: true })
   } catch (e: any) {
     if (process.platform !== 'win32') throw e
     console.warn(`devtools-build: ${out} left (${e.code}): a handle is still held (carried over to Part E)`)
