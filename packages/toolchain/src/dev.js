@@ -384,6 +384,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const actual = server.address().port
   selfOrigin = `${scheme}://localhost:${actual}`
   log?.(`qatjs dev on ${scheme}://localhost:${actual} (${ready.toFixed(0)} ms${https ? ', HTTP/2' : ''})`)
+  // (a dependency not installed: the import map leaves it out and the page is blank, the error in the
+  // browser's console only — said here, 14 D Q2)
+  if (log)
+    import('./deps.js').then(({ missingDeps }) => {
+      const missing = missingDeps(root)
+      if (missing.length) log(`  not installed: ${missing.join(', ')} — package.json lists ${missing.length === 1 ? 'it' : 'them'}; run npm install (pnpm install)`)
+    })
   // package.json#qat.vitals on another origin: said once, as qatjs check and qatjs budget say it (D207)
   if (log)
     import('./budget.js')

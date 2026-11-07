@@ -706,6 +706,12 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   // package.json#qat.vitals: the endpoint is the app's own (QX-VITALS-FOREIGN-ENDPOINT, D207)
   const { checkVitals } = await import('./budget.js')
   diagnostics = [...diagnostics, .../** @type {any[]} */ (checkVitals(dir))]
+  // a package the app imports (as compiled) that package.json does not list (QX-DEP-MISSING, 14 D Q3)
+  {
+    const { undeclaredImports } = await import('./deps.js')
+    const { modules } = await import('./unused.js')
+    diagnostics = [...diagnostics, ...undeclaredImports(dir, modules(join(dir, 'src')))]
+  }
   // locales/: a message `qatjs i18n extract` left as TODO (QX-I18N-UNTRANSLATED, 14 D Q14)
   diagnostics = [...diagnostics, ...(await import('./i18n.js')).checkUntranslated(dir, lintConfig(dir))]
   // forms bound to a generated client's operations (package.json#qat.api): a field the operation's

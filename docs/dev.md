@@ -31,7 +31,10 @@ both again in an existing project. (`npm install` first if you are outside this 
 pnpm workspace: only `packages/*`, `examples/*` and `benchmarks/*` resolve the workspace's packages
 without it.) Its
 `package.json` lists what the language compiles to: `@qatjs/core`, `@qatjs/router`, and
-`@qatjs/load` and `@qatjs/form`, which a `load(…)` and a `form(…)` import.
+`@qatjs/load` and `@qatjs/form`, which a `load(…)` and a `form(…)` import. `qatjs dev` says at
+start which dependencies are not installed, and `qatjs check` reports `QX-DEP-MISSING` for a
+package a module under `src/` imports, as it compiles, that package.json does not list: `qatjs
+compress` would find it in node_modules, but dev's import map is made from package.json.
 `qatjs init my-shell --shell` and `qatjs init payments --remote payments` add `qat.federate.js` for
 [federation](federation.md).
 
