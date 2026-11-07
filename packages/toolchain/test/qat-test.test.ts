@@ -37,4 +37,13 @@ describe('qatjs test', () => {
     expect(out).toMatch(/\+ <output> "1" \(src\/counter\.qx#Counter\./)
     expect(r.status).toBe(1)
   }, 120_000)
+  it('a Playwright spec under e2e/ is not a Vitest test: left out (14 D, docs audit)', () => {
+    setup(`import { expect, it } from 'vitest'\nimport { render } from '@qatjs/test'\nimport Counter from './counter.qx'\nit('counts', () => {\n  const r = render(Counter)\n  expect(r.click('button')).toUpdate(['output'])\n})\n`)
+    mkdirSync(join(app, 'e2e'))
+    writeFileSync(join(app, 'e2e/home.spec.js'), `import { test } from '@playwright/test'\ntest('home', async ({ page }) => {})\n`)
+    const r = run()
+    // (Vitest colours its summary even with CI set)
+    expect((r.stdout + r.stderr).replace(/\x1b\[\d+m/g, '')).toMatch(/Test Files\s+1 passed \(1\)/)
+    expect(r.status).toBe(0)
+  }, 120_000)
 })
