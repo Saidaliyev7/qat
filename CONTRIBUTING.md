@@ -22,8 +22,9 @@ pnpm build
 | `pnpm typecheck` | TypeScript over the repository, and the checked JavaScript of `@qatjs/toolchain` |
 | `pnpm lint` | ESLint, including the layer rule below |
 | `pnpm test` | Vitest: runtime, compiler, language, toolchain, docs examples |
-| `pnpm size` | size-limit: fails when a package is over its budget; then the frozen-package check (any byte added to core, `qat`, router, `@qatjs/resume`, `@qatjs/server` or `@qatjs/head` fails) |
+| `pnpm size` | size-limit: fails when a package is over its budget; then the frozen-package check (any byte added to a package of `scripts/size/frozen.json` fails) |
 | `pnpm check` | all five in that order: what CI runs, and what must pass before a pull request |
+| `pnpm hooks` | points git at `scripts/hooks` (`pnpm install` does it too): before each push, `scripts/size/guard.mjs` builds the frozen packages and stops the push if one grew |
 | `pnpm bench` | the js-framework-benchmark harness against Solid (`benchmarks/js-framework-benchmark`) |
 | `pnpm --filter shop e2e` | examples/shop end to end in Chrome (Playwright) |
 | `pnpm --filter federation-example e2e` | the federation apps end to end |
@@ -54,6 +55,8 @@ These come from the project's working rules (CLAUDE.md §13) and apply to every 
    and `@qatjs/head` take only net-zero-or-negative changes (`scripts/size/frozen.json`). A feature
    that needs bytes there goes into a new entry point; if it cannot, stop and report — no budget
    is borrowed. A change that makes one smaller lowers its baseline (`node scripts/size/frozen.mjs --update`).
+   The check runs twice before a byte reaches main: the pre-push hook on your machine, and
+   `branch.yml`'s `pnpm size` on every push (on main, no run is cancelled by the next push).
 5. **When the spec is ambiguous**, choose the option that keeps the runtime smaller, record it, and
    continue.
 6. **Every public API** gets a doc comment and one example in `docs/` (most docs examples are

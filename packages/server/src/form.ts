@@ -251,11 +251,12 @@ navigateHook((to) => nav.getStore()?.(to))
 const see = (to: URL | string) => new Response(null, { status: 303, headers: { location: String(to) } })
 
 ext.post = async (request, url, render, pass) => {
-  // (another origin is refused; so is an opaque one — `null`, a sandboxed frame's, or none — that
-  // the browser says came from another site. A page's own post under `Referrer-Policy:
-  // no-referrer` says `null` too, and `same-origin`)
-  const origin = request.headers.get('origin')
-  if (origin && origin != 'null' ? origin != url.origin : /-site/.test(request.headers.get('sec-fetch-site')!)) return new Response('Forbidden: a cross-site form post', { status: 403 })
+  // (the post must be the page's own. A browser that sends Sec-Fetch-Site says so: same-origin only
+  // — a page's own post under `Referrer-Policy: no-referrer` says Origin: null, and same-origin.
+  // Without it (Safari before 16.4, a client that is not a browser), its Origin, else its
+  // Referer's origin, must be the app's: none of them, or `null`, is refused, D324)
+  const h = request.headers, site = h.get('sec-fetch-site')
+  if (site ? site != 'same-origin' : (h.get('origin') ?? h.get('referer')?.replace(/^(\w+:\/\/[^/]+).*/, '$1')) != url.origin) return new Response('Forbidden: a cross-site form post', { status: 403 })
   const id = Number(url.searchParams.get('qat-form'))
   if (!url.searchParams.has('qat-form') || !Number.isInteger(id)) return render()
   const type = request.headers.get('content-type') ?? ''

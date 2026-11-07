@@ -102,9 +102,12 @@ export default function Apply() {
     Without either, the answer is a 303 back to the page (POST/redirect/GET), so a reload never
     submits twice. The handler gets the same plain values as in the browser: numbers for
     `type: 'number'`, booleans for checkboxes.
-  - **A post from another site** is refused with 403: its `Origin` is another origin, or it is
-    `null` or missing and the browser's `Sec-Fetch-Site` says `cross-site` or `same-site` (a
-    sandboxed frame posts with `Origin: null`). A client that sends neither header is let through.
+  - **Only the page's own post is taken**; any other is refused with 403. When the browser
+    sends `Sec-Fetch-Site`, it decides: `same-origin` only (a page's own post under
+    `Referrer-Policy: no-referrer` says `Origin: null` and `same-origin`, and is taken; a
+    sandboxed frame says `null` and `cross-site`). Without it (Safari before 16.4, a client that
+    is not a browser), the `Origin`, else the `Referer`'s origin, must be the app's own. `null`, or
+    neither header, is refused.
 - **With JavaScript**, the page resumes and the same nodes become the reactive form: errors as
   the user types, focus on the first invalid field, and the handler runs in the browser with no
   page load. What the user typed before the page resumed is kept. A submit made before then is

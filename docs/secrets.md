@@ -87,10 +87,10 @@ They are in it now, and no claim of zero misses is made beyond it. It does not f
 
 `secret()` returns a wrapper, as a second line of defense where the compiler cannot see.
 
-- What you read from it is the value's own: `s.length`, `s.title`, `s[0]`, `s.find(…)`,
-  `s.includes(…)`. An array's `map`, `filter` and `forEach` see no elements through it (they ask
-  whether each index is there, and the wrapper answers no): `secret([1, 2]).map(f)` is two empty
-  slots. Read by index, or reveal the array where you compute with it.
+- What you read from it is the value's own: `s.length`, `s.title`, `s[0]`, and an array's own
+  methods (`s.map(…)`, `filter`, `forEach`), spread, `for…of`, `Array.from` and destructuring
+  see its elements. What they derive is still a secret to the compiler: sent, stored, logged or
+  put in a URL, it is the same error as the secret itself.
 - It prints, serializes and spreads as `[secret]`: `${s}`, `JSON.stringify(s)` and `{ ...s }`.
 - A string's methods see `[secret]` too, so reveal a string before computing with it.
 - Compare the revealed value, not the wrapper: a wrapper is always truthy.

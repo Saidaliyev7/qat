@@ -8,7 +8,9 @@ on:
     branches: ['**']
 concurrency:
   group: branch-${{ github.ref }}
-  cancel-in-progress: true
+  # (every push to main is checked to the end: a cancelled run there hid nothing but showed nothing
+  # either — D324; a working branch keeps only its newest run)
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:

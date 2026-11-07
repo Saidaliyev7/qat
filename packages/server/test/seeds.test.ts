@@ -33,7 +33,7 @@ describe('QX-RESUME-LARGE-SEED', () => {
     expect(w.size).toBeGreaterThan(70_000)
     expect(w.top.map((t: any) => t.what)).toEqual(['route data #4', 'load #0', 'load #1'])
     expect(w.message).toContain("`stream: 'deferred'`")
-    expect(w.message).toContain("`cache: 'user'`")
+    expect(w.message).toContain("`then: 'user'`")
     expect(w.message).toContain('route data #4 40 kB')
     expect(w.message).toContain('already resolved at render time is seeded, not streamed')
   })
