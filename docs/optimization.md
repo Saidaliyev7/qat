@@ -49,7 +49,8 @@ qatjs check --suggest           # what the profile and the graph say could be ch
 ```
 
 A profile is counters only: route visits and `from → to` transitions by pattern, each component's
-rendered and ever-seen counts, signal writes. It holds no ids, URLs or values. `--profile` adds the
+rendered and ever-seen counts. It holds no ids, URLs or values. (Its `signals` table is not
+filled by `--count`.) `qatjs init` lists the file in `.gitignore`; an app made before that adds it. `--profile` adds the
 profile's proposals to the report's `decisions`:
 
 - a prefetch where most navigations go;
@@ -57,8 +58,8 @@ profile's proposals to the report's `decisions`:
 - routes visited back and forth, to merge.
 
 They are proposed, not applied, each with the reason it is not applied yet
-([A build profile](compress.md#a-build-profile---profile)). `--suggest` lists signals never written,
-states nothing writes, components rarely seen, and each collection chain left as written, with why.
+([A build profile](compress.md#a-build-profile---profile)). `--suggest` lists
+states nothing writes (from the code), components rarely seen (from the profile), and each collection chain left as written, with why.
 
 ## Opt-in: you write it
 
