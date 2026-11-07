@@ -71,8 +71,9 @@ How concurrent writes merge:
 - **A value you write is copied in.** Its objects and arrays become parts of the document, so
   editing your original afterwards changes nothing.
 
-The CRDT is Qat's own. Yjs is 29 kB gzip; Loro and Automerge ship over 1 MB of WASM. `@qatjs/core/sync` is
-2.2 kB gzip with its CRDT (665 B of that).
+The CRDT is Qat's own. Yjs 13.6.33 is 28.1 kB gzip, minified and bundled whole; Loro and
+Automerge ship their CRDT as WASM, over 1 MB. `@qatjs/core/sync` is 2.66 kB gzip with its CRDT
+(896 B of that; `pnpm size`).
 
 ### Options
 
@@ -156,8 +157,10 @@ server.listen(3000)
   every real client and close it for all of them: set it in production. The cookie check above
   shows the shape; check the room against the user too (a member is trusted with the content, not
   with every room).
-- **`cap`** limits a room's size, in bytes of operations (default 5 MB). A write past it is
-  refused.
+- **`cap`** limits a room's size, in bytes of operations (default 5 MB). A write past it closes
+  that client's socket (4013, "the room is full"): its status becomes `'denied'` for the whole
+  room, and its queued writes stay `pending`, kept on the device. Rooms do not shrink, so size
+  `cap` for a room's whole life: near it, every write that does not fit closes its writer.
 - **Stores:** `memory()`, `file(dir)`, or `postgres(client)` (any client with `query(text,
   values)`, such as `pg`'s).
 - **It never reads content.** It keeps an operation or not by its id, and counts bytes. Each
