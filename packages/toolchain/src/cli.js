@@ -289,7 +289,17 @@ export async function main(args) {
     let failed = false
     // (--audience a --audience b: one build each, dist/a/ and dist/b/)
     for (const audience of all('--audience').length ? all('--audience') : [null]) {
-      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools'), report: a.flag('--report'), profile: opt('--profile') ? resolve(/** @type {string} */ (opt('--profile'))) : null })
+      // (a build that stops says why, without the toolchain's stack: an import nothing resolves,
+      // a stylesheet Sass rejects — 14 D)
+      let r
+      try {
+        r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools'), report: a.flag('--report'), profile: opt('--profile') ? resolve(/** @type {string} */ (opt('--profile'))) : null })
+      } catch (e) {
+        const { CSSError } = await import('./css.js')
+        if (!(e instanceof CSSError) && !/^qat compress:/.test(String(/** @type {any} */ (e)?.message))) throw e
+        console.error(/** @type {any} */ (e).message)
+        return 1
+      }
       failed ||= !!r.failed?.length
     }
     return failed ? 1 : 0

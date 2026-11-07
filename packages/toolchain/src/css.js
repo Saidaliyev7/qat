@@ -35,7 +35,15 @@ export async function css(text, file, { root = process.cwd(), lang = /\.(scss|sa
     } catch {
       throw new CSSError(`${file}: <style lang="${lang}"> needs the optional dependency sass-embedded (npm i -D sass-embedded)`)
     }
-    out = (await (sass.compileStringAsync ?? sass.default.compileStringAsync)(out, { syntax: lang === 'sass' ? 'indented' : 'scss', loadPaths: [dirname(file)], url: pathToFileURL(file) })).css
+    // (a package's stylesheet by its name — `@use '@angular/material' as mat` — from the project's
+    // node_modules, as the Angular CLI and webpack's sass-loader find it; `pkg:` URLs too, 14 D ng-matero)
+    const S = sass.compileStringAsync ? sass : sass.default
+    try {
+      out = (await S.compileStringAsync(out, { syntax: lang === 'sass' ? 'indented' : 'scss', loadPaths: [dirname(file), join(root, 'node_modules')], url: pathToFileURL(file), ...(S.NodePackageImporter ? { importers: [new S.NodePackageImporter(root)] } : {}) })).css
+    } catch (e) {
+      // (Sass's own message, with its excerpt: not a crash with the compiler's stack)
+      throw new CSSError(`${file}: ${String(/** @type {any} */ (e)?.sassMessage ?? /** @type {any} */ (e)?.message ?? e)}${/** @type {any} */ (e)?.span ? ` (line ${/** @type {any} */ (e).span.start.line + 1})` : ''}`)
+    }
   } else if (lang === 'postcss') out = await postcss(root, out, file)
   if (out.includes('@apply')) out = await tailwindApply(root, out, file)
   if (plugins) out = await plugins.css(out, file)

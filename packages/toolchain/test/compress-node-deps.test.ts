@@ -2,6 +2,7 @@
 // `stream`, `util` and reads `process.nextTick`, which webpack 4 filled in. A bare import nothing
 // resolves is an error (Rolldown left it in the output, and the built app failed in the browser);
 // a built-in is its browser package when that is installed; `process` likewise.
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -31,6 +32,11 @@ describe('qat compress: a dependency written for Node', () => {
     expect(err).toContain('(and 1 more)')
     expect(err).toMatch(/QX-COMPRESS-UNRESOLVED "left-pad-gone" is imported but nothing resolves it: add it to package\.json and install it/)
     expect(err).toMatch(/QX-COMPRESS-UNRESOLVED "@qat\/not-installed" is imported but nothing resolves it: a Qat package the compiled code uses .*: npm i @qat\/not-installed/)
+    // (the CLI says it and exits 1, without the toolchain's stack)
+    const cli = spawnSync(process.execPath, [join(process.cwd(), 'packages/toolchain/bin/qat.js'), 'compress'], { cwd: root, encoding: 'utf8' })
+    expect(cli.status).toBe(1)
+    expect(cli.stderr).toContain('QX-COMPRESS-UNRESOLVED "events"')
+    expect(cli.stderr).not.toMatch(/^\s+at /m)
   }, 60_000)
 
   it('a built-in is its browser package when installed (stream → stream-browserify); process is the `process` package', async () => {

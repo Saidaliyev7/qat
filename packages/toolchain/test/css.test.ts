@@ -35,6 +35,15 @@ describe('<style lang="scss">', () => {
     expect(flat(css)).toBe(flat(`.card[q-x] { padding: 8px; border-radius: 4px; } .card .link[q-x] { color: #336; } .card .link[q-x]:hover { color: #222244; }`))
   })
 
+  it("a package's stylesheet by its name, from node_modules (`@use '@angular/material' as mat`, 14 D)", async () => {
+    write('node_modules/@acme/theme/_index.scss', '@mixin brand { color: #123456; }\n')
+    const { css } = await scoped(`export default function C() {\n  return <p class="b">x</p>\n}\n\n<style lang="scss">\n@use '@acme/theme' as t;\n.b { @include t.brand; }\n</style>\n`)
+    expect(flat(css)).toBe('.b[q-x] { color: #123456; }')
+  })
+  it("a stylesheet Sass rejects: its message and line, as the build's error (not a crash)", async () => {
+    const file = join(root, 'src/bad.qx')
+    await expect(preprocessStyle(`export default function C() {\n  return <p>x</p>\n}\n\n<style lang="scss">\n.a { color: red; }\n@use 'nowhere-at-all';\n</style>\n`, file, { root })).rejects.toThrow(/bad\.qx: .*(Can't find stylesheet to import|use rules must be written before).*\(line \d+\)/)
+  })
   it('lang="sass" (indented syntax) too', async () => {
     const { css } = await scoped(`export default function C() {\n  return <p class="t">x</p>\n}\n\n<style lang="sass">\n.t\n  color: red\n</style>\n`)
     expect(flat(css)).toBe('.t[q-x] { color: red; }')
