@@ -6,7 +6,7 @@
  * `qatjs compress`). `reveal(s)` is the only way out, and a visible one (QX-SECRET-REVEALED).
  *
  * At run time a secret is a wrapper: what is read from it is the value's own (`s.length`,
- * `s.title`, `s.find(…)`; an array's map/filter/forEach see no elements: no `has` trap), but it prints, serializes and spreads as `[secret]` — when the compiler's
+ * `s.title`, `s.map(…)`), but it prints, serializes and spreads as `[secret]` — when the compiler's
  * view is incomplete, what leaks is that word. Shown in its own view (`{s}` in the markup), it is
  * revealed there, by the compiler.
  * @example const token = secret(sessionStorage.getItem('token')); fetch('/api/me', { headers: { authorization: 'Bearer ' + reveal(token) } })
@@ -26,7 +26,10 @@ const H = { toString: 1, toJSON: 1, valueOf: 1, [Symbol.toPrimitive]: 1 }
  * keys are only the four above. A method runs on the wrapper, so an array's and an object's work
  * (they read through it); a string's sees `[secret]` — reveal it to compute with it.
  */
-export const secret = <T>(value: T): Secret<T> => new Proxy(H, { get: (h, k) => (k == S ? value : k in h ? () => '[secret]' : (value as any)?.[k]) }) as unknown as Secret<T>
+export const secret = <T>(value: T): Secret<T> =>
+  // (`has`: an array's own methods — map, filter, forEach — ask whether each index is there before
+  // they read it; the security exception of D324, 13 B)
+  new Proxy(H, { get: (h, k) => (k == S ? value : k in h ? () => '[secret]' : (value as any)?.[k]), has: (h, k) => k in Object(value) }) as unknown as Secret<T>
 
 /** the value behind a secret (anything else as it is): the only exit, and the compiler says where */
 export const reveal = <T>(s: Secret<T> | T): T => ((s as any)?.[S] ?? s) as T

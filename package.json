@@ -394,10 +394,10 @@
       "gzip": true
     },
     {
-      "name": "qat/secret (a value that must not leave its view: a wrapper that prints as [secret], reveal(); 13.1)",
+      "name": "qat/secret (a value that must not leave its view: a wrapper that prints as [secret], reveal(); 13.1; 200 → 211 B, D324: the has trap, a security exception repaid first from Part A's savings)",
       "path": "packages/qat/dist/min/secret.js",
       "import": "*",
-      "limit": "200 B",
+      "limit": "211 B",
       "gzip": true
     },
     {
