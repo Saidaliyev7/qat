@@ -23,7 +23,7 @@ const write = (files: Record<string, string>) => {
 
 rmSync(dir, { recursive: true, force: true })
 write({
-  'package.json': JSON.stringify({ name: 'modes-app', private: true, type: 'module' }),
+  'package.json': JSON.stringify({ name: 'modes-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*', '@qatjs/load': '*', '@qatjs/store': '*', '@qatjs/form': '*', '@qatjs/head': '*' } }),
   '.env': 'API_SECRET=s3cret\nPUBLIC_API=/api\n',
   'src/routes.js': `import { router, page, layout } from '@qatjs/router'
 export default router({
@@ -115,7 +115,7 @@ describe('qatjs check --json: render modes', () => {
   }, 30_000)
 
   it('package.json#qat.lint and qat-ignore suppress them', () => {
-    write({ 'package.json': JSON.stringify({ name: 'modes-app', private: true, type: 'module', qat: { lint: { 'server-dom': 'off', 'cache-leak': 'warn' } } }) })
+    write({ 'package.json': JSON.stringify({ name: 'modes-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*', '@qatjs/load': '*', '@qatjs/store': '*', '@qatjs/form': '*', '@qatjs/head': '*' }, qat: { lint: { 'server-dom': 'off', 'cache-leak': 'warn' } } }) })
     write({ 'src/stores/cart.js': `import { store } from '@qatjs/store'\n// qat-ignore QX-SERVER-GLOBAL — one process per user (a desktop app)\nexport const cart = store({ state: { count: 0 } })\n` })
     const ds = JSON.parse(run('check', dir, '--no-types', '--json').out).diagnostics
     expect(ds.map(line)).toEqual([
@@ -141,7 +141,7 @@ describe('qatjs check: QAT_MODE, as compress resolves it', () => {
   }
   const setup = (name: string) => `export default function ${name}() {\n  document.title = '${name}'\n  return <p>x</p>\n}\n`
   put({
-    'package.json': JSON.stringify({ name: 'modes-env-app', private: true, type: 'module' }),
+    'package.json': JSON.stringify({ name: 'modes-env-app', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*', '@qatjs/load': '*', '@qatjs/store': '*', '@qatjs/form': '*', '@qatjs/head': '*' } }),
     'src/routes.js': `import { router, page } from '@qatjs/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/admin': page('./pages/admin.qx', { mode: 'server' }),\n})\n`,
     'src/pages/home.qx': setup('Home'),
     'src/pages/admin.qx': setup('Admin'),
