@@ -103,8 +103,8 @@ Playwright session against `qatjs dev` that clicks the shop's own button. It is 
 | 8 | submit | `form.checkout` | `Checkout.on:submit<form>` | after `await api.order(…)`: `cart.items = []`, `router = /done` (`async: true`) |
 
 Its start state (`sequence.start`) was taken before the first event, on `/products/1`: it holds the
-two route loads (`src/routes.js#/products/:id` and `src/routes.js#layout:/products`) and the keyed
-reviews load, so a replay renders the page without a request. Step 8's writes happen after an
+two route loads (`src/routes.js#/products/:id` and `src/routes.js#layout:/products`) and two keyed
+loads (the reviews, `["reviews","1"]`, and the live stock, `["stock","1"]`), so a replay renders the page without a request. Step 8's writes happen after an
 `await`; each `await` carries its event, so they are logged under the submit.
 
 It holds nothing sensitive: example data only (`ada@example.com` is an RFC 2606 address), no
@@ -134,7 +134,9 @@ qatjs repro examples/shop/bugs/cart-checkout.json examples/shop
 
 - **`--to-test`** replays headless, then writes the steps as Playwright actions and asserts only
   the nodes the handlers' write sets reach in the graph. For this bug, that is the header's cart
-  link: `await expect(page.locator("a.cart-link")).toHaveText("Cart (0)")`. Run it against
+  link, its text and its `href` (`qatjs replay … --to-test`, 2026-11-07: 8 steps, 2 assertions):
+  `await expect(page.locator("a.cart-link")).toHaveText("Cart (0)")` and
+  `toHaveAttribute("href", "/cart")`. Run it against
   `qatjs dev` (the page needs `@qatjs/devtools` to start in the recorded state).
 - **`qatjs repro`** bundles the app as a recording build, replays the report in happy-dom and
   compares the signals' final values with `sequence.expect`, by graph id. A signal whose component
@@ -179,21 +181,22 @@ submitted the form while the order was out, with the button disabled.
 
 What `@qatjs/devtools` (the action log and the per-`await` attribution) and `qatjs dev --devtools`
 (the agent, and the drawer closed or open) add to `qatjs dev`, against `qatjs dev` without either.
-Two pages: the shop's `/products/1` (77 elements) and a heavy page, a route of the generated scale
+Two pages: the shop's `/products/1` (88 elements) and a heavy page, a route of the generated scale
 app that renders all 300 of its components (7,432 elements). Medians of 7 interleaved runs, each in
-a fresh browser context, Apple M3 Pro, Chrome 155, load average 2.4–2.7 during the run (a busy
-machine, not a quiet one):
+a fresh browser context, Apple M3 Pro, Chrome 157, by `node benchmarks/devtools/run.mjs --runs 7
+--label phase-14` (`benchmarks/devtools/results/phase-14.json`, 2026-11-07). The machine was busy:
+load average 2.9 at the start, 2.3 at the end.
 
 | page | configuration | content rendered | blocking (> 50 ms) | per event (sync) | heap after load | heap after 200 rounds |
 |---|---|---|---|---|---|---|
-| shop | none | 203.5 ms | 0 ms | 0.078 ms | 1.74 MB | 1.90 MB |
-| shop | `@qatjs/devtools` | 203.7 ms | 0 ms | 0.134 ms | 1.80 MB | 2.09 MB |
-| shop | `--devtools`, closed | 201.7 ms | 0 ms | 0.145 ms | 1.91 MB | 2.28 MB |
-| shop | `--devtools`, open | 207.0 ms | 0 ms | 0.158 ms | 2.76 MB | 3.15 MB |
-| heavy | none | 220.0 ms | 39 ms | 0.090 ms | 9.46 MB | 10.27 MB |
-| heavy | `@qatjs/devtools` | 241.6 ms (+10 %) | 52 ms | 0.265 ms | 11.46 MB | 12.69 MB |
-| heavy | `--devtools`, closed | 247.7 ms (+13 %) | 54 ms | 0.275 ms | 12.76 MB | 14.04 MB |
-| heavy | `--devtools`, open | 255.5 ms (+16 %) | 53 ms | 0.278 ms | 16.40 MB | 17.58 MB |
+| shop | none | 208.2 ms | 0 ms | 0.072 ms | 1.88 MB | 2.08 MB |
+| shop | `@qatjs/devtools` | 204.4 ms | 0 ms | 0.105 ms | 1.96 MB | 2.34 MB |
+| shop | `--devtools`, closed | 210.5 ms | 0 ms | 0.111 ms | 2.07 MB | 2.53 MB |
+| shop | `--devtools`, open | 212.1 ms | 0 ms | 0.144 ms | 2.96 MB | 3.45 MB |
+| heavy | none | 213.0 ms | 40 ms | 0.080 ms | 11.12 MB | 11.91 MB |
+| heavy | `@qatjs/devtools` | 244.3 ms (+15 %) | 49 ms | 0.116 ms | 13.48 MB | 14.77 MB |
+| heavy | `--devtools`, closed | 231.0 ms (+8 %) | 49 ms | 0.130 ms | 14.78 MB | 16.12 MB |
+| heavy | `--devtools`, open | 246.9 ms (+16 %) | 48 ms | 0.140 ms | 18.47 MB | 19.72 MB |
 
 "Content rendered" is navigation start to the page's content in the DOM (the shop's includes its
 fake API's 150 ms latency). "Per event" is the mean synchronous time of dispatching one event of a
@@ -201,55 +204,54 @@ real interaction loop (the shop: type a quantity, add to cart; the heavy page: i
 or closing a component, typing in its filter): the capture listeners, the handler, the writes, the
 DOM updates and the logging. The `--devtools` rows include `@qatjs/devtools` (the shop has it).
 
-Per call (µs, the shop page; the agent wraps these only with `--devtools`):
+Per call (µs, the shop page; the agent wraps these only with `--devtools`, closed–open):
 
 | | none | `@qatjs/devtools` | `--devtools` |
 |---|---|---|---|
-| `addEventListener` + `removeEventListener` | 0.18 | 0.18 | 0.44 |
-| … inside an owner (`mount`, `effect`) | 0.17 | 0.17 | 0.87 |
-| `setTimeout` + `clearTimeout` | 0.72 | 0.69 | 0.68 |
-| … inside an owner | 0.63 | 0.60 | 1.11 |
-| `await` in an event handler, as compiled in dev (`hot.w(hot.k(), await x)`) | 0.06 | 0.40 | 0.28–0.30 |
-| a plain `await`, for comparison | 0.04 | 0.04 | 0.02 |
+| `addEventListener` + `removeEventListener` | 0.15 | 0.17 | 0.34–0.45 |
+| … inside an owner (`mount`, `effect`) | 0.15 | 0.16 | 0.73–0.84 |
+| `setTimeout` + `clearTimeout` | 0.62 | 0.67 | 0.62–0.66 |
+| … inside an owner | 0.57 | 0.61 | 1.08–1.09 |
+| `await` in an event handler, as compiled in dev (`hot.w(hot.k(), await x)`) | 0.06 | 0.40 | 0.30–0.32 |
+| a plain `await`, for comparison | 0.02 | 0.04 | 0.02 |
 
-`snapshot()` takes 0.1 ms and `report()` 0.4–0.7 ms on the shop.
+`snapshot()` takes 0.2–0.3 ms and `report()` 0.9–1.2 ms on the shop.
 
 What this says:
 
-- **Load:** nothing measurable on the shop; on the heavy page, 10 % (`@qatjs/devtools`) to 16 % (the
-  drawer open, whose panel and graph load after the page's content).
+- **Load:** nothing measurable on the shop; on the heavy page, 8 % (the agent, drawer closed) to
+  16 % (the drawer open, whose panel and graph load after the page's content). With 7 runs on a
+  busy machine, the closed agent measuring faster than `@qatjs/devtools` alone is noise.
 - **The per-`await` attribution** costs about 0.3 µs per `await` (`hot.w`/`hot.k`): nothing a
-  handler notices. The wrapped listeners and timers cost 0.3–0.7 µs per call.
-- **Interaction latency is the expensive part:** `@qatjs/devtools` adds 0.06 ms per event on the
-  shop (+70 %) and 0.18 ms on the heavy page (about three times the handler's own work). The agent
-  adds little on top. **The hot spot is `selector()` in `@qatjs/devtools`:** every user event's
-  target gets a unique CSS selector when the event begins (`begin()`), and building it runs
-  `document.querySelectorAll` once per ancestor until the selector is unique. On the heavy page
-  that is 48 % of the loop's JavaScript (`benchmarks/devtools/results/phase-8-profile.txt`). It is
-  dev-only and reported here, not changed: computing the selector only when the event's first write
-  is logged (most events on the heavy page write nothing the log keeps), or caching it per element,
-  would remove most of it.
-- **Memory:** `@qatjs/devtools` adds 2 MB on the heavy page (its registry of every state, handler
-  and bound node), the agent 1.3 MB more, the open panel 3.6 MB more. On the shop, under 1.3 MB in
+  handler notices. The wrapped listeners and timers cost 0.2–0.7 µs per call.
+- **Interaction latency:** `@qatjs/devtools` adds about 0.035 ms per event, on the shop and on the
+  heavy page alike (+45 %); the agent and the open drawer add up to 0.04 ms more. It used to be
+  0.18 ms on the heavy page: each user event's target got a unique CSS selector when the event
+  began, one `document.querySelectorAll` per ancestor
+  (`benchmarks/devtools/results/phase-8-profile.txt`). Now only the target's own part is taken
+  then, and the full selector when the log is first read.
+- **Memory:** `@qatjs/devtools` adds 2.4 MB on the heavy page (its registry of every state, handler
+  and bound node), the agent 1.3 MB more, the open panel 3.7 MB more. On the shop, under 1.4 MB in
   all.
-- **Without `@qatjs/devtools`**, the dev client still queues every registration for it
-  (`globalThis.__qat_dev_reg`), and nothing ever reads the queue: 1,420 entries after the heavy
-  page's 200 rounds, growing with every component instance created. It is dev-only and small, but
-  it is a leak.
+- **Without `@qatjs/devtools`**, the dev client queues its registrations only until the page has
+  loaded (at most 10,000), then drops the queue and stops: nothing is left queued after the heavy
+  page's 200 rounds.
 
 ```sh
-node benchmarks/devtools/run.mjs --runs 7 --label phase-8   # → benchmarks/devtools/results/phase-8.json
+node benchmarks/devtools/run.mjs --runs 7 --label phase-14  # → benchmarks/devtools/results/phase-14.json
 node benchmarks/devtools/profile.mjs package                # where the per-event time goes
 ```
 
 ## On Windows
 
-Windows runs in CI as a check job (build, typecheck, lint, test, size), a smoke job (`qatjs dev`, one
-transform, HMR, `qatjs compress` of the shop, the language server suite) and the VS Code extension
-build. Paths are handled for it everywhere: every text file is LF, inside-root checks use
+Windows has jobs in CI (`.github/workflows/ci.yml`): a check job (build, typecheck, lint, test,
+size), a smoke job (`qatjs dev`, one transform, HMR, `qatjs compress` of the shop, the language server
+suite) and the VS Code extension build. In the last full run (2026-11-01, run 41326219255) the
+extension build and the deterministic-build job passed on Windows; the unit tests failed there as on
+Linux, and the smoke job failed at the language server suite. Paths are handled for it everywhere: every text file is LF, inside-root checks use
 `path.relative`, scripts use `fileURLToPath`, and the path helpers are tested with `path.win32`.
 
-Not yet verified on a real Windows runner (open until one exists): the full unit suite, the
+Not yet verified on a Windows runner (open until a run passes): the full unit suite, the
 `fs.watch` timing that HMR depends on, VS Code's language-server URIs, long pnpm paths and imports
 that differ only in case. The devtools, `qatjs replay` and `qatjs repro` are among what the full suite
 covers, so on Windows they are expected, not proven, to work.
@@ -263,8 +265,10 @@ qatjs check --json     # { "$schema": "https://qat.dev/schema/check/v1.json", "v
 qatjs check --json=0   # the bare diagnostics array of 0.9.0-rc.1 and before, with a deprecation notice
 ```
 
-The envelope is how every JSON output of Qat carries its schema and version: `$schema` plus
-`version: 1`, no separate `schema` field. Each diagnostic is
+The envelope is how Qat's JSON outputs carry their schema and version: `$schema` plus `version: 1`
+(`check`, `explain`, `unused`, `policy` and the files of [compress](compress.md#machine-readable-files)).
+Two outputs are older and still say `{ "schema": 1, … }` instead: `qatjs check --explore --json` and
+`qatjs check --impact --json` ([testing.md](testing.md)). Each diagnostic is
 `{ file, line, col, code, severity, message, fix? }`. `--json=0` is deprecated: it prints the v0
 array through 0.9.x and is removed in 0.10.0, the first entry of the upgrade ledger
 (`@qatjs/toolchain/upgrade-ledger.json`). `readManifest(json, 'check')` from `@qatjs/schemas` reads
