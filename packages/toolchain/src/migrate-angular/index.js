@@ -232,6 +232,9 @@ function convertAll(dir, o, kept) {
     html = html.replace(/<base href="[^"]*"\s*\/?>\s*/, '').replace('</head>', `${styles ? styles + '\n' : ''}  </head>`).replace('</body>', `    <script type="module" src="${entry}"></script>\n  </body>`)
     results.push({ file: ngIndex, out: join(dir, 'index.html'), code: html, constructs: [{ kind: 'index.html (the root element, Qat’s entry)', auto: true }], todos: [], moved: true })
   }
+  // (the build's own esbuild plugins — jhipster's i18n merge, its defines — are code of the Angular
+  // build: not converted; named, with what does it in Qat, 14 D jhipster)
+  for (const plugin of angularBuildPlugins(dir)) results.push({ file: join(dir, plugin), out: null, code: null, constructs: [{ kind: 'angular.json build plugin (esbuild)', auto: false }], todos: [`${plugin}: an esbuild plugin of the Angular build — as a Rollup/Vite plugin in package.json#qat.plugins (resolveId/load for what it serves, a define for what it defines)`], generated: true })
   if (o.write) {
     for (const r of results) if (r.code != null && r.out) mkdirSync(dirname(r.out), { recursive: true }), writeFileSync(r.out, r.code)
     // the Angular files a converted file replaces (and a component's template file) go
@@ -1669,6 +1672,18 @@ function pruned(/** @type {string} */ code) {
     .filter((l) => l !== null)
     .reduce((/** @type {{ imports: string[], rest: string[] }} */ acc, l) => ((/^import [^\n]* from ["'][^"']+["']$/.test(/** @type {string} */ (l)) ? acc.imports : acc.rest).push(/** @type {string} */ (l)), acc), { imports: [], rest: [] })
     .valueOf()
+}
+
+/** angular.json's build plugins (`@angular-builders/custom-esbuild`'s `plugins`), relative to the app */
+function angularBuildPlugins(/** @type {string} */ dir) {
+  try {
+    const a = JSON.parse(readFileSync(join(dir, 'angular.json'), 'utf8'))
+    for (const p of Object.values(/** @type {any} */ (a.projects ?? {}))) {
+      const plugins = p.architect?.build?.options?.plugins
+      if (p.projectType === 'application' && Array.isArray(plugins)) return plugins.filter((x) => typeof x === 'string')
+    }
+  } catch {}
+  return []
 }
 
 /** angular.json's global stylesheets (the build's `styles`), relative to the app */

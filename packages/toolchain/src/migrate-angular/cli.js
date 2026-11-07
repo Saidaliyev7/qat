@@ -101,12 +101,12 @@ export function scssPackages(/** @type {string} */ dir, /** @type {string[]} */ 
 }
 
 /** package.json for the migrated app: Angular's packages go, Qat's come; scripts move to qat */
-export function writeAngularPackage(/** @type {string} */ dir, { write = true, keepAngular = false, extra = /** @type {string[]} */ ([]), scss = false, styles = /** @type {string[]} */ ([]) } = {}) {
+export function writeAngularPackage(/** @type {string} */ dir, { write = true, keepAngular = false, extra = /** @type {string[]} */ ([]), scss = false, styles = /** @type {string[]} */ ([]), keep = /** @type {string[]} */ ([]) } = {}) {
   dir = resolve(dir)
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
-  /** @type {{ removed: string[], added: string[], kept: string[], styles: string[], bridgedOn: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
-  const changes = { removed: [], added: [], kept: [], styles: [], bridgedOn: [], raised: [], scripts: {} }
+  /** @type {{ removed: string[], added: string[], kept: string[], styles: string[], bridgedOn: string[], held: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
+  const changes = { removed: [], added: [], kept: [], styles: [], bridgedOn: [], held: [], raised: [], scripts: {} }
   const deps = { ...pkg.dependencies }
   const dev = { ...pkg.devDependencies }
   const add = (/** @type {string} */ name, to = deps, range = RANGE) => {
@@ -137,6 +137,13 @@ export function writeAngularPackage(/** @type {string} */ dir, { write = true, k
     if (styles.includes(r.name)) {
       changes.kept.push(r.name)
       changes.styles.push(r.name)
+      continue
+    }
+    // (a package the converted code still imports — an unconverted directive's
+    // @fortawesome/angular-fontawesome — stays until its TODO is done, as for React, 14 D jhipster)
+    if (keep.includes(r.name)) {
+      changes.kept.push(r.name)
+      changes.held.push(r.name)
       continue
     }
     delete deps[r.name]
@@ -205,9 +212,11 @@ export async function migrateAngular(dir, o = {}) {
     // runs in a bridge-angular island, on Angular: its runtime and compiler stay, 14 D ng-matero)
     const libs = auditAngular(dir).filter((r) => r.verdict === 'keep via bridge-angular').map((r) => r.name)
     const usesLib = report.files.some((/** @type {any} */ f) => libs.some((l) => new RegExp(`from\\s*['"]${l.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(/[^'"]*)?['"]`).test(f.code ?? '')))
-    const { changes } = writeAngularPackage(dir, { write: !o.dry, keepAngular: report.bridged.length > 0 || usesLib, extra: ['@qat/router', '@qat/form', '@qat/load'], scss, styles })
+    const still = new Set()
+    for (const f of report.files) if (f.code && !f.error) for (const [, , , spec] of String(f.code).matchAll(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./#])[^'"]+)\2/g)) still.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0])
+    const { changes } = writeAngularPackage(dir, { write: !o.dry, keepAngular: report.bridged.length > 0 || usesLib, extra: ['@qat/router', '@qat/form', '@qat/load'], scss, styles, keep: [...still].filter((n) => !/^@angular\/|^rxjs$/.test(n)) })
     if (o.json) log(JSON.stringify({ package: changes }, null, 2))
-    else log(`package.json${o.dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes the templates used with no rule: warnings until defined)' : ''}${changes.styles.length ? `; kept ${changes.styles.join(', ')} (for the stylesheets the components' SCSS uses: \`@use '${changes.styles.find((n) => n !== '@angular/cdk') ?? changes.styles[0]}'\`)` : ''}${changes.bridgedOn.length ? `; kept ${changes.bridgedOn.join(', ')} (the Angular libraries the code imports run on them, in bridge-angular islands)` : ''}`)
+    else log(`package.json${o.dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes the templates used with no rule: warnings until defined)' : ''}${changes.styles.length ? `; kept ${changes.styles.join(', ')} (for the stylesheets the components' SCSS uses: \`@use '${changes.styles.find((n) => n !== '@angular/cdk') ?? changes.styles[0]}'\`)` : ''}${changes.bridgedOn.length ? `; kept ${changes.bridgedOn.join(', ')} (the Angular libraries the code imports run on them, in bridge-angular islands)` : ''}${changes.held.length ? `; kept ${changes.held.join(', ')} (the converted code still imports ${changes.held.length === 1 ? 'it' : 'them'}: the TODOs left; remove once they are done)` : ''}`)
   }
   // --ai: each TODO:qat left goes to the agent connected to `qat mcp`, as for React
   if (o.ai && !o.dry) {
