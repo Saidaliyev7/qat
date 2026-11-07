@@ -78,6 +78,8 @@ const passkey = {
 }
 let api: ReturnType<typeof server>
 
+/** every device a test made: locked after it, which ends its reconnects for good (14 D) */
+const made: { v: any }[] = []
 async function device(name: string) {
   G.indexedDB = fakeIndexedDB()
   G.WebSocket = socketsFor(name)
@@ -85,7 +87,9 @@ async function device(name: string) {
   const v = await import('../src/index')
   const { syncStore } = await import('../src/sync')
   const board: any = syncStore({ name: 'board', state: { cards: [] as { text: string; done: boolean }[], title: '' }, persist: 'vault', sync: true } as any)
-  return { v, board, ws: G.WebSocket }
+  const d = { v, board, ws: G.WebSocket }
+  made.push(d)
+  return d
 }
 const until = async (f: () => boolean, ms = 8000) => {
   const end = Date.now() + ms
@@ -107,9 +111,23 @@ beforeEach(() => {
   G.location = new URL('http://app.test/')
   G.fetch = async (u: string, init?: RequestInit) => (await api.handle(new Request(new URL(u, 'http://app.test/'), init))) ?? new Response(null, { status: 404 })
 })
-afterEach(() => {
-  for (const s of [...sockets]) s.close()
-  for (const k of ['indexedDB', 'WebSocket', 'PublicKeyCredential', 'location']) delete G[k]
+afterEach(async () => {
+  // (a device's document reconnects while its vault is open — with `a` reused by the next test, it
+  // joined that test's relay as `a`, and the next `until()` could wait for ever (5 s on a CI runner);
+  // one reconnecting after the file, without location, threw. Locked, a vault reconnects no more;
+  // a reconnect already due finds a socket that closes as a refusal does, 14 D)
+  for (const d of made.splice(0)) await d.v.vault.lock().catch(() => {})
+  for (const s of [...sockets]) s.drop(4001)
+  G.WebSocket = class {
+    readyState = 0
+    onclose?: (e: { code: number }) => void
+    constructor() {
+      setTimeout(() => ((this.readyState = 3), this.onclose?.({ code: 4001 })))
+    }
+    send() {}
+    close() {}
+  }
+  for (const k of ['indexedDB', 'PublicKeyCredential']) delete G[k]
   nav(undefined)
 })
 

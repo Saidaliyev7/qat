@@ -45,7 +45,9 @@ const unlinkLinks = (dir: string) => {
     else if (e.startsWith('@')) unlinkLinks(p)
   }
 }
-afterAll(() => process.env.QAT_KEEP_OUT || (unlinkLinks(join(shop, 'node_modules')), rmSync(out, { recursive: true, force: true })))
+// (and Node's own retry of a removal Windows refuses while a just-closed server or browser still
+// holds a handle — EPERM, EBUSY: the cleanup's, not a test's, 14 D)
+afterAll(() => process.env.QAT_KEEP_OUT || (unlinkLinks(join(shop, 'node_modules')), rmSync(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })))
 
 describe('qatjs compress', () => {
   it('dev-only code is stripped: no devtools, no dev hooks, no recording calls in dist/', () => {
