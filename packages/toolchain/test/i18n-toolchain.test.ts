@@ -26,6 +26,17 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     expect(dts).toContain('"products.reviews": { count: number }')
     expect(dts).toContain('"checkout.place": void')
   }, 120_000)
+  it('a message extract left as TODO is QX-I18N-UNTRANSLATED at its line; the source locale’s is not; lint off silences it (14 D, Q14)', () => {
+    fresh()
+    const az = readFileSync(join(copy, 'locales/az.json'), 'utf8')
+    const at = az.split('\n').findIndex((l) => l.includes('"place"'))
+    writeFileSync(join(copy, 'locales/az.json'), az.replace(/("place": )"[^"]*"/, '$1"TODO"'))
+    const d = diags().filter((x) => x.code === 'QX-I18N-UNTRANSLATED')
+    expect(d.map((x) => [x.file, x.line, x.severity, x.message])).toEqual([['locales/az.json', at + 1, 'warning', `'checkout.place' is not translated into az yet: its message is "TODO", which its users would read`]])
+    const pkg = JSON.parse(readFileSync(join(copy, 'package.json'), 'utf8'))
+    writeFileSync(join(copy, 'package.json'), JSON.stringify({ ...pkg, qat: { ...pkg.qat, lint: { 'i18n-untranslated': 'off' } } }))
+    expect(diags().filter((x) => x.code === 'QX-I18N-UNTRANSLATED')).toEqual([])
+  }, 120_000)
   it('a key one locale lacks: QX-I18N-MISSING-KEY naming it; every locale lacking it: both named, and extract fills them', () => {
     fresh()
     const az = JSON.parse(readFileSync(join(copy, 'locales/az.json'), 'utf8'))

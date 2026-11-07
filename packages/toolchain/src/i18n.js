@@ -40,6 +40,37 @@ export function i18nKeys(/** @type {string} */ root) {
   return { keys: Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, Object.keys(d).sort()])), source: { locale: source, messages: dicts[source] } }
 }
 
+/**
+ * QX-I18N-UNTRANSLATED (14 D, quick-start Q14): a message still `TODO` — what `qatjs i18n extract`
+ * writes into every locale but the source one — would show its users "TODO". A warning per key, at
+ * its line of locales/<locale>.json; package.json#qat.lint's `i18n-untranslated` sets its level.
+ * @param {string} root
+ * @param {Record<string, string>} [lint]
+ * @returns {{ file: string, line: number, col: number, endLine: number, endCol: number, start: number, end: number, code: string, severity: 'warning' | 'error', message: string }[]}
+ */
+export function checkUntranslated(root, lint = {}) {
+  const level = lint['i18n-untranslated']
+  const dicts = level === 'off' ? null : readLocales(root)
+  if (!dicts) return []
+  const source = sourceLocale(root, Object.keys(dicts))
+  const out = []
+  for (const [locale, d] of Object.entries(dicts)) {
+    if (locale === source) continue
+    const todo = Object.keys(d).filter((k) => d[k] === 'TODO')
+    if (!todo.length) continue
+    const file = `locales/${locale}.json`
+    const lines = readFileSync(join(root, file), 'utf8').split('\n')
+    for (const key of todo) {
+      // (the line that holds the key's last part and the TODO: flat or nested, the same line)
+      const last = key.split('.').at(-1)
+      const i = Math.max(0, lines.findIndex((l) => l.includes(JSON.stringify(last)) && l.includes('"TODO"')))
+      const col = Math.max(1, (lines[i] ?? '').indexOf('"TODO"') + 1)
+      out.push({ file, line: i + 1, col, endLine: i + 1, endCol: col + 6, start: 0, end: 0, code: 'QX-I18N-UNTRANSLATED', severity: /** @type {'warning' | 'error'} */ (level === 'error' ? 'error' : 'warning'), message: `'${key}' is not translated into ${locale} yet: its message is "TODO", which its users would read` })
+    }
+  }
+  return out
+}
+
 /** i18n.d.ts: every key of the catalogs, with the params its messages take (written when it changes) */
 export function writeI18nTypes(/** @type {string} */ root) {
   const dicts = readLocales(root)

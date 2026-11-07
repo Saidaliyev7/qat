@@ -706,6 +706,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   // package.json#qat.vitals: the endpoint is the app's own (QX-VITALS-FOREIGN-ENDPOINT, D207)
   const { checkVitals } = await import('./budget.js')
   diagnostics = [...diagnostics, .../** @type {any[]} */ (checkVitals(dir))]
+  // locales/: a message `qatjs i18n extract` left as TODO (QX-I18N-UNTRANSLATED, 14 D Q14)
+  diagnostics = [...diagnostics, ...(await import('./i18n.js')).checkUntranslated(dir, lintConfig(dir))]
   // forms bound to a generated client's operations (package.json#qat.api): a field the operation's
   // body does not have (QX-FORM-UNKNOWN-FIELD), from the program graph
   if (existsSync(join(dir, 'package.json')) && JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.api) {
