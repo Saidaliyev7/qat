@@ -51,7 +51,8 @@ route, route by route, and picks:
 - else `'server'` (`'static'` under the static adapter: the page is rendered at build).
 
 It never picks a mode the checks fail, and never `'island'`: on the admin example's orders page
-island cost 783 B more JS than server, so it stays a choice you write. The pick replaces the
+island cost 783 B more JS than server (measured when `mode: 'auto'` was built, not repeated
+since), so it stays a choice you write. The pick replaces the
 literal in the built route table, and `dist/report.json` lists it under `decisions` with its
 reason (`--analyze` prints them). A route that names its mode keeps it: `mode: 'server'` pins it.
 In `qatjs dev` and `qatjs check` an `'auto'` route is a client route.
@@ -91,7 +92,9 @@ its interactive elements `aria-busy` meanwhile, with clicks and keys replayed wh
 
 The server build warns (`QX-RESUME-LARGE-SEED`, once per path, on stderr) when a page's seeds —
 the route data and loads the browser parses before it resumes — exceed 50 kB, naming the largest.
-Streamed loads are not seeds; send less, stream it, or leave per-user data to the browser. When
+Streamed loads are not seeds; send less, stream it, or leave per-user data to the browser with
+`then: 'user'` (the server renders a shared value, the browser loads the user's own). `cache:
+'user'` alone does not: on a `'server'` route that load is still rendered and seeded per request. When
 a load is among the largest parts, the warning adds the limit above: a load already resolved at
 render time is seeded, not streamed, even with `stream: 'deferred'`.
 

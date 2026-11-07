@@ -14,7 +14,7 @@ without it.
 | `@scope` | only `<style scope="native">` (opt-in) | Chrome 118, Safari 17.4, Firefox 146 | the default attribute scoping |
 | View Transitions (same document) | route changes | Chrome 111, Safari 18, Firefox 144 | the page changes without the animation |
 | `requestIdleCallback`, `scheduler.postTask` | `idle()`, `defer()` | Chrome 47 / 94, Firefox 55 / 142 | `setTimeout` (Safari) |
-| Declarative Shadow DOM | server rendering of `define(…, { shadow: true })` (Phase 7) | Chrome 111, Firefox 123, Safari 16.4 | `attachShadow` on the client, as today |
+| Declarative Shadow DOM | server rendering of `define(…, { shadow: true })` (`@qatjs/server/element`, `@qatjs/resume/element`) | Chrome 111, Firefox 123, Safari 16.4 | `attachShadow` on the client |
 | Custom elements | `define()`, framework remotes (bridges) | Chrome 67, Firefox 63, Safari 10.1 | — |
 | `Proxy` | deep `state({…})` | everywhere | — |
 
