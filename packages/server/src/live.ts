@@ -218,7 +218,14 @@ export const sqlite = (hub: Hub, db: SqliteDb, { every = 200 } = {}) => {
   const version = () => (db.prepare('PRAGMA data_version').get() as { data_version: number }).data_version
   let seen = version()
   const t: any = setInterval(() => {
-    const now = version()
+    // (another connection mid-write: `database is locked` — read again at the next tick, never a
+    // crash of the server, 14 D)
+    let now
+    try {
+      now = version()
+    } catch {
+      return
+    }
     if (now !== seen) (seen = now), hub.changed()
   }, every)
   t.unref?.()

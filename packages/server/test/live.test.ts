@@ -159,6 +159,17 @@ describe('@qatjs/server/live', () => {
       await tick(150)
       off()
       expect(q.pushes().at(-1)).toEqual([['["stock","5"]', 1]])
+      // (a writer holding the database across several polls: each read meets `database is
+      // locked`; the poll waits it out instead of throwing out of its timer — the admin's server
+      // died of it in CI, 14 D — and the write, once committed, is pushed)
+      const again = sqlite(db, mine, { every: 20 })
+      other.exec('begin exclusive')
+      other.prepare('update stock set n = 7 where id = ?').run('5')
+      await tick(120)
+      other.exec('commit')
+      await tick(150)
+      again()
+      expect(q.pushes().at(-1)).toEqual([['["stock","5"]', 7]])
       other.close()
       mine.close()
       q.close()
