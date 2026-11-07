@@ -114,16 +114,23 @@ export default function Shell() {
   reset (or moved to the `#hash`) otherwise.
 - **Focus follows the navigation**, so keyboard and screen-reader users land on the new page: after
   each client-side navigation (links, `navigate()`, back/forward — not the first render) focus moves
-  to the new page's `[autofocus]` element or its `<h1>`, else to the deepest `<qat-outlet>`: the last
-  of these in document order, which is the page's own (a layout's header comes before its outlet).
+  to the last, in document order, of the `[autofocus]` elements, the `<h1>`s and the
+  `<qat-outlet>`s: the page's own, since a layout's header comes before its outlet. There is no
+  priority among them: an `<input autofocus>` above the page's `<h1>` loses to the `<h1>`, so put
+  it after the heading.
   A target that is not focusable gets `tabindex="-1"`; a focusable one keeps its tab order. Focus
   stays where it is while the user types in a text field that is still on the page (a layout's
   search box), and `query()` writes never move it (they do not navigate). Screen readers read the
-  focused `<h1>`; the router has no separate live region (it does not fit its 2.7 kB budget).
+  focused `<h1>`, and the new page's title is announced in a polite live region (a visually hidden
+  `<p aria-live="polite">` the router appends to `<body>`).
 - `routes.navigate('/users/7', { replace })` navigates from code; `routes.onNavigate((from, to) =>
-  …)` runs before each navigation, and returning `false` cancels it (unsaved changes).
+  …)` runs before each navigation made by a link or `navigate()`, and returning `false` cancels it
+  (unsaved changes). It does not run for back/forward, nor for the first render: Back is never
+  cancelled. (Leaving the site is the browser's `beforeunload`.)
 - `routes.prefetch(href)` warms a route; links do it themselves: modules when a link enters the
-  viewport, modules and loads on hover. `page(…, { prefetch: false })` opts a route out.
+  viewport, modules and loads on hover. `page(…, { prefetch: false })` opts a route out. A route
+  under a `guard()` is not prefetched on hover (neither modules nor loads: the guard has not
+  decided yet); its modules still preload when a link to it is in view.
 
 ## Speculative navigation
 
@@ -131,7 +138,7 @@ export default function Shell() {
 its module and data are prefetched and the main thread is idle; the click only inserts it, then runs
 its `mount` and effects. Its `load` runs before any click, so it must be idempotent. At most 2 pages
 are held, each for 30 s, none on `saveData`, 2g or low memory, and only under a layout already
-shown. The compiler then loads `@qatjs/router/speculate` (1.4 kB).
+shown. The compiler then loads `@qatjs/router/speculate` (1.46 kB, `pnpm size`).
 
 ## `keep`
 
@@ -171,3 +178,5 @@ export default function Nav({ id }) {
 
 `to.users.detail({ id })` returns `/users/<id>`; a missing parameter is a type error, and so is a
 literal `<a href="/userz/7">` that matches no route (external, `#hash` and `?query` links are fine).
+Both are TypeScript's errors: `qatjs check --no-types` skips TypeScript, so it neither writes
+`routes.d.ts` nor reports them.
