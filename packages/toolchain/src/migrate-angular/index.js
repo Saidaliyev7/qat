@@ -222,7 +222,7 @@ function convertAll(dir, o, kept) {
     }
     const body = r.code.split('\n').filter((/** @type {string} */ l) => !/^\s*import\b/.test(l)).join('\n')
     /** @type {Map<string, string[]>} */ const back = new Map()
-    for (const st of project.parsed.get(r.file).ast.body) {
+    for (const st of /** @type {any} */ (project.parsed.get(r.file)).ast.body) {
       if (st.type !== 'ImportDeclaration' || !/^rxjs(\/|$)/.test(String(st.source.value)) || st.importKind === 'type') continue
       for (const sp of st.specifiers) {
         const n = sp.local.name
