@@ -66,7 +66,7 @@ passes now. It has a hard limit of 8 minutes (c0d005d), so a hang would fail the
 | admin e2e › scenario.spec (three) | shop e2e | real | f39fe60 (the SQLite adapter's poll) | 46311ec: a locked database is read again at the next tick; the server had died of `database is locked` in its timer |
 | vault sync › locked, then unlocked again (timeout) and an unhandled `location` error | minimum Node, Windows, ubuntu | real (test isolation) | — (since the file's first version) | 8e48032: a test's devices are locked after it; with every device named `a`, a document reconnecting after its test joined the next one's relay |
 | toolchain docs-testing › the shop's cart test | windows | environment | — | fac8ee4: `qatjs test` imported the toolchain's locale compiler by a raw Windows path; the catch made the catalogs none |
-| toolchain devtools-build (cleanup EPERM) | windows | environment | — | 8e48032: rmSync's `maxRetries` (see the merge gate's list) |
+| toolchain devtools-build (cleanup EPERM) | windows | environment | — | see the merge gate's list: the folder left on Windows |
 
 ## Verified locally before the third run
 
@@ -80,7 +80,7 @@ passes now. It has a hard limit of 8 minutes (c0d005d), so a hang would fail the
 
 | change | where | reason | carry-over |
 |---|---|---|---|
-| (none skipped, none marked platform-only, no test retried, no test timeout raised) | | | |
+| no test skipped, no test retried; three Windows-only entries below, each carried over | | | |
 | `timeout-minutes: 8` added | ci.yml, the smoke job's LSP step | a ceiling where there was none: a hang fails the step | — |
 | `cancel-in-progress` off on main | branch.yml | stricter: every push to main checked to the end | — |
 | `linux@node22.12` rows calibrated | ci.budgets.json | the rows did not exist (calibrate.yml run 42377860741); not a raise | — |
