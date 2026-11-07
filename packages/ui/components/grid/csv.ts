@@ -1,13 +1,14 @@
 // csv() (DataGrid option, Phase 11a A2): an "Export CSV" button above the grid — the current view
 // (its columns as shown, its rows as filtered and sorted; a group's own rows left out), each value
 // as its column formats it, written in the browser: nothing is sent anywhere. A value that a
-// spreadsheet would run as a formula (= + - @) is written as text.
+// spreadsheet would run as a formula (= + - @) is written as text; a plain number stays one.
 //   <DataGrid use={[csv({ filename: 'orders.csv' })]} … />
 import { el } from './dom.ts'
 import type { GridColumn, GridOption } from './types.ts'
 
 const cell = (s: string) => {
-  const t = /^[=+\-@\t\r]/.test(s) ? "'" + s : s
+  // (a plain number, -12.50 a refund, runs as nothing: it stays a number the spreadsheet sums)
+  const t = /^[=+\-@\t\r]/.test(s) && !/^[+-]?\d[\d.,]*$/.test(s) ? "'" + s : s
   return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
 }
 

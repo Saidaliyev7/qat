@@ -152,6 +152,8 @@ for (const surface of ['qx', 'tsx']) {
     it('csv: the view as CSV — its columns as shown, its rows as filtered and sorted, formulas written as text; the button saves it', async () => {
       const { csv, toCSV } = await opt('csv')
       expect(toCSV([{ key: 'a', label: 'A, b' }, { key: 'b', label: 'B' }] as any, [{ a: '=SUM(1)', b: 'x"y' }, { a: 2, b: null }])).toBe('"A, b",B\r\n\'=SUM(1),"x""y"\r\n2,')
+      // (a plain number stays one — a refund, -12.50, sums; what only starts like one is text, 14 D)
+      expect(toCSV([{ key: 'a', label: 'A' }] as any, [{ a: '-12.50' }, { a: '+3' }, { a: '-2+3' }, { a: '-1,234.5' }, { a: '@x' }])).toBe("A\r\n-12.50\r\n+3\r\n'-2+3\r\n\"-1,234.5\"\r\n'@x")
       const saved: string[] = []
       const G = globalThis as any
       const was = [G.URL.createObjectURL, HTMLAnchorElement.prototype.click]
