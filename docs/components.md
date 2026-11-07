@@ -182,9 +182,9 @@ certain problem. Each diagnostic comes with a fix-it (`qatjs check --json`, the 
 | diagnostic | when | fix-it |
 |---|---|---|
 | `QX-A11Y-ALT` (error) | an `<img>` without `alt` | `alt=""` (then describe the image, or keep it empty if it is decorative) |
-| `QX-A11Y-NAME` (warning) | a `<button>` or `<a href>` with no accessible name: no text, no dynamic child, no `aria-label`/`aria-labelledby`/`title`, no `<img alt="…">` inside | `aria-label=""` |
+| `QX-A11Y-NAME` (warning) | a `<button>` or `<a href>` with no accessible name: no text, no dynamic child, no `aria-label`/`aria-labelledby`/`title` (an empty one is none), no `<img alt="…">` inside | `aria-label=""`, to fill in: until you do, it still warns |
 | `QX-A11Y-CLICK` (warning) | `on:click` on a non-interactive element (`div`, `span`, `li`, `p`, `section`, `img`, …) without a `role` and without `on:keydown`/`on:keyup`/`on:keypress` | `role="button" tabindex="0"` (then handle Enter and Space) — or use a `<button>` |
-| `QX-A11Y-LABEL` (warning) | an `<input>` (other than `hidden`, `submit`, `button`, `reset`, `image`), `<select>` or `<textarea>` with no `aria-label`/`aria-labelledby`/`title`, not inside a `<label>` and not named by a `<label for="id">` of the same file | `aria-label=""` |
+| `QX-A11Y-LABEL` (warning) | an `<input>` (other than `hidden`, `submit`, `button`, `reset`, `image`), `<select>` or `<textarea>` with no `aria-label`/`aria-labelledby`/`title` (an empty one is none), not inside a `<label>` and not named by a `<label for="id">` of the same file | `aria-label=""`, to fill in: until you do, it still warns |
 | `QX-A11Y-TABINDEX` (warning) | a static `tabindex` greater than 0 | `tabindex="0"` |
 
 ```jsx
