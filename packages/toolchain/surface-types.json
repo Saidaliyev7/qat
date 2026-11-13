@@ -749,7 +749,7 @@
    "withLive": "{ <H extends (req: Request, ...a: any[]) => Response | Promise<Response>>(handler: H, hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }) => (req: Request, ...a: any[]) => Promise<Response> }"
   },
   "@qatjs/server/node": {
-   "listen": "{ (handler: Handler, port?: number) => Promise<{ server: Server<typeof IncomingMessage, typeof ServerResponse>; url: string; close: () => Promise<void>; }> }",
+   "listen": "{ (handler: Handler, port?: number, options?: { maxBody?: number | undefined; }) => Promise<{ server: Server<typeof IncomingMessage, typeof ServerResponse>; url: string; close: () => Promise<void>; }> }",
    "serveStatic": "{ (dir: string, exclude?: (path: string) => boolean) => (request: Request) => Promise<Response | null> }"
   },
   "@qatjs/server/resume": {
