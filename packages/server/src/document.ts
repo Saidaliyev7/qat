@@ -47,9 +47,10 @@ export function page(template: string, p: PageParts): [string, string] {
     // (no import map)
   }
   const links = p.css.map((h) => `<link rel="stylesheet" href="${escAttr(h)}">`).join('') + p.preload.filter((h) => !html.includes(`href="${h}"`)).map((h) => `<link rel="modulepreload" href="${escAttr(h)}"${sri[h] ? ` integrity="${sri[h]}"` : ''}>`).join('')
-  html = html.replace(/<\/head>/i, `<script>${BOOT}</script>${p.head}${links}${p.extra ?? ''}</head>`)
+  // (a function: a `$` in the head — a title's "$$100", `$&`, `$'` — is text, not a replacement pattern)
+  html = html.replace(/<\/head>/i, () => `<script>${BOOT}</script>${p.head}${links}${p.extra ?? ''}</head>`)
   const re = new RegExp(`(<([\\w-]+)[^>]*\\bid=["']?${p.root}["']?[^>]*>)\\s*(</\\2>)`, 'i')
-  if (!re.test(html)) html = html.replace(/<body([^>]*)>/i, (b) => `${b}<div id="${p.root}"></div>`)
+  if (!re.test(html)) html = html.replace(/<body[^>]*>/i, (b) => `${b}<div id="${p.root}"></div>`)
   html = html.replace(re, (_, open, _tag, close) => open + p.app + close)
   const end = html.search(/<\/body>/i)
   const head = end < 0 ? html : html.slice(0, end)

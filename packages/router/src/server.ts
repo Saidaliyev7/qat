@@ -111,7 +111,7 @@ function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = [])
     else
       out.push({
         _path: path,
-        _re: RegExp('^' + path.replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
+        _re: RegExp('^' + path.replace(/[^\w/:*-]/g, '\\$&').replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
         _keys: keys,
         _chain: [...chain, d],
       })
@@ -155,7 +155,12 @@ function match(r: ServerRouter, url: URL): [Compiled | undefined, Record<string,
   const star = routes.find((x) => x._path == '*')
   for (const x of routes) {
     const m = x != star && x._re.exec(url.pathname)
-    if (m) return [x, Object.fromEntries(x._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')])), star]
+    try {
+      if (m) return [x, Object.fromEntries(x._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')])), star]
+    } catch {
+      // (a malformed %-escape: no route has this URL, it is the '*' route's — as in the browser)
+      break
+    }
   }
   return [star, {}, star]
 }
