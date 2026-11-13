@@ -1,0 +1,9 @@
+export default function Task({ data }) {
+  return (
+    <main>
+      <h1 id="task-title">{data.title}</h1>
+      <p>{data.done ? 'Done' : 'Open'}{data.due ? ', due ' + data.due : ''}</p>
+      <a href="/">Back</a>
+    </main>
+  )
+}

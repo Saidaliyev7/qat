@@ -1,0 +1,20 @@
+import { tasks } from '../lib/tasks.js'
+
+export default function App({ data }) {
+  return (
+    <div class="app">
+      <header>
+        <strong id="brand">{data.app}</strong>
+        <nav>
+          <a href="/">All</a> <a href="/new">New</a> <a href="/v1.0/about">About</a> <a href="/task/99">Missing</a>
+        </nav>
+        <span id="open">{tasks.open} open</span>
+      </header>
+      <qat-outlet />
+    </div>
+  )
+}
+
+<style>
+.app { max-width: 40rem; margin: 2rem auto; }
+</style>

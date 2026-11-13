@@ -1,0 +1,39 @@
+import { query } from '@qatjs/router'
+import { tasks } from '../lib/tasks.js'
+
+export default function Home() {
+  let filter = query('show', 'all')
+  let search = state('')
+  let shown = derived(tasks.items.filter((t) => (filter === 'all' || (filter === 'open') === !t.done) && t.title.toLowerCase().includes(search.toLowerCase())))
+  let last = state(0)
+  let clicks = state(0)
+  const reset = () => { last = clicks = 0 }
+  return (
+    <main>
+      <h1>Tasks</h1>
+      <input id="search" placeholder="Search" aria-label="Search" bind:value={search} />
+      <select id="filter" aria-label="Show" bind:value={filter}>
+        <option value="all">All</option>
+        <option value="open">Open</option>
+        <option value="done">Done</option>
+      </select>
+      <ul id="list">
+        {for (const t of shown)}
+          <li key={t.id} class:done={t.done}>
+            <label><input type="checkbox" checked={t.done} on:change={() => { tasks.toggle(t.id); clicks++; last = t.id }} /> <a href={`/task/${t.id}`}>{t.title}</a></label>
+            {if (t.due)}<small> due {t.due}</small>{/if}
+            <button class="rm" aria-label={'Remove ' + t.title} on:click={() => tasks.remove(t.id)}>×</button>
+          </li>
+        {/for}
+      </ul>
+      {if (shown.length === 0)}<p id="empty">Nothing here.</p>{/if}
+      <p id="stats">{clicks} toggles, last {last}</p>
+      <button id="reset" on:click={reset}>Reset stats</button>
+    </main>
+  )
+}
+
+<style>
+.done a { text-decoration: line-through; }
+.rm { margin-left: 1rem; }
+</style>

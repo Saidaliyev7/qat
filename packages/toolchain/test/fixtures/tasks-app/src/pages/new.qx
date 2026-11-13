@@ -1,0 +1,30 @@
+import { form } from '@qatjs/form'
+import { navigate } from '@qatjs/router'
+import { tasks } from '../lib/tasks.js'
+
+export default function New() {
+  let deadline = state(false)
+  let f = form({ title: { required: true, minLength: 3 }, due: { type: 'date', required: true } })
+  const save = (v) => {
+    tasks.add(v.title, deadline ? v.due : '')
+    navigate('/')
+  }
+  return (
+    <main>
+      <h1>New task</h1>
+      <form on:submit={f.submit(save)} novalidate>
+        <label>Title <input id="title" ref={f.field('title')} /></label>
+        {if (f.errors.title)}<p class="error" id="title-error">{f.errors.title}</p>{/if}
+        <label><input id="has-due" type="checkbox" bind:checked={deadline} /> Has a deadline</label>
+        {if (deadline)}
+          <label>Due <input id="due" ref={f.field('due')} /></label>
+        {/if}
+        <button id="save">Save</button>
+      </form>
+    </main>
+  )
+}
+
+<style>
+.error { color: #b00020; }
+</style>

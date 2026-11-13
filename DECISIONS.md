@@ -7657,6 +7657,17 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     266 components compile in 230 ms where they took 265 (0.86 ms a file). The profile after it
     is flat — the transforms 19%, oxc's parse 19%, the printer 11%, control flow 8% — so the next
     gain is not a hot spot but fewer passes, which is the intermediate form below.
+  - **An app written from the docs** (`packages/toolchain/test/tasks-app.test.ts`, its source in
+    `test/fixtures/tasks-app`): a layout with route data, a persisted store, a keyed list filtered
+    through `query()`, a form with a field that comes and goes, a route load that fails into its
+    catch page — built by `qatjs compress` and used in Chrome, 8 steps. Writing it found two more:
+    - `bind:value={q}` with `let q = query('show', 'all')` assigned the variable instead of
+      writing the signal — the filter did nothing, and nothing said so. A `bind:` to a plain
+      variable now reads and writes what it holds, a signal or a value;
+    - D325's answer to a malformed %-escape, a 400, kept a single-page app's own `*` route from
+      showing: `qatjs dev` and `qatjs preview` answer with the page.
+    Every defect D325–D327 fixed in the router, the form, the compiler and the store is a step of
+    this test, as a user meets it.
   - **Not done, and why:** an intermediate form between the tree and the printer (one path for
     `.qx` and `.tsx`, fewer passes, a compile with no module-level state) and a Rust port after
     it. Both are rewrites of 12,500 lines that 1,968 tests pin today; neither is a fix, and at
