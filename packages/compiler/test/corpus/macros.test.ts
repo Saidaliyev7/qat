@@ -17,6 +17,41 @@ describe('state', () => {
     t.q('p').click()
     expect(t.text()).toBe('29')
   })
+  it('an assignment used as a value is the state after the write: a chain, a condition, an argument, compound and logical', async () => {
+    g.__seen = []
+    const t = await app(`export default function A() {
+      let a = state(1)
+      let b = state(2)
+      let o = state({ n: 1 })
+      let c = state(null)
+      const run = () => {
+        a = b = 7
+        __seen.push(a, b)
+        if ((a = a - 1) > 0) __seen.push('positive')
+        __seen.push((a += 2), (c ??= 5), (c ||= 9), (c &&= 3))
+        o.n = b = 4
+        __seen.push(o.n, b)
+        for (a = 0; a < 2; a++) {}
+        __seen.push(a, (void (a = 9), a))
+      }
+      return <button on:click={run}>{a}/{b}/{o.n}/{c}</button>
+    }`)
+    t.q('button').click()
+    expect(g.__seen).toEqual([7, 7, 'positive', 8, 5, 5, 3, 4, 4, 2, 9])
+    expect(t.text()).toBe('9/4/4/3')
+  })
+  it('an effect that uses the value of what it assigns does not come to depend on it', async () => {
+    g.__runs = 0
+    const t = await app(`export default function A() {
+      let src = state(1)
+      let copy = state([])
+      effect(() => { __runs++; const kept = (copy = [src]); void kept })
+      return <button on:click={() => src++}>{copy.length}</button>
+    }`)
+    expect(g.__runs).toBe(1)
+    t.q('button').click()
+    expect(g.__runs).toBe(2)
+  })
   it('closure: a captured state is read live when the closure runs', async () => {
     g.__read = null
     const t = await app(`export default function A() {
