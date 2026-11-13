@@ -54,4 +54,20 @@ export default [
   // CommonJS entry points loaded by editors (extension tests)
   { files: ['**/*.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
   ...layerRules,
+  // A request's path becomes a file in one place, fileOfURL (toolchain/src/paths.js), which says
+  // null when the path leaves its folder. join() does not: `/@deps/..%2F..%2F…` served any file of
+  // the machine from `qatjs dev` (D325). In the files that answer requests, a URL path (or a piece
+  // of one) is not an argument of join() or resolve().
+  {
+    files: ['packages/toolchain/src/{dev,preview,modules,live-server,vault-server,hmr}.js'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Identifier[name=/^(path|pathname|urlPath)$/]', 'CallExpression[callee.object.name=/^(path|pathname|urlPath)$/]', 'CallExpression[callee.name="decodeURIComponent"]', 'MemberExpression[object.name="url"]'].map((arg) => ({
+          selector: `CallExpression[callee.name=/^(join|resolve)$/] > ${arg}`,
+          message: 'a request’s path becomes a file through fileOfURL (paths.js), which refuses a path that leaves its folder; join() and resolve() do not',
+        })),
+      ],
+    },
+  },
 ]
