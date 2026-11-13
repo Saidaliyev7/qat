@@ -6,7 +6,8 @@
  * Without `key` a load is local to its component. With `key` it uses a cache entry shared by every
  * load of an equal key (structural equality): the entry holds the signals, so all of them see the
  * same data, requests are deduplicated, data within `stale` ms is reused and older data is shown
- * while it revalidates, and `mutate` updates every subscriber. The cache is per root via
+ * while it revalidates, and `mutate` updates every subscriber. An entry no load uses leaves the
+ * cache after `stale` ms (five minutes when there is none). The cache is per root via
  * `provide(LoadCache, createCache())` (one `inject` per load), global by default.
  */
 import { type Signal, batch, effect, inject, onCleanup, provide, signal, u, untrack } from '@qatjs/core'
@@ -161,7 +162,16 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
     if (!held) return
     held._subs.delete(sub!)
     // the last subscriber gone: an in-flight shared request is no longer wanted, nor a retry that waits
-    if (!held._subs.size) (held._ctrl?.abort(), (held._pending = null))
+    if (!held._subs.size) {
+      held._ctrl?.abort()
+      held._pending = null
+      // and its entry leaves the cache once nothing has used it for `stale` ms (five minutes when
+      // there is none): a key per search term or per id would otherwise stay for the page's life
+      // (a local load's entry is in no cache: nothing is found)
+      const e = held
+      // (unref: on a server — a build that prerenders — the timer never holds the process)
+      ;(setTimeout(() => e._subs.size || cache.forEach((x, k) => x == e && cache.delete(k)), stale || 3e5) as any).unref?.()
+    }
     held = null
   }
   effect(() => {

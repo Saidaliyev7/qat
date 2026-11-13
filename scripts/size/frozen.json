@@ -11,7 +11,7 @@
     "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2529,
     "@qatjs/server (server-only: never shipped to the browser)": 7955,
     "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6033,
-    "@qatjs/load": 1367,
+    "@qatjs/load": 1411,
     "@qatjs/store": 588,
     "@qatjs/form": 1194,
     "@qatjs/federate": 1939
@@ -29,6 +29,13 @@
       "from": 4128,
       "to": 4129,
       "reason": "set() returns the value: an assignment to state is an expression everywhere (a = b = 0, return (x = v))",
+      "date": "2026-11-13"
+    },
+    {
+      "name": "@qatjs/load",
+      "from": 1367,
+      "to": 1411,
+      "reason": "a keyed entry no load uses leaves the cache (it stayed for the page's life: unbounded growth with a key per search term or id)",
       "date": "2026-11-13"
     }
   ]

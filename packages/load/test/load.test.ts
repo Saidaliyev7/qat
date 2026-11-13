@@ -10,6 +10,25 @@ const flush = async () => {
 afterEach(() => vi.useRealTimers())
 
 describe('createLoad', () => {
+  it('a keyed entry no load uses leaves the cache after five minutes; one still used stays', async () => {
+    vi.useFakeTimers()
+    const cache = createCache()
+    const make = (key: string) => root((d) => (provide(LoadCache, cache), createLoad(async () => key, { key }), d))
+    const a = make('a')
+    const b = make('b')
+    await vi.advanceTimersByTimeAsync(0)
+    expect([...cache.keys()]).toEqual(['"a"', '"b"'])
+    a()
+    // (used again before the five minutes are over: it stays)
+    await vi.advanceTimersByTimeAsync(2e5)
+    const again = make('a')
+    await vi.advanceTimersByTimeAsync(2e5)
+    expect(cache.has('"a"')).toBe(true)
+    again()
+    b()
+    await vi.advanceTimersByTimeAsync(3e5)
+    expect(cache.size).toBe(0)
+  })
   it('a retry that waits does not run once its load is disposed, or once a newer request superseded it', async () => {
     vi.useFakeTimers()
     let calls = 0
