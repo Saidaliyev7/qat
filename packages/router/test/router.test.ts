@@ -421,4 +421,67 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
     expect(document.querySelector('[aria-live]')).toBeNull()
     dispose = undefined
   })
+  it('query().set inside an effect does not make the effect depend on the route (no loop)', async () => {
+    start(router({ '/': page(text('<p>home</p>')) }))
+    await settle()
+    const q = query('q', '')
+    const term = signal('a')
+    let runs = 0
+    const stop = effect(() => {
+      if (++runs > 20) throw new Error('loop')
+      q.set(term())
+    })
+    expect([runs, location.search]).toEqual([1, '?q=a'])
+    term.set('b')
+    expect([runs, location.search, q()]).toEqual([2, '?q=b', 'b'])
+    stop()
+  })
+  it('a layout that stays keeps its data when the page below fails into its catch', async () => {
+    const seen: unknown[] = []
+    const Layout = () => (props: any) => (effect(() => void seen.push(props.data)), el('<div>L<qat-outlet></qat-outlet></div>'))
+    history.replaceState(null, '', '/u')
+    start(
+      router({
+        '/u': layout(
+          Layout,
+          { '/': page(text('<p>list</p>')), '/bad': page(text('<p>bad</p>'), { load: () => Promise.reject(new Error('boom')), catch: () => () => el('<p>caught</p>') }) },
+          { load: () => ({ user: 'ada' }) },
+        ),
+      }),
+    )
+    await settle()
+    await navigate('/u/bad')
+    await settle()
+    expect(app()).toBe('Lcaught')
+    expect(seen).toEqual([{ user: 'ada' }])
+  })
+  it('a URL with a malformed %-escape is the * route, not an error', async () => {
+    const errors: unknown[] = []
+    onError((e) => errors.push(e))
+    start(router({ '/': page(text('<p>home</p>')), '/u/:id': page(text('<p>user</p>')), '*': page(text('<p>404</p>')) }))
+    await settle()
+    await navigate('/u/%E0%A4%A')
+    await settle()
+    expect([app(), errors]).toEqual(['404', []])
+    await navigate('/u/a%20b')
+    await settle()
+    expect(app()).toBe('user')
+    onError(() => {})
+  })
+  it("a path's characters are literal: '/v1.0/x' is not '/v1X0/x'", async () => {
+    start(router({ '/': page(text('<p>home</p>')), '/v1.0/x': page(text('<p>v1</p>')), '/a+b/:id': page(text('<p>plus</p>')), '*': page(text('<p>404</p>')) }))
+    await settle()
+    await navigate('/v1X0/x')
+    await settle()
+    expect(app()).toBe('404')
+    await navigate('/v1.0/x')
+    await settle()
+    expect(app()).toBe('v1')
+    await navigate('/a+b/7')
+    await settle()
+    expect(app()).toBe('plus')
+    await navigate('/aab/7')
+    await settle()
+    expect(app()).toBe('404')
+  })
 })

@@ -153,7 +153,7 @@ export function query<T extends string | number>(name: string, fallback: T): Sig
     const url = at()
     v === fallback ? url.searchParams.delete(name) : url.searchParams.set(name, '' + v)
     history.replaceState(history.state, '', url)
-    r.set({ ...r(), url })
+    r.set({ ...untrack(r), url })
   }
   return s
 }
@@ -172,7 +172,8 @@ function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = [])
     else
       out.push({
         _path: path,
-        _re: RegExp('^' + path.replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
+        // (a path's other characters are literal: '/v1.0' is not '/v1X0')
+        _re: RegExp('^' + path.replace(/[^\w/:*-]/g, '\\$&').replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
         _keys: keys,
         _chain: [...chain, d],
       })
@@ -221,7 +222,12 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   const match = (url: URL): [Compiled | undefined, Record<string, string>] => {
     for (const r of routes) {
       const m = r != star && r._re.exec(url.pathname)
-      if (m) return [r, Object.fromEntries(r._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')]))]
+      try {
+        if (m) return [r, Object.fromEntries(r._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')]))]
+      } catch {
+        // (a malformed %-escape: no route has this URL, it is the '*' route's)
+        break
+      }
     }
     return [star, {}]
   }
@@ -244,8 +250,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       const keep: any = d._o.keep
       const key = err ? '!' : i < last ? '' : keep?.key ? keep.key(p) : url.pathname + url.search
       const old = prev[i]
-      if (old && old._d == d && old._key == key) return old._data.set(v), old
-      return { _d: d, _c: comps![i], _data: signal(v), _key: key, _err: err }
+      // (`v` the Def itself: a layout around a catch level, which keeps the data it has; a new one has none)
+      if (old && old._d == d && old._key == key) return v == d || old._data.set(v), old
+      return { _d: d, _c: comps![i], _data: signal(v == d ? undefined : v), _key: key, _err: err }
     }
     try {
       for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
@@ -272,7 +279,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       if (c.signal.aborted) return
       if (e?.[TO]) return go(at(e[TO]), mode || 2) // a link pushes the target in place of the redirecting url; the first render or back/forward replaces
       if (star && r != star && e == NOT_FOUND) return go(url, mode, true)
-      // the nearest catch: this route's, then the enclosing layouts', then the router's
+      // the nearest catch: this route's, then the enclosing layouts', then the router's (a layout
+      // around it that stays keeps the data it has)
       let k = chain.length
       while (k-- && !chain[k]._o.catch);
       const loader = k < 0 ? options.catch : chain[k]._o.catch
@@ -280,7 +288,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       if (k < 0) k = 0
       const comp = await modOf(loader)
       comps = [...(comps ?? []).slice(0, k), comp]
-      commit([...chain.slice(0, k).map((d, i) => lvl(d, i)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(), 2) })], to, url, mode)
+      commit([...chain.slice(0, k).map((d, i) => lvl(d, i, d)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(), 2) })], to, url, mode)
     } finally {
       if (c == ctrl) toward.set(null)
     }
@@ -363,8 +371,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   }
 
   const view = (() => {
+    // (the listeners' options: the controller itself, whose `signal` is the one they read)
     const off = new AbortController()
-    const o = { signal: off.signal }
+    const o = off as AddEventListenerOptions
     live = document.body.appendChild(template('<p aria-live=polite>')())
     // (through the CSSOM, not a style attribute: a strict CSP allows it)
     ;(live as HTMLElement).style.cssText = 'position:fixed;clip:rect(0,0,0,0)'
