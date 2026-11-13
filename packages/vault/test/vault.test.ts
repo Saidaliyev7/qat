@@ -384,7 +384,9 @@ describe('@qatjs/vault', () => {
     expect(all).toContain('blob:notes')
     for (const plain of ['TOP-SECRET-NOTE', 'Diary', 'Ada']) expect(all).not.toContain(plain)
     // (a recovery word as a word: "key", one of the list's, is inside the record id "keys" — CI drew it, 14)
-    for (const w of words) expect(all).not.toMatch(new RegExp(`(^|[^A-Za-z])${w}([^A-Za-z]|$)`))
+    // (and among the values only: "version", one of the list's too, is a field name of every record)
+    const values = all.replace(/"[A-Za-z]+":/g, '')
+    for (const w of words) expect(values).not.toMatch(new RegExp(`(^|[^A-Za-z])${w}([^A-Za-z]|$)`))
     // another user sees none of it
     const other = server({ owner: () => 'bob', store: api.store })
     expect((await other.handle(new Request('http://app.test/__qat/vault/blob:notes')))!.status).toBe(404)
@@ -397,6 +399,8 @@ describe('@qatjs/vault', () => {
     const def: any = { ...NOTES }
     a.v.vaultStore(def)
     expect(def.redact).toEqual(['items', 'title'])
+    // (its start read to the end: under load its fetch of the keys landed in the next test's spy)
+    await a.v.vault.ready()
   })
 
   it('a server render reads nothing: no IndexedDB, the vault stays locked and nothing is fetched', async () => {
