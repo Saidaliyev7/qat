@@ -203,7 +203,7 @@ export const start = (): Promise<void> =>
     if (theirs && theirs.version > (keys?.v ?? 0)) keys = { ...JSON.parse(theirs.blob), v: theirs.version, p: keys?.p }
     K.keys = keys
     const s = await local.get('session')
-    if (keys && s && (s.u > Date.now() || (!o.session && G.sessionStorage?.getItem('qat-vault')))) return enter(s.r, s.w).catch(() => status.set('locked'))
+    if (keys && s && (s.u > Date.now() || (!o.session && G.sessionStorage?.getItem('qat-vault')))) return enter(s.r, s.w).catch(() => void status.set('locked'))
     status.set(keys ? 'locked' : 'new')
   })())
 

@@ -11,11 +11,11 @@ describe('setLocale', () => {
     })
     const { ready, setLocale, t, locale } = await import('../src/i18n')
     await ready
-    expect(t('hello' as never)).toBe('hello-en')
+    expect((t as any)('hello')).toBe('hello-en')
     const slow = setLocale('az')
     const fast = setLocale('de')
     await Promise.all([slow, fast])
-    expect([locale(), t('hello' as never)]).toEqual(['de', 'hello-de'])
+    expect([locale(), (t as any)('hello')]).toEqual(['de', 'hello-de'])
     vi.unstubAllGlobals()
   })
 })
