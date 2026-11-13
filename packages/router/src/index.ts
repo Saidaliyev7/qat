@@ -20,6 +20,7 @@
  */
 import { type Signal, component, computed, dynamic, onCleanup, provide, report, root, signal, template, untrack } from '@qatjs/core'
 import { transition } from '@qatjs/core/schedule'
+import { type Compiled, flatten, matchPath } from './match'
 
 type Comp = (props: any) => unknown
 type Module = Comp | { default: Comp }
@@ -93,12 +94,6 @@ export interface Def {
   _g?: [() => unknown, string]
 }
 export type Table = Record<string, Def>
-interface Compiled {
-  _path: string
-  _re: RegExp
-  _keys: string[]
-  _chain: Def[]
-}
 /** a rendered level: stable across navigations for layouts */
 interface Level {
   _d: Def
@@ -163,24 +158,6 @@ const modOf = async (l: Loader) => {
   return (m as any).default ?? m
 }
 
-function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = []) {
-  for (const p in t) {
-    const d = t[p]
-    const path = p == '*' ? p : (prefix + p).replace(/\/+/g, '/').replace(/(.)\/$/, '$1')
-    const keys: string[] = []
-    if (typeof d._k == 'object') flatten(d._k, path, [...chain, d], out)
-    else
-      out.push({
-        _path: path,
-        // (a path's other characters are literal: '/v1.0' is not '/v1X0')
-        _re: RegExp('^' + path.replace(/[^\w/:*-]/g, '\\$&').replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
-        _keys: keys,
-        _chain: [...chain, d],
-      })
-  }
-  return out
-}
-
 export interface Router {
   (): Node
   navigate(to: string, options?: { replace?: boolean }): Promise<void>
@@ -219,18 +196,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))()).catch(noop))
     return data
   }
-  const match = (url: URL): [Compiled | undefined, Record<string, string>] => {
-    for (const r of routes) {
-      const m = r != star && r._re.exec(url.pathname)
-      try {
-        if (m) return [r, Object.fromEntries(r._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')]))]
-      } catch {
-        // (a malformed %-escape: no route has this URL, it is the '*' route's)
-        break
-      }
-    }
-    return [star, {}]
-  }
+  const match = (url: URL) => matchPath(routes, star, url.pathname)
 
   /** 0: the first render, undefined: pop (both falsy), 1: push, 2: replace */
   const go = (url: URL, mode?: number, missing?: boolean): Promise<void> => nav(url, mode, missing).catch(report) // what it cannot handle goes to onError, then console.error (D156)

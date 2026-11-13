@@ -7748,3 +7748,14 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     endpoints' bodies have the limit now too (a third copy had none), and `qatjs preview` answers a
     request it cannot handle with its status or a 500 instead of ending.
   - **Also:** the static server never serves a dot file of the folder it serves.
+- **D331 (2026-11-13) — One route matcher, written plainly, for the browser's router and the server's.**
+  - `packages/router/src/match.ts`: `flatten(table)` and `matchPath(routes, star, pathname)`. Both
+    routers had the same forty lines, written for their size, and D325's two matching fixes were
+    made in each. They import the one now.
+  - **Size** (owner: write it plainly and leave the bytes to the minifier, a little growth is
+    accepted): `@qatjs/router` 2909 → 2940 B, recorded under `raised` in frozen.json with its reason.
+  - **Not rewritten:** the rest of the router (navigation, the commit's focus and scroll, the keep
+    cache, link handling) is as it was. Its four defects were fixed in D325 and are held by tests
+    and by two apps (tasks-app, market); rewriting 300 working lines for their style alone would
+    risk more than it gives. The rule from here: a line that needs a comment to say what it does is
+    written out when it is next touched.

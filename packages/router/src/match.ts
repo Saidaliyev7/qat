@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: MIT
+/**
+ * A route table as a list of patterns, and the route a path matches — the one implementation the
+ * browser's router and the server's share (D331: each had its own copy, and each fix was made
+ * twice: a malformed %-escape, a path's characters taken for a pattern).
+ *
+ *   '/users/:id'    a param: one segment, decoded
+ *   '/admin/**'     the rest of the path, as `rest` (a layout whose children load on the first visit)
+ *   '*'             what no other route matches
+ *
+ * Every other character of a path is itself: '/v1.0/x' does not match '/v1X0/x'.
+ */
+import type { Def, Table } from './index'
+
+/** one route of a flattened table: its pattern, and the layouts around its page (outermost first) */
+export interface Compiled {
+  _path: string
+  _re: RegExp
+  _keys: string[]
+  _chain: Def[]
+}
+
+/** the routes of `table`, each with the chain of layouts above it; a layout's own children follow its prefix */
+export function flatten(table: Table, prefix = '', chain: Def[] = [], out: Compiled[] = []): Compiled[] {
+  for (const p in table) {
+    const def = table[p]
+    // ('/a//b/' → '/a/b'; the root stays '/')
+    const path = p == '*' ? p : (prefix + p).replace(/\/+/g, '/').replace(/(.)\/$/, '$1')
+    if (typeof def._k == 'object') {
+      flatten(def._k, path, [...chain, def], out)
+      continue
+    }
+    // the path as a pattern: its params' names, in order, and the expression that captures them
+    const keys: string[] = []
+    const source = path
+      // (what is not a word character, a slash or a param's or wildcard's own mark is literal)
+      .replace(/[^\w/:*-]/g, '\\$&')
+      .replace(/:(\w+)|\/\*\*$|^\*$/g, (_, name) => (keys.push(name ?? 'rest'), name ? '([^/]+)' : '(?:/(.*))?'))
+    out.push({ _path: path, _re: RegExp('^' + source + '/?$'), _keys: keys, _chain: [...chain, def] })
+  }
+  return out
+}
+
+/**
+ * The route `pathname` matches and its params, or the `*` route (`star`) with none: when nothing
+ * matches, and when a param is not a valid %-escape — such a URL names no route.
+ */
+export function matchPath(routes: Compiled[], star: Compiled | undefined, pathname: string): [Compiled | undefined, Record<string, string>] {
+  for (const route of routes) {
+    const m = route != star && route._re.exec(pathname)
+    if (!m) continue
+    try {
+      return [route, Object.fromEntries(route._keys.map((key, i) => [key, decodeURIComponent(m[i + 1] ?? '')]))]
+    } catch {
+      break
+    }
+  }
+  return [star, {}]
+}

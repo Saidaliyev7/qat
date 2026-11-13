@@ -4,7 +4,7 @@
     "qat core (entry every component loads)": 4129,
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6482,
     "@qatjs/head": 397,
-    "@qatjs/router": 2909,
+    "@qatjs/router": 2940,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2519,
     "@qatjs/resume + /later (prioritized resume, islands)": 3075,
     "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3059,
@@ -64,6 +64,13 @@
       "from": 2529,
       "to": 2558,
       "reason": "a branch of an element, a string and a component resumes: the element behind a text made later is claimed across it (it was made again, and the page threw NotFoundError)",
+      "date": "2026-11-13"
+    },
+    {
+      "name": "@qatjs/router",
+      "from": 2909,
+      "to": 2940,
+      "reason": "one route matcher for the browser's router and the server's, written plainly (the owner's decision, D331): each fix to matching was made twice",
       "date": "2026-11-13"
     }
   ]

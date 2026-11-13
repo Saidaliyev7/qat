@@ -11,6 +11,7 @@
  */
 import { type Signal, component, computed, dynamic, provide, signal, untrack } from '@qatjs/core'
 import type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table } from './index'
+import { type Compiled, flatten, matchPath } from './match'
 
 export type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table }
 
@@ -56,12 +57,6 @@ export interface Resolution {
   on?: (i: number) => void
 }
 
-interface Compiled {
-  _path: string
-  _re: RegExp
-  _keys: string[]
-  _chain: Def[]
-}
 
 interface ServerRouter extends Router {
   _t: Table
@@ -102,23 +97,6 @@ const modOf = async (l: Loader) => {
   return m.default ?? m
 }
 
-function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = []) {
-  for (const p in t) {
-    const d = t[p]
-    const path = p == '*' ? p : (prefix + p).replace(/\/+/g, '/').replace(/(.)\/$/, '$1')
-    const keys: string[] = []
-    if (typeof d._k == 'object') flatten(d._k, path, [...chain, d], out)
-    else
-      out.push({
-        _path: path,
-        _re: RegExp('^' + path.replace(/[^\w/:*-]/g, '\\$&').replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
-        _keys: keys,
-        _chain: [...chain, d],
-      })
-  }
-  return out
-}
-
 const OUTLET = Symbol.for('qat.outlet')
 
 export function router(table: Table, options: { catch?: Loader } = {}): Router {
@@ -153,16 +131,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
 function match(r: ServerRouter, url: URL): [Compiled | undefined, Record<string, string>, Compiled | undefined] {
   const routes = (r._r ??= flatten(r._t))
   const star = routes.find((x) => x._path == '*')
-  for (const x of routes) {
-    const m = x != star && x._re.exec(url.pathname)
-    try {
-      if (m) return [x, Object.fromEntries(x._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')])), star]
-    } catch {
-      // (a malformed %-escape: no route has this URL, it is the '*' route's — as in the browser)
-      break
-    }
-  }
-  return [star, {}, star]
+  return [...matchPath(routes, star, url.pathname), star]
 }
 
 /**
