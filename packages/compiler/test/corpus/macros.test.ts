@@ -33,12 +33,16 @@ describe('state', () => {
         __seen.push(o.n, b)
         for (a = 0; a < 2; a++) {}
         __seen.push(a, (void (a = 9), a))
+        // (statements: an operand's value is used where its expression's is)
+        a > 0 && (b = 1)
+        a > 0 ? (b = b + 1) : (b = 0)
+        __seen.push(b, a > 100 || (b = 6), a > 0 ? (b = 8) : 0)
       }
       return <button on:click={run}>{a}/{b}/{o.n}/{c}</button>
     }`)
     t.q('button').click()
-    expect(g.__seen).toEqual([7, 7, 'positive', 8, 5, 5, 3, 4, 4, 2, 9])
-    expect(t.text()).toBe('9/4/4/3')
+    expect(g.__seen).toEqual([7, 7, 'positive', 8, 5, 5, 3, 4, 4, 2, 9, 2, 6, 8])
+    expect(t.text()).toBe('9/8/4/3')
   })
   it('an effect that uses the value of what it assigns does not come to depend on it', async () => {
     g.__runs = 0

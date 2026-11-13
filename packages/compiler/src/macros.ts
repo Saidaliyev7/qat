@@ -1321,8 +1321,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   /**
    * Whether the value of the assignment `n` is used. Not used: a statement, a `for`'s update, `void`,
-   * a comma's operand but the last, and the whole body of an arrow function (`() => (open = false)`,
-   * the handler idiom: what such an arrow returns is not the assigned value).
+   * a comma's operand but the last, and what a function hands back — the whole body of an arrow
+   * function, a `return`'s argument (`() => (open = false)`, `if (done) return (open = false)`, the
+   * handler idiom: such a function returns nothing, as `.tsx`'s `x.set(v)` does). An operand of `&&`,
+   * `||`, `??` or a branch of `?:` is used where that expression is (`open && (active = 0)` as a
+   * statement is not).
    */
   function valueUsed(n: Node): boolean {
     let child = n
@@ -1330,10 +1333,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     while (up?.type === 'ParenthesizedExpression') (child = up), (up = p.parentOf(up))
     if (!up) return false
     if (up.type === 'ExpressionStatement') return false
-    if (up.type === 'ArrowFunctionExpression' && up.body === child) return false
+    if ((up.type === 'ArrowFunctionExpression' && up.body === child) || up.type === 'ReturnStatement') return false
     if (up.type === 'ForStatement' && (up.update === child || up.init === child)) return false
     if (up.type === 'UnaryExpression' && up.operator === 'void') return false
     if (up.type === 'SequenceExpression') return up.expressions[up.expressions.length - 1] === child && valueUsed(up)
+    if (up.type === 'LogicalExpression' || (up.type === 'ConditionalExpression' && up.test !== child)) return valueUsed(up)
     return true
   }
 
