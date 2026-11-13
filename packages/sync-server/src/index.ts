@@ -132,6 +132,9 @@ export function relay(o: RelayOptions = {}) {
         for (const m of made.mirrors) m(made.ops, made.ops.length)
       })
       rooms.set(name, (r = made))
+      // (a log that could not be loaded: the room is forgotten, so the next client loads it again;
+      // the ones that wait on `ready` are closed where their message is read)
+      made.ready.catch(() => rooms.get(name) == made && rooms.delete(name))
     }
     return r
   }
@@ -181,7 +184,12 @@ export function relay(o: RelayOptions = {}) {
           } catch {
             return
           }
-          await r.ready
+          try {
+            await r.ready
+          } catch {
+            // (the store could not load the room: this client is closed, the next one loads it again)
+            return s.close(1011, 'the room could not be read')
+          }
           if (m[0] == 'j' && !joined) {
             joined = (async () => {
               const [, version, from, pending, me, epoch] = m
@@ -260,7 +268,8 @@ export interface LiveHub {
  * listeners.
  */
 export function attach<S extends Server>(server: S, r: Relay | null, o: { path?: string; /** who may join a room (required: without it, nobody does) */ onJoin?: RelayOptions['onJoin']; live?: LiveHub | null | (() => LiveHub | null | Promise<LiveHub | null>) } = {}): S {
-  const wss = new WebSocketServer({ noServer: true })
+  // (a message is a client's own operations or its keys: 8 MB at most, where ws's own limit is 100 MiB)
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 8e6 })
   server.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://x')
     if (url.pathname == '/__qat/live' && o.live) {
@@ -285,7 +294,8 @@ export function attach<S extends Server>(server: S, r: Relay | null, o: { path?:
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (!ok) return ws.close(4003, 'not allowed')
       const c = r.join(name, ws)
-      ws.on('message', (d) => c.message(String(d)))
+      // (what fails here — the store's load — closes this client; it is never an unhandled rejection)
+      ws.on('message', (d) => c.message(String(d)).catch((e) => (console.error(`qat sync: room ${name}:`, e), ws.close(1011, 'the room could not be read'))))
       ws.on('close', c.close)
     })
   })

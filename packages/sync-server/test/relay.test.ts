@@ -69,6 +69,19 @@ describe('@qatjs/sync-server', () => {
     for (const x of [a, b, c]) x.ws.close()
   })
 
+  it('a room whose log cannot be loaded closes its clients with 1011 and is loaded again by the next one', async () => {
+    let fail = true
+    const store = { ...memory(), load: async () => (fail ? Promise.reject(new Error('the database is away')) : null) }
+    const url = await serve(relay({ store }))
+    const a = client(url, 'doc')
+    await a.send(['j', 0, 0, [], 'a'])
+    expect(await a.closed).toBe(1011)
+    fail = false
+    const b = client(url, 'doc')
+    await b.send(['j', 0, 0, [['x1', 1]], 'b'])
+    await until(() => b.got.some((m) => m[0] == 'w'))
+    b.ws.close()
+  })
   it('onJoin refuses with 4003, by the request (its cookie)', async () => {
     const url = await serve(relay(), (req) => !!req.headers.cookie?.includes('session=ok'))
     expect(await client(url, 'secret').closed).toBe(4003)
