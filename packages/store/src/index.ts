@@ -75,9 +75,14 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
   }
   // (a server render has no storage: the store starts from its state, the browser restores it on resume)
   const g: any = globalThis
-  const storage = def.persist === 'local' ? g.localStorage : def.persist === 'session' ? g.sessionStorage : def.persist
+  // ('local' → localStorage, 'session' → sessionStorage; anything else is an adapter)
+  const storage = typeof def.persist == 'string' ? g[def.persist + 'Storage'] : def.persist
   const key = 'qat:' + name
-  const saved = storage && JSON.parse(storage.getItem(key) || 'null')
+  // (what was saved may not parse — written by something else, cut short: the store starts from its state)
+  let saved: any
+  try {
+    saved = storage && JSON.parse(storage.getItem(key) || 'null')
+  } catch {}
   for (const k in def.state) {
     const s: any = signal(deep(saved && k in saved ? saved[k] : def.state[k]))
     // deep-capable: objects written later are proxied too
@@ -87,7 +92,7 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
   }
   for (const k in def.derived) field(k, computed(() => (def.derived as any)[k](view)))
   const snapshot = () => JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(def.state).map((k) => [k, fields[k]()]))))
-  const tools = def.devtools && typeof window !== 'undefined' ? ((window as any).__QAT_DEVTOOLS__ ??= { log: [], stores: {} }) : null
+  const tools = def.devtools && g.window ? (g.__QAT_DEVTOOLS__ ??= { log: [], stores: {} }) : null
   if (tools) tools.stores[name] = snapshot
   for (const k in def.actions) {
     const act = (...args: unknown[]) => {

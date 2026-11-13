@@ -147,3 +147,21 @@ describe('a state field named as a function’s own property', () => {
     expect(JSON.parse(saved.get('qat:who')!)).toEqual({ name: 'Grace', length: 5 })
   })
 })
+
+describe('persist: what was saved', () => {
+  it('a saved state that does not parse is ignored: the store starts from its state and saves over it', () => {
+    localStorage.setItem('qat:broken', '{"n": 1')
+    const s = store({ name: 'broken', state: { n: 5 }, persist: 'local' })
+    expect(s.n()).toBe(5)
+    s.n.set(6)
+    expect(JSON.parse(localStorage.getItem('qat:broken')!)).toEqual({ n: 6 })
+  })
+  it('session and an adapter are found as before', () => {
+    sessionStorage.setItem('qat:sess', '{"n": 2}')
+    expect(store({ name: 'sess', state: { n: 0 }, persist: 'session' }).n()).toBe(2)
+    const kept: Record<string, string> = { 'qat:mine': '{"n": 3}' }
+    const mine = store({ name: 'mine', state: { n: 0 }, persist: { getItem: (k) => kept[k] ?? null, setItem: (k, v) => void (kept[k] = v) } })
+    expect(mine.n()).toBe(3)
+    sessionStorage.clear()
+  })
+})
