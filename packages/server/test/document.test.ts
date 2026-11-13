@@ -24,6 +24,14 @@ describe('the server router', () => {
     expect(await pathOf('/u/%E0%A4%A')).toBe('*')
     expect(await pathOf('/u/a%20b')).toBe('/u/:id')
   })
+  it('a load that fails into its catch page: the error’s own status, else 500', async () => {
+    const gone = router({
+      '/p/:id': route(() => C, { load: ({ params }) => Promise.reject(Object.assign(new Error('no such product'), params.id === 'x' ? {} : { status: 404 })), catch: () => C }),
+    })
+    const statusOf = async (p: string) => (await resolve(gone, new URL('http://h' + p), new AbortController().signal))?.status
+    expect(await statusOf('/p/9')).toBe(404)
+    expect(await statusOf('/p/x')).toBe(500)
+  })
   it("a path's characters are literal", async () => {
     expect(await pathOf('/v1X0/x')).toBe('*')
     expect(await pathOf('/v1.0/x')).toBe('/v1.0/x')

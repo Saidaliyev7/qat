@@ -219,7 +219,10 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
     const comp = await modOf(loader as Loader)
     const levels: Level[] = chain.slice(0, k).map((d, i) => ({ def: d, comp: comps![i], data: undefined, n: num(d._c) }))
     levels.push({ def: chain[k] ?? page(loader as Loader), comp, data: undefined, err: { error: e, retry: () => {} }, n: num(loader) })
-    return { status: 500, route: to, chain, info, levels, data, settled }
+    // (the error's own status when it has one — a load that threw "no such product" with 404 is a
+    // 404 page, not a server error: crawlers and caches read the difference)
+    const own = Number((e as any)?.status)
+    return { status: own >= 400 && own < 600 ? own : 500, route: to, chain, info, levels, data, settled }
   }
 }
 
