@@ -1207,13 +1207,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         gen(`${prop}(${el}, 'value', () => `, a.start),
         ...read(),
         gen(`)\n  ${on}(${el}, '${event}', `, a.start),
-        ...named(a, [gen('() => ', a.start), ...assignTo(target, numeric ? `${el}.valueAsNumber` : `${el}.value`, a.start)], a.start, a.start),
+        ...named(a, [gen('() => ', a.start), ...bindTo(target, numeric ? `${el}.valueAsNumber` : `${el}.value`, a.start)], a.start, a.start),
         gen(close(event), a.end),
       ]
     }
     if (what === 'checked')
-      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(`)\n  ${on}(${el}, 'change', `, a.start), ...named(a, [gen('() => ', a.start), ...assignTo(target, `${el}.checked`, a.start)], a.start, a.start), gen(close('change'), a.end)]
-    if (what === 'files') return [gen(`${on}(${el}, 'change', `, a.start), ...named(a, [gen('() => ', a.start), ...assignTo(target, `${el}.files`, a.start)], a.start, a.start), gen(close('change'), a.end)]
+      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(`)\n  ${on}(${el}, 'change', `, a.start), ...named(a, [gen('() => ', a.start), ...bindTo(target, `${el}.checked`, a.start)], a.start, a.start), gen(close('change'), a.end)]
+    if (what === 'files') return [gen(`${on}(${el}, 'change', `, a.start), ...named(a, [gen('() => ', a.start), ...bindTo(target, `${el}.files`, a.start)], a.start, a.start), gen(close('change'), a.end)]
     if (what === 'group') {
       if (typeAttr === 'checkbox') {
         const v = ctx.uid('v')
@@ -1221,11 +1221,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           gen(`${prop}(${el}, 'checked', () => `, a.start),
           ...read(),
           gen(`.includes(${el}.value))\n  ${on}(${el}, 'change', `, a.start),
-          ...named(a, [gen(`() => {\n    const ${v} = `, a.start), ...read(), gen(`\n    `, a.start), ...assignTo(target, `${el}.checked ? [...${v}, ${el}.value] : ${v}.filter((x) => x !== ${el}.value)`, a.start), gen('\n  }', a.end)], a.start, a.end),
+          ...named(a, [gen(`() => {\n    const ${v} = `, a.start), ...read(), gen(`\n    `, a.start), ...bindTo(target, `${el}.checked ? [...${v}, ${el}.value] : ${v}.filter((x) => x !== ${el}.value)`, a.start), gen('\n  }', a.end)], a.start, a.end),
           gen(')', a.end),
         ]
       }
-      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(` === ${el}.value)\n  ${on}(${el}, 'change', `, a.start), ...named(a, [gen('() => ', a.start), ...assignTo(target, `${el}.value`, a.start)], a.start, a.start), gen(')', a.end)]
+      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(` === ${el}.value)\n  ${on}(${el}, 'change', `, a.start), ...named(a, [gen('() => ', a.start), ...bindTo(target, `${el}.value`, a.start)], a.start, a.start), gen(')', a.end)]
     }
     ctx.error('QX-BIND-UNKNOWN', a, { what })
     return []
@@ -1235,7 +1235,22 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   function bindRead(target: Node): Code {
     const x = unparen(target)
     if (ctx.tsx && x.type === 'Identifier' && ctx.binding(x)?.role?.type === 'state') return [gen(x.name + '()', x.start)]
+    // (a plain variable may hold a signal — `let q = query('q', '')`: read as one, or as it is)
+    if (maySignal(x)) return [gen(`${ctx.core('u')}(${x.name})`, x.start)]
     return p.print(target)
+  }
+
+  /** a plain `let`/`var` (no state, no prop): what it holds may be a signal someone made */
+  const maySignal = (x: Node) => x.type === 'Identifier' && !ctx.tsx && !!ctx.binding(x) && !ctx.binding(x)!.role
+
+  /**
+   * a `bind:`'s write. To a plain variable that holds a signal it is the signal's `set` — the
+   * variable assigned instead lost the signal, and the binding with it, without a word.
+   */
+  function bindTo(target: Node, value: string, at: number): Code {
+    const x = unparen(target)
+    if (maySignal(x)) return [gen(`(typeof ${x.name} == 'function' && ${x.name}.set ? ${x.name}.set(${value}) : (${x.name} = ${value}))`, at)]
+    return assignTo(target, value, at)
   }
 
   function attrValue(opening: Node, name: string): string | null {
@@ -1456,7 +1471,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const v = ctx.uid('v')
       return [
         [gen(`get ${keyText(name)}() { return `, a.start), ...bindRead(expr), gen(' }', a.end)],
-        [gen(`${quote('on:update:' + name)}: `, a.start), ...named(a, [gen(`(${v}) => `, a.start), ...assignTo(expr, v, a.start)], a.start, a.start)],
+        [gen(`${quote('on:update:' + name)}: `, a.start), ...named(a, [gen(`(${v}) => `, a.start), ...bindTo(expr, v, a.start)], a.start, a.start)],
       ]
     }
     ctx.error('QX-MACRO-ARGS', a, { name: `${ns}:${name}`, expected: phrase('an element (directives do not apply to components)') })

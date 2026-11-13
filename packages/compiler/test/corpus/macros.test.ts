@@ -60,6 +60,30 @@ describe('state', () => {
     t.q('button').click()
     expect(g.__runs).toBe(2)
   })
+  it('bind: to a plain variable that holds a signal writes the signal; one that holds a value is assigned', async () => {
+    g.__made = null
+    g.__plain = null
+    const t = await app(`import { signal } from '@qatjs/core'
+    export default function A() {
+      let q = signal('a')
+      let plain = 'x'
+      __made = q
+      __plain = () => plain
+      return <p><input id="q" bind:value={q} /><input id="plain" bind:value={plain} /><b>{q}</b></p>
+    }`)
+    const type = (id: string, v: string) => {
+      const el = t.q('#' + id) as HTMLInputElement
+      el.value = v
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    expect((t.q('#q') as HTMLInputElement).value).toBe('a')
+    type('q', 'hello')
+    expect([g.__made(), t.q('b').textContent]).toEqual(['hello', 'hello'])
+    g.__made.set('back')
+    expect((t.q('#q') as HTMLInputElement).value).toBe('back')
+    type('plain', 'y')
+    expect(g.__plain()).toBe('y')
+  })
   it('closure: a captured state is read live when the closure runs', async () => {
     g.__read = null
     const t = await app(`export default function A() {
