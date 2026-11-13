@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // `@qatjs/core/portal`: <Portal> (imported by compiled `<Portal>`; fix prompt A4).
-import { type Content, dynamic, removeNodes } from './dom'
+import { type Content, dynamic, removeNodes, span } from './dom'
 import { onCleanup } from './reactive'
 import { R } from './renderer'
 
@@ -14,8 +14,10 @@ export function Portal(props: { to?: string | Node; children?: () => Content }):
   const to = props.to
   const target = typeof to === 'string' ? document.querySelector(to)! : to || document.body
   const range = dynamic(props.children || (() => null))
-  const nodes = [...range.childNodes]
+  const start = range.firstChild!
+  const end = range.lastChild
   R.insert(target, range, null)
-  onCleanup(() => removeNodes(nodes))
+  // (everything between its markers: what its content became since, too)
+  onCleanup(() => removeNodes(span(start, end)))
   return null
 }

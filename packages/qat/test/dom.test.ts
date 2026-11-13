@@ -828,3 +828,17 @@ describe('effects inside DOM', () => {
     expect(log).toEqual([true])
   })
 })
+
+describe('Portal', () => {
+  it('removes what its content became, not only what it first was', async () => {
+    const { Portal } = await import('../src/portal')
+    const on = signal(false)
+    const target = document.createElement('div')
+    document.body.append(target)
+    const dispose = render(() => Portal({ to: target, children: () => branch(() => (on() ? 0 : -1), [() => template('<p>modal</p>')()]) }) as any, document.createElement('div'))
+    on.set(true)
+    expect(target.textContent).toBe('modal')
+    dispose()
+    expect(target.innerHTML).toBe('')
+  })
+})
