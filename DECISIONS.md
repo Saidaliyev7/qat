@@ -7718,3 +7718,19 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - a server build ships the whole core to every route (+4.2 kB on the shop's pages): compress
       says so in its report.
     - the server answers 200 for a path of a client-rendered `*` route.
+- **D329 (2026-11-13) — A function beside the JSX reads as one inside it (the owner's decision; D307's "a closure as written" is replaced).**
+  - **The rule.** In a function written in a component's body, a name that may be a signal or a
+    store — imported, or a constant a call gave (`const { cart } = useStores()`,
+    `const q = query('q', '')`) — is read as its value (`u(x)`), as inside the JSX; `x.set(v)`,
+    `x.update(fn)`, a call `x()` and `ref(x)` are the signal. A plain `let` there is a variable,
+    read as it is (so qat/ui's `.qx` and `.tsx` still compile alike: no component's output moved).
+    Code that setup runs directly reads an import as written, as before.
+  - **Why.** examples/market: a handler moved out of the JSX changed its meaning — `cart.open =
+    true` threw, `cart.coupon?.label` read a signal's property, `set(sort, v)` passed a signal
+    where the JSX passed a value. D328 fixed the writes; this is the reads.
+  - **What it changed in the repo:** one line of examples/shop (`cart.items().map` in a handler →
+    `cart.items.map`) and four of examples/market; `qatjs check` named each (TS2349: the type
+    shadow follows the compiler). No other example read an import in a function beside the JSX.
+  - **For an app:** a store's field or an imported signal called in a named handler
+    (`cart.items()`, `count()`) is still right for a signal (`count()` is a call on it) and wrong
+    for a store's field, which is now its value: `qatjs check` reports it.

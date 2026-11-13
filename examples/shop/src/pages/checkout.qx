@@ -29,7 +29,7 @@ export default function Checkout() {
   const place = async (body) => {
     placing++
     try {
-      const order = await api.orders.create({ body: { ...body, items: cart.items().map((x) => ({ id: x.id, qty: x.qty })) } })
+      const order = await api.orders.create({ body: { ...body, items: cart.items.map((x) => ({ id: x.id, qty: x.qty })) } })
       sessionStorage.setItem('order', JSON.stringify(order))
       cart.clear()
       draft.clear()

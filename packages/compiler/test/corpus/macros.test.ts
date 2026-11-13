@@ -341,7 +341,7 @@ export default function A() { const q = query(() => 1, { key: 'k' }); return <p>
 
 describe('an imported store field in an object or array given to a call at setup is its value (Phase 12 A, D307)', () => {
   const out = (src: string) => qx(src).code
-  it('basic: { initial: { email: draft.email } } passes the value; a direct argument and a closure as written', () => {
+  it('basic: { initial: { email: draft.email } } passes the value; a direct argument at setup as written; a closure beside the JSX reads the value, as one inside it does (D329)', () => {
     const code = out(`import { draft } from './d.js'
 export default function A() {
   const f = form({ email: { type: 'email' } }, { initial: { email: draft.email, tags: [draft.zip] } })
@@ -351,7 +351,7 @@ export default function A() {
 }`)
     expect(code).toContain('initial: { email: u(draft).email, tags: [u(draft).zip] }')
     expect(code).toContain('go(draft.email)')
-    expect(code).toContain('const later = () => draft.email')
+    expect(code).toContain('const later = () => u(draft).email')
   })
   it('a write through an imported store goes to its value wherever it is written: in a handler beside the JSX as in it (D328)', () => {
     const code = out(`import { cart } from './d.js'
@@ -361,7 +361,7 @@ export default function A() {
   return <p on:click={() => (cart.open = false)}>{cart.open}</p>
 }`)
     expect(code).toContain('const open = () => { u(cart).open = true; u(cart).n++; u(cart).a.b += 1 }')
-    expect(code).toContain('const read = () => cart.open')
+    expect(code).toContain('const read = () => u(cart).open')
     expect(code).toContain('u(cart).open = false')
     // (and through a constant a call gave: a store injected; an object made in place is written as it is)
     const injected = out(`export default function A() {
@@ -371,6 +371,16 @@ export default function A() {
   return <p on:click={open}>x</p>
 }`)
     expect(injected).toContain('const open = () => { u(cart).open = true; plain.n = 1 }')
+    // (D329) a read there is the value too; a signal's own methods and a plain `let` stay as written
+    const reads = out(`import { count } from './c.js'
+export default function A() {
+  const { cart } = useStores()
+  const q = query('q', '')
+  let timer = 0
+  const go = () => { use(cart.lines, q, count, timer); q.set('x'); count.set(1); use(ref(q)); timer = 1 }
+  return <p on:click={go}>x</p>
+}`)
+    expect(reads).toContain("const go = () => { use(u(cart).lines, u(q), u(count), timer); q.set('x'); count.set(1); use(q); timer = 1 }")
   })
   it('runs: what the call receives is the value, not the signal', async () => {
     const m = await load({

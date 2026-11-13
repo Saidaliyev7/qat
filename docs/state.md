@@ -55,6 +55,9 @@ export const cart = store({
 })
 ```
 
+- **In a component** the store reads as its values and writes with `=`, in the JSX and in a
+  function beside it alike: `cart.items.length`, `cart.open = true`, and its actions as calls. Code
+  the component's setup runs directly reads a field as the signal it is, called: `cart.items()`.
 - **Actions** receive the state as their first argument and run batched: observers run once per
   action. An async action is an ordinary `async` function; only its synchronous part is batched.
 - **State is deep** for plain objects and arrays: `line.qty++` notifies. A Map or Set in a store is

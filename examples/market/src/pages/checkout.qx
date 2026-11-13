@@ -52,9 +52,9 @@ export default function Checkout() {
     try {
       const a = address.values
       const order = await api.order({
-        lines: cart.lines().map((l) => ({ ...l })),
-        subtotal: cart.subtotal(),
-        discount: cart.discount(),
+        lines: cart.lines.map((l) => ({ ...l })),
+        subtotal: cart.subtotal,
+        discount: cart.discount,
         delivery,
         total,
         address: method === 'pickup' ? { name: a.name, phone: a.phone, line: 'Nizami 12 (pickup)', city: 'Baku' } : { name: a.name, phone: a.phone, line: a.line, city: a.city },

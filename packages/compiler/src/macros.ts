@@ -1072,6 +1072,19 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (key) regions.push([key.value.start, key.value.end])
     }
   })
+  // A function written in a component's body (D329): a handler reads the same whether it is
+  // written in the JSX or beside it — what may be a signal or a store there, a name imported or a
+  // constant a call gave (`const { cart } = useStores()`, `const q = query('q', '')`), is its
+  // value, and `ref(x)` the signal. A plain `let` beside it is a variable, read as it is.
+  const closures: [number, number][] = []
+  if (!tsx)
+    for (const c of components.keys())
+      walk(c.body, (n) => {
+        if (!FN.has(n.type)) return
+        closures.push([n.start, n.end])
+        return false
+      })
+  const beside = (id: Node, b: Binding) => (b.kind === 'import' || fromCall(b)) && closures.some(([a, z]) => id.start >= a && id.end <= z && !(b.id.start >= a && b.id.end <= z))
   const regionOf = (id: Node) => regions.find(([a, b]) => id.start >= a && id.end <= b)
   const reactive = (id: Node) => !!regionOf(id)
   /** bound inside the same reactive expression (a callback parameter, a local, a loop binding): a plain value */
@@ -1099,7 +1112,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       continue
     }
     if (b?.role) rewrite(id, b, par)
-    else if (b && reactive(id) && !localTo(id, b) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
+    else if (b && ((reactive(id) && !localTo(id, b)) || beside(id, b)) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
     // (Phase 12 A, D307: an imported store's field in an object or array given to a call at setup —
     // `form(op, { initial: { email: draft.email } })` — is its value, as the closure rule passes a
     // state's; `u()` leaves anything that is not a signal as it is)

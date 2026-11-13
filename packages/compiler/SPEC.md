@@ -79,6 +79,13 @@ whose initializer is a literal, arrow or function, a loop variable of a `{for}` 
 callee of a call, or a binding declared inside the same reactive expression (callback parameters,
 destructuring, locals, loop bindings — plain values).
 
+**A function beside the JSX (D329).** A function written in a component's body — a handler given a
+name, a helper — reads and writes as one written inside the JSX does, for what may be a signal or a
+store there: a name imported, or a constant a call gave (`const { cart } = useStores()`,
+`const q = query('q', '')`). `cart.open` is the value and `cart.open = true` writes it; `q` is its
+value, `q.set(v)` and `ref(q)` the signal. A plain `let` there is a variable, read as it is. Code
+that setup evaluates directly (not inside a function) reads an import as written: `session.user()`.
+
 **The closure rule.** A reactive identifier inside a closure is read when the closure runs. Passed
 as a call argument it passes its value; `ref(x)` passes the signal. Lint `QX-REACTIVE-ARG`
 (warning, B9): in code that setup evaluates directly (not inside a closure, not in a reactive

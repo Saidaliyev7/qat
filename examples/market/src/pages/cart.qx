@@ -27,8 +27,7 @@ export default function Cart() {
     try {
       cart.coupon = await api.coupon(code)
       code = ''
-      // (a handler beside the JSX reads a store's field as the signal it is: called)
-      toast({ title: `Coupon applied: ${cart.coupon()?.label}`, kind: 'success' })
+      toast({ title: `Coupon applied: ${cart.coupon?.label}`, kind: 'success' })
     } catch (x) {
       problem = (x as Error).message
     } finally {
