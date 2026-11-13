@@ -56,6 +56,8 @@ export async function setLocale(l: string) {
   // (the locale first: a chunk that registers meanwhile fetches the new one's file; merged after)
   locale.set(l)
   const m = await all(l)
+  // (a later setLocale won meanwhile: these messages are not the locale's any more)
+  if (l != locale()) return
   dict.set({ ...dict(), ...m })
   if (G.document) G.document.documentElement.lang = l
 }

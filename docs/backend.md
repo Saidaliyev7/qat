@@ -195,7 +195,7 @@ qatjs check --policy
 ## Messages: `@qatjs/core/i18n`
 
 `locales/<locale>.json` per language, flat or nested; ICU plural and select, compiled at build so
-the runtime (600 B) has no parser. `t()` is typed from the catalogs: its keys, and each message's
+the runtime (601 B) has no parser. `t()` is typed from the catalogs: its keys, and each message's
 params.
 
 ```json

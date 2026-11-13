@@ -141,7 +141,7 @@
       "name": "qat/i18n (t(), the locale; messages compiled at build)",
       "path": "packages/qat/dist/min/i18n.js",
       "import": "*",
-      "limit": "600 B",
+      "limit": "601 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core"
@@ -308,7 +308,7 @@
       "name": "@qatjs/router",
       "path": "packages/router/dist/min/index.js",
       "import": "*",
-      "limit": "2.9 kB",
+      "limit": "2909 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

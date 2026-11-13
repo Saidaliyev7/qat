@@ -74,7 +74,7 @@ audits the build phases carried, as follows.
   5.3.0), `subset-font@2.9.0` (`harfbuzzjs` overridden to 1.6.3), `opentype.js@2.0.0`.
 - **Sizes:** frozen packages must not grow by a byte (`scripts/size/frozen.json`: 14 of them, `pnpm
   size` checks). Every new runtime piece is its own entry point with a stated limit. `qat/i18n` is at
-  600/600 B: its next byte goes to a new entry (`qat/i18n/format`) or comes from an algorithmic saving.
+  601/601 B: its next byte goes to a new entry (`qat/i18n/format`) or comes from an algorithmic saving.
 - **Remedies in order:** algorithm → worker → Rust. There is no Rust in Phase 9.
 - **Tools read the program graph** (`graph.json`) through `@qat/graph` or the compiler, never by
   hand.

@@ -7580,7 +7580,11 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Sizes.** No frozen package grew; each fix was paid for in its package: core 4131 → 4128 B,
     the qat package 6486 → 6482, load 1369 → 1367, form 1201 → 1194, server 7966 → 7955, store
     588 (frozen.json lowered).
-  - **For the owner (open):**
+  - **The owner's decisions (2026-11-13):** the router's four fixes and i18n's guard go in, their
+    sizes raised for them — `@qatjs/router` 2871 → 2909 B (its limit and frozen size 2909),
+    `qat/i18n` 600 → 601 B. The two entries below are closed by it; the race in `setLocale` is
+    reproduced by a test (`packages/qat/test/i18n-race.test.ts`).
+  - **For the owner (as reported, before the decisions above):**
     - **The router's four fixes are not on main** (branch `fix/router-review`): `query().set`
       inside an effect loops; a layout that stays loses its data when the page below fails into
       its catch; a malformed %-escape throws instead of the `*` route; a path's `.` matches any
