@@ -87,6 +87,17 @@ Inside a closure, a `state` variable is read **live**. Passed to a function, it 
 The language: [`packages/compiler/SPEC.md`](../packages/compiler/SPEC.md). The runtime is also
 usable directly from JavaScript: [runtime.md](./runtime.md).
 
+## Stability
+
+What 1.0 promises, and what it does not yet (D327). **Stable** means the API changes only with a
+major version and an entry in the upgrade ledger. **Experimental** means it works and is tested,
+and may change in a minor version: use it, and expect to adapt.
+
+| | Pieces |
+|---|---|
+| **Stable** | `@qatjs/core` (the entry points the compiler imports, `/collections`, `/i18n`), the `.qx` language and `@qatjs/compiler`, `@qatjs/router`, `@qatjs/load`, `@qatjs/store`, `@qatjs/form`, `@qatjs/head`, the `qatjs` command's `init`, `dev`, `check`, `compress`, `preview`, `test`, `create-qatjs` |
+| **Experimental** | render modes (`@qatjs/server`, `@qatjs/resume`: server, static, island, edge), federation and the bridges (`@qatjs/federate`, `@qatjs/bridge-*`), collaboration (`@qatjs/core/sync`, `/live`, `/scenario`, `@qatjs/sync-server`, `@qatjs/sync-yjs`), secrets and `@qatjs/vault` (until its external audit), `@qatjs/ui`, the devtools, `qatjs migrate`, `@qatjs/policy`, `@qatjs/vitals`, `@qatjs/tanstack-query`, the report adapters, the editor, lint and format plugins |
+
 ## Packages and entry points
 
 - **`@qatjs/core`** is the runtime. The compiler imports these of its entry points from the syntax

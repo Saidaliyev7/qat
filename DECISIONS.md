@@ -7637,3 +7637,29 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     expressions, `e.type > 'm'`); the review found most of its router defects in such lines. Making
     them plain and leaving the bytes to the minifier is a rewrite with its own measurements, for
     the owner to schedule.
+- **D327 (2026-11-13) — What 1.0 promises: stable and experimental pieces; the dev server's doors; the compiler's walk.**
+  - **Stability** (owner: the surface is wider than one maintainer can hold to a 1.0 promise).
+    Stable: the core, the `.qx` language and its compiler, the router, load, store, form, head,
+    and the `qatjs` command's init, dev, check, compress, preview and test. Experimental (works,
+    tested, may change in a minor): render modes, federation and the bridges, collaboration, the
+    vault until its audit, qat/ui, the devtools, migrate, policy, vitals, the adapters and the
+    editor tools. docs/README.md says so; the upgrade ledger's promise is for the stable set.
+  - **`qatjs dev` answered any site.** Its answers carried `access-control-allow-origin: *`
+    (written for a federation remote loaded by its shell), and it served every file of the
+    project, `.env` among them: a page open in the developer's browser read the project's secrets
+    and sources from it. Now a dot file is never served (`.well-known` excepted), an answer is
+    allowed across origins only to this machine's own pages (localhost, 127.0.0.1, [::1], or the
+    host the request names), the HMR socket refuses another site's page, and `--count` takes its
+    counters from this machine's pages only. (D325 closed `/@deps/..%2F`; this is the same door's
+    other side.)
+  - **The compiler's walk.** A settled tree is laid out flat (each node, its parent, where its
+    subtree ends) and each node keeps its child list under a symbol: a pass is a loop. The repo's
+    266 components compile in 230 ms where they took 265 (0.86 ms a file). The profile after it
+    is flat — the transforms 19%, oxc's parse 19%, the printer 11%, control flow 8% — so the next
+    gain is not a hot spot but fewer passes, which is the intermediate form below.
+  - **Not done, and why:** an intermediate form between the tree and the printer (one path for
+    `.qx` and `.tsx`, fewer passes, a compile with no module-level state) and a Rust port after
+    it. Both are rewrites of 12,500 lines that 1,968 tests pin today; neither is a fix, and at
+    0.86 ms a file neither is what a user waits for (`qatjs dev` starts in ~20 ms, `compress` on
+    the shop takes 0.23 s). They are worth doing when a measured project is slow, with that
+    project as the benchmark.
