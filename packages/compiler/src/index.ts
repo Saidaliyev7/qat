@@ -126,7 +126,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
 
   const program = parsed.program
   lowerControlFlow(program, source, file, tsx, early)
-  settle()
+  settle(program)
   const info = analyze(program)
   const facts = bundleFacts(program)
   // the printer copies from the source with <style> blanked (block tags and modifiers only occur

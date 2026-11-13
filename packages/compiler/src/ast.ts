@@ -44,10 +44,40 @@ const SKIP = new Set(['type', 'start', 'end', 'range', 'loc', 'parent'])
 // While a compile's tree is settled (parsed, control flow lowered: nothing replaces a node after
 // that), each node's child list is computed once and reused by every later walk; a compile walks
 // its program a dozen times.
-let settled: WeakMap<Node, Node[]> | null = null
-/** the tree is final from here on; `unsettle()` when the compile is done */
-export const settle = () => void (settled = new WeakMap())
-export const unsettle = () => void (settled = null)
+// (kept on the node itself, under a symbol — no `for…in` sees it — where a WeakMap's lookup was a
+// tenth of a compile)
+const KIDS = Symbol()
+let settled = false
+// A settled tree is also laid out flat, in the order a depth-first walk visits it: each node, its
+// parent, and where its subtree ends. A walk over it is then a loop — no recursion, no child list
+// — and skipping a subtree is a jump. (A walk was a quarter of a compile: the dozen passes each
+// recursed through the whole program.) A node's place in the layout is kept on it, under a symbol.
+const AT = Symbol()
+let flat: Node[] = []
+let flatParent: (Node | null)[] = []
+let flatEnd: number[] = []
+/** the tree under `root` is final from here on; `unsettle()` when the compile is done */
+export const settle = (root?: Node) => {
+  settled = true
+  flat = []
+  flatParent = []
+  flatEnd = []
+  if (root) layout(root, null)
+}
+function layout(n: Node, parent: Node | null) {
+  const at = flat.length
+  ;(n as any)[AT] = at
+  flat.push(n)
+  flatParent.push(parent)
+  flatEnd.push(0)
+  const kids = childNodes(n)
+  for (let i = 0; i < kids.length; i++) layout(kids[i], n)
+  flatEnd[at] = flat.length
+}
+export const unsettle = () => {
+  settled = false
+  flat = flatParent = flatEnd = [] as any
+}
 
 /**
  * child nodes of `n`, in source order. The fields of a node type come in a fixed order, and that
@@ -55,8 +85,10 @@ export const unsettle = () => void (settled = null)
  * compiler's hottest path: 40% of a component's compile before this).
  */
 export function childNodes(n: Node): Node[] {
-  const hit = settled?.get(n)
-  if (hit) return hit
+  if (settled) {
+    const hit = (n as any)[KIDS]
+    if (hit) return hit
+  }
   const out: Node[] = []
   let ordered = true
   let last = -1
@@ -78,13 +110,24 @@ export function childNodes(n: Node): Node[] {
     }
   }
   if (!ordered) out.sort((a, b) => a.start - b.start || a.end - b.end)
-  settled?.set(n, out)
+  if (settled) (n as any)[KIDS] = out
   return out
 }
 
 /** depth-first walk; return false from `enter` to skip a subtree */
 export function walk(n: Node, enter: (n: Node, parent: Node | null) => boolean | void, parent: Node | null = null) {
   if (enter(n, parent) === false) return
+  // (a node of the settled tree: its subtree is a range of the flat layout)
+  const at: number | undefined = settled ? (n as any)[AT] : undefined
+  if (at !== undefined && flat[at] === n) {
+    // (the layout is read through locals: a nested compile — none today — could not swap it mid-walk)
+    const nodes = flat
+    const up = flatParent
+    const ends = flatEnd
+    const end = ends[at]
+    for (let i = at + 1; i < end; ) i = enter(nodes[i], up[i]) === false ? ends[i] : i + 1
+    return
+  }
   const kids = childNodes(n)
   for (let i = 0; i < kids.length; i++) walk(kids[i], enter, n)
 }
