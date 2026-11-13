@@ -1,6 +1,5 @@
 /* The input family's theme (qat/ui, from the design). Yours to edit. */
 .ui-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 15px; }
-.ui-field-label { font-size: 15px; font-weight: 500; display: flex; gap: 4px; color: var(--text); }
 .ui-required { color: var(--text-2); }
 .ui-field-help, .ui-field-error { font-size: 13px; color: var(--text-2); display: flex; gap: 6px; align-items: flex-start; }
 .ui-field-error { color: var(--danger); }

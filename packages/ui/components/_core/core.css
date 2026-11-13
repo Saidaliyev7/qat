@@ -22,3 +22,7 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* a field's label: the input family's, a checkbox group's legend, a slider's (in the core: a
+   component added alone — `qatjs add checkbox` — has it, and `qatjs check` finds it) */
+.ui-field-label { font-size: 15px; font-weight: 500; display: flex; gap: 4px; color: var(--text); }
