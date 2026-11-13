@@ -14,6 +14,14 @@ const type = (el: HTMLInputElement, v: string) => {
 }
 
 describe('form()', () => {
+  it('dev: a pattern the browser cannot compile is said, with the field’s name', () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const f = form({ phone: { pattern: '[+0-9 ()-]{7,}' }, ok: { pattern: '[+0-9 \\(\\)\\-]{7,}' } })
+    root(() => (f.field('phone')(input()), f.field('ok')(input())))
+    expect(said).toHaveBeenCalledTimes(1)
+    expect(String(said.mock.calls[0][0])).toContain('the pattern of "phone" is not valid')
+    said.mockRestore()
+  })
   it('a field that leaves the page no longer keeps the form invalid', async () => {
     const f = form({ name: {}, extra: { required: true } })
     const a = input()

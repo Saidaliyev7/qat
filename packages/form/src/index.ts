@@ -128,6 +128,14 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       const box = el.type === 'checkbox'
       if (rule.type && el.localName == 'input' && !el.getAttribute('type')) (el as HTMLInputElement).type = rule.type
       el.name ||= name
+      // (dev, 0 B in a build: a pattern the browser cannot compile is ignored by it — the field is
+      // then valid whatever is typed, and only the console says so, in the browser's own words)
+      if (import.meta.env?.DEV && rule.pattern !== undefined)
+        try {
+          new RegExp(`^(?:${rule.pattern instanceof RegExp ? rule.pattern.source : rule.pattern})$`, 'v')
+        } catch (e) {
+          console.error(`@qatjs/form: the pattern of "${name}" is not valid, so the browser ignores it (a pattern is compiled with the v flag: in a class, escape ( ) [ ] { } / - |): ${(e as Error).message}`)
+        }
       for (const a of ATTRS) {
         const v = rule[a]
         if (v !== undefined && v !== false) el.setAttribute(a.toLowerCase(), v instanceof RegExp ? v.source : v === true ? '' : String(v))
