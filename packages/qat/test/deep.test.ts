@@ -110,6 +110,23 @@ describe('deep', () => {
     a.push(5, 6)
     expect(has).toEqual([true, false, true])
   })
+  it('a Map or Set value that is an array is that array when iterated, not a copy', () => {
+    const m = deep(new Map<string, number[]>([['a', [1]]]))
+    for (const v of m.values()) v.push(2)
+    expect(m.get('a')).toEqual([1, 2])
+    const s = deep(new Set<number[]>([[1]]))
+    for (const v of s) expect(s.has(v)).toBe(true)
+    for (const v of s.keys()) expect(s.has(v)).toBe(true)
+    // (pairs stay pairs: a Map's own iterator and entries(), a Set's entries())
+    expect([...m][0][0]).toBe('a')
+    expect([...m.entries()][0][1]).toBe(m.get('a'))
+    const [x, y] = [...s.entries()][0]
+    expect(x).toBe(y)
+    const seen: number[] = []
+    effect(() => void seen.push([...m.keys()].length))
+    m.set('b', [])
+    expect(seen).toEqual([1, 2])
+  })
   it('does not proxy class instances, Date, WeakMap, functions, DOM-like objects', () => {
     const d = new Date()
     const w = new WeakMap()

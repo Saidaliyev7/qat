@@ -59,16 +59,15 @@ const methods: Record<PropertyKey, (this: Coll, ...a: any[]) => unknown> = {
 }
 
 // iteration: keys/values/entries/[Symbol.iterator] track the key set and yield deep values
+// (each a generator: the key set is tracked as the iteration starts)
 for (const kind of ['keys', 'values', 'entries', Symbol.iterator] as const)
-  methods[kind] = function () {
-    return iterate(this, kind)
+  methods[kind] = function* () {
+    const t = raw(this)
+    track(t, KEYS)
+    // (a [key, value] pair where the iterator is the collection's `entries` — a Map's own is; a
+    // value that is itself an array is that array, deep, never a copy of it)
+    for (const v of t[kind]()) yield t[kind] == t.entries ? (v as unknown[]).map(deep) : deep(v)
   }
-
-function* iterate(p: Coll, kind: 'keys' | 'values' | 'entries' | typeof Symbol.iterator) {
-  const t = raw(p)
-  track(t, KEYS)
-  for (const v of t[kind]()) yield Array.isArray(v) ? v.map(deep) : deep(v)
-}
 
 useCollections({
   get(t: Coll, key) {
