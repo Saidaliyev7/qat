@@ -6,9 +6,10 @@ import { navigate, query } from '@qatjs/router'
 import Button from '../ui/button/button.qx'
 import { Field, Form } from '../ui/form/form.qx'
 import { api } from '../lib/api.ts'
-import { session } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 
 export default function Login() {
+  const { session } = useStores()
   const next = query('next', '/account')
   let problem = state('')
   let f = form({

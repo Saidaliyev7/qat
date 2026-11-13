@@ -4,10 +4,11 @@ import Skeleton from '../ui/skeleton/skeleton.qx'
 import Button from '../ui/button/button.qx'
 import { api } from '../lib/api.ts'
 import { CATEGORIES } from '../lib/data.ts'
-import { session } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 import ProductCard from '../parts/product-card.qx'
 
 export default function Home() {
+  const { session } = useStores()
   let sale = load(({ signal }) => api.products({ sale: true, size: 4, sort: 'rating' }, signal), { key: ['home', 'sale'], stale: 60_000 })
   let fresh = load(({ signal }) => api.products({ size: 4, sort: 'new' }, signal), { key: ['home', 'new'], stale: 60_000 })
   let recent = load(({ signal }) => api.byIds(session.recent.slice(0, 4), signal))

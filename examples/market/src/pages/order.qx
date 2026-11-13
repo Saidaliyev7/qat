@@ -9,10 +9,11 @@ import { Confirm } from '../ui/dialog/dialog.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import { toast } from '../ui/toast/toast.qx'
 import { money } from '../lib/data.ts'
-import { session } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 import { TONES, placed } from './orders.qx'
 
 export default function OrderPage() {
+  const { session } = useStores()
   const p = params()
   let order = derived(session.orders.find((o) => o.id === p.id))
   let asking = state(false)

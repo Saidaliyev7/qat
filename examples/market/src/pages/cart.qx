@@ -8,10 +8,11 @@ import { Confirm } from '../ui/dialog/dialog.qx'
 import { toast } from '../ui/toast/toast.qx'
 import { api } from '../lib/api.ts'
 import { money } from '../lib/data.ts'
-import { cart, deliveryOf } from '../lib/stores.ts'
+import { deliveryOf, useStores } from '../lib/stores.ts'
 import CartLines from '../parts/cart-lines.qx'
 
 export default function Cart() {
+  const { cart } = useStores()
   let code = state('')
   let problem = state('')
   let checking = state(false)

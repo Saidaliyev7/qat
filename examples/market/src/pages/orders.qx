@@ -7,12 +7,13 @@ import { Select } from '../ui/select/select.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import type { Order } from '../lib/api.ts'
 import { money } from '../lib/data.ts'
-import { session } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 
 export const TONES = { Processing: 'info', Shipped: 'warning', Delivered: 'success', Cancelled: 'neutral' } as const
 export const placed = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)}`
 
 export default function Orders() {
+  const { session } = useStores()
   const status = query('status', '')
   let shown = derived(session.orders.filter((o) => !status() || o.status === status()))
   return (

@@ -3,10 +3,11 @@ import { Head } from '@qatjs/head'
 import Skeleton from '../ui/skeleton/skeleton.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import { api } from '../lib/api.ts'
-import { wishlist } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 import ProductCard from '../parts/product-card.qx'
 
 export default function Wishlist() {
+  const { wishlist } = useStores()
   let saved = load(({ signal }) => api.byIds(wishlist.ids, signal))
   return (
     <Head><title>{`Wishlist (${wishlist.ids.length}) · Market`}</title></Head>

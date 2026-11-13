@@ -7674,3 +7674,47 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     0.86 ms a file neither is what a user waits for (`qatjs dev` starts in ~20 ms, `compress` on
     the shop takes 0.23 s). They are worth doing when a measured project is slow, with that
     project as the benchmark.
+- **D328 (2026-11-13) — examples/market: a shop written on Qat to find what an app finds; what it found.**
+  - **The app** (owner: write something big on it, with qat/ui and data). 240 products from a seed,
+    an API in the page that answers late and can fail, and: a catalog whose search, category,
+    brands, price range, stock, sale, sort and page are all in the URL (`query()`); products with
+    variants, reviews loaded when their tab opens and related products; a persisted cart with
+    coupons, as a page and as a side sheet; a three-step checkout behind a sign-in (`guard`), with
+    fields that come and go and a backend that refuses a phone number or a line; orders with
+    cancel and undo; an account; a wishlist; a dark theme. Twenty qat/ui components, added by
+    `qatjs add`. The front page, the catalog and the product page are rendered on the server and
+    resumed; the stores are made per app instance (`store.scoped`, provided by the frame), as
+    QX-SERVER-GLOBAL asks. `packages/toolchain/test/market.test.ts` builds it, serves it from its
+    own server entry and uses it in Chrome, from the catalog to a placed order.
+  - **What it found, each fixed with its test:**
+    - **The compiler:** `derived({ … })`, `watch({ … })` and `invariant({ … })` of an object
+      literal were written as an arrow whose body is a block — no value with one property, a
+      program that does not parse with two, reported as "not supported in .qx files" at 1:1.
+    - **The compiler:** a write to a store's field in a handler written beside the JSX
+      (`const open = () => (cart.open = true)`) assigned the store's own read-only field — a
+      TypeError — where the same line inside the JSX wrote the value. A write through an imported
+      name, or through a constant a call gave (`const { cart } = useStores()`), goes to its value
+      wherever it is written. **Reads are as they were** (D307: a closure beside the JSX reads the
+      signal, `cart.coupon()`): making them values too changed five qat/ui components' output
+      against their `.tsx`, and is the owner's to decide.
+    - **The compiler:** `ref(x)` of a plain name that may hold a signal (`query()`, an import) is
+      the signal itself; it was an error, and inside JSX there was no way to pass one.
+    - **`@qatjs/load`:** a keyed load resumed while its value was still streaming spent its
+      resumed run on its *next* key: the catalog's second page fetched nothing and showed none.
+    - **`@qatjs/resume`:** a branch of an element, a string and a component
+      (`<span/> <Badge/>`) made the component's element again and threw NotFoundError: the string
+      is made after the component, so the element behind the text that waits is claimed across
+      it (+31 B, raised for the fix).
+    - **The server router:** a load that failed into its catch page answered 500 whatever the
+      error; it answers with the error's own status when it has one (a missing product: 404).
+    - **qat/ui:** Checkbox, RadioGroup and Slider use `.ui-field-label`, which only the input
+      family's stylesheet defined: added alone they had an unstyled label and failed
+      `qatjs check`. The rule is the core's.
+    - **`@qatjs/form`:** a `pattern` the browser cannot compile (it uses the `v` flag) is ignored
+      by it — the field is valid whatever is typed. In dev it is said, with the field's name.
+  - **Seen, not changed:**
+    - `{if (routes.pending)}` is always true (a signal not called, a router is not a store):
+      nothing says so.
+    - a server build ships the whole core to every route (+4.2 kB on the shop's pages): compress
+      says so in its report.
+    - the server answers 200 for a path of a client-rendered `*` route.

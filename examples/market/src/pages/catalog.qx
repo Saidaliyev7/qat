@@ -14,7 +14,7 @@ import EmptyState from '../ui/empty/empty.qx'
 import Badge from '../ui/badge/badge.qx'
 import { api, type Query } from '../lib/api.ts'
 import { BRANDS, CATEGORIES, money } from '../lib/data.ts'
-import { prefs } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 import ProductCard from '../parts/product-card.qx'
 
 const SORTS = [
@@ -27,6 +27,7 @@ const SORTS = [
 const MAX = 400
 
 export default function Catalog() {
+  const { prefs } = useStores()
   const q = query('q', '')
   const category = query('category', '')
   const brands = query('brands', '')

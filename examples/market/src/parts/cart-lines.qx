@@ -3,9 +3,10 @@
 import Button from '../ui/button/button.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import { money } from '../lib/data.ts'
-import { cart } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 
 export default function CartLines({ compact = false }: { compact?: boolean }) {
+  const { cart } = useStores()
   return (
     {if (cart.lines.length === 0)}
       <EmptyState title="Your cart is empty" action={<a href="/catalog" on:click={() => (cart.open = false)}>Browse the catalog</a>}>Add something you like and it will wait here.</EmptyState>

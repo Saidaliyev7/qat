@@ -757,9 +757,15 @@ importers:
       '@qatjs/load':
         specifier: workspace:*
         version: link:../../packages/load
+      '@qatjs/resume':
+        specifier: workspace:*
+        version: link:../../packages/resume
       '@qatjs/router':
         specifier: workspace:*
         version: link:../../packages/router
+      '@qatjs/server':
+        specifier: workspace:*
+        version: link:../../packages/server
       '@qatjs/store':
         specifier: workspace:*
         version: link:../../packages/store

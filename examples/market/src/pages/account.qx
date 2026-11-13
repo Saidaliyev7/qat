@@ -4,9 +4,10 @@ import { navigate } from '@qatjs/router'
 import Button from '../ui/button/button.qx'
 import { Avatar } from '../ui/avatar/avatar.qx'
 import { money } from '../lib/data.ts'
-import { session, wishlist } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 
 export default function Account() {
+  const { session, wishlist } = useStores()
   let spent = derived(session.orders.filter((o) => o.status !== 'Cancelled').reduce((n, o) => n + o.total, 0))
   const out = () => {
     session.logout()

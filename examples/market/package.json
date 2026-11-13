@@ -16,7 +16,9 @@
     "@qatjs/form": "workspace:*",
     "@qatjs/store": "workspace:*",
     "@qatjs/head": "workspace:*",
-    "@qatjs/ui": "workspace:*"
+    "@qatjs/ui": "workspace:*",
+    "@qatjs/server": "workspace:*",
+    "@qatjs/resume": "workspace:*"
   },
   "devDependencies": {
     "@qatjs/toolchain": "workspace:*"

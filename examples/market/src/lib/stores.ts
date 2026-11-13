@@ -1,5 +1,8 @@
 // What the shop remembers: the cart, the wishlist, the session, the orders placed and the page's
-// preferences — each a store kept in localStorage.
+// preferences — each a store kept in localStorage. They are made per app instance (the frame
+// provides them, a page injects them): on a server, one module-level store would be every
+// visitor's (QX-SERVER-GLOBAL).
+import { inject, provide } from '@qatjs/core'
 import { store } from '@qatjs/store'
 import { toast } from '../ui/toast/toast.qx'
 import type { Order, OrderLine } from './api.ts'
@@ -15,7 +18,7 @@ export interface Coupon {
 
 const key = (l: Pick<OrderLine, 'id' | 'color' | 'size'>) => `${l.id}|${l.color}|${l.size}`
 
-export const cart = store({
+const makeCart = () => store.scoped({
   name: 'market-cart',
   persist: 'local',
   state: { lines: [] as OrderLine[], coupon: null as Coupon | null, open: false },
@@ -52,7 +55,7 @@ export const cart = store({
 /** delivery: free over 100 ₼ or with FREESHIP */
 export const deliveryOf = (method: string, subtotal: number, coupon: Coupon | null) => (coupon?.code === 'FREESHIP' || subtotal >= 100 || !subtotal ? 0 : method === 'express' ? 9.9 : method === 'pickup' ? 0 : 4.5)
 
-export const wishlist = store({
+const makeWishlist = () => store.scoped({
   name: 'market-wishlist',
   persist: 'local',
   state: { ids: [] as number[] },
@@ -65,7 +68,7 @@ export const wishlist = store({
   },
 })
 
-export const session = store({
+const makeSession = () => store.scoped({
   name: 'market-session',
   persist: 'local',
   state: { user: null as { email: string; name: string; token: string } | null, orders: [] as Order[], recent: [] as number[], address: null as Order['address'] | null },
@@ -87,4 +90,13 @@ export const session = store({
   },
 })
 
-export const prefs = store({ name: 'market-prefs', persist: 'local', state: { theme: '' as '' | 'light' | 'dark', view: 'grid' as 'grid' | 'list' } })
+const makePrefs = () => store.scoped({ name: 'market-prefs', persist: 'local', state: { theme: '' as '' | 'light' | 'dark', view: 'grid' as 'grid' | 'list' } })
+
+const STORES = Symbol('market.stores')
+const make = () => ({ cart: makeCart(), wishlist: makeWishlist(), session: makeSession(), prefs: makePrefs() })
+export type Stores = ReturnType<typeof make>
+/** the frame's: the shop's stores, for everything below it */
+export const provideStores = (): Stores => provide(STORES, make())
+/** a page's or a part's: the stores the frame provided */
+export const useStores = (): Stores => inject<Stores>(STORES)
+

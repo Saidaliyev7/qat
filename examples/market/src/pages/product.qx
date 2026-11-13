@@ -14,10 +14,11 @@ import { Progress } from '../ui/progress/progress.qx'
 import { toast } from '../ui/toast/toast.qx'
 import { api } from '../lib/api.ts'
 import { CATEGORIES, money, tile, type Product } from '../lib/data.ts'
-import { cart, session, wishlist } from '../lib/stores.ts'
+import { useStores } from '../lib/stores.ts'
 import ProductCard, { initialsOf } from '../parts/product-card.qx'
 
 export default function ProductPage({ data }: { data: Product }) {
+  const { cart, session, wishlist } = useStores()
   let color = state(data.colors[0] ?? '')
   let size = state(data.sizes[0] ?? '')
   let qty = state<number | null>(1)

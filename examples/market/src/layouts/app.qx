@@ -12,10 +12,11 @@ import { Toaster } from '../ui/toast/toast.qx'
 import { Avatar } from '../ui/avatar/avatar.qx'
 import { api, net } from '../lib/api.ts'
 import { money } from '../lib/data.ts'
-import { cart, prefs, session } from '../lib/stores.ts'
+import { provideStores } from '../lib/stores.ts'
 import CartLines from '../parts/cart-lines.qx'
 
 export default function App() {
+  const { cart, prefs, session } = provideStores()
   let term = state('')
   let hits = load(({ signal }) => api.suggest(term, signal))
   let flaky = state(net.flaky)

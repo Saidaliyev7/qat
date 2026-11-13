@@ -14,7 +14,7 @@ import EmptyState from '../ui/empty/empty.qx'
 import { toast } from '../ui/toast/toast.qx'
 import { api } from '../lib/api.ts'
 import { money } from '../lib/data.ts'
-import { cart, deliveryOf, session } from '../lib/stores.ts'
+import { deliveryOf, useStores } from '../lib/stores.ts'
 
 const STEPS = ['Address', 'Delivery and payment', 'Review']
 const METHODS = [
@@ -24,6 +24,7 @@ const METHODS = [
 ]
 
 export default function Checkout() {
+  const { cart, session } = useStores()
   let step = state(0)
   let method = state('standard')
   let pay = state('card')
