@@ -96,6 +96,20 @@ describe('deep', () => {
     o.x = 1
     expect(has()).toBe(true)
   })
+  it('`in` follows a key added or deleted with the value undefined, and an array\'s length', () => {
+    const o = deep<Record<string, unknown>>({})
+    const seen: boolean[] = []
+    effect(() => void seen.push('x' in o))
+    o.x = undefined
+    delete o.x
+    expect(seen).toEqual([false, true, false])
+    const a = deep([1, 2, 3])
+    const has: boolean[] = []
+    effect(() => void has.push(2 in a))
+    a.length = 1
+    a.push(5, 6)
+    expect(has).toEqual([true, false, true])
+  })
   it('does not proxy class instances, Date, WeakMap, functions, DOM-like objects', () => {
     const d = new Date()
     const w = new WeakMap()

@@ -81,13 +81,15 @@ const objects: ProxyHandler<any> = {
   },
   deleteProperty(t, key) {
     const had = own(t, key)
-    const ok = Reflect.deleteProperty(t, key)
+    const ok = delete t[key]
     had && batch(() => (touch(t, key), touch(t, KEYS)))
     return ok
   },
+  // (`key in x` is a question about the key set, as iteration is: a key added or deleted with the
+  // value `undefined` changes its answer and no value)
   has(t, key) {
-    typeof key === 'symbol' || track(t, key, t[key])
-    return Reflect.has(t, key)
+    typeof key === 'symbol' || (Array.isArray(t) ? track(t, 'length', t.length) : track(t, KEYS))
+    return key in t
   },
   ownKeys(t) {
     Array.isArray(t) ? track(t, 'length', t.length) : track(t, KEYS)
