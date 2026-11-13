@@ -1305,40 +1305,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       /* shallow: nothing */
     } else if (isCollection(right)) ctx.sideEffectImports.add(ENTRY.collections)
     const op = par.operator as string
-    // an assignment is an expression: where its value is used (`a = b = 0`, `if ((x = next()) > 0)`,
-    // `f((x += 2))`), the value is the state's after the write — `set` returns nothing. A plain `=`
-    // reads it untracked: an effect that assigns does not come to depend on what it wrote.
-    const used = valueUsed(par)
-    const after = !used ? '' : op === '=' ? `, ${ctx.use(ENTRY.core, 'untrack')}(${x}))` : `, ${x}())`
-    const open = used ? '(' : ''
     p.replace(par, (pr) => {
       const v = pr.print(right)
-      if (op === '=') return [gen(`${open}${x}.set(`, par.start), ...wrap(v), gen(')' + after, par.end)]
-      if (op === '||=' || op === '&&=' || op === '??=') return [gen(`${x}() ${op.slice(0, -1)} ${open}${x}.set(`, par.start), ...wrap(v), gen(')' + after, par.end)]
-      return [gen(`${open}${x}.set(${x}() ${op.slice(0, -1)} (`, par.start), ...v, gen('))' + after, par.end)]
+      if (op === '=') return [gen(`${x}.set(`, par.start), ...wrap(v), gen(')', par.end)]
+      if (op === '||=' || op === '&&=' || op === '??=') return [gen(`${x}() ${op.slice(0, -1)} ${x}.set(`, par.start), ...wrap(v), gen(')', par.end)]
+      return [gen(`${x}.set(${x}() ${op.slice(0, -1)} (`, par.start), ...v, gen('))', par.end)]
     })
-  }
-
-  /**
-   * Whether the value of the assignment `n` is used. Not used: a statement, a `for`'s update, `void`,
-   * a comma's operand but the last, and what a function hands back — the whole body of an arrow
-   * function, a `return`'s argument (`() => (open = false)`, `if (done) return (open = false)`, the
-   * handler idiom: such a function returns nothing, as `.tsx`'s `x.set(v)` does). An operand of `&&`,
-   * `||`, `??` or a branch of `?:` is used where that expression is (`open && (active = 0)` as a
-   * statement is not).
-   */
-  function valueUsed(n: Node): boolean {
-    let child = n
-    let up = p.parentOf(n)
-    while (up?.type === 'ParenthesizedExpression') (child = up), (up = p.parentOf(up))
-    if (!up) return false
-    if (up.type === 'ExpressionStatement') return false
-    if ((up.type === 'ArrowFunctionExpression' && up.body === child) || up.type === 'ReturnStatement') return false
-    if (up.type === 'ForStatement' && (up.update === child || up.init === child)) return false
-    if (up.type === 'UnaryExpression' && up.operator === 'void') return false
-    if (up.type === 'SequenceExpression') return up.expressions[up.expressions.length - 1] === child && valueUsed(up)
-    if (up.type === 'LogicalExpression' || (up.type === 'ConditionalExpression' && up.test !== child)) return valueUsed(up)
-    return true
   }
 
   // ---------------------------------------------------------------- props: preludes, Comp.props

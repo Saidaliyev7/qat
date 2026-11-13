@@ -18,7 +18,7 @@ const task = (f: () => void) => {
 /** run `fn`, collecting its writes instead of applying them */
 const collect = (fn: () => void): [Sig, unknown][] => {
   const q: [Sig, unknown][] = []
-  const prev = setWriter((s, v) => void q.push([s, v]))
+  const prev = setWriter((s, v) => (q.push([s, v]), v))
   try {
     fn()
   } finally {

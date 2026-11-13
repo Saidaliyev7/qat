@@ -7,8 +7,8 @@ import type {} from './flags' // (the unit flags' declarations)
 
 export type Dispose = () => void
 export type Signal<T> = (() => T) & {
-  /** Replace the value. Observers are notified when `!Object.is(old, value)`. */
-  set(value: T): void
+  /** Replace the value; returns it (an assignment's value). Observers are notified when `!Object.is(old, value)`. */
+  set(value: T): T
   /** Replace the value with `fn(current)`. */
   update(fn: (value: T) => T): void
   /** the tag `u()` looks for (types only: lets `u()` tell a signal from any zero-argument function) */
@@ -127,9 +127,7 @@ function markAll(s: Sig) {
 }
 
 /** @internal write a raw node and notify; `defer()` swaps in a writer that queues (setWriter) */
-export let writeNode = (s: Sig, v: unknown) => {
-  if (!Object.is(s._value, v)) (s._value = v), notify(s)
-}
+export let writeNode = (s: Sig, v: unknown): unknown => (Object.is(s._value, v) || ((s._value = v), notify(s)), v)
 /** @internal replace the writer; returns the previous one */
 export const setWriter = (w: typeof writeNode): typeof writeNode => {
   const prev = writeNode
@@ -294,7 +292,7 @@ export function signal<T>(initial: T): Signal<T> {
     if (Listener) link(node)
     return node._value
   }) as Signal<T>
-  s.set = (v) => writeNode(node, v)
+  s.set = (v) => writeNode(node, v) as T
   s.update = (fn) => writeNode(node, fn(node._value))
   ;(s as any)[SIG] = node
   return s
