@@ -1,0 +1,18 @@
+@import './ui/theme/fonts.css';
+@import './ui/theme/tokens.css';
+/* Market: qat/ui's theme and the shop's own layout. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 1.5; }
+a { color: inherit; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 var(--space-8); letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 0 0 var(--space-12); }
+.wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-24) var(--space-24) var(--space-64); }
+.muted { color: var(--text-2); }
+.row { display: flex; align-items: center; gap: var(--space-12); flex-wrap: wrap; }
+.push { margin-left: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-16); }
+.price { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.was { color: var(--text-2); text-decoration: line-through; font-weight: 400; margin-left: var(--space-8); }
+.tile { width: 100%; aspect-ratio: 4 / 3; display: grid; place-items: center; color: rgb(0 0 0 / 55%); font-weight: 600; font-size: 28px; letter-spacing: 0.04em; border-radius: var(--radius-control); }
+.alert { padding: var(--space-12) var(--space-16); border: 1px solid var(--danger); background: var(--danger-soft); border-radius: var(--radius-control); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: var(--space-16); }

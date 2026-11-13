@@ -1,0 +1,130 @@
+// A product: its picture, price and stock, the variant (a colour, a size where there is one), a
+// quantity, "Add to cart"; then its details, reviews (loaded when their tab opens) and what goes
+// with it. The route loads the product; an id that does not exist is the route's catch page.
+import { Head } from '@qatjs/head'
+import Breadcrumb from '../ui/breadcrumb/breadcrumb.qx'
+import Button from '../ui/button/button.qx'
+import Badge from '../ui/badge/badge.qx'
+import Tabs from '../ui/tabs/tabs.qx'
+import Skeleton from '../ui/skeleton/skeleton.qx'
+import { RadioGroup } from '../ui/checkbox/checkbox.qx'
+import { NumberField } from '../ui/input/input.qx'
+import { Rating } from '../ui/slider/slider.qx'
+import { Progress } from '../ui/progress/progress.qx'
+import { toast } from '../ui/toast/toast.qx'
+import { api } from '../lib/api.ts'
+import { CATEGORIES, money, tile, type Product } from '../lib/data.ts'
+import { cart, session, wishlist } from '../lib/stores.ts'
+import ProductCard, { initialsOf } from '../parts/product-card.qx'
+
+export default function ProductPage({ data }: { data: Product }) {
+  let color = state(data.colors[0] ?? '')
+  let size = state(data.sizes[0] ?? '')
+  let qty = state<number | null>(1)
+  let tab = state('details')
+  let reviews = load(({ signal }) => (tab === 'reviews' ? api.reviews(data.id, signal) : Promise.resolve(null)), { key: () => ['reviews', data.id, tab === 'reviews'] })
+  let related = load(({ signal }) => api.related(data.id, signal), { key: () => ['related', data.id] })
+  let saved = derived(wishlist.ids.includes(data.id))
+  let inCart = derived(cart.lines.filter((l) => l.id === data.id).reduce((n, l) => n + l.qty, 0))
+  let left = derived(Math.max(0, data.stock - inCart))
+  let category = derived(CATEGORIES.find((c) => c.id === data.category))
+  let spread = derived([5, 4, 3, 2, 1].map((s) => ({ stars: s, n: (reviews.data ?? []).filter((r) => r.stars === s).length })))
+
+  mount(() => session.seen(data.id))
+  const add = () => {
+    const n = Math.min(qty ?? 1, left)
+    if (n < 1) return
+    cart.add(data, n, color, size)
+    toast({ title: `${n} × ${data.title} added to your cart`, kind: 'success', action: { label: 'View cart', run: () => (cart.open = true) } })
+    qty = 1
+  }
+
+  return (
+    <Head>
+      <title>{`${data.title} · Market`}</title>
+      <meta name="description" content={data.description} />
+    </Head>
+    <main class="wrap">
+      <Breadcrumb items={[{ label: 'Market', href: '/' }, { label: 'Catalog', href: '/catalog' }, { label: category?.label ?? '', href: `/catalog?category=${data.category}` }, { label: data.title }]} />
+      <div class="product">
+        <div class="tile big" style:background={tile(data)} aria-hidden="true">{initialsOf(data.title)}</div>
+        <div class="buy">
+          <p class="muted brand">{data.brand}</p>
+          <h1 id="title">{data.title}</h1>
+          <p class="row">
+            <Rating label="Rating" value={data.rating} half disabled />
+            <span class="muted">{`${data.rating.toFixed(1)} · ${data.reviews} reviews`}</span>
+          </p>
+          <p class="price big-price">{money(data.price)}{if (data.was)}<span class="was">{money(data.was)}</span> <Badge tone="danger">{`−${Math.round((1 - data.price / data.was) * 100)}%`}</Badge>{/if}</p>
+          <p id="stock">
+            {if (data.stock === 0)}<Badge tone="neutral">Sold out</Badge>
+            {else if (left === 0)}<Badge tone="warning">All of them are in your cart</Badge>
+            {else if (data.stock < 5)}<Badge tone="warning">{`Only ${data.stock} left`}</Badge>
+            {else}<Badge tone="success">In stock</Badge>{/if}
+          </p>
+          {if (data.colors.length > 1)}
+            <RadioGroup label="Colour" variant="card" value={color} options={data.colors.map((c) => ({ value: c, label: c }))} on:update:value={(v) => (color = v)} />
+          {/if}
+          {if (data.sizes.length)}
+            <RadioGroup label="Size" variant="card" value={size} options={data.sizes.map((s) => ({ value: s, label: s }))} on:update:value={(v) => (size = v)} />
+          {/if}
+          <div class="row add">
+            <div class="qty"><NumberField label="Quantity" min={1} max={Math.max(1, left)} value={qty} disabled={left === 0} on:update:value={(v) => (qty = v)} /></div>
+            <Button variant="primary" size="lg" disabled={left === 0} on:click={add}>{left === 0 ? 'Sold out' : 'Add to cart'}</Button>
+            <Button variant="secondary" size="lg" on:click={() => wishlist.toggle(data)}>{saved ? 'Saved ♥' : 'Save'}</Button>
+          </div>
+          {if (inCart > 0)}<p class="muted" id="in-cart">{`${inCart} in your cart`}</p>{/if}
+        </div>
+      </div>
+
+      <Tabs label="About this product" items={[{ id: 'details', label: 'Details' }, { id: 'reviews', label: 'Reviews', count: data.reviews }, { id: 'delivery', label: 'Delivery' }]} value={tab} on:update:value={(v) => (tab = v)}>
+        {(id) =>
+          id === 'details' ? (
+            <div class="panel"><p>{data.description}</p><dl class="facts"><dt>Brand</dt><dd>{data.brand}</dd><dt>Category</dt><dd>{category?.label}</dd><dt>Colours</dt><dd>{data.colors.join(', ')}</dd></dl></div>
+          ) : id === 'reviews' ? (
+            <div class="panel" id="reviews">
+              {if (reviews.loading || (!reviews.data && !reviews.error))}<Skeleton lines={4} avatar />
+              {else if (reviews.error)}<p class="alert" role="alert">{(reviews.error as Error).message} <Button size="sm" on:click={() => reviews.reload()}>Try again</Button></p>
+              {else if ((reviews.data ?? []).length === 0)}<p class="muted">No reviews yet.</p>
+              {else}
+                <div class="spread">{for (const s of spread)}<Progress key={s.stars} label={`${s.stars} stars`} value={s.n} max={Math.max(1, (reviews.data ?? []).length)} showValue />{/for}</div>
+                <ul class="reviews">
+                  {for (const r of reviews.data ?? [])}
+                    <li key={r.id}><strong>{r.author}</strong> <span aria-label={`${r.stars} of 5`}>{'★'.repeat(r.stars)}</span> <span class="muted">{r.date}</span><p>{r.text}</p></li>
+                  {/for}
+                </ul>
+              {/if}
+            </div>
+          ) : (
+            <div class="panel"><p>Standard delivery in 2–3 days for 4.50 ₼, express tomorrow for 9.90 ₼, or collect it free. Free delivery over 100 ₼. Returns within 30 days.</p></div>
+          )
+        }
+      </Tabs>
+
+      <section class="more" aria-labelledby="related">
+        <h2 id="related">Goes with it</h2>
+        {if (related.loading)}<div class="grid">{for (const i of [1, 2, 3, 4])}<Skeleton key={i} lines={3} />{/for}</div>
+        {else}<div class="grid">{for (const p of related.data ?? [])}<ProductCard key={p.id} product={p} />{/for}</div>{/if}
+      </section>
+    </main>
+  )
+}
+
+<style>
+.product { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-32); margin: var(--space-24) 0 var(--space-32); }
+.big { font-size: 64px; border-radius: var(--radius-panel); }
+.buy { display: grid; gap: var(--space-12); align-content: start; }
+.buy p { margin: 0; }
+.brand { text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; }
+.big-price { font-size: 24px; }
+.add { align-items: flex-end; }
+.qty { width: 120px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4) var(--space-16); margin: var(--space-12) 0 0; }
+.facts dt { color: var(--text-2); }
+.facts dd { margin: 0; }
+.spread { display: grid; gap: var(--space-8); max-width: 360px; margin-bottom: var(--space-16); }
+.reviews { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-12); }
+.reviews p { margin: var(--space-4) 0 0; }
+.more { margin-top: var(--space-32); }
+@media (max-width: 800px) { .product { grid-template-columns: 1fr; } }
+</style>

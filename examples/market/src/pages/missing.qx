@@ -1,0 +1,13 @@
+// A route whose load failed: what went wrong, "Try again", and a way out.
+import Button from '../ui/button/button.qx'
+import EmptyState from '../ui/empty/empty.qx'
+
+export default function Missing({ error, retry }: { error: Error & { status?: number }; retry: () => void }) {
+  return (
+    <main class="wrap">
+      <EmptyState title={error.status === 404 ? 'We could not find that product' : 'This page did not load'} action={<Button on:click={retry}>Try again</Button>}>
+        <span id="why">{error.message}</span> <a href="/catalog">Back to the catalog</a>
+      </EmptyState>
+    </main>
+  )
+}

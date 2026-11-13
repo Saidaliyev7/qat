@@ -1,0 +1,114 @@
+// The catalog: search, a category, brands, a price range, "in stock" and "on sale", a sort order and
+// the page — every one of them in the URL (query()), so a link shows the same list; the products
+// come from the API for what the URL says, twelve a page.
+import { Head } from '@qatjs/head'
+import { query } from '@qatjs/router'
+import Breadcrumb from '../ui/breadcrumb/breadcrumb.qx'
+import Button from '../ui/button/button.qx'
+import { Select } from '../ui/select/select.qx'
+import { Checkbox, RadioGroup } from '../ui/checkbox/checkbox.qx'
+import { RangeSlider } from '../ui/slider/slider.qx'
+import Pagination from '../ui/pagination/pagination.qx'
+import Skeleton from '../ui/skeleton/skeleton.qx'
+import EmptyState from '../ui/empty/empty.qx'
+import Badge from '../ui/badge/badge.qx'
+import { api, type Query } from '../lib/api.ts'
+import { BRANDS, CATEGORIES, money } from '../lib/data.ts'
+import { prefs } from '../lib/stores.ts'
+import ProductCard from '../parts/product-card.qx'
+
+const SORTS = [
+  { value: 'featured', label: 'Featured' },
+  { value: 'price-asc', label: 'Price, low to high' },
+  { value: 'price-desc', label: 'Price, high to low' },
+  { value: 'rating', label: 'Best rated' },
+  { value: 'new', label: 'Newest' },
+]
+const MAX = 400
+
+export default function Catalog() {
+  const q = query('q', '')
+  const category = query('category', '')
+  const brands = query('brands', '')
+  const min = query('min', 0)
+  const max = query('max', MAX)
+  const stock = query('stock', '')
+  const sale = query('sale', '')
+  const sort = query('sort', 'featured')
+  const pageNo = query('page', 1)
+
+  let chosen = derived(brands() ? brands().split(',') : [])
+  let filters = derived<Query>({ q: q(), category: category(), brands: chosen, min: min(), max: max(), inStock: !!stock(), sale: !!sale(), sort: sort() as Query['sort'], page: pageNo() })
+  let list = load(({ signal }) => api.products(filters, signal), { key: () => ['catalog', filters] })
+  let active = derived([q() && `“${q()}”`, category() && CATEGORIES.find((c) => c.id === category())?.label, ...chosen, (min() > 0 || max() < MAX) && `${money(min())} – ${money(max())}`, stock() && 'In stock', sale() && 'On sale'].filter(Boolean) as string[])
+
+  /** a filter changed: back to the first page */
+  const set = (s: { set(v: any): void }, v: unknown) => (pageNo.set(1), s.set(v))
+  const toggleBrand = (b: string, on: boolean) => set(ref(brands), (on ? [...chosen, b] : chosen.filter((x) => x !== b)).join(','))
+  const clear = () => (q.set(''), category.set(''), brands.set(''), min.set(0), max.set(MAX), stock.set(''), sale.set(''), pageNo.set(1))
+
+  return (
+    <Head><title>{`${category() ? CATEGORIES.find((c) => c.id === category())?.label + ' · ' : ''}Catalog · Market`}</title></Head>
+    <main class="wrap">
+      <Breadcrumb items={[{ label: 'Market', href: '/' }, { label: 'Catalog' }]} />
+      <div class="head row">
+        <div>
+          <h1>Catalog</h1>
+          <p class="muted" id="count" aria-live="polite">{list.loading ? 'Loading…' : `${list.data?.total ?? 0} products`}</p>
+        </div>
+        <span class="push row">
+          <Select label="Sort" size="sm" value={sort()} options={SORTS} on:update:value={(v) => set(ref(sort), v)} />
+          <Button size="sm" variant="secondary" on:click={() => (prefs.view = prefs.view === 'grid' ? 'list' : 'grid')}>{prefs.view === 'grid' ? 'Show as list' : 'Show as grid'}</Button>
+        </span>
+      </div>
+      <div class="cols">
+        <aside class="filters panel" aria-label="Filters">
+          <RadioGroup label="Category" value={category() || 'all'} options={[{ value: 'all', label: 'Everything' }, ...CATEGORIES.map((c) => ({ value: c.id, label: `${c.label} (${list.data?.facets.categories[c.id] ?? 0})` }))]} on:update:value={(v) => set(ref(category), v === 'all' ? '' : v)} />
+          <fieldset class="brands">
+            <legend>Brand</legend>
+            {for (const b of BRANDS)}
+              <Checkbox key={b} label={`${b} (${list.data?.facets.brands[b] ?? 0})`} checked={chosen.includes(b)} on:update:checked={(v) => toggleBrand(b, v)} />
+            {/for}
+          </fieldset>
+          <RangeSlider label="Price" min={0} max={MAX} step={10} ticks={5} value={[min(), max()]} text={(v) => money(v)} on:update:value={(v) => (set(ref(min), v[0]), max.set(v[1]))} />
+          <Checkbox label="In stock only" checked={!!stock()} on:update:checked={(v) => set(ref(stock), v ? '1' : '')} />
+          <Checkbox label="On sale" checked={!!sale()} on:update:checked={(v) => set(ref(sale), v ? '1' : '')} />
+        </aside>
+        <section class="results" aria-label="Products">
+          {if (active.length)}
+            <p class="row chips">
+              {for (const a of active)}<Badge key={a}>{a}</Badge>{/for}
+              <Button size="sm" variant="tertiary" on:click={clear}>Clear filters</Button>
+            </p>
+          {/if}
+          {if (list.error)}
+            <p class="alert" role="alert">{(list.error as Error).message} <Button size="sm" on:click={() => list.reload()}>Try again</Button></p>
+          {else if (list.loading && !list.data)}
+            <div class="grid">{for (const i of [1, 2, 3, 4, 5, 6, 7, 8])}<Skeleton key={i} lines={3} />{/for}</div>
+          {else if ((list.data?.items.length ?? 0) === 0)}
+            <EmptyState title="Nothing matches" action={<Button on:click={clear}>Clear filters</Button>}>Try fewer filters, or another word.</EmptyState>
+          {else}
+            <div class="grid" class:list={prefs.view === 'list'} class:stale={list.loading} id="products">
+              {for (const p of list.data?.items ?? [])}<ProductCard key={p.id} product={p} />{/for}
+            </div>
+            <div class="pager"><Pagination label="Pages" pages={list.data?.pages ?? 1} page={pageNo()} on:update:page={(n) => (pageNo.set(n), scrollTo(0, 0))} /></div>
+          {/if}
+        </section>
+      </div>
+    </main>
+  )
+}
+
+<style>
+.head { align-items: flex-end; margin: var(--space-16) 0; }
+.cols { display: grid; grid-template-columns: 260px 1fr; gap: var(--space-24); align-items: start; }
+.filters { display: grid; gap: var(--space-24); position: sticky; top: var(--space-16); }
+.brands { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-8); }
+.brands legend { font-weight: 500; padding: 0; margin-bottom: var(--space-8); }
+.chips { margin: 0 0 var(--space-16); }
+.results { min-width: 0; }
+.grid.list { grid-template-columns: 1fr; }
+.grid.stale { opacity: 0.55; transition: opacity var(--motion-base); }
+.pager { margin-top: var(--space-24); display: flex; justify-content: center; }
+@media (max-width: 800px) { .cols { grid-template-columns: 1fr; } .filters { position: static; } }
+</style>

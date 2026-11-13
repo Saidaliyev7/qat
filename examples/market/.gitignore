@@ -1,0 +1,13 @@
+node_modules
+dist
+env.d.ts
+glob.d.ts
+remotes.d.ts
+src/routes.d.ts
+qat.profile.json
+.env.local
+.env.*.local
+src/ui
+.qat
+i18n.d.ts
+policy.d.ts

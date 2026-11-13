@@ -743,6 +743,34 @@ importers:
         specifier: 8.3.4
         version: 8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.105.2)(sass@1.105.2)(yaml@2.9.1)
 
+  examples/market:
+    dependencies:
+      '@qatjs/core':
+        specifier: workspace:*
+        version: link:../../packages/qat
+      '@qatjs/form':
+        specifier: workspace:*
+        version: link:../../packages/form
+      '@qatjs/head':
+        specifier: workspace:*
+        version: link:../../packages/head
+      '@qatjs/load':
+        specifier: workspace:*
+        version: link:../../packages/load
+      '@qatjs/router':
+        specifier: workspace:*
+        version: link:../../packages/router
+      '@qatjs/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      '@qatjs/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+    devDependencies:
+      '@qatjs/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+
   examples/playground:
     devDependencies:
       '@playwright/test':

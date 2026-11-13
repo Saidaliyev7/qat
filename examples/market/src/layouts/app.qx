@@ -1,0 +1,95 @@
+// The shop's frame: the top bar (search with suggestions, the cart, the account), the page below it
+// with a progress bar while a navigation loads, the cart as a side sheet, the toasts, and a footer
+// with the page's switches (the theme; a backend that fails every third call).
+import { navigate } from '@qatjs/router'
+import routes from '../routes.js'
+import { type NavItem, TopBar } from '../ui/shell/shell.qx'
+import Button from '../ui/button/button.qx'
+import { SearchField } from '../ui/input/input.qx'
+import { Checkbox } from '../ui/checkbox/checkbox.qx'
+import { Dialog } from '../ui/dialog/dialog.qx'
+import { Toaster } from '../ui/toast/toast.qx'
+import { Avatar } from '../ui/avatar/avatar.qx'
+import { api, net } from '../lib/api.ts'
+import { money } from '../lib/data.ts'
+import { cart, prefs, session } from '../lib/stores.ts'
+import CartLines from '../parts/cart-lines.qx'
+
+export default function App() {
+  let term = state('')
+  let hits = load(({ signal }) => api.suggest(term, signal))
+  let flaky = state(net.flaky)
+  effect(() => void (net.flaky = flaky))
+  effect(() => {
+    if (prefs.theme) document.documentElement.dataset.theme = prefs.theme
+  })
+  const search = (e: Event) => {
+    e.preventDefault()
+    const q = term
+    term = ''
+    navigate(`/catalog?q=${encodeURIComponent(q)}`)
+  }
+  const nav: NavItem[] = [
+    { label: 'Catalog', href: '/catalog' },
+    { label: 'Sale', href: '/catalog?sale=1' },
+    { label: 'Orders', href: '/orders' },
+  ]
+  return (
+    <div class="shell">
+      <TopBar brand={<strong class="brand">Market</strong>} brandHref="/" nav={nav} label="Shop">
+        <form class="find" role="search" on:submit={search}>
+          <SearchField label="Search products" placeholder="Search products" value={term} on:update:value={(v) => (term = v)} />
+          {if (term.trim().length > 1)}
+            <ul class="suggest" aria-label="Suggestions">
+              {if (hits.loading)}<li class="muted">Searching…</li>{/if}
+              {for (const p of hits.data ?? [])}
+                <li key={p.id}><a href={`/product/${p.id}`} on:click={() => (term = '')}>{p.title} <span class="muted">{money(p.price)}</span></a></li>
+              {/for}
+              {if (!hits.loading && !hits.error && (hits.data ?? []).length === 0)}<li class="muted">Nothing found</li>{/if}
+              {if (hits.error)}<li class="muted">Search is not answering</li>{/if}
+            </ul>
+          {/if}
+        </form>
+        <Button size="sm" variant="secondary" on:click={() => (cart.open = true)}>{`Cart (${cart.count})`}</Button>
+        {if (session.user)}
+          <a class="who" href="/account" aria-label="Your account"><Avatar name={session.user?.name ?? ''} size={32} /></a>
+        {else}
+          <a class="signin" href="/login">Sign in</a>
+        {/if}
+      </TopBar>
+      {if (routes.pending())}<div class="loading" role="progressbar" aria-label="Loading the page"></div>{/if}
+      <qat-outlet />
+      <footer class="foot">
+        <span class="muted">Market, an example shop built on Qat.</span>
+        <span class="row">
+          <Checkbox label="Dark theme" checked={prefs.theme === 'dark'} on:update:checked={(v) => (prefs.theme = v ? 'dark' : 'light')} />
+          <Checkbox label="Flaky network" checked={flaky} on:update:checked={(v) => (flaky = v)} />
+        </span>
+      </footer>
+      <Dialog open={cart.open} title={`Your cart (${cart.count})`} variant="side" on:update:open={(v) => (cart.open = v)} actions={
+        <span class="row">
+          <Button variant="tertiary" on:click={() => (cart.open = false)}>Keep shopping</Button>
+          <Button variant="primary" disabled={cart.count === 0} on:click={() => { cart.open = false; navigate('/cart') }}>View cart</Button>
+        </span>
+      }>
+        <CartLines compact />
+      </Dialog>
+      <Toaster />
+    </div>
+  )
+}
+
+<style>
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+.brand { font-size: 18px; letter-spacing: -0.01em; }
+.find { position: relative; flex: 1; max-width: 420px; }
+.suggest { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: var(--space-4); list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-overlay); box-shadow: var(--shadow); }
+.suggest li { padding: 0; }
+.suggest a, .suggest .muted { display: flex; justify-content: space-between; gap: var(--space-12); padding: var(--space-8) var(--space-12); text-decoration: none; border-radius: var(--radius-control); }
+.suggest a:hover { background: var(--surface-2); }
+.who { display: inline-flex; border-radius: 50%; }
+.signin { text-decoration: none; font-weight: 500; }
+.loading { height: 2px; background: var(--accent); animation: slide 1s linear infinite; transform-origin: left; }
+@keyframes slide { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.foot { margin-top: auto; border-top: 1px solid var(--line); padding: var(--space-16) var(--space-24); display: flex; justify-content: space-between; align-items: center; gap: var(--space-16); flex-wrap: wrap; }
+</style>

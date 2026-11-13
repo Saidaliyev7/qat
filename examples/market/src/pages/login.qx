@@ -1,0 +1,48 @@
+// Sign in: an email and a password, checked by the API; a wrong password is the field's error. Then
+// back to where the visitor was going (?next=).
+import { Head } from '@qatjs/head'
+import { form } from '@qatjs/form'
+import { navigate, query } from '@qatjs/router'
+import Button from '../ui/button/button.qx'
+import { Field, Form } from '../ui/form/form.qx'
+import { api } from '../lib/api.ts'
+import { session } from '../lib/stores.ts'
+
+export default function Login() {
+  const next = query('next', '/account')
+  let problem = state('')
+  let f = form({
+    email: { type: 'email', required: true, message: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email address' } },
+    password: { type: 'password', required: true, minLength: 6, message: { valueMissing: 'Enter your password', tooShort: 'At least 6 characters' } },
+  })
+  const signIn = async (v: { email: string; password: string }) => {
+    problem = ''
+    try {
+      session.user = await api.login(v.email, v.password)
+      // (only a path of this site: never somewhere else's)
+      navigate(/^\/(?!\/)/.test(next()) ? next() : '/account', { replace: true })
+    } catch (x) {
+      const e = x as Error & { field?: string }
+      if (e.field === 'password') f.setError('password', e.message)
+      else problem = e.message
+    }
+  }
+  return (
+    <Head><title>Sign in · Market</title></Head>
+    <main class="wrap narrow">
+      <h1>Sign in</h1>
+      <p class="muted">Any email, and a password of six characters or more. (“wrong1” is refused.)</p>
+      {if (problem)}<p class="alert" role="alert">{problem}</p>{/if}
+      <Form of={f} submit={signIn} label="Sign in" class="login">
+        <Field name="email" label="Email" autocomplete="email" />
+        <Field name="password" label="Password" autocomplete="current-password" />
+        <Button type="submit" variant="primary" loading={f.submitting}>Sign in</Button>
+      </Form>
+    </main>
+  )
+}
+
+<style>
+.narrow { max-width: 420px; }
+:global(.login) { display: grid; gap: var(--space-16); margin-top: var(--space-16); }
+</style>

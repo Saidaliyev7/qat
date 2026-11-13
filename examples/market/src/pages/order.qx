@@ -1,0 +1,75 @@
+// One order: its lines and sums, where it goes, and "Cancel" while it is still processing — behind
+// a confirm, undone from the toast.
+import { Head } from '@qatjs/head'
+import { params } from '@qatjs/router'
+import Breadcrumb from '../ui/breadcrumb/breadcrumb.qx'
+import Button from '../ui/button/button.qx'
+import Badge from '../ui/badge/badge.qx'
+import { Confirm } from '../ui/dialog/dialog.qx'
+import EmptyState from '../ui/empty/empty.qx'
+import { toast } from '../ui/toast/toast.qx'
+import { money } from '../lib/data.ts'
+import { session } from '../lib/stores.ts'
+import { TONES, placed } from './orders.qx'
+
+export default function OrderPage() {
+  const p = params()
+  let order = derived(session.orders.find((o) => o.id === p.id))
+  let asking = state(false)
+  const cancel = () => {
+    const o = order
+    if (!o) return
+    session.cancel(o.id)
+    toast({ title: `Order ${o.id} cancelled`, kind: 'success', action: { label: 'Undo', run: () => (o.status = 'Processing') } })
+  }
+  return (
+    <Head><title>{`Order ${p.id} · Market`}</title></Head>
+    <main class="wrap">
+      <Breadcrumb items={[{ label: 'Market', href: '/' }, { label: 'Orders', href: '/orders' }, { label: p.id }]} />
+      {if (!order)}
+        <EmptyState title="We could not find that order" action={<a href="/orders">Your orders</a>}>It may belong to another account.</EmptyState>
+      {else}
+        <div class="row head">
+          <h1 id="order-id">{`Order ${order.id}`}</h1>
+          <span id="status"><Badge tone={TONES[order.status]}>{order.status}</Badge></span>
+          {if (order.status === 'Processing')}<span class="push"><Button variant="danger-tertiary" on:click={() => (asking = true)}>Cancel the order</Button></span>{/if}
+        </div>
+        <p class="muted">{`Placed ${placed(order.placed)}`}</p>
+        <div class="cols">
+          <section class="panel" aria-label="Items">
+            <ul class="lines">
+              {for (const l of order.lines)}
+                <li key={`${l.id}|${l.color}|${l.size}`}><a href={`/product/${l.id}`}>{l.title}</a><span class="muted">{[l.color, l.size].filter(Boolean).join(', ')}</span><span>{`${l.qty} × ${money(l.price)}`}</span><span class="price">{money(l.qty * l.price)}</span></li>
+              {/for}
+            </ul>
+          </section>
+          <aside class="panel" aria-label="Summary">
+            <dl class="sums">
+              <dt>Subtotal</dt><dd class="price">{money(order.subtotal)}</dd>
+              {if (order.discount > 0)}<dt>Discount</dt><dd class="price">{`−${money(order.discount)}`}</dd>{/if}
+              <dt>Delivery</dt><dd class="price">{order.delivery ? money(order.delivery) : 'Free'}</dd>
+              <dt class="total">Total</dt><dd class="price total" id="order-total">{money(order.total)}</dd>
+            </dl>
+            <h2>Goes to</h2>
+            <address>{order.address.name}<br />{order.address.line}, {order.address.city}<br />{order.address.phone}</address>
+          </aside>
+        </div>
+      {/if}
+      <Confirm open={asking} title="Cancel this order?" confirm="Cancel the order" cancel="Keep it" danger on:update:open={(v) => (asking = v)} on:confirm={cancel}>
+        You are refunded in full. You can undo this for a few seconds.
+      </Confirm>
+    </main>
+  )
+}
+
+<style>
+.head { margin-top: var(--space-16); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-24); align-items: start; margin-top: var(--space-16); }
+.lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-12); }
+.lines li { display: grid; grid-template-columns: 1fr auto auto auto; gap: var(--space-12); align-items: center; }
+.sums { display: grid; grid-template-columns: 1fr auto; gap: var(--space-8); margin: 0 0 var(--space-16); }
+.sums dd { margin: 0; text-align: right; }
+.total { font-size: 18px; border-top: 1px solid var(--line); padding-top: var(--space-8); }
+address { font-style: normal; }
+@media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+</style>

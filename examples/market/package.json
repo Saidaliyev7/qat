@@ -1,0 +1,25 @@
+{
+  "name": "market",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ui": "qatjs add button shell input select card badge avatar breadcrumb dialog toast form empty pagination skeleton tabs slider checkbox progress stepper table --qx --force",
+    "dev": "npm run ui && qatjs dev",
+    "build": "npm run ui && qatjs compress",
+    "preview": "qatjs preview",
+    "check": "qatjs check"
+  },
+  "dependencies": {
+    "@qatjs/core": "workspace:*",
+    "@qatjs/router": "workspace:*",
+    "@qatjs/load": "workspace:*",
+    "@qatjs/form": "workspace:*",
+    "@qatjs/store": "workspace:*",
+    "@qatjs/head": "workspace:*",
+    "@qatjs/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@qatjs/toolchain": "workspace:*"
+  },
+  "description": "A shop built on Qat end to end, from the docs and qat/ui: a catalog with search, filters and paging over a data API, product pages, a cart that persists, a checkout form, orders and an account \u2014 written to find what a real app finds (D328)."
+}

@@ -1,0 +1,83 @@
+// The cart: its lines, a coupon (checked by the API), the delivery it would cost, the total, and
+// the way to the checkout.
+import { Head } from '@qatjs/head'
+import Breadcrumb from '../ui/breadcrumb/breadcrumb.qx'
+import Button from '../ui/button/button.qx'
+import { TextField } from '../ui/input/input.qx'
+import { Confirm } from '../ui/dialog/dialog.qx'
+import { toast } from '../ui/toast/toast.qx'
+import { api } from '../lib/api.ts'
+import { money } from '../lib/data.ts'
+import { cart, deliveryOf } from '../lib/stores.ts'
+import CartLines from '../parts/cart-lines.qx'
+
+export default function Cart() {
+  let code = state('')
+  let problem = state('')
+  let checking = state(false)
+  let asking = state(false)
+  let delivery = derived(deliveryOf('standard', cart.subtotal, cart.coupon))
+  let total = derived(cart.subtotal - cart.discount + delivery)
+
+  const apply = async (e: Event) => {
+    e.preventDefault()
+    problem = ''
+    checking = true
+    try {
+      cart.coupon = await api.coupon(code)
+      code = ''
+      // (a handler beside the JSX reads a store's field as the signal it is: called)
+      toast({ title: `Coupon applied: ${cart.coupon()?.label}`, kind: 'success' })
+    } catch (x) {
+      problem = (x as Error).message
+    } finally {
+      checking = false
+    }
+  }
+
+  return (
+    <Head><title>{`Cart (${cart.count}) · Market`}</title></Head>
+    <main class="wrap">
+      <Breadcrumb items={[{ label: 'Market', href: '/' }, { label: 'Cart' }]} />
+      <h1>Your cart</h1>
+      <div class="cols">
+        <section class="panel" aria-label="Items"><CartLines /></section>
+        {if (cart.lines.length)}
+          <aside class="panel summary" aria-label="Summary">
+            <form class="coupon" on:submit={apply}>
+              <TextField label="Coupon" placeholder="WELCOME10" value={code} error={problem || undefined} on:update:value={(v) => (code = v)} />
+              <Button type="submit" loading={checking} disabled={!code.trim()}>Apply</Button>
+            </form>
+            {if (cart.coupon)}
+              <p class="row applied"><span id="coupon">{`${cart.coupon?.code}: ${cart.coupon?.label}`}</span><Button size="sm" variant="tertiary" on:click={() => (cart.coupon = null)}>Remove</Button></p>
+              {if ((cart.coupon?.min ?? 0) > cart.subtotal)}<p class="muted">{`Add ${money((cart.coupon?.min ?? 0) - cart.subtotal)} more to use it.`}</p>{/if}
+            {/if}
+            <dl class="sums">
+              <dt>Subtotal</dt><dd class="price">{money(cart.subtotal)}</dd>
+              {if (cart.discount > 0)}<dt>Discount</dt><dd class="price" id="discount">{`−${money(cart.discount)}`}</dd>{/if}
+              <dt>Delivery</dt><dd class="price">{delivery ? money(delivery) : 'Free'}</dd>
+              <dt class="total">Total</dt><dd class="price total" id="total">{money(total)}</dd>
+            </dl>
+            <a class="go" href="/checkout">Go to checkout</a>
+            <Button variant="danger-tertiary" on:click={() => (asking = true)}>Empty the cart</Button>
+          </aside>
+        {/if}
+      </div>
+      <Confirm open={asking} title="Empty the cart?" confirm="Empty it" danger on:update:open={(v) => (asking = v)} on:confirm={() => cart.clear()}>
+        Everything in it is removed, and the coupon with it.
+      </Confirm>
+    </main>
+  )
+}
+
+<style>
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-24); align-items: start; margin-top: var(--space-16); }
+.summary { display: grid; gap: var(--space-16); }
+.coupon { display: flex; gap: var(--space-8); align-items: flex-end; }
+.applied { margin: 0; justify-content: space-between; }
+.sums { display: grid; grid-template-columns: 1fr auto; gap: var(--space-8); margin: 0; }
+.sums dd { margin: 0; text-align: right; }
+.total { font-size: 18px; border-top: 1px solid var(--line); padding-top: var(--space-8); }
+.go { display: block; text-align: center; padding: var(--space-12); background: var(--accent); color: var(--on-accent); border-radius: var(--radius-control); text-decoration: none; font-weight: 600; }
+@media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+</style>
