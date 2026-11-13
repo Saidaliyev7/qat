@@ -109,7 +109,7 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       msg = typeof custom === 'string' && el.validity.customError ? custom : typeof m === 'string' ? m : m?.[flag as keyof typeof m] || el.validationMessage || 'invalid'
     }
     messages[name] = msg
-    el.setAttribute('aria-invalid', String(!!bad(name))) // a server error (setError) counts too
+    el.setAttribute('aria-invalid', '' + !!bad(name)) // a server error (setError) counts too
   }
 
   const self: Form<Schema> = {
@@ -135,7 +135,7 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       const read = () => ((el as HTMLInputElement).type === 'checkbox' ? (el as HTMLInputElement).checked : (el as HTMLInputElement).type === 'number' ? (el as HTMLInputElement).valueAsNumber : el.value)
       const onInput = () => {
         const v = read()
-        values[name] = typeof v === 'number' && isNaN(v) ? undefined : v
+        values[name] = v !== v ? undefined : v // (NaN, an empty number field: no value)
         forced[name] = ''
       }
       const onBlur = () => (touched[name] = true)
@@ -156,6 +156,8 @@ export function form(schema: any, options: { initial?: any } = {}): any {
         el.removeEventListener(type, onInput)
         el.removeEventListener('blur', onBlur)
         els.delete(name)
+        // (a field no longer on the page holds no error: it cannot keep the form invalid)
+        messages[name] = ''
       })
     },
     // (the handler is kept for the server: it runs there when the form is posted without JavaScript)

@@ -14,6 +14,20 @@ const type = (el: HTMLInputElement, v: string) => {
 }
 
 describe('form()', () => {
+  it('a field that leaves the page no longer keeps the form invalid', async () => {
+    const f = form({ name: {}, extra: { required: true } })
+    const a = input()
+    const b = input()
+    let dispose!: () => void
+    root(() => f.field('name')(a))
+    root((d) => ((dispose = d), f.field('extra')(b)))
+    expect(f.valid).toBe(false)
+    dispose()
+    expect(f.valid).toBe(true)
+    const handler = vi.fn()
+    await f.submit(handler)()
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
   it('sets the schema as native attributes', () => {
     const f = form({ email: { type: 'email', required: true, maxLength: 40 }, code: { pattern: /[A-Z]{3}/ } })
     const a = input()
