@@ -273,6 +273,9 @@ DATABASE_URL=postgres://… # not public: never reaches the browser
 const res = await fetch(`${import.meta.env.PUBLIC_API_URL}/users`)
 ```
 
+- The dev server never serves a dot file (`.env`, `.git`), and answers across origins only to
+  this machine's own pages (localhost, any port: a federation remote and its shell), so no other
+  site open in your browser reads the project through it.
 - Only `PUBLIC_` variables reach the browser, as `import.meta.env.NAME`. Reading another one in
   client code is a compile error (`QX-ENV-PRIVATE`), and so is a name that no `.env` file defines
   (`QX-ENV-UNKNOWN`). `env.d.ts` is written from the files (by `qatjs dev` and `qatjs check`), so

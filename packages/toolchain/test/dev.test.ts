@@ -85,6 +85,13 @@ describe('qatjs dev: serving', () => {
     expect((await get('/@modules/esm-lib/..%2F..%2F.env')).status).toBe(404)
     expect((await get('/@modules/esm-lib/index.js')).text).toContain('hello')
     expect((await get('/%E0%A4%A')).status).toBe(400)
+    // a dot file is never served, and only this machine's pages are answered across origins
+    expect((await get('/.env')).status).toBe(404)
+    expect((await get('/src/.hidden/x.js')).status).toBe(404)
+    const cors = async (origin: string) => (await fetch(server.url + '/src/util.js', { headers: { origin } })).headers.get('access-control-allow-origin')
+    expect(await cors('https://evil.example')).toBe(null)
+    expect(await cors('http://localhost:4001')).toBe('http://localhost:4001')
+    expect(await cors('http://127.0.0.1:9')).toBe('http://127.0.0.1:9')
     expect((await get('/src/util.js')).status).toBe(200)
   })
 

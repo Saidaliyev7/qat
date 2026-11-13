@@ -178,8 +178,16 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // (a malformed %-escape names no file: answered, where the throw ended the server)
       return res.writeHead(400, { 'content-type': 'text/plain' }).end('bad request')
     }
+    // CORS: a federation remote in dev is loaded from the shell's origin — another port of this
+    // machine. Any other site gets no permission: with `*`, a page open in the developer's browser
+    // read the project's sources and its .env from this server.
+    const from = local(req.headers.origin, req.headers.host ?? req.headers[':authority'])
+    if (from) res.setHeader('access-control-allow-origin', from), res.setHeader('vary', 'origin')
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
+    // a dot file of the project is never served (.env, .git, .qat): the server's secrets are not
+    // the page's (a proxied path, above, is the backend's own)
+    if (/(^|\/)\.(?!well-known(\/|$))/.test(path)) return notFound(res)
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await (await import('./live-server.js')).serveLive(root, req, res, `${scheme}://${req.headers.host ?? req.headers[':authority']}`))) return
     // the vault's server copy, server/vault.js — or the developer's own (13.2, D319)
@@ -385,6 +393,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const { WebSocketServer } = await import('ws')
   const wss = new WebSocketServer({ noServer: true })
   server.on('upgrade', (/** @type {any} */ req, /** @type {any} */ socket, /** @type {any} */ head) => {
+    // (the HMR socket is this machine's pages' too: another site's is refused)
+    if (req.headers.origin && !local(req.headers.origin, req.headers.host)) return socket.destroy()
     if (new URL(req.url, 'http://x').pathname === '/__qat/hmr') wss.handleUpgrade(req, socket, head, (c) => wss.emit('connection', c, req))
   })
   // @qatjs/core/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
@@ -489,14 +499,28 @@ function countComponents(/** @type {string} */ root) {
 }
 
 /**
+ * the origin a request may be answered to across origins, or '': this machine's own (localhost,
+ * 127.0.0.1, [::1], any port) and the host the request itself names (a phone on the LAN, `--host`)
+ */
+function local(/** @type {unknown} */ origin, /** @type {unknown} */ host) {
+  try {
+    const o = new URL(String(origin))
+    const name = o.hostname.replace(/^\[|\]$/g, '')
+    return name === 'localhost' || name.endsWith('.localhost') || name === '127.0.0.1' || name === '::1' || o.hostname === new URL('http://' + host).hostname ? o.origin : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
  * @param {any} res
  * @param {string} ext
  * @param {any} body
  * @param {boolean} [noCache]
  */
 function send200(res, ext, body, noCache) {
-  // (CORS: a federation remote in dev is loaded from the shell's origin)
-  res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': noCache || ext === '.js' ? 'no-cache' : 'max-age=0', 'access-control-allow-origin': '*' })
+  // (CORS is the handler's, by the request's origin)
+  res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': noCache || ext === '.js' ? 'no-cache' : 'max-age=0' })
   res.end(body)
 }
 const notFound = (/** @type {any} */ res) => res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')
