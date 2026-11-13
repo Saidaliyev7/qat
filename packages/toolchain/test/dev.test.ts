@@ -91,7 +91,8 @@ describe('qatjs dev: serving', () => {
     expect((await get('/src/.hidden/x.js')).status).toBe(404)
     const cors = async (origin: string) => (await fetch(server.url + '/src/util.js', { headers: { origin } })).headers.get('access-control-allow-origin')
     expect(await cors('https://evil.example')).toBe(null)
-    expect(await cors('http://localhost:4001')).toBe('http://localhost:4001')
+    const other = `http://localhost:${Number(new URL(server.url).port) + 1}`
+    expect(await cors(other)).toBe(other)
     expect(await cors('http://127.0.0.1:9')).toBe('http://127.0.0.1:9')
     expect((await get('/src/util.js')).status).toBe(200)
   })
