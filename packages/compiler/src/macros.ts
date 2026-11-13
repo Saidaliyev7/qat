@@ -1104,10 +1104,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     // `form(op, { initial: { email: draft.email } })` — is its value, as the closure rule passes a
     // state's; `u()` leaves anything that is not a signal as it is)
     else if (b && b.kind === 'import' && mayBeSignal(b) && setupLevel(id) && argLiteralMember(id, par)) wrapU(id, par)
-    // (D328: a write through an imported name — `cart.open = true`, `cart.n++` — goes to its value
+    // (D328: a write through an imported name, or a constant's — a store injected, `const { cart } =
+    // useStores()` — `cart.open = true`, `cart.n++` — goes to its value
     // wherever it is written. In a handler beside the JSX it was the store's own field that was
     // assigned, read-only: a TypeError, where the same line inside the JSX wrote the value)
-    else if (b && b.kind === 'import' && mayBeSignal(b) && memberWrite(id, par)) wrapU(id, par)
+    else if (b && (b.kind === 'import' || fromCall(b)) && mayBeSignal(b) && memberWrite(id, par)) wrapU(id, par)
     // lints on call arguments
     // the closure rule only bites in plain setup code: reactive positions and closures re-read anyway
     if (par?.type === 'CallExpression' && par.arguments.includes(id) && b?.role && ['state', 'derived', 'load'].includes(b.role.type) && !reactive(id) && setupLevel(par))
@@ -1157,9 +1158,16 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return false
   }
 
+  /** a constant a call gave — `const cart = inject(Cart)`, `const { cart } = useStores()` — may be a store; one read from a member or made in place is an object */
+  function fromCall(b: Binding) {
+    const init = b.kind === 'const' && (b.decl as Node | undefined)?.type === 'VariableDeclarator' ? (b.decl as Node).init : null
+    return !!init && unparenNode(init).type === 'CallExpression'
+  }
+
   /** `x.field = v`, `x.field += v`, `x.field++` (and deeper: `x.a.b = v`): `x` the root of what is written */
   function memberWrite(id: Node, par: Node | null) {
-    if (par?.type !== 'MemberExpression' || par.object !== id) return false
+    // (a named field: `x[i] = v` writes an array's element, never a store's field)
+    if (par?.type !== 'MemberExpression' || par.object !== id || par.computed) return false
     let node: Node = par
     for (let up = parent(node); up; node = up, up = parent(up)) {
       if (up.type === 'MemberExpression' && up.object === node) continue

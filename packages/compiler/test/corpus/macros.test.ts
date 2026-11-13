@@ -363,6 +363,14 @@ export default function A() {
     expect(code).toContain('const open = () => { u(cart).open = true; u(cart).n++; u(cart).a.b += 1 }')
     expect(code).toContain('const read = () => cart.open')
     expect(code).toContain('u(cart).open = false')
+    // (and through a constant a call gave: a store injected; an object made in place is written as it is)
+    const injected = out(`export default function A() {
+  const { cart } = useStores()
+  const plain = { n: 0 }
+  const open = () => { cart.open = true; plain.n = 1 }
+  return <p on:click={open}>x</p>
+}`)
+    expect(injected).toContain('const open = () => { u(cart).open = true; plain.n = 1 }')
   })
   it('runs: what the call receives is the value, not the signal', async () => {
     const m = await load({
