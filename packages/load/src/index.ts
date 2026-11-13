@@ -129,7 +129,8 @@ function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['re
       if (ctrl.signal.aborted) return
       e._pending = null
       const r: any = retry
-      if (attempt < (r?.count ?? r ?? 0)) setTimeout(() => run(e, fn, retry, attempt + 1, force), (r?.delay ?? 300) * 2 ** attempt)
+      // (a retry waits on this request's own signal: superseded or released meanwhile, it does not run)
+      if (attempt < (r?.count ?? r ?? 0)) setTimeout(() => ctrl.signal.aborted || run(e, fn, retry, attempt + 1, force), (r?.delay ?? 300) * 2 ** attempt)
       else batch(() => (e._error.set(x), e._loading.set(false)))
     },
   )
@@ -159,8 +160,8 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
   const release = () => {
     if (!held) return
     held._subs.delete(sub!)
-    // the last subscriber gone: an in-flight shared request is no longer wanted
-    if (!held._subs.size && held._pending) (held._ctrl?.abort(), (held._pending = null))
+    // the last subscriber gone: an in-flight shared request is no longer wanted, nor a retry that waits
+    if (!held._subs.size) (held._ctrl?.abort(), (held._pending = null))
     held = null
   }
   effect(() => {

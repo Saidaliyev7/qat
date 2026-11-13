@@ -10,6 +10,26 @@ const flush = async () => {
 afterEach(() => vi.useRealTimers())
 
 describe('createLoad', () => {
+  it('a retry that waits does not run once its load is disposed, or once a newer request superseded it', async () => {
+    vi.useFakeTimers()
+    let calls = 0
+    let r: any
+    const dispose = root((d) => {
+      r = createLoad(() => (calls++, Promise.reject(new Error('no'))), { retry: { count: 3, delay: 10 } })
+      return d
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls).toBe(1)
+    // (superseded during the backoff: the reload's request is the only one)
+    r.reload()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls).toBe(2)
+    await vi.advanceTimersByTimeAsync(10)
+    expect(calls).toBe(3)
+    dispose()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(calls).toBe(3)
+  })
   it('loading → data, and error as a value', async () => {
     let ok: any, bad: any
     const dispose = root((d) => {
