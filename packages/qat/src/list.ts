@@ -2,7 +2,7 @@
 // unit `list`: `{for}`, keyed reconciliation (`list.key`: item accessors; `list.index`: index accessors).
 import { type Content, clear, range, removeNodes, span, toNodes } from './content'
 import { lis } from './lis'
-import { Owner, dispose, getOwner, mountScope, onCleanup, renderEffect, signal, swapOwner, untrack } from './reactive'
+import { Owner, dispose, getOwner, handleError, mountScope, onCleanup, renderEffect, signal, swapOwner, untrack } from './reactive'
 import { R } from './renderer'
 
 /** A list row is its own owner: key, first/last node, and setters for item/index signals. */
@@ -44,9 +44,10 @@ export function list<T>(
   function create(item: T, k: unknown, idx: number): Row {
     const row = new Row(k)
     const prev = swapOwner(row)
+    let arg: unknown = item
+    let index: any
+    let r: any
     try {
-      let arg: unknown = item
-      let index: any
       if (__QAT_LIST_KEY__ && key) {
         const s = signal<unknown>(item)
         row.v = s.set
@@ -57,18 +58,21 @@ export function list<T>(
         row.i = s.set
         index = s
       }
-      const r = map(arg, index) as any
-      if (r && r.nodeType && r.nodeType !== 11) row.a = row.b = r
-      else {
-        // multi-node row: a marker start, all nodes in a fragment so they are siblings
-        const frag = R.fragment()
-        R.insert(frag, (row.a = R.comment()), null)
-        for (const x of toNodes(r)) R.insert(frag, x, null)
-        row.b = frag.lastChild!
-      }
-    } finally {
-      swapOwner(prev)
+      r = map(arg, index)
+    } catch (e) {
+      // a row that throws is an empty row (its marker alone), its error reported: the list goes on
+      handleError(e, row)
     }
+    // (still under the row: reactive content it returned is its own; nothing here throws)
+    if (r && r.nodeType && r.nodeType !== 11) row.a = row.b = r
+    else {
+      // multi-node row: a marker start, all nodes in a fragment so they are siblings
+      const frag = R.fragment()
+      R.insert(frag, (row.a = R.comment()), null)
+      for (const x of toNodes(r)) R.insert(frag, x, null)
+      row.b = frag.lastChild!
+    }
+    swapOwner(prev)
     return row
   }
 
@@ -87,7 +91,7 @@ export function list<T>(
   }
 
   renderEffect(() => {
-    const vals = Array.from(each() || [])
+    const vals = [...(each() || [])]
     const keys = __QAT_LIST_KEY__ && key ? vals.map(key) : vals
     untrack(() => mountScope(() => reconcile(vals, keys)))
   })
@@ -153,8 +157,8 @@ export function list<T>(
     if ((__QAT_LIST_KEY__ && key) || withIndex)
       for (let i = 0; i < n; i++) {
         const r = next[i]
-        r.v && r.v(items[i])
-        r.i && r.i(i)
+        r.v?.(items[i])
+        r.i?.(i)
       }
   }
 

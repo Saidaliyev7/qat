@@ -345,6 +345,51 @@ describe('branch', () => {
 
 describe('list', () => {
   const rowTpl = template('<li> </li>')
+  it('a row that throws is an empty row, its error reported; the list goes on updating', () => {
+    const items = signal([1, 2, 3])
+    const errors: unknown[] = []
+    onError((e) => errors.push((e as Error).message))
+    const ul = document.createElement('ul')
+    document.body.append(ul)
+    let fail = true
+    const dispose = render(
+      () =>
+        list(
+          () => items(),
+          (x: number) => {
+            if (x === 2 && fail) throw new Error('row 2')
+            const li = rowTpl() as Element
+            li.textContent = '' + x
+            return li
+          },
+        ),
+      ul,
+    )
+    expect([ul.textContent, errors]).toEqual(['13', ['row 2']])
+    items.set([1, 2, 3, 4])
+    expect(ul.textContent).toBe('134')
+    items.set([4, 3])
+    expect(ul.textContent).toBe('43')
+    fail = false
+    items.set([2, 4])
+    expect(ul.textContent).toBe('24')
+    expect(errors).toEqual(['row 2'])
+    dispose()
+    onError(() => {})
+  })
+  it('a row that throws inside {try} shows the catch branch', () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    render(
+      () =>
+        tryCatch(
+          () => list(() => [1, 2], (x: number) => { if (x === 2) throw new Error('bad'); return document.createTextNode('' + x) }),
+          (err) => document.createTextNode('caught ' + err().message),
+        ),
+      host,
+    )
+    expect(host.textContent).toBe('caught bad')
+  })
   function mount(items: () => readonly any[], key?: (x: any) => unknown) {
     const created = vi.fn()
     const disposed = vi.fn()
