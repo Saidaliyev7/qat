@@ -416,3 +416,23 @@ describe('selector', () => {
     })
   })
 })
+
+describe('dev: an effect that writes what it reads', () => {
+  it('is stopped with an error that says so, instead of running without end', () => {
+    const n = signal(0)
+    const errors: string[] = []
+    onError((e) => errors.push((e as Error).message))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const stop = effect(() => void n.set(n() + 1))
+    log.mockRestore()
+    onError(() => {})
+    expect(errors.some((m) => /keeps writing what it reads/.test(m))).toBe(true)
+    // (the graph is usable afterwards)
+    const a = signal(1)
+    const seen: number[] = []
+    effect(() => void seen.push(a()))
+    a.set(2)
+    expect(seen).toEqual([1, 2])
+    stop?.()
+  })
+})
