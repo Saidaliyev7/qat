@@ -56,4 +56,29 @@ describe('resume', () => {
     expect(root.querySelector('p')!.className).toBe('hot')
     await tick()
   })
+  it('a branch of an element, a space and a component: each server node claimed, none made again (the string is made after the component)', async () => {
+    const files = build({
+      'app.qx': `import Badge from './badge.qx'
+export default function App() {
+  let was = state(10)
+  return <p on:click={() => was++}>{String(was)}{if (was)}<span class="was">{String(was)}</span> <Badge>{\`-\${was}\`}</Badge>{/if}</p>
+}`,
+      'badge.qx': `export default function Badge(props) { return <b class="badge">{props.children}</b> }`,
+    })
+    const { html } = await serverRender(files.server)
+    const { root } = await resume(html, files.client, () => {
+      ;(globalThis as any).before = nodes(document.getElementById('app')!)
+    })
+    const kept = ((globalThis as any).before as Node[]).filter((n) => !(n.nodeType === 8 && (n as Comment).data === ','))
+    const after = nodes(root)
+    expect(after.length).toBe(kept.length)
+    after.forEach((n, i) => expect(n).toBe(kept[i]))
+    expect(root.querySelectorAll('.badge').length).toBe(1)
+    expect(root.textContent).toBe('1010 -10')
+    // (they work: the three places follow the state — by how much is this file's, each resume
+    // before it left its own click listener on the document)
+    root.querySelector('p')!.click()
+    const now = /^(\d+)\1 -\1$/.exec(root.textContent ?? '')?.[1]
+    expect(Number(now)).toBeGreaterThan(10)
+  })
 })
