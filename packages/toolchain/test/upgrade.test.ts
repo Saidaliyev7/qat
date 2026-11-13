@@ -61,7 +61,7 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
     expect([r.from, r.to, r.codemods]).toEqual(['0.9.0-rc.1', HEAD, ['0.9/check-json-envelope', '0.9/ui-copies', '0.9/ui-calendar-combobox-moved', '0.9/scoped-packages']])
     // (its copies are qat/ui's as of phase-9: today's, which import @qatjs/*; its own files move to @qatjs/*)
     const by = (c: string) => r.changed.filter((i: any) => i.codemod === c).map((i: any) => i.file)
-    expect(by('0.9/ui-copies')).toEqual(['src/ui/_core/core.ts', 'src/ui/badge/badge.qx', 'src/ui/button/button.qx', 'src/ui/card/card.qx', 'src/ui/empty/empty.qx', 'src/ui/form/form.qx', 'src/ui/input/input.qx', 'src/ui/shell/shell.qx', 'src/ui/tooltip/tooltip.qx'])
+    expect(by('0.9/ui-copies')).toEqual(['src/ui/_core/core.css', 'src/ui/_core/core.ts', 'src/ui/badge/badge.qx', 'src/ui/button/button.qx', 'src/ui/card/card.qx', 'src/ui/empty/empty.qx', 'src/ui/form/form.qx', 'src/ui/input/input.css', 'src/ui/input/input.qx', 'src/ui/shell/shell.qx', 'src/ui/tooltip/tooltip.qx'])
     expect(by('0.9/scoped-packages')).toEqual(['src/layouts/shell.qx', 'src/main.js', 'src/pages/404.qx', 'src/pages/cart.qx', 'src/pages/checkout.qx', 'src/pages/done.qx', 'src/pages/home.qx', 'src/pages/product.qx', 'src/pages/products.qx', 'src/routes.js', 'src/stores/cart.js', 'package.json', 'tsconfig.json', '.github/workflows/ci.yml'])
     expect(r.changed.at(-1)).toEqual({ file: 'package.json', codemod: 'versions', what: `@qatjs/core, @qatjs/router, @qatjs/head, @qatjs/store, @qatjs/form, @qatjs/ui, @qatjs/toolchain → ^${HEAD} (then install)` })
     expect(r.review).toEqual([])
@@ -82,11 +82,13 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
     const r = upgrade(dir)
     const lines = (items: any[]) => items.map((i) => `${i.file} [${i.codemod}] ${i.what}`)
     expect(lines(r.changed)).toEqual([
+      "src/ui/_core/core.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/_core/core.ts [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/badge/badge.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/date/date.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/date/date.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9)",
       "src/ui/date/days.ts [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
+      "src/ui/input/input.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/input/input.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/select/select.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/select/select.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
@@ -129,7 +131,7 @@ describe('qat upgrade: the parts', () => {
     const run = qat(['upgrade', '.', '--dry', '--json'], dir)
     expect(run.status).toBe(0)
     const r = JSON.parse(run.stdout)
-    expect([validate(r), r.dry, r.changed.length]).toEqual([[], true, 19])
+    expect([validate(r), r.dry, r.changed.length]).toEqual([[], true, 21])
     expect(snapshot(dir)).toEqual(before)
     expect(qat(['upgrade', '.', '--dry'], dir).stdout.split('\n')[0]).toBe(`qatjs upgrade 0.9.0-rc.1 → ${HEAD} (dry run: nothing written): 0.9/check-json-envelope, 0.9/ui-copies, 0.9/ui-calendar-combobox-moved, 0.9/scoped-packages`)
   })

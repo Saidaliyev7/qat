@@ -112,7 +112,7 @@ export default function ProductPage({ data }: { data: Product }) {
 }
 
 <style>
-.product { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-32); margin: var(--space-24) 0 var(--space-32); }
+.product { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-32); margin: var(--space-24) 0 var(--space-32); }
 .big { font-size: 64px; border-radius: var(--radius-panel); }
 .buy { display: grid; gap: var(--space-12); align-content: start; }
 .buy p { margin: 0; }

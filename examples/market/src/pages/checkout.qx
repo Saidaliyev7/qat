@@ -140,7 +140,7 @@ export default function Checkout() {
 }
 
 <style>
-.cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-24); align-items: start; margin-top: var(--space-24); }
+.cols { display: grid; grid-template-columns: 1fr 340px; gap: var(--space-24); align-items: start; margin-top: var(--space-24); }
 .step { display: grid; gap: var(--space-24); }
 :global(.fields) { display: grid; gap: var(--space-16); }
 .review { display: grid; grid-template-columns: auto 1fr; gap: var(--space-8) var(--space-16); margin: 0; }
