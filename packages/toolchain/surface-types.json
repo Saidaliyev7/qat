@@ -749,8 +749,16 @@
    "withLive": "{ <H extends (req: Request, ...a: any[]) => Response | Promise<Response>>(handler: H, hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }) => (req: Request, ...a: any[]) => Promise<Response> }"
   },
   "@qatjs/server/node": {
+   "MAX_BODY": "number",
+   "bodyOf": "{ (req: IncomingMessage, max: number) => Promise<Buffer<ArrayBufferLike> | null> }",
+   "fileUnder": "{ (dir: string, urlPath: string, path?: PlatformPath) => string | null }",
+   "hidden": "{ (urlPath: string) => boolean }",
+   "inside": "{ (dir: string, file: string, path?: PlatformPath) => boolean }",
    "listen": "{ (handler: Handler, port?: number, options?: { maxBody?: number | undefined; }) => Promise<{ server: Server<typeof IncomingMessage, typeof ServerResponse>; url: string; close: () => Promise<void>; }> }",
-   "serveStatic": "{ (dir: string, exclude?: (path: string) => boolean) => (request: Request) => Promise<Response | null> }"
+   "localOrigin": "{ (origin: unknown, host: unknown) => string }",
+   "pathOf": "{ (url: string | undefined) => string }",
+   "serveStatic": "{ (dir: string, exclude?: (path: string) => boolean) => (request: Request) => Promise<Response | null> }",
+   "servedAs": "{ (dir: string, file: string, path?: PlatformPath) => string }"
   },
   "@qatjs/server/resume": {
    "app": "{ <T>(r: T) => T }",

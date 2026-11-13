@@ -3,6 +3,7 @@
 // Events, and a WebSocket beside @qatjs/core/sync's relay); a server build's handler is wrapped with
 // `withLive`, so the server render reads a key in process. An app without the file has none.
 import { existsSync, statSync } from 'node:fs'
+import { MAX_BODY, bodyOf } from '@qatjs/server/node'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -26,13 +27,12 @@ export async function liveHub(/** @type {string} */ root) {
 export async function toRequest(/** @type {any} */ req, /** @type {string} */ origin) {
   const ctrl = new AbortController()
   req.on('close', () => ctrl.abort())
-  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await new Promise((ok) => {
-    /** @type {Buffer[]} */ const parts = []
-    req.on('data', (/** @type {Buffer} */ b) => parts.push(b)).on('end', () => ok(Buffer.concat(parts)))
-  })
+  // (a body within the limit, read as every server of Qat's reads one: larger is refused)
+  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await bodyOf(req, MAX_BODY)
+  if (body === null) throw Object.assign(new Error('Payload Too Large'), { status: 413 })
   /** @type {Record<string, string>} */ const headers = {}
   for (const [k, v] of Object.entries(req.headers)) if (!k.startsWith(':') && v != null) headers[k] = Array.isArray(v) ? v.join(', ') : String(v)
-  return new Request(origin + req.url, { method: req.method, headers, body, signal: ctrl.signal, ...(body ? { duplex: 'half' } : {}) })
+  return new Request(origin + req.url, { method: req.method, headers, body: /** @type {any} */ (body), signal: ctrl.signal, ...(body ? { duplex: 'half' } : {}) })
 }
 
 /** a fetch Response onto a Node response, streamed (a Server-Sent Events stream stays open) */

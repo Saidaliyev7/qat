@@ -734,8 +734,16 @@
    "withLive"
   ],
   "@qatjs/server/node": [
+   "MAX_BODY",
+   "bodyOf",
+   "fileUnder",
+   "hidden",
+   "inside",
    "listen",
-   "serveStatic"
+   "localOrigin",
+   "pathOf",
+   "serveStatic",
+   "servedAs"
   ],
   "@qatjs/server/resume": [
    "app",

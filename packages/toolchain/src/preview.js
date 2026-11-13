@@ -4,6 +4,7 @@
 // .wasm when the browser accepts it, as a static host does. A build made with --base is served
 // under it (read from its index.html): /shop/… are its files, / redirects there, the rest is a 404.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { pathOf } from '@qatjs/server/node'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -94,16 +95,10 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const env = JSON.parse(readFileSync(join(dir, 'env.json'), 'utf8'))
     runtimeNames = Object.entries(env).filter(([, v]) => /** @type {any} */ (v)?.source === 'runtime').map(([k]) => k)
   } catch {}
-  const server = createServer(async (req, res) => {
-    const pathname = new URL(req.url ?? '/', 'http://x').pathname
-    /** @type {string} */ let path
-    try {
-      path = decodeURIComponent(pathname)
-    } catch {
-      // (a malformed %-escape names no file — the throw ended the server: the path as written
-      // falls back to the page, whose router shows its '*' route)
-      path = pathname
-    }
+  const answer = async (/** @type {any} */ req, /** @type {any} */ res) => {
+    // (a malformed %-escape names no file: the path as written falls back to the page, whose
+    // router shows its '*' route)
+    let path = pathOf(req.url)
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await live.serveLive(root, req, res, `http://${req.headers.host}`))) return
     // the vault's server copy, server/vault.js (13.2, D319)
@@ -133,7 +128,16 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     }
     res.writeHead(status, headers)
     res.end(body)
-  })
+  }
+  // (a request that cannot be answered — a body past the limit, a hub that throws — is its status
+  // or a 500, never the end of the server)
+  const server = createServer((req, res) =>
+    answer(req, res).catch((e) => {
+      console.error(e)
+      res.headersSent || res.writeHead(e?.status ?? 500, { 'content-type': 'text/plain' })
+      res.end(e?.status ? e.message : 'internal error')
+    }),
+  )
   // (`host`: one address to bind and to name — tests use 127.0.0.1, since on Windows `localhost`
   // resolves to ::1 first; without it, every interface, named localhost)
   const relay = await syncRelay(root)

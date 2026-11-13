@@ -15,6 +15,7 @@ import { TransformError, createTransformer, diskCache, envPrelude, isModule } fr
 import { matchRoute, moduleSet, preloadHTML } from './preload.js'
 import { createCompilePool } from './compile-pool.js'
 import { fileOfURL, urlPathOf } from './paths.js'
+import { bodyOf, hidden, localOrigin, pathOf } from '@qatjs/server/node'
 import { matchesGlob, writeGlobTypes } from './glob.js'
 import { workerModule } from './workers.js'
 
@@ -171,24 +172,19 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (next !== true) return next ? res.writeHead(500).end(String(next)) : undefined
     }
     const url = new URL(req.url ?? '/', 'http://x')
-    /** @type {string} */ let path
-    try {
-      path = decodeURIComponent(url.pathname)
-    } catch {
-      // (a malformed %-escape names no file — the throw ended the server: the path as written
-      // falls back to the page, whose router shows its '*' route)
-      path = url.pathname
-    }
+    // (a malformed %-escape names no file: the path as written falls back to the page, whose
+    // router shows its '*' route)
+    const path = pathOf(req.url)
     // CORS: a federation remote in dev is loaded from the shell's origin — another port of this
     // machine. Any other site gets no permission: with `*`, a page open in the developer's browser
     // read the project's sources and its .env from this server.
-    const from = local(req.headers.origin, req.headers.host ?? req.headers[':authority'])
+    const from = localOrigin(req.headers.origin, req.headers.host ?? req.headers[':authority'])
     if (from) res.setHeader('access-control-allow-origin', from), res.setHeader('vary', 'origin')
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
     // a dot file of the project is never served (.env, .git, .qat): the server's secrets are not
     // the page's (a proxied path, above, is the backend's own)
-    if (/(^|\/)\.(?!well-known(\/|$))/.test(path)) return notFound(res)
+    if (hidden(path)) return notFound(res)
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await (await import('./live-server.js')).serveLive(root, req, res, `${scheme}://${req.headers.host ?? req.headers[':authority']}`))) return
     // the vault's server copy, server/vault.js — or the developer's own (13.2, D319)
@@ -237,9 +233,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (count && path === '/@qatjs/count' && req.method === 'POST') {
         // (this machine's pages only: the counters are written to the project's profile)
         if (req.headers.origin && !from) return res.writeHead(403).end()
-        let body = ''
-        for await (const chunk of req) body += chunk
-        addCounts(root, JSON.parse(body || '{}'))
+        const body = await bodyOf(req, 1 << 20)
+        if (!body) return res.writeHead(413).end()
+        addCounts(root, JSON.parse(String(body) || '{}'))
         res.writeHead(204).end()
         return
       }
@@ -331,8 +327,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     handler(req, res).catch((/** @type {any} */ e) => {
       // (a request the handler cannot answer is a 500, never the end of the dev server)
       console.error(e)
-      res.headersSent || res.writeHead(500, { 'content-type': 'text/plain' })
-      res.end('internal error')
+      // (its own status when it has one: a body past the limit is a 413)
+      res.headersSent || res.writeHead(e?.status ?? 500, { 'content-type': 'text/plain' })
+      res.end(e?.status ? e.message : 'internal error')
     })
   /** @type {any} */ const server = https ? createSecureServer({ ...(await devCertificate(root, https)), allowHTTP1: true }, safe) : createServer(safe)
   const scheme = https ? 'https' : 'http'
@@ -397,7 +394,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const wss = new WebSocketServer({ noServer: true })
   server.on('upgrade', (/** @type {any} */ req, /** @type {any} */ socket, /** @type {any} */ head) => {
     // (the HMR socket is this machine's pages' too: another site's is refused)
-    if (req.headers.origin && !local(req.headers.origin, req.headers.host)) return socket.destroy()
+    if (req.headers.origin && !localOrigin(req.headers.origin, req.headers.host)) return socket.destroy()
     if (new URL(req.url, 'http://x').pathname === '/__qat/hmr') wss.handleUpgrade(req, socket, head, (c) => wss.emit('connection', c, req))
   })
   // @qatjs/core/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
@@ -499,20 +496,6 @@ function countComponents(/** @type {string} */ root) {
     walk(root)
   } catch {}
   return n
-}
-
-/**
- * the origin a request may be answered to across origins, or '': this machine's own (localhost,
- * 127.0.0.1, [::1], any port) and the host the request itself names (a phone on the LAN, `--host`)
- */
-function local(/** @type {unknown} */ origin, /** @type {unknown} */ host) {
-  try {
-    const o = new URL(String(origin))
-    const name = o.hostname.replace(/^\[|\]$/g, '')
-    return name === 'localhost' || name.endsWith('.localhost') || name === '127.0.0.1' || name === '::1' || o.hostname === new URL('http://' + host).hostname ? o.origin : ''
-  } catch {
-    return ''
-  }
 }
 
 /**

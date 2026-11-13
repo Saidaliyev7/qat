@@ -19,20 +19,9 @@ export function specifier(/** @type {string} */ fromDir, /** @type {string} */ t
 /** the URL path of `file`, a file under `root` (`/src/app.qx`) */
 export const urlPathOf = (/** @type {string} */ root, /** @type {string} */ file, path = nodePath) => toURLPath(file.slice(root.length), path)
 
-/** is `file` `dir` itself or inside it? (Not a sibling that shares its prefix: /app and /app2.) */
-export function inside(/** @type {string} */ dir, /** @type {string} */ file, path = nodePath) {
-  const rel = path.relative(dir, file)
-  return rel === '' || (!/^\.\.([\\/]|$)/.test(rel) && !path.isAbsolute(rel))
-}
-
-/**
- * The file a URL path names under `root`, or null when it points outside (`..`, or `%5C..` that
- * Windows reads as a separator). The URL path is already decoded.
- */
-export function fileOfURL(/** @type {string} */ root, /** @type {string} */ urlPath, path = nodePath) {
-  const file = path.normalize(path.join(root, urlPath))
-  return inside(root, file, path) ? file : null
-}
+// (the folder check and the URL → file step are @qatjs/server's, the same ones its static server
+// uses: one implementation for every server of Qat's, D330)
+export { inside, fileUnder as fileOfURL } from '@qatjs/server/node'
 
 /**
  * `file` relative to `root` with `/` separators when it is inside `root` (not `root` itself), else

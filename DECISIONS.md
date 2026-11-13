@@ -7734,3 +7734,17 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **For an app:** a store's field or an imported signal called in a named handler
     (`cart.items()`, `count()`) is still right for a signal (`count()` is a call on it) and wrong
     for a store's field, which is now its value: `qatjs check` reports it.
+- **D330 (2026-11-13) — One place where a request is read: `@qatjs/server/node`'s `pathOf`, `fileUnder`, `hidden`, `localOrigin`, `bodyOf`.**
+  - **Why.** The static server, `listen`, `qatjs dev`, `qatjs preview` and the live/vault endpoints
+    each decoded a URL, turned it into a file, read a body and set CORS in their own way, and each
+    copy had its own hole (D325, D327): `//server/x`, `..%2F..%2F`, a malformed %-escape that ended
+    the server, `.env` served, a body without a limit, `access-control-allow-origin: *`. A lint rule
+    caught one shape of it.
+  - **What.** `packages/server/src/safe.ts`: the path a URL names (never a throw), the file it may
+    be under a folder (null outside, on POSIX and Windows), a dot path, the origin a development
+    answer may go to, a body within a limit (10 MiB). The static server and `listen` use them;
+    the toolchain's `paths.js` re-exports `inside` and `fileOfURL` from there (one implementation),
+    and `dev.js`, `preview.js` and `live-server.js` read a request through them. The live and vault
+    endpoints' bodies have the limit now too (a third copy had none), and `qatjs preview` answers a
+    request it cannot handle with its status or a 500 instead of ending.
+  - **Also:** the static server never serves a dot file of the folder it serves.
