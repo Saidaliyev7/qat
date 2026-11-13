@@ -102,6 +102,8 @@ export function live(o: LiveOptions) {
       },
       close() {
         clearTimeout(s.timer)
+        // (no key left: a resolve that is running, or failing and retried, finds nothing to do)
+        s.keys.clear()
         sessions.delete(id)
       },
     }
