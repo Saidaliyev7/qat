@@ -188,7 +188,9 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
       e._subs.add((sub = () => run(e!, fn, retry)))
       current.set(e)
     }
-    if (id !== null && ((e._time && Date.now() - e._time < stale) || (dedupe && e._pending))) return
+    // (the resumed run first, whatever the entry's state: a keyed load resumed while its value was
+    // still streaming returned at the line below, and the dry run was spent on its next key — the
+    // key changed and nothing was fetched)
     if (dry) {
       dry = 0
       if (id === null)
@@ -199,6 +201,7 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
         }
       return
     }
+    if (id !== null && ((e._time && Date.now() - e._time < stale) || (dedupe && e._pending))) return
     run(e, fn, retry)
   })
   onCleanup(release)

@@ -10,6 +10,27 @@ const flush = async () => {
 afterEach(() => vi.useRealTimers())
 
 describe('createLoad', () => {
+  it('a keyed load resumed while its value was still streaming fetches when its key changes next', async () => {
+    const { resumeLoads } = await import('../src')
+    const page = signal(1)
+    const asked: number[] = []
+    let arrive!: (v: string) => void
+    // (as @qatjs/resume seeds a pending load: its value comes from the server's stream)
+    resumeLoads(() => [1, () => new Promise<string>((ok) => (arrive = ok))])
+    let r: any
+    const dispose = root((d) => {
+      r = createLoad(async () => (asked.push(untrack(page)), 'page ' + untrack(page)), { key: () => ['list', page()], cache: createCache() } as any)
+      return d
+    })
+    resumeLoads(undefined)
+    arrive('page 1 (server)')
+    await flush()
+    expect([r.data(), asked]).toEqual(['page 1 (server)', []])
+    page.set(2)
+    await flush()
+    expect([r.data(), asked]).toEqual(['page 2', [2]])
+    dispose()
+  })
   it('a keyed entry no load uses leaves the cache after five minutes; one still used stays', async () => {
     vi.useFakeTimers()
     const cache = createCache()
