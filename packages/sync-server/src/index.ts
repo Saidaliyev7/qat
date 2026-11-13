@@ -64,7 +64,7 @@ export interface RelayOptions {
 }
 
 type Peer = { s: Socket; v: number; me: string; p?: unknown }
-type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; added: Op[]; timer?: ReturnType<typeof setTimeout>; epoch: string; migrated: number; migrator?: Peer }
+type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; /** the connections that hold the room (joined or not yet) */ conns: number; added: Op[]; timer?: ReturnType<typeof setTimeout>; epoch: string; migrated: number; migrator?: Peer }
 /** a migration's version (an operation of kind 4: `[id, 4, '', version, writes]`), or 0 */
 const migration = (x: Op) => (x[1] === 4 && typeof x[3] == 'number' ? x[3] : 0)
 
@@ -126,7 +126,7 @@ export function relay(o: RelayOptions = {}) {
     if (!r) {
       // (an epoch per room loaded: a client that knew another — this relay restarted, and may have
       // lost what it had not saved — is sent the whole log and sends back all it holds)
-      const made: Room = { version: 0, ops: [], ids: new Set(), bytes: 0, peers: new Set(), mirrors: new Set(), added: [], ready: Promise.resolve(), epoch: Math.random().toString(36).slice(2, 10), migrated: 0 }
+      const made: Room = { version: 0, ops: [], ids: new Set(), bytes: 0, peers: new Set(), mirrors: new Set(), added: [], ready: Promise.resolve(), conns: 0, epoch: Math.random().toString(36).slice(2, 10), migrated: 0 }
       made.ready = store.load(name).then((s) => {
         if (s) Object.assign(made, { version: s.version, ops: s.ops, ids: new Set(s.ops.map((x) => x[0])), bytes: JSON.stringify(s.ops).length, migrated: Math.max(0, ...s.ops.map(migration)) })
         for (const m of made.mirrors) m(made.ops, made.ops.length)
@@ -146,6 +146,26 @@ export function relay(o: RelayOptions = {}) {
       r.added = []
       store.save(name, r, added).catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
     }, 50))
+  /**
+   * A room nobody holds — no connection, no mirror — leaves the relay's memory once what it has is
+   * saved: a relay that runs for months served every room ever opened from memory. The next client
+   * loads it again from the store (a new epoch: it is sent the whole log, as after a restart).
+   */
+  const release = (name: string, r: Room) => {
+    const idle = () => !r.conns && !r.mirrors.size && rooms.get(name) == r
+    if (!idle()) return
+    r.ready
+      .then(async () => {
+        if (!idle()) return
+        clearTimeout(r.timer)
+        r.timer = undefined
+        const added = r.added.splice(0)
+        if (added.length) await store.save(name, r, added)
+        // (someone came, or wrote, while it was being saved: it stays)
+        if (idle() && !r.added.length) rooms.delete(name)
+      })
+      .catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
+  }
   const say = (p: Peer, m: unknown[]) => p.s.send(JSON.stringify(m))
   /** `quiet`: the joining client, sent its writes back with the log (an echo first would move its cursor past what it has not seen) */
   const accept = (name: string, r: Room, ops: Op[], from: Peer, quiet?: Peer) => {
@@ -174,8 +194,10 @@ export function relay(o: RelayOptions = {}) {
      */
     join(name: string, s: Socket) {
       const r = room(name)
+      r.conns++
       const peer: Peer = { s, v: 0, me: '' }
       let joined: Promise<void> | null = null
+      let open = true
       return {
         message: async (data: string) => {
           let m: any[]
@@ -227,13 +249,18 @@ export function relay(o: RelayOptions = {}) {
           }
         },
         close: () => {
-          if (!r.peers.delete(peer)) return
-          // (its migration not made: the next client that needs it makes it)
-          if (r.migrator === peer) {
-            r.migrator = [...r.peers].find((p) => p.v > r.migrated)
-            if (r.migrator) say(r.migrator, ['m'])
+          if (!open) return
+          open = false
+          r.conns--
+          if (r.peers.delete(peer)) {
+            // (its migration not made: the next client that needs it makes it)
+            if (r.migrator === peer) {
+              r.migrator = [...r.peers].find((p) => p.v > r.migrated)
+              if (r.migrator) say(r.migrator, ['m'])
+            }
+            if (peer.p != null) for (const p of r.peers) say(p, ['p', peer.me, null])
           }
-          if (peer.p != null) for (const p of r.peers) say(p, ['p', peer.me, null])
+          release(name, r)
         },
       }
     },
@@ -252,6 +279,10 @@ export function relay(o: RelayOptions = {}) {
       return { room: name, version: r.version, ops: r.ops.length, bytes: r.bytes, clients: r.peers.size, present: [...r.peers].filter((p) => p.p != null).length }
     },
     /** write what is pending now (a shutdown) */
+    /** the rooms held in memory now (a room nobody holds leaves once it is saved) */
+    get rooms() {
+      return rooms.size
+    },
     flush: () => Promise.all([...rooms].map(([n, r]) => (clearTimeout(r.timer), (r.timer = undefined), store.save(n, r, r.added.splice(0))))),
   }
 }
