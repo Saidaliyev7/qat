@@ -73,7 +73,9 @@ audits the build phases carried, as follows.
   `@fontsource-variable/jetbrains-mono`, `@fontsource/commit-mono`, `@fontsource/inter`, all
   5.3.0), `subset-font@2.9.0` (`harfbuzzjs` overridden to 1.6.3), `opentype.js@2.0.0`.
 - **Sizes:** frozen packages must not grow by a byte (`scripts/size/frozen.json`: 14 of them, `pnpm
-  size` checks). Every new runtime piece is its own entry point with a stated limit. `qat/i18n` is at
+  size` checks). The one exception is a bug fix with its test that cannot be paid for in its
+  package: `node scripts/size/frozen.mjs --raise "<name>" --reason "<the fix>"` (D326; listed
+  under `raised` in frozen.json). Every new runtime piece is its own entry point with a stated limit. `qat/i18n` is at
   601/601 B: its next byte goes to a new entry (`qat/i18n/format`) or comes from an algorithmic saving.
 - **Remedies in order:** algorithm → worker → Rust. There is no Rust in Phase 9.
 - **Tools read the program graph** (`graph.json`) through `@qat/graph` or the compiler, never by
@@ -83,12 +85,16 @@ audits the build phases carried, as follows.
 ## Running things
 
 ```sh
-pnpm install && pnpm build && node scripts/ci/built.mjs   # every package built ("built 25 packages")
+pnpm install && pnpm build && node scripts/ci/built.mjs   # every package built ("built 30 packages")
 pnpm typecheck && pnpm lint && pnpm test && pnpm size     # the gates (about 5,600 tests)
 cd examples/shop && npx playwright test                   # e2e; QAT_SERVER=dev|preview, QAT_MODE=server|static|island
 node scripts/ci/use-typescript.mjs 7                      # the workspace on TypeScript 7 (… 6 puts it back)
 ```
 
+- **Build before the first test run.** Vitest keeps what it resolved on disk
+  (`node_modules/.vitest-cache`): a test run before `pnpm build` stores "@qatjs/core not found" for
+  the bridges' `island.test.ts`, and they go on failing after the build ("Could not resolve
+  @qatjs/core imported by @qatjs/bridge-react"). Delete `node_modules/.vitest-cache` then.
 - `qat/ui`: `npx vitest run packages/ui`; the gallery `cd examples/ui-gallery && npx playwright test`
   (and `QAT_SERVER=preview`). The gallery copies `packages/ui/components` into its `src/ui/` on
   every server start: edit the package, never the copy. After changing a component's props or

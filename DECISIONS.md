@@ -7599,3 +7599,41 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       `island.test.ts` do not load ("Could not resolve @qatjs/core", Vite's optional-peer stub;
       CI's last run passed them); the vault's "a server render reads nothing" fails in the full
       suite and passes alone.
+- **D326 (2026-11-13) — After the review: the owner's decisions, what followed from them, and how sizes are measured.**
+  - **A frozen package may grow for a bug fix, recorded** (owner: the byte budget must not keep a
+    fix out). `node scripts/size/frozen.mjs --raise "<name>" --reason "<the fix>"` raises one
+    package's baseline to its size now and lists it under `raised` in frozen.json, with the
+    reason and the date. It is for a fix with its test that could not be paid for in its package,
+    never for a feature. Raised so far: `@qatjs/router` 2871 → 2909 B (D325's four fixes), the
+    core 4128 → 4129 B, `@qatjs/load` 1367 → 1411 B; `qat/i18n`'s limit 600 → 601 B.
+  - **`set()` returns the value** (core +1 B). D325 made the compiler write the value of an
+    assignment where it is used, and left what a function hands back (`return (x = v)`,
+    `() => (x = v)`) undefined. With `set` returning what it was given, an assignment to state is
+    an expression everywhere, in `.qx` and in `.tsx` (`x.set(v)`) alike; the compiler's rewrite is
+    removed. `defer()`'s collected writes return it too. `Signal['set']` is `(value: T) => T`.
+  - **Dev: an effect that keeps writing what it reads** is stopped after a million runs in one
+    flush, with an error that says so (it froze the page). `import.meta.env.DEV`: 0 B in a build.
+  - **`@qatjs/load`**: a keyed entry no load uses leaves the cache after `stale` ms, five minutes
+    when there is none (the timer is unref'd: a prerendering build is not held).
+  - **`@qatjs/sync-server`**: a room nobody holds (no connection, no mirror) leaves memory once
+    what it has is saved; the next client loads it from the store, under a new epoch, so it is
+    sent the whole log as after a restart. `relay.rooms` counts the rooms held.
+  - **The size measurement held the core twice.** `scripts/size/first-party.js` names the core's
+    `dist/min` entries, and the router, load, form and federate it also names import
+    `@qatjs/core`, which resolved to the readable `dist/`: a second, unminified copy of the
+    reactive core in the measured bundle. `size.mjs` now resolves a first-party package imported
+    by name to `dist/min`, what an app ships. **All first-party runtime packages together are
+    13.36 kB, not 14.89** (limit 15 kB). No frozen package's own number moved.
+  - **Lint:** in the toolchain's files that answer requests, a URL path is not an argument of
+    `join()`/`resolve()`; it becomes a file through `fileOfURL`.
+  - **The tests that failed on the review's machine** were not the product's:
+    - the bridges' `island.test.ts`: vitest's on-disk cache held "@qatjs/core not found" from a
+      run made before the first build (HANDOFF says what to do);
+    - the vault's "a server render reads nothing": the test before it left `start()` running, and
+      under load its fetch of the keys landed in this test's spy (it awaits `vault.ready()` now);
+    - the vault's "the server holds ciphertext only": a recovery word drawn at random, `version`,
+      is a field name of every record (the words are looked for among the values).
+  - **Not done:** the router's and the core's sources are written for their size (comma
+    expressions, `e.type > 'm'`); the review found most of its router defects in such lines. Making
+    them plain and leaving the bytes to the minifier is a rewrite with its own measurements, for
+    the owner to schedule.
