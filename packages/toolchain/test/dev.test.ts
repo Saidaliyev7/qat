@@ -77,14 +77,15 @@ afterAll(async () => {
 })
 
 describe('qatjs dev: serving', () => {
-  it('never serves a file outside its folders, however the path is spelled; a malformed URL is a 400, not the end of the server', async () => {
+  it('never serves a file outside its folders, however the path is spelled; a malformed URL is answered with the page, not the end of the server', async () => {
     // (the project's own package.json, three folders up from node_modules/.qat/deps, and two from a package)
     expect((await get('/@deps/..%2F..%2F..%2Fpackage.json')).status).toBe(404)
     expect((await get('/@deps/..%2F..%2F..%2F.env')).status).toBe(404)
     expect((await get('/@modules/esm-lib/..%2F..%2Fpackage.json')).status).toBe(404)
     expect((await get('/@modules/esm-lib/..%2F..%2F.env')).status).toBe(404)
     expect((await get('/@modules/esm-lib/index.js')).text).toContain('hello')
-    expect((await get('/%E0%A4%A')).status).toBe(400)
+    // (a malformed %-escape: the page, whose router shows its '*' route — not the end of the server)
+    expect((await get('/%E0%A4%A')).type).toContain('text/html')
     // a dot file is never served, and only this machine's pages are answered across origins
     expect((await get('/.env')).status).toBe(404)
     expect((await get('/src/.hidden/x.js')).status).toBe(404)

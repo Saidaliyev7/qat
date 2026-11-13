@@ -95,12 +95,14 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     runtimeNames = Object.entries(env).filter(([, v]) => /** @type {any} */ (v)?.source === 'runtime').map(([k]) => k)
   } catch {}
   const server = createServer(async (req, res) => {
+    const pathname = new URL(req.url ?? '/', 'http://x').pathname
     /** @type {string} */ let path
     try {
-      path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+      path = decodeURIComponent(pathname)
     } catch {
-      // (a malformed %-escape names no file: answered, where the throw ended the server)
-      return res.writeHead(400, { 'content-type': 'text/plain' }).end('bad request')
+      // (a malformed %-escape names no file — the throw ended the server: the path as written
+      // falls back to the page, whose router shows its '*' route)
+      path = pathname
     }
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await live.serveLive(root, req, res, `http://${req.headers.host}`))) return

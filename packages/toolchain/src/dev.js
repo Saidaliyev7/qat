@@ -175,8 +175,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     try {
       path = decodeURIComponent(url.pathname)
     } catch {
-      // (a malformed %-escape names no file: answered, where the throw ended the server)
-      return res.writeHead(400, { 'content-type': 'text/plain' }).end('bad request')
+      // (a malformed %-escape names no file — the throw ended the server: the path as written
+      // falls back to the page, whose router shows its '*' route)
+      path = url.pathname
     }
     // CORS: a federation remote in dev is loaded from the shell's origin — another port of this
     // machine. Any other site gets no permission: with `*`, a page open in the developer's browser
