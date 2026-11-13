@@ -234,6 +234,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // `--count` (10b B4, D289): the session's counters, added to the app's local profile
       if (count && path === '/@qatjs/count.js') return send200(res, '.js', keyed(readFileSync(join(dirname(CLIENT), 'count.js'), 'utf8')))
       if (count && path === '/@qatjs/count' && req.method === 'POST') {
+        // (this machine's pages only: the counters are written to the project's profile)
+        if (req.headers.origin && !from) return res.writeHead(403).end()
         let body = ''
         for await (const chunk of req) body += chunk
         addCounts(root, JSON.parse(body || '{}'))
