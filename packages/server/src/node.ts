@@ -26,9 +26,12 @@ export function serveStatic(dir: string, exclude: (path: string) => boolean = (p
     } catch {
       return null
     }
-    if (exclude(path)) return null
+    const root = normalize(dir + sep).replace(/[\\/]+$/, '') + sep
     const file = normalize(join(dir, path))
-    if (!file.startsWith(normalize(dir + sep).replace(/[\\/]+$/, '') + sep)) return null
+    if (!file.startsWith(root)) return null
+    // (the file's own path decides, not the request's spelling of it: `//server/x`, `/%2Fserver/x`
+    // and `/a%2F..%2Fserver/x` all name `/server/x`)
+    if (exclude(path) || exclude('/' + file.slice(root.length).split(sep).join('/'))) return null
     const s = await stat(file).catch(() => null)
     if (!s?.isFile()) return null
     const headers: Record<string, string> = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /-[\w-]{8}\.\w+$/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding', 'access-control-allow-origin': '*' }
@@ -42,17 +45,29 @@ export function serveStatic(dir: string, exclude: (path: string) => boolean = (p
   }
 }
 
-/** Serve `handler` on `port` with node:http; resolves once listening. */
-export function listen(handler: Handler, port = Number(process.env.PORT ?? 3000)) {
+/**
+ * Serve `handler` on `port` with node:http; resolves once listening. A request body larger than
+ * `maxBody` bytes (10 MiB by default) is refused with 413 before the handler sees it.
+ */
+export function listen(handler: Handler, port = Number(process.env.PORT ?? 3000), options: { maxBody?: number } = {}) {
+  const max = options.maxBody ?? 10 * 1024 * 1024
   const server = createServer(async (req, res) => {
     try {
       const url = `http://${req.headers.host ?? 'localhost'}${req.url}`
       const ctrl = new AbortController()
       res.on('close', () => ctrl.abort())
-      const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await new Promise<Buffer>((r) => {
+      // (null: too large; a request that fails or is cut short rejects, it does not wait forever)
+      const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await new Promise<Buffer | null>((r, fail) => {
         const parts: Buffer[] = []
-        req.on('data', (b) => parts.push(b)).on('end', () => r(Buffer.concat(parts)))
+        let size = 0
+        if (Number(req.headers['content-length']) > max) return r(null)
+        req
+          .on('data', (b: Buffer) => ((size += b.length) > max ? (r(null), req.removeAllListeners('data'), req.resume()) : parts.push(b)))
+          .on('end', () => r(Buffer.concat(parts)))
+          .on('error', fail)
+          .on('close', () => req.complete || fail(new Error('request aborted')))
       })
+      if (body === null) return void res.writeHead(413, { 'content-type': 'text/plain', connection: 'close' }).end('Payload Too Large')
       const response = await handler(new Request(url, { method: req.method, headers: req.headers as Record<string, string>, body: body as any, signal: ctrl.signal, ...(body ? { duplex: 'half' } : {}) } as RequestInit))
       res.writeHead(response.status, Object.fromEntries(response.headers))
       if (!response.body) return res.end()
@@ -60,7 +75,8 @@ export function listen(handler: Handler, port = Number(process.env.PORT ?? 3000)
       for (;;) {
         const { done, value } = await reader.read()
         if (done) break
-        res.write(value)
+        // (a slow reader is waited for: the stream is not buffered whole in memory)
+        res.write(value) || (await new Promise((r) => (res.once('drain', r), res.once('close', r))))
       }
       res.end()
     } catch (e) {

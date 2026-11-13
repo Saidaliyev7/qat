@@ -143,6 +143,10 @@ the client build's own hashed entry ([workers](compress.md#workers)).
 | `edge-cloudflare` | the same two files, plus forms without JavaScript; the Worker needs `nodejs_compat` ([edge](#edge)) |
 | `static` | files only, `dist/<path>/index.html` |
 
+The node server refuses a request body over 10 MiB with 413 (`listen(handler, port, { maxBody })`
+from `@qatjs/server/node` sets another limit), and it never serves `dist/server/` or the shell as
+files, however the request spells the path.
+
 Each fills `#qat-env` ([dev](dev.md#env)): node from `process.env`, edge from `env`, static from
 the build's environment.
 
