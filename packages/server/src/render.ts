@@ -182,7 +182,8 @@ export function markRanges(ctx: Context, root: SNode, o: { resume?: string[]; is
 
 // ---------------------------------------------------------------- state
 
-const errorOf = (x: any) => ({ name: x?.name ?? 'Error', message: x?.message ?? String(x) })
+/** an error as the browser receives it: its name and message */
+export const errorOf = (x: any) => ({ name: x?.name ?? 'Error', message: x?.message ?? String(x) })
 /** JSON safe inside <script> */
 export const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 export const settledOf = (r: LoadRecord) => (r.done![1] !== undefined ? [null, errorOf(r.done![1])] : [r.done![0]])

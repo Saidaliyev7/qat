@@ -9,7 +9,7 @@ import { type Router, modeOf, pageOf, peek, resolve } from '@qatjs/router/server
 import { type Context, context, ext } from './context'
 import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
-import { appHTML, json, markRanges, pass, renderApp, settledOf, stateOf } from './render'
+import { appHTML, errorOf, json, markRanges, pass, renderApp, settledOf, stateOf } from './render'
 import { restore } from './cache'
 
 export type Mode = 'client' | 'server' | 'static' | 'island'
@@ -86,7 +86,8 @@ export function createHandler(o: HandlerOptions): Handler {
     const r = await renderPage(o, request, url, res, mode, root)
     if (mode !== 'static' && !o.prerender) return html(r.stream, r.status)
     const text = await new Response(r.stream).text()
-    r.status === 200 && done.set(url.pathname, text)
+    // (kept up to a number of pages: a route with params has as many paths as are asked for)
+    r.status === 200 && done.size < 1e4 && done.set(url.pathname, text)
     return html(text, r.status)
   }
 }
@@ -163,7 +164,7 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
       for (const [d, i] of deferred)
         res!.data[i]!.then(
           (v) => [v],
-          (x) => [null, { name: x?.name ?? 'Error', message: x?.message ?? String(x) }],
+          (x) => [null, errorOf(x)],
         ).then((v) => closed || (c.enqueue(enc.encode(dataChunk('r' + d.n, json(v)))), sent()))
     },
   })
