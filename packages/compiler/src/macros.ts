@@ -553,7 +553,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         checkPure(args[0])
         if (incrementalDerived(b, call, args[0], incremental)) return
         if (inlineDerived(b, d, args[0])) return
-        p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...pr.print(args[0]), gen(')', call.end)])
+        p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...body(pr.print(args[0]), args[0].start), gen(')', call.end)])
       }
     } else if (name === 'load') {
       b.role = { type: 'load' }
@@ -901,7 +901,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
     const fn = isInvariantImport(info.refs.get(callee)) ? callee.name : ctx.use('@qatjs/core/invariant', 'invariant')
     const where = `${ctx.options.record ?? ctx.file}:${line}${name ? ' ' + name : ''}`
-    p.replace(n, (pr) => [gen(fn + '(() => ', n.start), ...pr.print(cond), gen(', ', cond.end), ...(msg ? pr.print(msg) : [gen(JSON.stringify(message), cond.end)]), gen(`, ${JSON.stringify(where)})`, n.end)])
+    p.replace(n, (pr) => [gen(fn + '(() => ', n.start), ...body(pr.print(cond), cond.start), gen(', ', cond.end), ...(msg ? pr.print(msg) : [gen(JSON.stringify(message), cond.end)]), gen(`, ${JSON.stringify(where)})`, n.end)])
   }
 
   // ---------------------------------------------------------------- statement macros
@@ -958,7 +958,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
           else
             p.replace(n, (pr) => [
               gen(w + '(() => ', n.start),
-              ...pr.print(args[0]),
+              ...body(pr.print(args[0]), args[0].start),
               gen(', ', args[0].end),
               ...pr.print(args[1]),
               ...(args[2] ? [gen(', ', args[1].end), ...pr.print(args[2])] : []),
@@ -993,7 +993,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       case 'ref': {
         const a = args[0]
         const b = a?.type === 'Identifier' ? info.refs.get(a) : null
-        if (args.length !== 1 || !b || !b.role || !['state', 'derived', 'load'].includes(b.role.type)) return ctx.error('QX-REF-TARGET', n, { name: a ? ctx.src.slice(a.start, a.end) : '' })
+        // (a state, a derived, a load — or a plain name that may hold a signal someone made, a
+        // `query()` or an imported one: the signal itself, where the bare name is its value)
+        if (args.length !== 1 || !b || (b.role && !['state', 'derived', 'load'].includes(b.role.type))) return ctx.error('QX-REF-TARGET', n, { name: a ? ctx.src.slice(a.start, a.end) : '' })
         p.replace(n, a.name)
         return
       }
@@ -1102,6 +1104,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     // `form(op, { initial: { email: draft.email } })` — is its value, as the closure rule passes a
     // state's; `u()` leaves anything that is not a signal as it is)
     else if (b && b.kind === 'import' && mayBeSignal(b) && setupLevel(id) && argLiteralMember(id, par)) wrapU(id, par)
+    // (D328: a write through an imported name — `cart.open = true`, `cart.n++` — goes to its value
+    // wherever it is written. In a handler beside the JSX it was the store's own field that was
+    // assigned, read-only: a TypeError, where the same line inside the JSX wrote the value)
+    else if (b && b.kind === 'import' && mayBeSignal(b) && memberWrite(id, par)) wrapU(id, par)
     // lints on call arguments
     // the closure rule only bites in plain setup code: reactive positions and closures re-read anyway
     if (par?.type === 'CallExpression' && par.arguments.includes(id) && b?.role && ['state', 'derived', 'load'].includes(b.role.type) && !reactive(id) && setupLevel(par))
@@ -1147,6 +1153,17 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (at.type === 'Property' && at.value === node && parent(at)?.type === 'ObjectExpression') at = parent(at)!
       else if (at.type !== 'ArrayExpression') return literal && (at.type === 'CallExpression' || at.type === 'NewExpression') && (at.arguments as Node[]).includes(node)
       literal = true
+    }
+    return false
+  }
+
+  /** `x.field = v`, `x.field += v`, `x.field++` (and deeper: `x.a.b = v`): `x` the root of what is written */
+  function memberWrite(id: Node, par: Node | null) {
+    if (par?.type !== 'MemberExpression' || par.object !== id) return false
+    let node: Node = par
+    for (let up = parent(node); up; node = up, up = parent(up)) {
+      if (up.type === 'MemberExpression' && up.object === node) continue
+      return (up.type === 'AssignmentExpression' && up.left === node) || (up.type === 'UpdateExpression' && up.argument === node)
     }
     return false
   }
@@ -1283,6 +1300,15 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const [open, close] = updater ? [`((${(updater && ctx.uid('v'))}) => ${deep}((`, ''] : [`(${deep}(`, '))']
     const v = open.slice(2, open.indexOf(')'))
     p.replace(call, (pr) => [...pr.print(call.callee), gen(open, arg.start), ...pr.print(arg), gen(updater ? `)(${v})))` : close, arg.end)])
+  }
+
+  /**
+   * an expression as the body of an arrow the compiler writes: an object literal in parentheses —
+   * `derived({ a, b })` was `computed(() => { a, b })`, a block: no value with one property, no
+   * program with two
+   */
+  function body(code: Code, at: number): Code {
+    return code.map((c) => c.text).join('').trimStart().startsWith('{') ? [gen('(', at), ...code, gen(')', at)] : code
   }
 
   function writeState(id: Node, b: Binding, par: Node) {

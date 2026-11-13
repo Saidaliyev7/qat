@@ -84,6 +84,20 @@ describe('state', () => {
     type('plain', 'y')
     expect(g.__plain()).toBe('y')
   })
+  it('derived of an object literal is that object: one property or several, typed or not (it was a block: no value, or no program)', async () => {
+    g.__seen = []
+    const t = await app(`export default function A() {
+      let a = state(1)
+      let one = derived({ n: a })
+      let two = derived<{ n: number; twice: number }>({ n: a, twice: a * 2 })
+      watch({ n: a }, (now) => __seen.push(now.n))
+      return <p on:click={() => a++}>{one.n}/{two.n}/{two.twice}</p>
+    }`)
+    expect(t.text()).toBe('1/1/2')
+    t.q('p').click()
+    expect(t.text()).toBe('2/2/4')
+    expect(g.__seen).toEqual([2])
+  })
   it('closure: a captured state is read live when the closure runs', async () => {
     g.__read = null
     const t = await app(`export default function A() {
@@ -338,6 +352,17 @@ export default function A() {
     expect(code).toContain('initial: { email: u(draft).email, tags: [u(draft).zip] }')
     expect(code).toContain('go(draft.email)')
     expect(code).toContain('const later = () => draft.email')
+  })
+  it('a write through an imported store goes to its value wherever it is written: in a handler beside the JSX as in it (D328)', () => {
+    const code = out(`import { cart } from './d.js'
+export default function A() {
+  const open = () => { cart.open = true; cart.n++; cart.a.b += 1 }
+  const read = () => cart.open
+  return <p on:click={() => (cart.open = false)}>{cart.open}</p>
+}`)
+    expect(code).toContain('const open = () => { u(cart).open = true; u(cart).n++; u(cart).a.b += 1 }')
+    expect(code).toContain('const read = () => cart.open')
+    expect(code).toContain('u(cart).open = false')
   })
   it('runs: what the call receives is the value, not the signal', async () => {
     const m = await load({
@@ -787,8 +812,11 @@ describe('ref()', () => {
     await app(`export default function A() { let n = state(2); let d = derived(n * 3); __take(ref(d)); return <p/> }`)
     expect(g.__sig()).toBe(6)
   })
-  it('error: ref() of a plain variable', () => {
-    expect(codes(`export default function A() { let x = 1; foo(ref(x)); return <p/> }`)).toContain('QX-REF-TARGET')
+  it('ref() of a plain name that may hold a signal — query(), an import — is the signal itself; of a prop, an error', () => {
+    const code = qx(`import { count } from './c.js'
+export default function A({ n }) { const q = make(); return <p on:click={() => (use(ref(q)), use(ref(count)), use(q))}/> }`).code
+    expect(code).toContain('use(q), use(count), use(u(q))')
+    expect(codes(`export default function A({ n }) { foo(ref(n)); return <p/> }`)).toContain('QX-REF-TARGET')
   })
 })
 
