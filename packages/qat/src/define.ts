@@ -27,7 +27,9 @@ export function define(tag: string, Comp: ((props: any) => unknown) & { props?: 
   class QatElement extends HTMLElement {
     static observedAttributes = [...attrs.keys()]
     _s: Record<string, Signal<unknown>> = {}
-    _d: (() => void) | null = null
+    declare _d?: (() => void) | null
+    /** its light-DOM children by slot: still its own when it is put back (what it holds then is added) */
+    declare _p?: Record<string, Node[]>
     constructor() {
       super()
       // properties set before the element was upgraded
@@ -46,7 +48,7 @@ export function define(tag: string, Comp: ((props: any) => unknown) & { props?: 
       const host = opts.shadow ? this.shadowRoot || this.attachShadow({ mode: 'open' }) : this
       const el = this
       // light DOM: project the initial children once — by `slot`, default children under ''
-      const parts: Record<string, Node[]> = {}
+      const parts = (this._p ||= {})
       if (!opts.shadow) {
         for (const c of [...el.childNodes]) {
           const s = (c as Element).getAttribute?.('slot') || ''

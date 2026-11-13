@@ -108,6 +108,24 @@ describe('define', () => {
     expect(el.querySelector('header')!.innerHTML).toBe('<h1>Title</h1>')
     expect(el.querySelector('main')!.innerHTML).toBe('<p>body</p>')
   })
+  it('an element removed and put back later still has its children and slots', async () => {
+    const t = tag()
+    define(t, (props: any) => {
+      const el = template('<section><header></header><main></main></section>')() as Element
+      ;(el.firstChild as Element).append(...(props.slots.header?.() ?? []))
+      ;(el.lastChild as Element).append(...(props.children?.() ?? []))
+      return el
+    })
+    const el = document.createElement(t)
+    el.innerHTML = '<h1 slot="header">Title</h1><p>body</p>'
+    document.body.append(el)
+    el.remove()
+    await Promise.resolve()
+    expect(el.innerHTML).toBe('')
+    document.body.append(el)
+    expect(el.querySelector('header')!.innerHTML).toBe('<h1>Title</h1>')
+    expect(el.querySelector('main')!.innerHTML).toBe('<p>body</p>')
+  })
   it('passes initial light-DOM children as props.children', () => {
     const t = tag()
     define(t, UserCard)
