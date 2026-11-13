@@ -61,7 +61,7 @@ describe('the public surface by signature (Phase 12 A6, D309)', () => {
   it('each name with its type: functions by their signatures, interfaces and aliases by their members', () => {
     const s = JSON.parse(readFileSync(join(import.meta.dirname, '../surface-types.json'), 'utf8')).signatures
     expect(s['@qatjs/core'].signal).toBe('{ <T>(initial: T) => Signal<T> }')
-    expect(s['@qatjs/core'].Signal).toBe('type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }')
+    expect(s['@qatjs/core'].Signal).toBe('type<T> = (() => T) & { set(value: T): T; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }')
     expect(s['@qatjs/router'].query).toBe('{ (name: string, fallback: string) => Signal<string>; (name: string, fallback: number) => Signal<number> }')
     expect(s['@qatjs/store'].Adapter).toBe('interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }')
     expect(JSON.stringify(s)).not.toContain(repo)

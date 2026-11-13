@@ -483,6 +483,26 @@
         "note": "Each attach( call without onJoin is listed for review: who may join is the app's auth, which no codemod can write."
       },
       "decision": "D324"
+    },
+    {
+      "id": "set-returns-value",
+      "from": "0.9.0-rc.2",
+      "to": "1.0.0-rc.1",
+      "kind": "addition",
+      "packages": [
+        "@qatjs/core"
+      ],
+      "surface": "@qatjs/core: Signal's set(value) returns the value",
+      "changed": "set(value) returns what it was given, so an assignment to state is an expression everywhere: a = b = 0, if ((x = next()) > 0), return (x = v) (D326). It returned nothing; a = b = 0 made a undefined.",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "1.0/set-returns-value",
+        "status": "report"
+      },
+      "decision": "D326",
+      "exports": [
+        "@qatjs/core#Signal"
+      ]
     }
   ]
 }
