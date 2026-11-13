@@ -77,6 +77,17 @@ afterAll(async () => {
 })
 
 describe('qatjs dev: serving', () => {
+  it('never serves a file outside its folders, however the path is spelled; a malformed URL is a 400, not the end of the server', async () => {
+    // (the project's own package.json, three folders up from node_modules/.qat/deps, and two from a package)
+    expect((await get('/@deps/..%2F..%2F..%2Fpackage.json')).status).toBe(404)
+    expect((await get('/@deps/..%2F..%2F..%2F.env')).status).toBe(404)
+    expect((await get('/@modules/esm-lib/..%2F..%2Fpackage.json')).status).toBe(404)
+    expect((await get('/@modules/esm-lib/..%2F..%2F.env')).status).toBe(404)
+    expect((await get('/@modules/esm-lib/index.js')).text).toContain('hello')
+    expect((await get('/%E0%A4%A')).status).toBe(400)
+    expect((await get('/src/util.js')).status).toBe(200)
+  })
+
   it('cold start on examples/shop is under 100 ms (Phase 4 DoD)', async () => {
     // (a perf gate: its median over 9 starts in CI against the calibrated limit, D232. Each start is
     // a new `qatjs dev` process — in one process every start after the first is warm, ~2 ms — and

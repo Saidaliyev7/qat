@@ -171,7 +171,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (next !== true) return next ? res.writeHead(500).end(String(next)) : undefined
     }
     const url = new URL(req.url ?? '/', 'http://x')
-    const path = decodeURIComponent(url.pathname)
+    /** @type {string} */ let path
+    try {
+      path = decodeURIComponent(url.pathname)
+    } catch {
+      // (a malformed %-escape names no file: answered, where the throw ended the server)
+      return res.writeHead(400, { 'content-type': 'text/plain' }).end('bad request')
+    }
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
     // the app's live hub, server/live.js (12 B2, D313)
@@ -240,7 +246,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       }
       // (a worker's modules: `?worker`, bare specifiers resolved here — a worker has no import map)
       const forWorker = url.searchParams.has('worker') ? (/** @type {string} */ c) => workerModule(keyed(c), map) : keyed
-      if (path.startsWith('/@deps/')) return send200(res, '.js', forWorker(readFileSync(join(root, 'node_modules/.qat/deps', path.slice(7)), 'utf8')))
+      if (path.startsWith('/@deps/')) {
+        // (null: the path leaves the folder — `..%2F..%2F` reached any file of the machine, readable
+        // from any page since these answers allow every origin)
+        const f = fileOfURL(join(root, 'node_modules/.qat/deps'), path.slice(7))
+        if (!f || !existsSync(f) || !statSync(f).isFile()) return notFound(res)
+        return send200(res, '.js', forWorker(readFileSync(f, 'utf8')))
+      }
       if (path.startsWith('/@modules/')) {
         const f = moduleFile(pkgs, path)
         if (!f || !existsSync(f)) return notFound(res)
@@ -304,7 +316,14 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   }
   // --https: HTTP/2, so a first page of hundreds of modules is not six requests at a time
   // (browsers speak HTTP/2 over TLS only); HTTP/1.1 stays on for the HMR socket
-  /** @type {any} */ const server = https ? createSecureServer({ ...(await devCertificate(root, https)), allowHTTP1: true }, handler) : createServer(handler)
+  /** @type {any} */ const safe = (/** @type {any} */ req, /** @type {any} */ res) =>
+    handler(req, res).catch((/** @type {any} */ e) => {
+      // (a request the handler cannot answer is a 500, never the end of the dev server)
+      console.error(e)
+      res.headersSent || res.writeHead(500, { 'content-type': 'text/plain' })
+      res.end('internal error')
+    })
+  /** @type {any} */ const server = https ? createSecureServer({ ...(await devCertificate(root, https)), allowHTTP1: true }, safe) : createServer(safe)
   const scheme = https ? 'https' : 'http'
 
   /** the module set of the page at `path`: the entry's static imports, and the route's layouts and page with theirs */

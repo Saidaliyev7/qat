@@ -95,7 +95,13 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     runtimeNames = Object.entries(env).filter(([, v]) => /** @type {any} */ (v)?.source === 'runtime').map(([k]) => k)
   } catch {}
   const server = createServer(async (req, res) => {
-    let path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+    /** @type {string} */ let path
+    try {
+      path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+    } catch {
+      // (a malformed %-escape names no file: answered, where the throw ended the server)
+      return res.writeHead(400, { 'content-type': 'text/plain' }).end('bad request')
+    }
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await live.serveLive(root, req, res, `http://${req.headers.host}`))) return
     // the vault's server copy, server/vault.js (13.2, D319)

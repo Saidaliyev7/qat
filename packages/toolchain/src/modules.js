@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileS
 import { createRequire } from 'node:module'
 import { dirname, join, posix, relative } from 'node:path'
 import { createHash } from 'node:crypto'
+import { fileOfURL } from './paths.js'
 
 /** the directory of package `name` as resolved from `from` (walks up node_modules) */
 export function packageDir(/** @type {any} */ name, /** @type {any} */ from) {
@@ -213,7 +214,8 @@ export function moduleFile(/** @type {any} */ pkgs, /** @type {string} */ url) {
   const m = /^\/@modules\/((?:@[^/]+\/)?[^/]+)\/(.*)$/.exec(url)
   if (!m) return null
   const p = pkgs.get(m[1])
-  return p ? join(p.dir, m[2]) : null
+  // (null when the rest leaves the package's folder: `..%2F..%2F`)
+  return p ? fileOfURL(p.dir, m[2]) : null
 }
 
 export const relativeTo = (/** @type {string} */ root, /** @type {any} */ f) => relative(root, f)
