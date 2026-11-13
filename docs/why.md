@@ -12,7 +12,7 @@ check it. Machine for every timing: an 11-core Apple Silicon laptop, Node 22 (do
 | `@qatjs/router` | 2.91 kB | 2.91 kB | `pnpm size` (raised in 0.6 for error routing, hash links and the route announcement; by 38 B for four fixes, D325) |
 | `@qatjs/load` · `@qatjs/store` · `@qatjs/form` · `@qatjs/head` | 1.37 kB · 588 B · 1.20 kB · 397 B | 1.5 · 1.5 · 3 kB · 400 B | `pnpm size` |
 | `@qatjs/federate` | 1.94 kB | 2 kB | `pnpm size` |
-| **all first-party runtime packages together** | **14.89 kB** | 15 kB | `pnpm size` (`scripts/size/first-party.js`) |
+| **all first-party runtime packages together** | **13.36 kB** | 15 kB | `pnpm size` (`scripts/size/first-party.js`) |
 | a new app from `npm create qatjs`, built: initial JS | 5.25 kB | — | `qatjs init`, then `qatjs compress` (its `initial JS` line) |
 | examples/shop, built: what the first route loads | 11.41 kB (15.26 kB with the route's lazy chunks) | — | `qatjs compress examples/shop` (`initial JS`; `report.json`, route `/`) |
 

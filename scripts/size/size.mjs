@@ -7,6 +7,7 @@
 //
 //   node scripts/size/size.mjs [--json]      (pnpm size; frozen.mjs reads measure())
 import { createRequire } from 'node:module'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -33,6 +34,35 @@ export function shortExternals(/** @type {string[]} */ ignored) {
 }
 
 /**
+ * an esbuild plugin: a first-party package a measured bundle imports by name (and does not ignore)
+ * is its built, minified entry — `dist/min/`, what an app ships — not the readable `dist/` its
+ * package.json names. Without it a bundle that names both (first-party.js: the core's min entries,
+ * and the router, which imports `@qatjs/core`) held the core twice, the second copy with its
+ * dev-only branches (D326).
+ */
+export function shipped(/** @type {string} */ root) {
+  return {
+    name: 'qat-size-shipped',
+    setup(/** @type {any} */ b) {
+      b.onResolve({ filter: /^@qatjs\// }, (/** @type {any} */ a) => {
+        const m = /^(@qatjs\/[^/]+)(\/.*)?$/.exec(a.path)
+        if (!m) return undefined
+        const dir = join(root, 'packages', m[1] === '@qatjs/core' ? 'qat' : m[1].slice(7))
+        let pkg
+        try {
+          pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+        } catch {
+          return undefined
+        }
+        const file = pkg.exports?.['.' + (m[2] ?? '')]?.default
+        const min = typeof file == 'string' && file.startsWith('./dist/') && join(dir, 'dist/min', file.slice(7))
+        return min && existsSync(min) ? { path: min } : undefined
+      })
+    },
+  }
+}
+
+/**
  * The checks measured: [{ name, size, sizeLimit, passed }]
  * @param {{ argv?: string[], cwd?: string }} [o]
  */
@@ -50,12 +80,11 @@ export async function measure(o = {}) {
     // (a package's name: what the plugin rewrites; a relative or wildcard pattern — `./words-*` —
     // stays an esbuild external as size-limit writes it)
     const ignored = (check.ignore ?? []).filter((/** @type {string} */ i) => /^[^./]/.test(i) && !i.includes('*'))
-    if (!ignored.length) continue
     const before = check.modifyEsbuildConfig
     check.modifyEsbuildConfig = (/** @type {any} */ c) => {
       const next = before ? before(c) : c
       // (the ignored ones resolved by the plugin, as externals by a fixed id; the rest as they were)
-      return { ...next, external: (next.external ?? []).filter((/** @type {string} */ e) => !ignored.includes(e)), plugins: [shortExternals(ignored), ...(next.plugins ?? [])] }
+      return { ...next, external: (next.external ?? []).filter((/** @type {string} */ e) => !ignored.includes(e)), plugins: [shortExternals(ignored), shipped(proc.cwd()), ...(next.plugins ?? [])] }
     }
   }
   await calc(plugins, config, null)
