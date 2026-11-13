@@ -1,7 +1,7 @@
 {
-  "$comment": "D188: frozen since Phase 8 (store, load, form, federate added in Phase 9a, D225); lowered by node scripts/size/frozen.mjs --update, never raised",
+  "$comment": "D188: frozen since Phase 8 (store, load, form, federate added in Phase 9a, D225); lowered by node scripts/size/frozen.mjs --update, never raised; raised only for a bug fix, by --raise with its reason (D326), listed under raised",
   "sizes": {
-    "qat core (entry every component loads)": 4128,
+    "qat core (entry every component loads)": 4129,
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6482,
     "@qatjs/head": 397,
     "@qatjs/router": 2909,
@@ -15,5 +15,21 @@
     "@qatjs/store": 588,
     "@qatjs/form": 1194,
     "@qatjs/federate": 1939
-  }
+  },
+  "raised": [
+    {
+      "name": "@qatjs/router",
+      "from": 2871,
+      "to": 2909,
+      "reason": "query().set in an effect looped; a layout lost its data when the page below failed; a malformed %-escape threw; a path's characters were a pattern (D325)",
+      "date": "2026-11-13"
+    },
+    {
+      "name": "qat core (entry every component loads)",
+      "from": 4128,
+      "to": 4129,
+      "reason": "set() returns the value: an assignment to state is an expression everywhere (a = b = 0, return (x = v))",
+      "date": "2026-11-13"
+    }
+  ]
 }
