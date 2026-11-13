@@ -24,12 +24,17 @@ export type Permission = keyof Permissions extends never ? string : keyof Permis
 export type Resolver = (permission: Permission) => boolean
 
 const KEY = Symbol.for('qat.policy')
-/** the last resolver provided: for code that runs outside the owner tree (a handler, a timer) */
+/**
+ * the last resolver provided: for code that runs outside the owner tree (a handler, a timer). In the
+ * browser only: a server renders many users at once, and there the last one provided is another
+ * request's — outside its owner tree, `can()` on a server says no.
+ */
 let last: Resolver | undefined
 
-/** provide the resolver to everything below (and to code outside any owner, the last one provided) */
+/** provide the resolver to everything below (and, in the browser, to code outside any owner: the last one provided) */
 export function providePolicy(resolver: Resolver): Resolver {
-  return provide(KEY, (last = resolver))
+  if ((globalThis as any).document) last = resolver
+  return provide(KEY, resolver)
 }
 
 /** may the current user do `permission`? (no resolver provided: no) */
