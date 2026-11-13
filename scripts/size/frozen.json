@@ -1,19 +1,19 @@
 {
   "$comment": "D188: frozen since Phase 8 (store, load, form, federate added in Phase 9a, D225); lowered by node scripts/size/frozen.mjs --update, never raised",
   "sizes": {
-    "qat core (entry every component loads)": 4131,
-    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6486,
+    "qat core (entry every component loads)": 4128,
+    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6482,
     "@qatjs/head": 397,
     "@qatjs/router": 2871,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2488,
     "@qatjs/resume + /later (prioritized resume, islands)": 3046,
     "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3032,
     "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2529,
-    "@qatjs/server (server-only: never shipped to the browser)": 7966,
+    "@qatjs/server (server-only: never shipped to the browser)": 7955,
     "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6033,
-    "@qatjs/load": 1369,
+    "@qatjs/load": 1367,
     "@qatjs/store": 588,
-    "@qatjs/form": 1201,
-    "@qatjs/federate": 1940
+    "@qatjs/form": 1194,
+    "@qatjs/federate": 1939
   }
 }

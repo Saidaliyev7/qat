@@ -7541,3 +7541,57 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     either failing in the gate run is carried over to Part E, Windows named.
   - **Next:** main green on ubuntu and windows (the triage branch merged once its run passes),
     then the owner's "start" for Part A.
+- **D325 (2026-11-13) — A code review of the packages on the owner's request: what it found and fixed, what waits for the owner.**
+  - **Method.** The sources of the core, router, load, store, form, the server's node adapter,
+    handler, document, live and form, the sync relay, the dev and preview servers and the small
+    packages were read; each suspicion was reproduced by a test before its fix, and each fix has a
+    test. The compiler was probed with snippets, not read. Not read: the rest of the toolchain,
+    qat/ui, the vault's cryptography (the external audit's), the devtools, the language tools.
+  - **Fixed, each with its test:**
+    - **`qatjs dev`** served any file of the machine: `/@deps/..%2F..%2F…` and `/@modules/<pkg>/..%2F…`
+      left their folders, and the answers allow every origin, so any page open in the developer's
+      browser could read it. A malformed %-escape (`/%E0%A4%A`) ended the dev server (and
+      `qatjs preview`): it is a 400; a request that throws is a 500.
+    - **`@qatjs/server/node`**: `serveStatic` excluded `/server/` by the request's spelling, so
+      `//server/entry.mjs`, `/%2Fserver/…` and `/x%2F..%2Fserver/…` served the server bundle. The
+      exclusion goes by the file. `listen()` read a request body without a limit and waited
+      forever on a request cut short: 10 MiB (`{ maxBody }`), 413.
+    - **The compiler**: an assignment to state used as a value was `undefined` (`a = b = 0` made
+      `a` undefined; `if ((x = x - 1) > 0)` was always false). It is the state after the write,
+      read untracked. Left as it was, on purpose: what a function hands back — an arrow's whole
+      body, a `return`'s argument — the handler idiom, and `.tsx` compiles alike.
+    - **Core**: a `{for}` row that throws left holes in the list, and every later update threw;
+      `key in x` on deep state missed a key added or deleted with the value `undefined`; a deep Map
+      or Set yielded a copy of a value that is an array (a write to it was lost, `has()` missed
+      it); a Portal left in its target what its content became after mount; a custom element
+      removed and put back lost its children and slots.
+    - **`@qatjs/load`**: a retry that waits ran after its load was disposed or superseded.
+    - **`@qatjs/form`**: an invalid field that left the page kept the form invalid; submit did nothing.
+    - **`@qatjs/store`**: a saved state that does not parse threw at the store's creation.
+    - **`@qatjs/server`**: a `$` in `<Head>` was a replacement pattern (`$$100` → `$100`, `$'` put
+      the rest of the page in the title); the pages a `'static'` route with params renders on
+      request are kept up to 10,000; the server router took a malformed %-escape as a 500 and a
+      path's `.` as any character; a closed live session was retried without end.
+    - **`@qatjs/sync-server`**: a store whose load rejects was an unhandled rejection (it ends a
+      Node process) and the room stayed broken: its clients are closed with 1011, the next one
+      loads it again. A message is 8 MB at most.
+    - **`@qatjs/policy`**: on a server, `can()` outside the owner tree used the last resolver
+      provided — another request's. There it says no.
+  - **Sizes.** No frozen package grew; each fix was paid for in its package: core 4131 → 4128 B,
+    the qat package 6486 → 6482, load 1369 → 1367, form 1201 → 1194, server 7966 → 7955, store
+    588 (frozen.json lowered).
+  - **For the owner (open):**
+    - **The router's four fixes are not on main** (branch `fix/router-review`): `query().set`
+      inside an effect loops; a layout that stays loses its data when the page below fails into
+      its catch; a malformed %-escape throws instead of the `*` route; a path's `.` matches any
+      character. Together +38 B on 2871 (and over the 2,900 B limit). No saving was found in the
+      package; D188 says stop and report.
+    - **`qat/i18n`** (600/600 B): two `setLocale` calls close together — the older request
+      finishing last puts its language's messages over the current one's. The guard is +2 B.
+    - Not changed, by reading: a keyed load's cache entry is never released; a sync room is never
+      unloaded from the relay's memory; an effect that writes what it reads runs without end (no
+      guard in dev).
+    - Tests on this machine (Node 24.22.2): `bridge-react` and `bridge-angular`'s
+      `island.test.ts` do not load ("Could not resolve @qatjs/core", Vite's optional-peer stub;
+      CI's last run passed them); the vault's "a server render reads nothing" fails in the full
+      suite and passes alone.
