@@ -503,6 +503,24 @@
       "exports": [
         "@qatjs/core#Signal"
       ]
+    },
+    {
+      "id": "beside-values",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "breaking",
+      "packages": [
+        "@qatjs/compiler"
+      ],
+      "surface": ".qx: an imported store or signal read in a function beside the JSX",
+      "changed": "A function written in a component's body reads what may be a signal or a store — a name imported, a constant a call gave — as its value, as a handler written inside the JSX does: cart.count is the number and cart.open = true writes it, in both places. It was the signal there (cart.count()), so a handler moved out of the JSX changed its meaning (D329).",
+      "adapt": "In a function beside the JSX, a store's field called as a signal — cart.count() — is written cart.count; a signal's own call, set and update (count(), count.set(v)) and a store's actions stay as they are; ref(x) is the signal itself. qatjs check reports each place (TS2349).",
+      "codemod": {
+        "id": "0.9/beside-values",
+        "status": "shipped",
+        "note": "Removes the call from a store's field in a function beside the JSX, where the store's module makes it with a store({ … }) literal that names the field under state or derived. A call on a store that was injected (a constant a call gave) is listed for review."
+      },
+      "decision": "D329"
     }
   ]
 }

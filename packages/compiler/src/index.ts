@@ -72,6 +72,8 @@ export interface CompileResult {
     graph?: ComponentGraph[]
     /** with `boundary: true`: what matters when a route renders the file on the server (`qatjs check`) */
     boundary?: BoundaryFacts
+    /** D329: `x.field()` in a function beside the JSX, `x` read as its value there: the `()` from `start` to `end` (`qatjs upgrade`) */
+    beside?: { name: string; member: string; source: string | null; start: number; end: number }[]
     /** what `qatjs compress` reads beyond imports: package calls with constant arguments, `t()` keys, links (facts.ts) */
     facts?: BundleFacts
     /** the file's `invariant()` rules, when it has any (9c B6: what `qatjs check --explore` reports on) */
@@ -234,6 +236,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     ...(boundary ? { boundary } : {}),
     facts,
     ...(ctx.invariants.length ? { invariants: ctx.invariants } : {}),
+    ...(ctx.besideCalls.length ? { beside: ctx.besideCalls } : {}),
     ...(ctx.incremental.length ? { incremental: ctx.incremental } : {}),
     ...(ctx.optimized.size ? { optimized: [...ctx.optimized].sort() } : {}),
     ...(ctx.deferredUsed.size ? { deferred: [...ctx.deferredUsed].sort() } : {}),

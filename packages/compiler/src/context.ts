@@ -181,6 +181,11 @@ export class Ctx {
   readonly pure = new Set<Node>()
   /** identifiers (or shorthand properties) read through `u()` — the shadow TSX mirrors them */
   readonly wrapped = new Set<Node>()
+  /**
+   * D329: in a function beside the JSX, `x.field()` with no argument where `x` is now read as its
+   * value — a store's field called as the signal it was. `qatjs upgrade` reads these.
+   */
+  readonly besideCalls: { name: string; member: string; source: string | null; start: number; end: number }[] = []
   /** `query()` / `pages()` calls read as a load (11b, D298): the shadow types their fields as values */
   readonly loadLike = new Set<Node>()
   /** 10b B2: the functions of the static() calls replaced by their results (an import only they read goes) */

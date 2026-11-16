@@ -58,7 +58,10 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
     expect(projectVersion(dir)).toBe('0.9.0-rc.1')
     const r = upgrade(dir)
     expect(validate(r)).toEqual([])
-    expect([r.from, r.to, r.codemods]).toEqual(['0.9.0-rc.1', HEAD, ['0.9/check-json-envelope', '0.9/ui-copies', '0.9/ui-calendar-combobox-moved', '0.9/scoped-packages']])
+    expect([r.from, r.to, r.codemods]).toEqual(['0.9.0-rc.1', HEAD, ['0.9/check-json-envelope', '0.9/ui-copies', '0.9/ui-calendar-combobox-moved', '0.9/scoped-packages', '0.9/beside-values']])
+    // (D329: the checkout's handler read the cart's count as a signal — its call is removed, the action's is not)
+    expect(r.changed.filter((i: any) => i.codemod === '0.9/beside-values').map((i: any) => i.file)).toEqual(['src/pages/checkout.qx'])
+    expect(readFileSync(join(dir, 'src/pages/checkout.qx'), 'utf8')).toMatch(/api\.order\(values, cart\.count\)[\s\S]*cart\.clear\(\)/)
     // (its copies are qat/ui's as of phase-9: today's, which import @qatjs/*; its own files move to @qatjs/*)
     const by = (c: string) => r.changed.filter((i: any) => i.codemod === c).map((i: any) => i.file)
     expect(by('0.9/ui-copies')).toEqual(['src/ui/_core/core.css', 'src/ui/_core/core.ts', 'src/ui/badge/badge.qx', 'src/ui/button/button.qx', 'src/ui/card/card.qx', 'src/ui/empty/empty.qx', 'src/ui/form/form.qx', 'src/ui/input/input.css', 'src/ui/input/input.qx', 'src/ui/shell/shell.qx', 'src/ui/tooltip/tooltip.qx'])
@@ -133,7 +136,7 @@ describe('qat upgrade: the parts', () => {
     const r = JSON.parse(run.stdout)
     expect([validate(r), r.dry, r.changed.length]).toEqual([[], true, 21])
     expect(snapshot(dir)).toEqual(before)
-    expect(qat(['upgrade', '.', '--dry'], dir).stdout.split('\n')[0]).toBe(`qatjs upgrade 0.9.0-rc.1 → ${HEAD} (dry run: nothing written): 0.9/check-json-envelope, 0.9/ui-copies, 0.9/ui-calendar-combobox-moved, 0.9/scoped-packages`)
+    expect(qat(['upgrade', '.', '--dry'], dir).stdout.split('\n')[0]).toBe(`qatjs upgrade 0.9.0-rc.1 → ${HEAD} (dry run: nothing written): 0.9/check-json-envelope, 0.9/ui-copies, 0.9/ui-calendar-combobox-moved, 0.9/scoped-packages, 0.9/beside-values`)
   })
 
   it('check-json-envelope: `--json=0` in a script and a CI file becomes `--json`, each left for review', () => {

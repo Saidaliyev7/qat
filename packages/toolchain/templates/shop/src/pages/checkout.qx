@@ -16,7 +16,7 @@ export default function Checkout() {
     name: { required: true, minLength: 2, message: t('checkout.nameMissing', 'Enter your name') },
   })
   const place = async (values: { email: string; name: string }) => {
-    const order = await api.order(values, cart.count())
+    const order = await api.order(values, cart.count)
     sessionStorage.setItem('order', JSON.stringify(order))
     cart.clear()
     await routes.navigate(to.done())

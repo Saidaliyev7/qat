@@ -1112,7 +1112,13 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       continue
     }
     if (b?.role) rewrite(id, b, par)
-    else if (b && ((reactive(id) && !localTo(id, b)) || beside(id, b)) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
+    else if (b && ((reactive(id) && !localTo(id, b)) || beside(id, b)) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) {
+      wrapU(id, par)
+      // (`x.field()` there, no argument: what `qatjs upgrade` looks at — a field called as the signal it was)
+      const call = par?.type === 'MemberExpression' && par.object === id && !par.computed ? parent(par) : null
+      if (call?.type === 'CallExpression' && call.callee === par && !call.arguments.length && !reactive(id))
+        ctx.besideCalls.push({ name: id.name, member: par!.property.name, source: b.kind === 'import' ? String((b.decl as Node).source?.value ?? '') || null : null, start: par!.end, end: call.end })
+    }
     // (Phase 12 A, D307: an imported store's field in an object or array given to a call at setup —
     // `form(op, { initial: { email: draft.email } })` — is its value, as the closure rule passes a
     // state's; `u()` leaves anything that is not a signal as it is)

@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url'
 import { stamp } from '@qatjs/schemas'
 import { uiRoot } from '../add.js'
 import { compare, versionOf } from './semver.js'
+import { compile } from '@qatjs/compiler'
+import { parseSync } from 'oxc-parser'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const LEDGER = join(here, '../../upgrade-ledger.json')
@@ -281,7 +283,79 @@ function scopedPackages(/** @type {Ctx} */ c) {
 }
 
 /** the shipped codemods, by ledger id */
+/**
+ * the fields of the store a module exports as `name` — its `state` and `derived` keys — or null
+ * when the module does not make it with a `store({ … })` literal
+ */
+function storeFields(/** @type {string} */ text, /** @type {string} */ name) {
+  /** @type {any} */ let program
+  try {
+    program = parseSync('store.ts', text).program
+  } catch {
+    return null
+  }
+  for (const s of program.body) {
+    const decl = s.type === 'ExportNamedDeclaration' ? s.declaration : s
+    for (const d of decl?.type === 'VariableDeclaration' ? decl.declarations : []) {
+      const call = d.init
+      const callee = call?.type === 'CallExpression' ? call.callee : null
+      const isStore = callee?.type === 'Identifier' ? callee.name === 'store' : callee?.type === 'MemberExpression' && callee.object.name === 'store'
+      if (d.id.name !== name || !isStore || call.arguments[0]?.type !== 'ObjectExpression') continue
+      /** @type {string[]} */ const fields = []
+      for (const p of call.arguments[0].properties)
+        if (p.type === 'Property' && ['state', 'derived'].includes(p.key.name ?? p.key.value)) {
+          // (`state: { … }`, or with its type: `state: { … } as State`)
+          let v = p.value
+          while (v && v.type !== 'ObjectExpression' && v.expression) v = v.expression
+          if (v?.type !== 'ObjectExpression') return null
+          for (const f of v.properties) f.type === 'Property' && fields.push(String(f.key.name ?? f.key.value))
+        }
+      return fields
+    }
+  }
+  return null
+}
+
+/**
+ * 1.0/beside-values (D329): in a function beside the JSX, an imported store is read as its values,
+ * as inside the JSX. `cart.count()` there — the field called as the signal it was — is `cart.count`.
+ * Changed where the store's module says `count` is a field of its state or its derived; a call
+ * on a constant a call gave (an injected store) is left for review.
+ */
+function besideValues(/** @type {Ctx} */ c) {
+  for (const s of c.sources().filter((f) => f.endsWith('.qx'))) {
+    const text = c.text(s) ?? ''
+    /** @type {any} */ let meta
+    try {
+      meta = compile(text, { filename: s }).meta
+    } catch {
+      continue
+    }
+    /** @type {{ name: string, member: string, start: number, end: number }[]} */ const cut = []
+    /** @type {Map<string, string[] | null>} */ const stores = new Map()
+    for (const b of meta.beside ?? []) {
+      const key = b.name + '\0' + b.source
+      if (!stores.has(key)) {
+        const base = b.source?.startsWith('.') ? resolve(dirname(s), b.source) : null
+        const file = base && [base, base + '.ts', base + '.js'].find((f) => existsSync(f) && statSync(f).isFile())
+        stores.set(key, file ? storeFields(c.text(file) ?? '', b.name) : null)
+      }
+      const fields = stores.get(key)
+      if (fields?.includes(b.member)) cut.push(b)
+      // (a constant a call gave — an injected store — cannot be looked up: for review; a name
+      // imported from a module that makes no store of it — `to.done()`, a typed link — is not one)
+      else if (!fields && !b.source) c.review(relative(c.root, s), `\`${b.name}.${b.member}()\` in a function beside the JSX: \`${b.name}\` is read as its value there now — if \`${b.member}\` is a field of a store, write \`${b.name}.${b.member}\``)
+    }
+    if (!cut.length) continue
+    let next = text
+    for (const b of cut.sort((x, y) => y.start - x.start)) next = next.slice(0, b.start) + next.slice(b.end)
+    c.write(s, next)
+    c.changed(relative(c.root, s), `${[...new Set(cut.map((b) => `\`${b.name}.${b.member}()\``))].join(', ')}: a store's field in a function beside the JSX is its value, as in the JSX (the call removed)`)
+  }
+}
+
 export const CODEMODS = /** @type {Record<string, (c: Ctx & { pending(): string[] }) => void>} */ ({
+  'beside-values': besideValues,
   'check-json-envelope': checkJsonEnvelope,
   'ui-copies': uiCopies,
   'ui-calendar-combobox-moved': movedExports,

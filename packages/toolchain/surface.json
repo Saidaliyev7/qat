@@ -751,6 +751,16 @@
    "route",
    "routeLoad"
   ],
+  "@qatjs/server/safe": [
+   "MAX_BODY",
+   "bodyOf",
+   "fileUnder",
+   "hidden",
+   "inside",
+   "localOrigin",
+   "pathOf",
+   "servedAs"
+  ],
   "@qatjs/server/seeds": [
    "LIMIT",
    "SEED_MAX",
