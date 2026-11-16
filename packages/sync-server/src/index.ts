@@ -166,7 +166,20 @@ export function relay(o: RelayOptions = {}) {
       })
       .catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
   }
-  const say = (p: Peer, m: unknown[]) => p.s.send(JSON.stringify(m))
+  // (a socket that cannot be written to is its own peer's trouble: it is closed, and the others
+  // of the room still get what was said — one throw in the middle of a room's turn left the
+  // peers after it without the operation)
+  const say = (p: Peer, m: unknown[]) => {
+    try {
+      p.s.send(JSON.stringify(m))
+    } catch {
+      try {
+        p.s.close(1011, 'the socket could not be written to')
+      } catch {
+        // (already gone)
+      }
+    }
+  }
   /** `quiet`: the joining client, sent its writes back with the log (an echo first would move its cursor past what it has not seen) */
   const accept = (name: string, r: Room, ops: Op[], from: Peer, quiet?: Peer) => {
     // (an id is opaque here — a vault's is a nonce: what a clock in it says is each client's to check, 14 D)

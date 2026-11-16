@@ -106,6 +106,20 @@ describe('@qatjs/sync-server', () => {
     expect(c.got.find((m) => m[0] == 'o')[1].map((x: any) => x[0])).toEqual(['x1', 'x2'])
     c.ws.close()
   })
+  it('a peer whose socket cannot be written to is closed; the others of the room still get the operation', async () => {
+    const r = relay({ store: memory() })
+    const got: Record<string, any[]> = { a: [], b: [], c: [] }
+    const closed: string[] = []
+    const socket = (name: string, broken = false) => ({ send: (d: string) => { if (broken && got[name].length > 1) throw new Error('EPIPE'); got[name].push(JSON.parse(d)) }, close: () => void closed.push(name) })
+    const a = r.join('doc', socket('a'))
+    const b = r.join('doc', socket('b', true))
+    const c = r.join('doc', socket('c'))
+    for (const [x, me] of [[a, 'a'], [b, 'b'], [c, 'c']] as const) await x.message(JSON.stringify(['j', 0, 0, [], me]))
+    await a.message(JSON.stringify(['o', [['op1', 1]]]))
+    expect(got.c.some((m) => m[0] == 'o' && m[1].some((x: any) => x[0] == 'op1'))).toBe(true)
+    expect(got.a.some((m) => m[0] == 'o' && m[1].some((x: any) => x[0] == 'op1'))).toBe(true)
+    expect(closed).toEqual(['b'])
+  })
   it('onJoin refuses with 4003, by the request (its cookie)', async () => {
     const url = await serve(relay(), (req) => !!req.headers.cookie?.includes('session=ok'))
     expect(await client(url, 'secret').closed).toBe(4003)
