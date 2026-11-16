@@ -464,3 +464,5 @@ Measurement, the outside review, the package review, what 1.0 promises, examples
 - **D337** — The examples' Playwright suites, run after the review's changes: what they found
 - **D338** — A link to no route is said plainly in `qatjs check`
 - **D339** — A build that resumes is trimmed like any other: the `dom` renderer used directly keeps its methods' units, not the whole core
+- **D340** — A guard and a route load are given the request on the server
+- **D341** — What the browser knows and the server does not: resume where the two disagree, and a delta navigation's rows

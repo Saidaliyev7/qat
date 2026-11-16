@@ -714,10 +714,13 @@ entry is as it was written.
   - **What a method of the renderer can reach is known**: the catalogue (`units.json`) now has
     `renderer`, method → unit, for the seven a flag can remove (`setAttribute`: `attr`, `listen`:
     `events.direct`, `template`: `svg`, …). `dom.setStyle(…)` keeps `style`; `dom.insert(…)` nothing;
-    `dom` as a value (spread, an argument, `dom[name]`) keeps those seven units — what could be
-    called through it. No method reaches `{for}`'s reconciliation, a transition or a boundary: those
+    `dom` as a value (an argument, `dom[name]`) keeps those seven units — what could be called
+    through it; a renderer made from it, `{ ...dom, … }`, keeps none (a method a flag removed is
+    not in the copy either, and what calls it is that flag's unit). The first version counted the
+    spread as a value: every remote that resumes then declared all delegated events to its shell,
+    and the federation suite's "an event the shell's table lacks is refused" no longer was. No method reaches `{for}`'s reconciliation, a transition or a boundary: those
     are kept by what uses them, as in a client build. A test holds the map to `renderer.ts`.
-  - **Measured:** examples/ssr, core 4.09 → 3.80 kB, the app's JavaScript −97 B gzip; ten units
+  - **Measured:** examples/ssr, core 4.09 → 3.73 kB; eleven units
     removed where none was. examples/market is unchanged — it uses every unit.
   - **What this does not change, and why it stays.** A page that resumes ships the reactive core
     (≈ 3.8 kB) and `@qatjs/resume` (≈ 2.5 kB) to run its effects; that is the cost of resuming
@@ -725,3 +728,64 @@ entry is as it was written.
     browser is `mode: 'island'` or a static page, which ship neither — `QX-SERVER-INTERACTIVE`
     says so route by route (the market's three server routes get it for `<Toaster>` and avatars).
     The "+4.2 kB a page" of the review was this, said loosely.
+
+- **D340 (2026-11-16) — A guard and a route load are given the request on the server.**
+  examples/market's cart, wishlist, sign-in, checkout, orders and account became server-rendered
+  routes (they were the browser's), to find what a whole shop on the server finds. The first thing:
+  **a guarded route could not be rendered for someone signed in.** A guard was called with nothing,
+  `@qatjs/server`'s `request()` is the render pass's (a guard runs before it), and a route's load
+  got `params`, `query`, `signal`, `parent`. So `guard(signedIn, page(…, { mode: 'server' }))`
+  said no on the server whoever asked: a signed-in visitor who reloaded `/orders` was sent to the
+  login page.
+  - `guard(check, …)` calls `check(to)`: `to.path`, `to.params`, `to.url` — in the browser too —
+    and on the server `to.request`. A route's `load` is given `request` there as well.
+    `resolve(routes, url, signal, missing, request)` carries it; the handler, the delta response
+    and a federation fragment pass the request they answer.
+  - **The session itself is the app's.** The market keeps a `market-in` cookie beside its
+    localStorage session (an effect in the frame), and its guard reads `document.cookie` or the
+    request's `cookie` header. That cookie says who to render for, not who may read what: the data
+    is the browser's there. An app with a real backend checks its own session in the load.
+  - Sizes: `@qatjs/router` 3,030 → 3,029 B (the browser's side passes `to`, which it had);
+    `@qatjs/server` +5 B, `/delta` +3 B, server-only, raised for the fix (D326). The upgrade ledger
+    has `guard-request` (an addition: a check that takes no argument works as before).
+  - `mode: 'auto'` still picks `'client'` behind a guard (D290): rendering a guarded page on the
+    server is a choice the app makes by naming the mode, with a guard that can answer there.
+
+- **D341 (2026-11-16) — What the browser knows and the server does not: resume where the two
+  disagree, and a delta navigation's rows.** The market's cart is in localStorage: the server
+  renders the empty cart, the browser resumes with three lines. The claim test of D333 rendered the
+  same value on both sides; it now also runs every pair of parts where the browser starts from
+  another value (`n = 2`, the server's page shows 1), each run as a whole arm of a branch the two
+  sides disagree on (the arm the browser takes and the server did not render; the arm the server
+  rendered and the browser does not take), alone, in a component's children, beside elements and
+  under an element — and every server-rendered page a second time, reached by a delta navigation.
+  About 5,400 shapes on 71 pages. Four defects, each in `@qatjs/resume`:
+  - **A branch that is not the server's, given to a component as its children, showed nothing.**
+    `<Box>{if (cart.lines.length)}…{else}…{/if}</Box>`: the branch claims its markers, makes its
+    own content between them, and the component's element then clears itself before taking its one
+    child — which doomed what had just been made; the range came back, its claimed nodes with it,
+    the new ones not. A node made for a claimed range (`q`) comes back with it.
+  - **A component in the browser's arm took the server's node of the other arm and stayed
+    outside its parent.** `{if (full)}<div><Summary/></div>{else}<Summary/>{/if}`: the new `<div>`
+    is the browser's, the `<section>` inside it was claimed from the server's arm — same component,
+    same tag — and a claimed node "stays where it is": beside the div, not in it (the checkout's
+    form appeared above its own stepper, and the next insert threw `NotFoundError`). A claimed node
+    put under another parent than its own is moved there.
+  - **After a delta navigation, qat/ui's Breadcrumb was out of order**, its chevron outside its
+    item — on every page with one, the same value on both sides. In a delta's pass a claimed
+    element's frame ended in a stop (D186: content made in it must not claim past it), and stayed
+    open until the element was inserted; a row of several nodes makes its element, then its
+    branch, then is inserted: the branch asked for its markers behind the stop, got the row's own
+    marker, and every row after it was one off. The stop is a claimed range's only. What it
+    guarded against for an element — content claiming a node of the element's siblings — now ends
+    right by the rule above: the node is moved to where it is put, and what it was taken from is
+    made anew.
+  - **And what was in the node it took.** The checkout's `<Field>` took the server's empty state
+    (`<div>`, matched by tag: a class is the binding's) and was moved into the form — with the
+    empty state's title still in it. When a claimed node is moved, what its frames left unclaimed
+    goes: the other arm's content, which nothing here will make.
+  - Sizes, raised for the fixes (D326): `@qatjs/resume` 2,535 → 2,647 B, with `/later` 3,081 →
+    3,192, with `/delta` 3,074 → 3,193, `/element` 2,534 → 2,645. Server-rendered routes only.
+  - The market, all of it rendered by the server: 26 steps in Chrome (a cart added, the pages
+    reloaded, sign-in, checkout, sign-out) without an error; before, the checkout threw and showed
+    its empty state and its form at once.

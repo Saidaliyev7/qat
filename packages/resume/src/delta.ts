@@ -13,7 +13,7 @@
  * navigation that is not the one the delta was for) the route loads run as they always do.
  */
 import { dom, onCleanup, untrack } from '@qatjs/core'
-import { F, H, S, begin, claim, claimingNow, close as shut, doomed, finish, isC, mine, peek, routeLoad as first, setPut, take } from './claim'
+import { F, H, S, begin, claim, claimingNow, close as shut, doomed, finish, isC, mine, peek, placed, routeLoad as first, setPut, take } from './claim'
 
 export { route } from './claim'
 
@@ -48,10 +48,10 @@ const R = { ...claim }
  * in it never claims what lies past it — a different structure renders fresh. A text that is all
  * of a range or of an element is the core's to update in place (it never claims it): it is kept.
  */
-const opened = (f: N, one: N) => {
+const opened = (f: N, one: N, stop?: N) => {
   if (!delta || !f) return
   for (const r of f.r) r.n?.nodeType == 3 && r.n.nextSibling == r.e && one(r) && mine.add(r.n)
-  f.r.push({ n: D.createComment(''), e: null })
+  stop && f.r.push({ n: D.createComment(''), e: null })
 }
 claim.template = (h, s) => {
   const t = R.template(h, s)
@@ -66,7 +66,7 @@ claim.comment = () => {
   const c: N = R.comment()
   // the second of two fresh comments right after a fragment: a range; any other, a row start
   if (!c.data) isC(last, '|') && !last.parentNode && prev?.nodeType == 11 ? ((last.data = '['), (c.data = ']')) : (c.data = '|')
-  else F.at(-1)?.r[0]?.e == c && opened(F.at(-1), () => 1)
+  else F.at(-1)?.r[0]?.e == c && opened(F.at(-1), () => 1, 1)
   return made(c)
 }
 claim.text = (v) => {
@@ -86,18 +86,19 @@ claim.listen = (e, k, f, o) => (R.listen(e, k, f, o), onCleanup(() => e.removeEv
 const put = (p: N, n: N, b: N): unknown => {
   const k = p.k
   const at = () => k?.splice(k.includes(b) ? k.indexOf(b) : k.length, 0, n)
-  if (mine.has(n)) return doomed.delete(n), shut(n), at()
+  if (mine.has(n)) return placed(p, n, b) && at()
   if (n.k) {
     shut(n)
-    // a claimed range comes back whole: what lies between its markers too
+    // a claimed range comes back whole: what lies between its markers too — claimed, or made for it (claim.ts' put: `q`)
     const a = n.k[0]
     const z = n.k.at(-1)
-    if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
+    if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) (mine.has(x) || x.q) && doomed.delete(x)
     if (k) return n.k.forEach((x: N) => put(p, x, b))
     // a fresh node goes before the next claimed one, else before `b`
-    return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y)) ?? b))
+    return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y) && y.parentNode == p) ?? b))
   }
   at()
+  n.q = 1
   dom.insert(p, n, b)
 }
 setPut(put)

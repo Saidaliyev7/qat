@@ -1,5 +1,6 @@
-// examples/market (D328): a shop written from the docs and qat/ui, its catalog, product and front
-// pages rendered on the server and resumed. Built by `qatjs compress`, served by its own server
+// examples/market (D328): a shop written from the docs and qat/ui, every page of it rendered on the
+// server and resumed (D340, D341: the cart, the checkout and the account too — what they show is
+// in the browser's localStorage, and who is signed in reaches the server as a cookie). Built by `qatjs compress`, served by its own server
 // entry, used in Chrome from the catalog to a placed order. Each step below is something the
 // app found: a keyed load resumed while streaming, a branch of an element, a string and a
 // component, a failed load's status, a write to a store in a handler beside the JSX.
@@ -132,6 +133,56 @@ describe('examples/market, server-rendered and resumed', () => {
     await page.goto(server.url + '/account')
     await page.waitForSelector('#name')
     expect([await text('#name'), await text('#orders')]).toEqual(['Ada', '1'])
+    expect(errors).toEqual([])
+  })
+
+  it('the account’s pages are the server’s for someone signed in, a redirect for anyone else (the guard reads the request)', async () => {
+    const ask = (path: string, cookie = '') => fetch(server.url + path, { redirect: 'manual', headers: cookie ? { cookie } : {} })
+    const out = await ask('/orders')
+    expect([out.status, out.headers.get('location')]).toEqual([302, server.url + '/login?next=/orders'])
+    const page1 = await ask('/orders', 'theme=dark; market-in=1')
+    expect([page1.status, /<h1[^>]*>(?:<!--[^>]*-->)*Your orders/.test(await page1.text())]).toEqual([200, true])
+    // (the frame keeps that cookie beside the session: the browser, signed in above, has it)
+    expect(await page.evaluate(() => document.cookie)).toContain('market-in=1')
+  })
+
+  it('a cart the server knows nothing of: the cart and the checkout, loaded from the server, resume as the browser has them', async () => {
+    await page.goto(server.url + '/product/7')
+    await page.waitForSelector('#title')
+    await page.waitForTimeout(400)
+    await page.getByRole('button', { name: /Add to cart/ }).first().click()
+    await expect.poll(() => page.getByRole('button', { name: /^Cart/ }).textContent()).toBe('Cart (1)')
+    // (the server's page says the cart is empty; the browser's has its line, and the sums work)
+    expect(await (await fetch(server.url + '/cart')).text()).toContain('Your cart is empty')
+    await page.goto(server.url + '/cart')
+    await page.waitForSelector('main h1')
+    await page.waitForTimeout(400)
+    expect([await page.getByText('Your cart is empty').count(), await page.getByRole('link', { name: 'Go to checkout' }).count()]).toEqual([0, 1])
+    // the checkout, reloaded: the server rendered "nothing to check out", the browser makes the
+    // steps and the form — in their places (the form was above its stepper, and an insert threw)
+    await page.goto(server.url + '/checkout')
+    await page.waitForSelector('main h1')
+    await page.waitForTimeout(400)
+    const order = await page.evaluate(() => [...document.querySelectorAll('main > *')].map((e) => e.localName + (e.className ? '.' + String(e.className).split(' ')[0] : '')))
+    expect(order).toEqual(['nav.ui-breadcrumb', 'h1', 'ol.ui-stepper', 'div.cols'])
+    expect([await page.getByText('There is nothing to check out').count(), await page.getByLabel('Full name').count()]).toEqual([0, 1])
+    expect(errors).toEqual([])
+  })
+
+  it('a page reached by a link from another server page (a delta): its breadcrumb is in order', async () => {
+    await page.goto(server.url + '/cart')
+    await page.waitForSelector('main h1')
+    await page.waitForTimeout(400)
+    await page.getByRole('link', { name: 'Go to checkout' }).click()
+    await expect.poll(path).toBe('/checkout')
+    await page.waitForTimeout(400)
+    const crumbs = () => page.evaluate(() => [...document.querySelectorAll('.ui-crumbs > *')].map((e) => `${e.localName}:${e.textContent!.trim()}:${e.querySelectorAll('svg').length}`))
+    const byLink = await crumbs()
+    expect(byLink).toEqual(['li:Market:0', 'li:Cart:1', 'li:Checkout:1'])
+    await page.reload()
+    await page.waitForSelector('main h1')
+    await page.waitForTimeout(400)
+    expect(await crumbs()).toEqual(byLink)
     expect(errors).toEqual([])
   })
 })

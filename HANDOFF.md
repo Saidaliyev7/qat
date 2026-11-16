@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D339): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D341): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -120,3 +120,20 @@ node scripts/ci/use-typescript.mjs 7                      # the workspace on Typ
   linux = windows comparison (D233). None can be closed without the runners.
 - **TypeScript 7:** `@qat/typescript-plugin` cannot work, because TS 7's native tsserver loads no
   plugins. It is documented (docs/dev.md), and `qat check` reports `QX-TS7-NO-PLUGIN` (an info).
+- **From the reviews of 2026-11-13 … 16** (D325–D341, `decisions/14-verification-reviews.md`):
+  - *The compiler has no intermediate form.* `.qx` and `.tsx` are compiled by passes that splice
+    the source; an IR both surfaces lower to was asked for and not started — it is a rewrite of
+    the compiler (12,500 lines) and needs its own phase, with the corpus as its gate.
+  - *The packages are 36 in one repository*; D335 proposes which nine are the 1.0 and where the
+    rest could live. Nothing was moved: the owner decides.
+  - *The editor says a link to no route as TypeScript does* (D338): `qatjs check` says it plainly.
+  - *A page that resumes ships the core and `@qatjs/resume`* (≈ 6.3 kB) whatever it does in the
+    browser; `mode: 'island'` and static pages are the answer where nothing runs (D339).
+  - *Not read line by line:* `migrate*.js` (3,300 lines), most of `compress.js`, the devtools
+    panel, the language server, `@qatjs/vault`'s cryptography (the audit's, above).
+  - *Failure paths not probed:* qat/ui's overlays (Dialog, Menu, Combobox, DataGrid, Upload) when
+    what they are given throws; the vault when the device's key is gone mid-session.
+  - *Resume is tested where the browser's value differs from the server's and through a delta
+    navigation* (D341) — not yet with `keep` routes or a federation fragment in the generated
+    shapes (examples/federation's e2e covers fragments by hand).
+  - *Benchmarks were not re-measured* after the core's changes (D326, D332): the owner's window.

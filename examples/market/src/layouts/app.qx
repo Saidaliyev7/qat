@@ -24,6 +24,11 @@ export default function App() {
   effect(() => {
     if (prefs.theme) document.documentElement.dataset.theme = prefs.theme
   })
+  // (for the server: it renders the account's pages for someone signed in, and knows who is by
+  // this — the session itself stays in localStorage)
+  effect(() => {
+    document.cookie = `market-in=${session.user ? 1 : 0}; path=/; SameSite=Lax`
+  })
   const search = (e: Event) => {
     e.preventDefault()
     const q = term

@@ -98,6 +98,36 @@ Streamed loads are not seeds; send less, stream it, or leave per-user data to th
 a load is among the largest parts, the warning adds the limit above: a load already resolved at
 render time is seeded, not streamed, even with `stream: 'deferred'`.
 
+### What the browser knows and the server does not
+
+A store kept in `localStorage` (`persist: 'local'`), the viewport, the clock: the server renders
+without them, and the browser's first value is its own. That is allowed. The page resumes with the
+browser's value: a text is changed in place, a branch that is not the one the server rendered makes
+its own content, the server's is removed — the rest of the page stays the server's nodes. The page
+shifts where the two differ (an empty cart, then its lines), so decide what is above the fold with
+what the server renders.
+
+## Guards on the server
+
+A guard runs on the server for a server-rendered route, before anything is rendered. It is given
+where the navigation goes — `path`, `params`, `url` — and there the request being answered:
+
+```js
+// routes.js
+const signedIn = ({ request }) =>
+  /(^|; )in=1/.test(typeof document !== 'undefined' ? document.cookie : (request?.headers.get('cookie') ?? ''))
+
+export default router({
+  '/orders': guard(signedIn, page('./pages/orders.qx', { mode: 'server', load: ({ request }) => orders(request) }), { redirect: '/login' }),
+})
+```
+
+A guard that says no is a `302` to its `redirect`. A route's `load` is given `request` too (on the
+server only): what the visitor may read is checked there, by your backend — a cookie that only
+says "signed in" decides what to render, not what to send. `mode: 'auto'` picks `'client'` for a
+guarded route; name the mode to render it on the server. (Rendered for a file — a static build —
+there is no request: write the guard so it says no.)
+
 ## Navigating between server routes
 
 After the first page, a link to another server-rendered page does not make the browser load the

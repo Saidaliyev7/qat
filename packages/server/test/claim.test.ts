@@ -58,6 +58,23 @@ describe('claim: the browser keeps every server node', () => {
     check(t.root)
   })
 
+  it('a branch given to a component as its children, the other one in the browser: the browser’s is shown (a cart kept in localStorage, empty on the server)', async () => {
+    const f = build({
+      'a.qx': `import Box from './box.qx'
+export default function A() {
+  let n = state(globalThis.__client ? 2 : 1)
+  return <main><Box>{if (n > 1)}<u>full</u>{else}<s>empty</s>{/if}</Box><Box><b>e</b>{if (n > 1)}<u>full</u>{else}<s>empty</s>{/if}</Box><footer>static</footer></main>
+}`,
+      'box.qx': `export default function Box(props) { return <section>{props.children}</section> }`,
+    })
+    const { html } = await serverRender(f.server)
+    expect(html).toContain('<s>empty</s>')
+    const { root } = await resume(html, f.client, () => ((globalThis as any).__client = true))
+    await tick(20)
+    expect([...root.querySelectorAll('section')].map((s) => s.textContent)).toEqual(['full', 'efull'])
+    expect(root.querySelector('s')).toBeNull()
+  })
+
   it('a different client value touches only its own nodes (persist, a browser-only value)', async () => {
     const src = `export default function A() {
       let who = state(globalThis.__client ?? 'guest')

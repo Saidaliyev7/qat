@@ -7,8 +7,10 @@
 // branch, a component's children, a list's row) is rendered on the server, resumed in Chrome and
 // used: the text and the elements are what they should be before and after a state changes, and
 // nothing is logged as an error. Beside them: an error boundary and a Portal among the parts, a
-// component's named slot among the places, a `<Head>` on every page, and the pairs again on pages
-// rendered as islands.
+// component's named slot and a row of several nodes among the places, a `<Head>` on every page, and
+// the pairs again on pages rendered as islands. Then where the two sides disagree (D341): the
+// browser starts from another value than the server rendered — and the run is a whole arm of the
+// branch they disagree on — and every server-rendered page once more, reached by a delta navigation.
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -44,9 +46,13 @@ const PLACES: Record<string, { wrap: (inner: string) => string; els: number }> =
   branch: { wrap: (x) => `{if (n)}${x}{/if}`, els: 0 },
   component: { wrap: (x) => `<Box>${x}</Box>`, els: 1 },
   row: { wrap: (x) => `{for (const k of [1])}<p key={k}>${x}</p>{/for}`, els: 1 },
+  // (a row of several nodes — an element, then a branch: qat/ui's Breadcrumb — in a list of three)
+  rows: { wrap: (x) => `{for (const k of [1, 2, 3])}<p>${x}</p>{if (k > 9)}<q>m</q>{/if}{/for}`, els: 3 },
   // (a component with a named slot: its children, then what was given for `foot` — section, footer, span)
   slot: { wrap: (x) => `<Frame>${x}<span slot="foot">f</span></Frame>`, els: 3 },
 }
+/** the places a run is put in as it is (the arms of a branch the two sides disagree on come after) */
+const PLAIN = Object.keys(PLACES)
 const keys = Object.keys(PARTS).filter((k) => !(k in MORE))
 const more = Object.keys(MORE)
 // (two texts side by side are one text: not a shape of their own)
@@ -61,16 +67,52 @@ const SHAPES: Shape[] = [
   ...['children', 'branch', 'component', 'row'].flatMap((place) => runs.map((run, i) => shape(place, run, i))),
   ...['children', 'branch', 'component'].flatMap((place) => further.map((run, i) => shape(place, run, 5000 + i))),
   ...pairs.map((run, i) => shape('slot', run, i)),
+  ...pairs.map((run, i) => shape('rows', run, 6000 + i)),
 ]
 /** the pairs again, in every place, on pages rendered as islands */
-const ISLANDS: Shape[] = Object.keys(PLACES).flatMap((place) => [...pairs, ...more.flatMap((m) => keys.map((a) => a + m))].map((run, i) => shape(place, run, 9000 + i)))
+const ISLANDS: Shape[] = PLAIN.flatMap((place) => [...pairs, ...more.flatMap((m) => keys.map((a) => a + m))].map((run, i) => shape(place, run, 9000 + i)))
+/**
+ * And the pairs in every place where the browser starts from another value than the server
+ * rendered — what a store kept in localStorage is, a viewport, a clock: the server's page shows
+ * `n = 1`, the browser's first value is 2. What the server wrote is not what the client makes: a
+ * branch is the other one, a list's rows are others, a text another.
+ */
+const DIFFERS: Shape[] = PLAIN.flatMap((place) => [...pairs, ...more.flatMap((m) => keys.map((a) => a + m))].map((run, i) => shape(place, run, 7000 + i)))
+/**
+ * The same, with the run as a whole arm of a branch the two sides disagree on: `fresh`, the arm the
+ * browser takes and the server did not render (a cart with lines, empty on the server) — and
+ * `gone`, the arm the server rendered and the browser does not take. Alone, in a component's
+ * children and beside an element.
+ */
+const ARMS: Record<string, { wrap: (inner: string) => string; els: number; text?: string }> = {
+  fresh: { wrap: (x) => `{if (n > 1)}${x}{else}<s>k</s>{/if}`, els: 0 },
+  gone: { wrap: (x) => `{if (n > 1)}<u>j</u>{else}${x}{/if}`, els: 1, text: 'j' },
+  'fresh-in-box': { wrap: (x) => `<Box>{if (n > 1)}${x}{else}<s>k</s>{/if}</Box>`, els: 1 },
+  'gone-in-box': { wrap: (x) => `<Box>{if (n > 1)}<u>j</u>{else}${x}{/if}</Box>`, els: 2, text: 'j' },
+  'fresh-beside': { wrap: (x) => `<b>a</b>{if (n > 1)}${x}{else}<s>k</s>{/if}<b>z</b>`, els: 2 },
+  'gone-beside': { wrap: (x) => `<b>a</b>{if (n > 1)}<u>j</u>{else}${x}{/if}<b>z</b>`, els: 3, text: 'ajz' },
+  // (under an element the browser makes, with the server's arm made of the same components: a
+  // component in the new arm takes the server's node of the other — and must end under its parent)
+  'fresh-under': { wrap: (x) => `{if (n > 1)}<p>${x}</p>{else}<Badge>k</Badge><Box>k</Box>{/if}`, els: 1 },
+  'gone-under': { wrap: (x) => `{if (n > 1)}<p><Box><Badge>j</Badge></Box></p>{else}${x}{/if}`, els: 3, text: 'j' },
+}
+Object.assign(PLACES, ARMS)
+for (const place of Object.keys(ARMS)) DIFFERS.push(...[...keys, ...pairs, ...more.flatMap((m) => keys.map((a) => a + m))].map((run, i) => shape(place, run, 8000 + i)))
 const PER_PAGE = 120
 const chunk = (all: Shape[]) => Array.from({ length: Math.ceil(all.length / PER_PAGE) }, (_, i) => all.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
 /** each page: its shapes and how its route is rendered */
-const PAGES: { shapes: Shape[]; mode: 'server' | 'island' }[] = [...chunk(SHAPES).map((shapes) => ({ shapes, mode: 'server' as const })), ...chunk(ISLANDS).map((shapes) => ({ shapes, mode: 'island' as const }))]
-const expected = (s: Shape, n: number) => ({ text: [...s.run].map((k) => PARTS[k].text(n)).join('') + (s.place == 'slot' ? 'f' : ''), els: [...s.run].reduce((sum, k) => sum + PARTS[k].els(n), 0) + PLACES[s.place].els })
+const PAGES: { shapes: Shape[]; mode: 'server' | 'island'; differs?: boolean }[] = [...chunk(SHAPES).map((shapes) => ({ shapes, mode: 'server' as const })), ...chunk(ISLANDS).map((shapes) => ({ shapes, mode: 'island' as const })), ...chunk(DIFFERS).map((shapes) => ({ shapes, mode: 'server' as const, differs: true }))]
+const expected = (s: Shape, n: number) => {
+  const arm = ARMS[s.place]
+  // (an arm the browser does not take: what the place shows without it)
+  if (arm?.text) return { text: arm.text, els: arm.els }
+  // (three rows of it)
+  const times = s.place == 'rows' ? 3 : 1
+  const text = [...s.run].map((k) => PARTS[k].text(n)).join('').repeat(times)
+  return { text: s.place == 'slot' ? text + 'f' : s.place == 'fresh-beside' ? `a${text}z` : text, els: [...s.run].reduce((sum, k) => sum + PARTS[k].els(n), 0) * times + PLACES[s.place].els }
+}
 /** the Portals of a page: each shows `n` in `#outside` */
-const portals = (shapes: Shape[]) => shapes.reduce((sum, s) => sum + [...s.run].filter((k) => k == 'P').length, 0)
+const portals = (shapes: Shape[]) => shapes.reduce((sum, s) => sum + (ARMS[s.place]?.text ? 0 : [...s.run].filter((k) => k == 'P').length * (s.place == 'rows' ? 3 : 1)), 0)
 
 let server: { url: string; close: () => Promise<void> }
 let browser: Browser
@@ -84,11 +126,13 @@ beforeAll(async () => {
   write('src/badge.qx', 'export default function Badge(props) {\n  return <b class="badge">{props.children}</b>\n}\n')
   write('src/box.qx', 'export default function Box(props) {\n  return <section>{props.children}</section>\n}\n')
   write('src/frame.qx', 'export default function Frame(props) {\n  return <section>{props.children}<footer>{props.slots?.foot?.()}</footer></section>\n}\n')
-  write('src/routes.js', `import { page, router } from '@qatjs/router'\nexport default router({\n${PAGES.map((p, i) => `  '/p${i}': page('./pages/p${i}.qx', { mode: '${p.mode}' }),`).join('\n')}\n})\n`)
-  PAGES.forEach(({ shapes }, i) =>
+  write('src/routes.js', `import { page, router } from '@qatjs/router'\nexport default router({\n  '/start': page('./pages/start.qx', { mode: 'server' }),\n${PAGES.map((p, i) => `  '/p${i}': page('./pages/p${i}.qx', { mode: '${p.mode}' }),`).join('\n')}\n})\n`)
+  // (where a delta navigation starts from: a link to every page)
+  write('src/pages/start.qx', `export default function Start() {\n  return <main><h1>start</h1>${PAGES.map((_, i) => `<a id="to-p${i}" href="/p${i}">p${i}</a>`).join(' ')}</main>\n}\n`)
+  PAGES.forEach(({ shapes, differs }, i) =>
     write(
       `src/pages/p${i}.qx`,
-      `import { Head } from '@qatjs/head'\nimport Badge from '../badge.qx'\nimport Box from '../box.qx'\nimport Frame from '../frame.qx'\nexport default function P() {\n  let n = state(1)\n  return (\n    <Head><title>{\`page ${i}, n ${'$'}{n}\`}</title></Head>\n    <main>\n      <button id="more" on:click={() => n++}>more</button>\n${shapes.map((s) => `      <div data-shape="${s.id}">${s.src}</div>`).join('\n')}\n    </main>\n  )\n}\n`,
+      `import { Head } from '@qatjs/head'\nimport Badge from '../badge.qx'\nimport Box from '../box.qx'\nimport Frame from '../frame.qx'\nexport default function P() {\n  let n = state(${differs ? "typeof localStorage === 'undefined' ? 1 : 2" : 1})\n  return (\n    <Head><title>{\`page ${i}, n ${'$'}{n}\`}</title></Head>\n    <main>\n      <button id="more" on:click={() => n++}>more</button>\n${shapes.map((s) => `      <div data-shape="${s.id}">${s.src}</div>`).join('\n')}\n    </main>\n  )\n}\n`,
     ),
   )
   mkdirSync(join(dir, 'node_modules/@qatjs'), { recursive: true })
@@ -107,13 +151,15 @@ afterAll(async () => {
 /** each shape's text (spaces out) and element count, as the page has them now */
 const READ = `Object.fromEntries([...document.querySelectorAll('[data-shape]')].map((d) => [d.dataset.shape, { text: d.textContent.replace(/\\s+/g, ''), els: d.querySelectorAll('*').length }]))`
 
-describe(`resume in Chrome: ${SHAPES.length} shapes of content, ${ISLANDS.length} more as islands`, () => {
+describe(`resume in Chrome: ${SHAPES.length} shapes of content, ${ISLANDS.length} more as islands, ${DIFFERS.length} where the browser's value is not the server's`, () => {
   it('has every pair and triple of the eight parts in four places, the boundary and the Portal beside them, the slot, the islands', () => {
     expect(SHAPES.length).toBeGreaterThan(2500)
     expect(ISLANDS.length).toBeGreaterThan(300)
   })
-  for (const [i, { shapes, mode }] of PAGES.entries())
-    it(`page ${i} (${mode}): ${shapes[0].id} … ${shapes.at(-1)!.id}`, async () => {
+  for (const [i, { shapes, mode, differs }] of PAGES.entries())
+    it(`page ${i} (${mode}${differs ? ', the browser starts from another value' : ''}): ${shapes[0].id} … ${shapes.at(-1)!.id}`, async () => {
+      // (the value the browser starts from)
+      const n0 = differs ? 2 : 1
       const page = await browser.newPage()
       const errors: string[] = []
       page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]))
@@ -132,15 +178,51 @@ describe(`resume in Chrome: ${SHAPES.length} shapes of content, ${ISLANDS.length
         }
         /** the page's title (its `<Head>`) and what its Portals show in `#outside` */
         const around = () => page.evaluate(() => [document.title, [...document.querySelectorAll('#outside mark')].map((m) => m.textContent).join('')])
-        expect(await wrong(1), 'after resume').toEqual([])
-        expect(await around(), 'after resume').toEqual([`page ${i}, n 1`, '1'.repeat(portals(shapes))])
+        expect(await wrong(n0), 'after resume').toEqual([])
+        expect(await around(), 'after resume').toEqual([`page ${i}, n ${n0}`, `${n0}`.repeat(portals(shapes))])
         await page.click('#more')
         await page.waitForTimeout(50)
-        expect(await wrong(2), 'after n = 2').toEqual([])
-        expect(await around(), 'after n = 2').toEqual([`page ${i}, n 2`, '2'.repeat(portals(shapes))])
+        expect(await wrong(n0 + 1), 'after one more').toEqual([])
+        expect(await around(), 'after one more').toEqual([`page ${i}, n ${n0 + 1}`, `${n0 + 1}`.repeat(portals(shapes))])
         expect(errors).toEqual([])
       } finally {
         await page.close()
       }
     }, 60_000)
+
+  // The same pages reached by a link from another server-rendered page: a delta navigation — the
+  // server sends the page's HTML, the browser puts it in and claims it as it does on a first load.
+  // What is claimed there is found a little differently (a claimed range stops its content from
+  // claiming past it), and a row of several nodes — an element, then a branch: qat/ui's Breadcrumb —
+  // lost its place: its branch could not find its markers behind the element's still open frame.
+  for (const [i, { shapes, mode, differs }] of PAGES.entries())
+    if (mode == 'server')
+      it(`page ${i} by a delta navigation${differs ? ' (the browser starts from another value)' : ''}`, async () => {
+        const n0 = differs ? 2 : 1
+        const page = await browser.newPage()
+        const errors: string[] = []
+        let deltas = 0
+        page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]))
+        page.on('console', (m) => m.type() === 'error' && !/status of 404/.test(m.text()) && errors.push(m.text().split('\n')[0]))
+        page.on('request', (r) => (r.headers().accept ?? '').includes('qat-delta') && deltas++)
+        try {
+          await page.goto(`${server.url}/start`)
+          await page.waitForFunction(() => !(self as any).__qatq?.length && (self as any).__qatr)
+          await page.click(`#to-p${i}`)
+          await page.waitForSelector('#more')
+          await page.waitForTimeout(150)
+          expect(deltas, 'navigated by delta').toBeGreaterThan(0)
+          const wrong = async (n: number) => {
+            const got: Record<string, { text: string; els: number }> = await page.evaluate(READ)
+            return shapes.filter((s) => JSON.stringify(got[s.id]) !== JSON.stringify(expected(s, n))).map((s) => `${s.id}: ${s.src} → ${JSON.stringify(got[s.id])}, expected ${JSON.stringify(expected(s, n))}`)
+          }
+          expect(await wrong(n0), 'after the navigation').toEqual([])
+          await page.click('#more')
+          await page.waitForTimeout(50)
+          expect(await wrong(n0 + 1), 'after one more').toEqual([])
+          expect(errors).toEqual([])
+        } finally {
+          await page.close()
+        }
+      }, 60_000)
 })

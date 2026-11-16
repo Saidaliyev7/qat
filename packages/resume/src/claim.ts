@@ -143,19 +143,42 @@ export const frag = (k: N[] = []): N => {
   return f
 }
 
+/**
+ * A claimed node is put under `p`. It stays where it is — when that is where it is put. Under
+ * another parent — an element the browser made, in a branch that is not the server's: a component
+ * in it took the server's node of the other arm, the same tag — it is moved there (it stayed
+ * outside, beside its parent), and what its frames left unclaimed goes: the other arm's content,
+ * which nothing here will make. (True for a fragment that records: the caller's to note.)
+ */
+export const placed = (p: N, n: N, b: N) => {
+  doomed.delete(n)
+  const i = F.findIndex((f) => f.o == n)
+  if (i >= 0) {
+    n.l = []
+    for (const f of F.slice(i)) for (const r of f.r.slice(f.i)) for (let x = r.n; x && x != r.e; x = x.nextSibling) mine.has(x) || x.q || n.l.push(x)
+  }
+  close(n)
+  if (p.k) return 1
+  if (n.parentNode != p) n.l?.forEach((x: N) => doomed.add(x)), dom.insert(p, n, b)
+}
+
 let put = (p: N, n: N, b: N): unknown => {
-  if (mine.has(n)) return doomed.delete(n), close(n), p.k?.push(n)
+  if (mine.has(n)) return placed(p, n, b) && p.k.push(n)
   if (n.k) {
     close(n)
-    // a claimed range comes back whole: what lies between its markers too
+    // a claimed range comes back whole: what lies between its markers too — the server's nodes it
+    // claimed, and the ones made for it (`q`): a branch that is not the server's makes its own
+    // content between the markers it claimed, and an element that clears itself before taking its
+    // one child — a component's `{props.children}` — had doomed that content with the rest
     const a = n.k[0]
     const z = n.k.at(-1)
-    if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
+    if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) (mine.has(x) || x.q) && doomed.delete(x)
     if (p.k) return n.k.forEach((x: N) => put(p, x, null))
-    // a fresh node goes before the next claimed one, else before `b`
-    return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y)) ?? b))
+    // a fresh node goes before the next claimed one (that is here already), else before `b`
+    return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y) && y.parentNode == p) ?? b))
   }
   if (p.k) p.k.push(n)
+  n.q = 1
   dom.insert(p, n, b)
 }
 
