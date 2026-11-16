@@ -20,3 +20,11 @@ export function Dynamic(props: { component?: ((p: any) => Content) | string | nu
     })
   })
 }
+
+/**
+ * @internal A piece of content as its nodes, made now. Compiled, in a build that resumes, around
+ * each string and value among several pieces of content: they are made in their place, as the
+ * elements beside them are (D333).
+ * @example [toNodes('Total: '), toNodes(() => total()), Badge()]
+ */
+export { toNodes } from './dom'

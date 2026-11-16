@@ -1542,10 +1542,16 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (!its.length) return [gen('null', at.start)]
     const codes = its.map((it) => childValue(it))
     if (codes.length === 1) return codes[0]
+    // A build that resumes (D333): the browser claims the server's nodes in the order it makes its
+    // own, and of several pieces of content a string and a value were made last — when the array
+    // was flattened, after the elements, components and blocks around them. `<b/> text <C/>`
+    // then claimed `<C/>`'s element where the text's marker was. Each is made in its place.
+    const inOrder = ctx.options.resume ? ctx.use(ENTRY.dynamic, 'toNodes') : null
     const out: Code = [gen('[', its[0].node.start)]
     codes.forEach((c, i) => {
       if (i) out.push(gen(', ', its[i].node.start))
-      out.push(...c)
+      if (inOrder && (its[i].kind === 'text' || its[i].kind === 'expr')) out.push(gen(inOrder + '(', its[i].node.start), ...c, gen(')', its[i].node.end))
+      else out.push(...c)
     })
     out.push(gen(']', its[its.length - 1].node.end))
     return out

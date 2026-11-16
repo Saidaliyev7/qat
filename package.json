@@ -45,7 +45,7 @@
     {
       "name": "qat package, all entry points (incl. qat/keep, qat/deep/collections)",
       "path": "scripts/size/qat-all.js",
-      "limit": "6514 B",
+      "limit": "6517 B",
       "gzip": true
     },
     {
@@ -475,7 +475,7 @@
       "name": "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)",
       "path": "packages/resume/dist/min/index.js",
       "import": "*",
-      "limit": "2519 B",
+      "limit": "2.5 kB",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -506,7 +506,7 @@
       "name": "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume",
       "path": "packages/resume/dist/min/element.js",
       "import": "*",
-      "limit": "2558 B",
+      "limit": "2.55 kB",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

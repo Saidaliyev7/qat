@@ -176,12 +176,9 @@ const claim: Renderer = {
       if (claiming) {
         flush()
         ref ??= clone()
-        const at = peek()
-        // (a string between two nodes of one content — `<b/> <C/>` — is made after both: its marker
-        // and its text wait where they are, and the element behind them is claimed across them)
-        const n = isC(at, ',') ? (at.nextSibling?.nodeType == 3 ? at.nextSibling.nextSibling : at.nextSibling) : at
+        const n = peek()
         const runs: Run[] = []
-        if (ref.nodeType == 1 && n?.localName == ref.localName && !/^(title|meta|base)$/.test(n.localName) && match(ref, n, runs)) return n == at ? take(n) : mine.add(n), F.push({ r: runs, i: 0, o: n }), n
+        if (ref.nodeType == 1 && n?.localName == ref.localName && !/^(title|meta|base)$/.test(n.localName) && match(ref, n, runs)) return take(n), F.push({ r: runs, i: 0, o: n }), n
         flush()
       }
       return clone()

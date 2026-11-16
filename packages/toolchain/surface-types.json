@@ -231,7 +231,8 @@
   },
   "@qatjs/core/deep/collections": {},
   "@qatjs/core/dynamic": {
-   "Dynamic": "{ (props: { component?: string | ((p: any) => Content) | null | undefined; tag?: string | undefined; children?: (() => Content) | undefined; }) => Node }"
+   "Dynamic": "{ (props: { component?: string | ((p: any) => Content) | null | undefined; tag?: string | undefined; children?: (() => Content) | undefined; }) => Node }",
+   "toNodes": "{ (v: Content, out?: Node[]) => Node[] }"
   },
   "@qatjs/core/element": {
    "DefineOptions": "interface { shadow?: boolean | undefined; props?: string[] | undefined }",

@@ -565,6 +565,19 @@ tag.set('h3')
 check(document.body.innerHTML.replace(/<!---->/g, ''), '<h3>Title</h3>')
 ```
 
+### `toNodes`
+
+A piece of content as its nodes, made now: a string is a text node, a function reactive content, a
+node itself. The compiler writes it, in a build whose pages resume, around each string and value
+among several pieces of content, so that each is made in its place
+([server.md](server.md)); you do not call it.
+
+```js
+import { toNodes } from '@qatjs/core/dynamic'
+const [text] = toNodes('Total')
+check(text.nodeType, 3)
+```
+
 ## Versions — `@qatjs/core/version`
 
 ### `outdated` · `check()`

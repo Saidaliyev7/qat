@@ -2,16 +2,16 @@
   "$comment": "D188: frozen since Phase 8 (store, load, form, federate added in Phase 9a, D225); lowered by node scripts/size/frozen.mjs --update, never raised; raised only for a bug fix, by --raise with its reason (D326), listed under raised",
   "sizes": {
     "qat core (entry every component loads)": 4163,
-    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6514,
+    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6517,
     "@qatjs/head": 397,
     "@qatjs/router": 2940,
-    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2519,
-    "@qatjs/resume + /later (prioritized resume, islands)": 3075,
-    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3059,
-    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2558,
+    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2488,
+    "@qatjs/resume + /later (prioritized resume, islands)": 3046,
+    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3032,
+    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2529,
     "@qatjs/server (server-only: never shipped to the browser)": 7955,
     "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6033,
-    "@qatjs/load": 1411,
+    "@qatjs/load": 1409,
     "@qatjs/store": 588,
     "@qatjs/form": 1194,
     "@qatjs/federate": 1939
@@ -39,34 +39,6 @@
       "date": "2026-11-13"
     },
     {
-      "name": "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)",
-      "from": 2488,
-      "to": 2519,
-      "reason": "a branch of an element, a string and a component resumes: the element behind a text made later is claimed across it (it was made again, and the page threw NotFoundError)",
-      "date": "2026-11-13"
-    },
-    {
-      "name": "@qatjs/resume + /later (prioritized resume, islands)",
-      "from": 3046,
-      "to": 3075,
-      "reason": "a branch of an element, a string and a component resumes: the element behind a text made later is claimed across it (it was made again, and the page threw NotFoundError)",
-      "date": "2026-11-13"
-    },
-    {
-      "name": "@qatjs/resume + /delta (delta navigation between server-rendered routes)",
-      "from": 3032,
-      "to": 3059,
-      "reason": "a branch of an element, a string and a component resumes: the element behind a text made later is claimed across it (it was made again, and the page threw NotFoundError)",
-      "date": "2026-11-13"
-    },
-    {
-      "name": "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume",
-      "from": 2529,
-      "to": 2558,
-      "reason": "a branch of an element, a string and a component resumes: the element behind a text made later is claimed across it (it was made again, and the page threw NotFoundError)",
-      "date": "2026-11-13"
-    },
-    {
       "name": "@qatjs/router",
       "from": 2909,
       "to": 2940,
@@ -86,6 +58,13 @@
       "to": 6514,
       "reason": "a cleanup that throws is reported and skips no other; a derived that threw is computed again when what it read changes (its readers never updated: D332)",
       "date": "2026-11-13"
+    },
+    {
+      "name": "qat package, all entry points (incl. qat/keep, qat/deep/collections)",
+      "from": 6514,
+      "to": 6517,
+      "reason": "toNodes exported from @qatjs/core/dynamic: a build that resumes makes each string and value of a content in its place (D333)",
+      "date": "2026-11-16"
     }
   ]
 }

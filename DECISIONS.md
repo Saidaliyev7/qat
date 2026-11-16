@@ -7780,3 +7780,26 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Seen, left:** a page whose setup throws leaves the old page under the new URL (the error is
     reported; `{try}` in a layout is the remedy); `mutate`'s rollback after a later `mutate` puts
     back the older value (`@qatjs/load/optimistic` is the tool for concurrent drafts).
+- **D333 (2026-11-13) — Resume is tested in a real browser over generated shapes; a build that resumes makes its content in document order.**
+  - **The test** (`packages/toolchain/test/resume-shapes.test.ts`). Eight parts a template is made
+    of — an element, a text, a space, a dynamic value, a component, a branch, a branch with an
+    else, a list — in every pair and triple, in four places (an element's children, a branch, a
+    component's children, a list's row): 2,064 shapes, written into an app whose pages are rendered
+    on the server, built by `qatjs compress`, served by its own entry and resumed in Chrome. Each
+    shape's text and elements are checked after resume and after a state changes, and nothing may
+    be logged as an error. happy-dom, where the resume tests ran, does not throw where Chrome
+    does: D328's `NotFoundError` could not be reproduced there.
+  - **What it found.** As first run, every shape in a branch or among a component's children that
+    held a text or a value beside an element, a component or a block was wrong after resume:
+    pieces out of order, an element lost (`{if (n)}txt<b>e</b><b>e</b>{/if}` showed one `<b>`).
+    One cause: of several pieces of content, a string and a value were made when the array was
+    flattened — after the elements, components and blocks around them — and the browser claims
+    the server's nodes in the order it makes its own.
+  - **The fix is the compiler's.** In a build that resumes, each string and value among several
+    pieces of content is written `toNodes(…)` (exported from `@qatjs/core/dynamic`): made in its
+    place. The server's build is compiled the same way, so both sides agree. Other builds are as
+    they were.
+  - **D328's patch in `@qatjs/resume` is removed** (claiming an element across a text that
+    waits): it handled one of these shapes, and with the order right it is not needed. The resume
+    package is back at 2,488 B and its raise is taken out of frozen.json. The qat package is
+    6,514 → 6,517 B for the export.

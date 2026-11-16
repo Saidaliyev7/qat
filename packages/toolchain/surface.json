@@ -228,7 +228,8 @@
   ],
   "@qatjs/core/deep/collections": [],
   "@qatjs/core/dynamic": [
-   "Dynamic"
+   "Dynamic",
+   "toNodes"
   ],
   "@qatjs/core/element": [
    "DefineOptions",
