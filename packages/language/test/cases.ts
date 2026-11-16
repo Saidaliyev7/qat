@@ -104,6 +104,8 @@ export const ERRORS: Record<string, string> = {
 
   // ---- built-ins
   'Portal: to must be a selector or node': c('', `<Portal @@to={5}>x</Portal>`),
+  // ---- a signal not called in a block's test (it is always true): said where it is written
+  'block: a signal held in an object, not called, is the test': c(`const box = make({ on: ref(count) })\nfunction make<T>(x: T) { return x }`, `<p>{if (@@box.on)}x{/if}</p>`),
 }
 
 /** must report nothing (narrowing, destructured props with defaults, spread, bind: on components, …) */

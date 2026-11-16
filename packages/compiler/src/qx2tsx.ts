@@ -48,7 +48,12 @@ export { QX_ENV }
 
 const FULL = { verification: true, completion: true, semantic: true, navigation: true, structure: true, format: false }
 
-type Part = string | { from: number; to: number }
+/**
+ * text the shadow adds, a range copied from the source, or a mark: the place in the source that the
+ * text after it stands for — a diagnostic that begins in added text (`__qx_u(` before a name) is
+ * reported there, where it had no place at all when no copied text came right before it
+ */
+type Part = string | { from: number; to: number } | { mark: number }
 interface Edit {
   start: number
   end: number
@@ -90,7 +95,9 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
     for (const id of ctx.wrapped) {
       const par = parentOf(id)
       if (par?.type === 'Property' && par.shorthand) insert(id.start, `${id.name}: __qx_u(`, -id.start)
-      else insert(id.start, '__qx_u(', -1e9)
+      // (marked: `{if (routes.pending)}` — a signal not called, always true — is TS2774 at the
+      // wrapper, which follows the block's own `if (`: it was reported nowhere)
+      else edits.push({ start: id.start, end: id.start, parts: [{ mark: id.start }, '__qx_u('], order: -1e9 })
       insert(id.end, ')', 1e9)
     }
 
@@ -218,7 +225,10 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
   for (const e of edits) {
     if (e.start < at) continue // overlapping (malformed input): keep the first
     copy(at, e.start)
-    for (const p of e.parts) typeof p === 'string' ? (code += p) : copy(p.from, p.to)
+    for (const p of e.parts)
+      if (typeof p === 'string') code += p
+      else if ('mark' in p) mappings.push({ sourceOffsets: [p.mark], generatedOffsets: [code.length], lengths: [0], data: FULL })
+      else copy(p.from, p.to)
     at = e.end
   }
   copy(at, source.length)
