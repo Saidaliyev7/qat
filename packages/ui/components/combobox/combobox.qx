@@ -35,6 +35,10 @@ export function Combobox(props: FieldProps & { options: SelectOption[]; value?: 
   watch(props.values, (v) => (many = v ?? []))
   const labelOf = (v: string | undefined) => props.options.find((o) => o.value === v)?.label ?? v ?? ''
   let query = state(props.multiple ? '' : labelOf(props.value))
+  // (the field shows the chosen one's label. When that changes under it — the options arrived after
+  // the value, the value was set from outside or taken away — the field follows, unless the user
+  // has typed something else: it showed the id, and searched the options for it)
+  watch(labelOf(chosen), (now, before) => !props.multiple && query === before && (query = now))
   let open = state(false)
   let active = state(-1)
   let input
@@ -49,6 +53,8 @@ export function Combobox(props: FieldProps & { options: SelectOption[]; value?: 
   const pick = (i: number) => {
     if (i === shown.length) return emit('create', create), (query = props.multiple ? '' : create), (open = false)
     const o = shown[i]
+    // (the row is gone: the options changed between the pointer and the click)
+    if (!o) return
     if (props.multiple) {
       many = many.includes(o.value) ? many.filter((v) => v !== o.value) : [...many, o.value]
       emit('update:values', many)

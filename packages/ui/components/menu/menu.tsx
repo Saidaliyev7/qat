@@ -23,7 +23,13 @@ function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number
   const pick = (e: Item, i: number, el: HTMLElement) => {
     if (e.disabled) return
     if (e.items) sub.set({ i, el })
-    else e.onSelect?.(), props.close(true)
+    // (closed whatever the item does: one whose onSelect threw left the menu open, the focus in it)
+    else
+      try {
+        e.onSelect?.()
+      } finally {
+        props.close(true)
+      }
   }
   mount(() => {
     float(list, props.anchor, { gap: 4, at: props.at, side: props.side })
