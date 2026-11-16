@@ -27,6 +27,22 @@ describe('federate()', () => {
     expect(JSON.parse(document.querySelector('script[type=importmap]')!.textContent!)).toEqual(importMap)
   })
 
+  it('a remote that does not answer, or answers with what is not a manifest, is unavailable: the shell boots with the others', async () => {
+    at('')
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('fetch', (url: string, init?: { signal?: AbortSignal }) =>
+      url.includes('slow')
+        ? new Promise((_, no) => init?.signal?.addEventListener('abort', () => no(init.signal!.reason)))
+        : Promise.resolve({ ok: true, json: async () => (url.includes('odd') ? { hello: 'world' } : manifests[url]) }),
+    )
+    const started = Date.now()
+    const { remotes, importMap } = await federate({ remotes: { payments: 'https://pay.example/qat.json', slow: 'https://slow.example/qat.json', odd: 'https://odd.example/qat.json' }, timeout: 50 })
+    expect(Date.now() - started).toBeLessThan(2000)
+    expect([!!remotes.slow.error, !!remotes.odd.error, remotes.payments.error]).toEqual([true, true, undefined])
+    expect(importMap.imports).toEqual({ 'payments/routes': 'https://pay.example/assets/routes.js' })
+    log.mockRestore()
+  })
+
   it('a dev remote: its own packages are scoped to its origin', async () => {
     at('')
     const { importMap, remotes } = await federate({ remotes: { payments: 'http://localhost:5174/qat.json' } })

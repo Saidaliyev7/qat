@@ -121,6 +121,11 @@ export interface FederateOptions {
    * boot `qatjs dev` and `qatjs compress` write keeps it for @qatjs/federate/live, as `__qat_federation_pin`.)
    */
   pin?: string[]
+  /**
+   * how long a remote's manifest is waited for, in ms (5,000): a remote that does not answer is
+   * unavailable, as one that answers with an error is — the shell does not wait for it to start
+   */
+  timeout?: number
 }
 
 /** two parties need different majors of a singleton: lists each party and its version */
@@ -267,9 +272,12 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
       // (in the configured order, whichever answers first: messages name the remotes in that order)
       remotes[name] = 0 as any
       try {
-        const r = await fetch(url)
+        const r = await fetch(url, { signal: AbortSignal.timeout(options.timeout ?? 5e3) })
         if (!r.ok) throw Error(`${url}: ${r.status}`)
-        remotes[name] = { ...(await r.json()), name, url, ...(source[name] ? { source: source[name] } : {}) }
+        const manifest = await r.json()
+        // (what answered is not a manifest: unavailable too — its missing `exposes` ended the boot)
+        if (!manifest?.exposes) throw Error(`${url}: not a manifest`)
+        remotes[name] = { ...manifest, name, url, ...(source[name] ? { source: source[name] } : {}) }
       } catch (error) {
         // the shell boots; this remote's routes fail where they are used (the router's catch)
         console.error(`qat federation: remote ${name} is unavailable`, error)

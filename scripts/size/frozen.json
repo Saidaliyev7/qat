@@ -14,7 +14,7 @@
     "@qatjs/load": 1417,
     "@qatjs/store": 588,
     "@qatjs/form": 1194,
-    "@qatjs/federate": 1939
+    "@qatjs/federate": 1988
   },
   "raised": [
     {
@@ -113,6 +113,13 @@
       "from": 2529,
       "to": 2534,
       "reason": "a Portal in a page that resumes makes its content without claiming server nodes — it took its neighbours' markers and its content stayed among them (D334)",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/federate",
+      "from": 1939,
+      "to": 1988,
+      "reason": "a remote that does not answer is unavailable after its timeout, and one that answers with what is not a manifest too: either kept the shell from starting",
       "date": "2026-11-16"
     }
   ]

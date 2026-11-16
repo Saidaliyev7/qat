@@ -576,6 +576,7 @@
    "sentry"
   ],
   "@qatjs/resume": [
+   "Portal",
    "route",
    "routeLoad"
   ],
@@ -748,6 +749,7 @@
    "servedAs"
   ],
   "@qatjs/server/resume": [
+   "Portal",
    "app",
    "component",
    "route",

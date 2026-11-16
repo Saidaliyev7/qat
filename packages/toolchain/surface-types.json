@@ -421,7 +421,7 @@
   },
   "@qatjs/federate": {
    "Expose": "interface { file?: string | undefined; client?: string | undefined; server?: string | undefined; fragment?: string | undefined; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined; props?: string[] | undefined; events?: string[] | undefined }",
-   "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined; pin?: string[] | undefined }",
+   "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined; pin?: string[] | undefined; timeout?: number | undefined }",
    "ImportMap": "interface { imports: Record<string, string>; scopes: Record<string, Record<string, string>> }",
    "Manifest": "interface { $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
    "QatFederationError": "class { new (message: string, conflicts?: Record<string, [string, string][]>) => QatFederationError; static captureStackTrace: (targetObject: object, constructorOpt?: Function | undefined) => void; static prepareStackTrace: (err: Error, stackTraces: CallSite[]) => any; static stackTraceLimit: number; conflicts: Record<string, [string, string][]>; name: string; message: string; stack?: string | undefined; cause?: unknown }",
@@ -438,7 +438,7 @@
   "@qatjs/federate/boot": {
    "DevManifest": "interface { dev: true; hmr: string; imports?: Record<string, string> | undefined; $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
    "Expose": "interface { file?: string | undefined; client?: string | undefined; server?: string | undefined; fragment?: string | undefined; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined; props?: string[] | undefined; events?: string[] | undefined }",
-   "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined; pin?: string[] | undefined }",
+   "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined; pin?: string[] | undefined; timeout?: number | undefined }",
    "ImportMap": "interface { imports: Record<string, string>; scopes: Record<string, Record<string, string>> }",
    "Manifest": "interface { $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
    "QatFederationError": "class { new (message: string, conflicts?: Record<string, [string, string][]>) => QatFederationError; static captureStackTrace: (targetObject: object, constructorOpt?: Function | undefined) => void; static prepareStackTrace: (err: Error, stackTraces: CallSite[]) => any; static stackTraceLimit: number; conflicts: Record<string, [string, string][]>; name: string; message: string; stack?: string | undefined; cause?: unknown }",
@@ -590,6 +590,7 @@
    "sentry": "{ (o: SentryOptions) => (error: unknown) => void }"
   },
   "@qatjs/resume": {
+   "Portal": "{ (props: { to?: string | Node | undefined; children?: (() => Content) | undefined; }) => null }",
    "route": "{ <T extends () => unknown>(_n: number, loader: T) => T }",
    "routeLoad": "{ <A, T>(n: number, load: (args: A) => T) => (args: A) => unknown }"
   },
@@ -763,6 +764,7 @@
    "servedAs": "{ (dir: string, file: string, path?: PlatformPath) => string }"
   },
   "@qatjs/server/resume": {
+   "Portal": "{ () => null }",
    "app": "{ <T>(r: T) => T }",
    "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }",
    "route": "{ <T extends () => unknown>(n: number, loader: T) => T }",
