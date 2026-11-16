@@ -704,3 +704,24 @@ entry is as it was written.
   - Both checkers go through it (TypeScript 6 in process, TypeScript 7 native).
   - **Not done: the editor.** There the message is the TypeScript service's own, through Volar; it
     is not rewritten. Open.
+
+- **D339 (2026-11-16) — A build that resumes is trimmed like any other: the `dom` renderer used
+  directly keeps its methods' units, not the whole core.** The trimmer's rule for `dom` was "the
+  reader cannot follow this: everything" (D170). `@qatjs/resume` makes its claim renderer from it
+  (`{ ...dom, template, text, … }`), so every server-rendered app shipped the full core whatever it
+  used: examples/ssr's `core.json` listed `removed: []`, with `{for}`'s index, transitions, the
+  boundary and `keep` each kept "because the `dom` renderer is used directly".
+  - **What a method of the renderer can reach is known**: the catalogue (`units.json`) now has
+    `renderer`, method → unit, for the seven a flag can remove (`setAttribute`: `attr`, `listen`:
+    `events.direct`, `template`: `svg`, …). `dom.setStyle(…)` keeps `style`; `dom.insert(…)` nothing;
+    `dom` as a value (spread, an argument, `dom[name]`) keeps those seven units — what could be
+    called through it. No method reaches `{for}`'s reconciliation, a transition or a boundary: those
+    are kept by what uses them, as in a client build. A test holds the map to `renderer.ts`.
+  - **Measured:** examples/ssr, core 4.09 → 3.80 kB, the app's JavaScript −97 B gzip; ten units
+    removed where none was. examples/market is unchanged — it uses every unit.
+  - **What this does not change, and why it stays.** A page that resumes ships the reactive core
+    (≈ 3.8 kB) and `@qatjs/resume` (≈ 2.5 kB) to run its effects; that is the cost of resuming
+    instead of rebuilding, and it is per app, not per page. A page with nothing to run in the
+    browser is `mode: 'island'` or a static page, which ship neither — `QX-SERVER-INTERACTIVE`
+    says so route by route (the market's three server routes get it for `<Toaster>` and avatars).
+    The "+4.2 kB a page" of the review was this, said loosely.

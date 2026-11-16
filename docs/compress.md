@@ -392,6 +392,9 @@ core from `qat/dist/units/` with the units it does not need folded away. Nothing
 and nothing changes in the compiled code: an algorithm the app uses is the same code as in the
 full core. Anything the reader cannot follow — `import * as q from '@qatjs/core'`, a runtime function
 passed around as a value, an event type that is not a literal — keeps everything it could reach.
+The `dom` renderer used directly keeps the unit of the method called (`dom.setStyle(…)`: `style`);
+as a value, the units its methods belong to. A build that resumes makes its renderer from `dom`:
+it is trimmed like any other.
 `qatjs dev` always loads the full core.
 
 A new app (`qatjs init`, then `qatjs compress`) ships 2.29 kB of core; the shop 3.75 kB; the full

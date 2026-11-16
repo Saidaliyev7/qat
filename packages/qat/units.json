@@ -16,6 +16,15 @@
     "__QAT_TRANSITION__": true,
     "__QAT_BOUNDARY__": true
   },
+  "renderer": {
+    "template": "svg",
+    "setAttribute": "attr",
+    "setProperty": "prop",
+    "setClass": "class",
+    "setStyle": "style",
+    "listen": "events.direct",
+    "delegate": "events.delegated"
+  },
   "units": {
     "core": { "always": true, "modules": ["reactive.ts", "renderer.ts", "template.ts", "content.ts", "render.ts"], "syntax": "every app: signals, effects, ownership, components, templates, `{expr}` content, render()" },
     "svg": { "flags": ["__QAT_SVG__"], "modules": ["renderer.ts"], "syntax": "an SVG template (`<svg>` root)" },

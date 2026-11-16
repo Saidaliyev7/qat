@@ -19,7 +19,7 @@ import { toURLPath } from './paths.js'
 
 /** @typedef {{ file: string, line: number, col: number }} At */
 /** @typedef {{ unit: string, at: At, syntax: string, type?: string }} Finding */
-/** @typedef {{ dir: string, units: Record<string, any>, flags: Record<string, unknown>, delegated: RegExp, exports: Record<string, string>, names: string[], version: string }} Catalogue */
+/** @typedef {{ dir: string, units: Record<string, any>, flags: Record<string, unknown>, renderer?: Record<string, string>, delegated: RegExp, exports: Record<string, string>, names: string[], version: string }} Catalogue */
 
 /**
  * The runtime's unit catalogue, or null when the installed qat has none (then nothing is trimmed).
@@ -41,7 +41,7 @@ export function catalogue(root) {
   const index = readFileSync(exports['@qatjs/core'], 'utf8')
   const clause = [...index.matchAll(/export\s*\{([^}]*)\}/g)].pop()?.[1] ?? ''
   const names = clause.split(',').map((x) => x.trim().split(/\s+as\s+/).pop() ?? '').filter(Boolean)
-  return { dir, units: c.units, flags: c.flags, delegated: new RegExp(`^(${c.delegated})$`), exports, names, version: pkg.version }
+  return { dir, units: c.units, flags: c.flags, renderer: c.renderer, delegated: new RegExp(`^(${c.delegated})$`), exports, names, version: pkg.version }
 }
 
 /** every flag at its full value: the full core (what `dist/` is) */
@@ -167,6 +167,22 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
     }
   }
 
+  /**
+   * The `dom` renderer used directly: `dom.setStyle(…)` is its method's unit, and the renderer as
+   * a value (`{ ...dom, … }`, an argument) is every unit a method of it belongs to — what could be
+   * called through it. Not the whole core, as it once was: no method of the renderer reaches
+   * `{for}`'s reconciliation, a transition or a boundary, and a build that resumes (its claim
+   * renderer is made from `dom`) kept all of them for every app. (`method`: the member's name.)
+   */
+  function renderer(/** @type {any} */ node, /** @type {string} */ method) {
+    /** @type {Record<string, string> | undefined} method → unit, from the runtime's own catalogue */
+    const of = cat.renderer
+    // (a runtime from before its catalogue said: everything, as before)
+    if (!of) return all(node, 'the `dom` renderer used directly')
+    const units = method ? (of[method] ? [of[method]] : []) : [...new Set(Object.values(of))]
+    for (const u of units) add(u, node, method ? `\`dom.${method}()\`` : 'the `dom` renderer used as a value', u === 'events.delegated' ? '*' : '')
+  }
+
   /** a use of runtime export `name` of `spec`: a call (`call` set) or anything else */
   function use(/** @type {string} */ spec, /** @type {string} */ name, /** @type {any} */ call, /** @type {any} */ node, /** @type {string} */ syntax = '') {
     if (spec !== '@qatjs/core') {
@@ -179,7 +195,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
     const spread = args?.some((/** @type {any} */ a) => a.type === 'SpreadElement')
     if (!call || spread) {
       // passed as a value (or spread arguments): every algorithm behind it
-      if (name === 'dom') return all(node, 'the `dom` renderer used directly')
+      if (name === 'dom') return renderer(node, '')
       if (name === 'on') return add('events.direct', node, syntax || '`on` used as a value'), add('events.delegated', node, syntax || '`on` used as a value', '*')
       if (name === 'list') return add('list', node, syntax || '`list` used as a value'), add('list.key', node, syntax || '`list` used as a value'), add('list.index', node, syntax || '`list` used as a value')
       if (name === 'template') add('svg', node, syntax || '`template` used as a value')
@@ -221,7 +237,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
       case 'prop':
         return add('prop', node, literal(args[1]) ? `the ${args[1].value} property` : 'a property binding')
       case 'dom':
-        return all(node, 'the `dom` renderer used directly')
+        return renderer(node, '')
     }
     for (const u of unitsOf(cat, '@qatjs/core', name)) add(u, node, cat.units[u].syntax)
   }
@@ -239,6 +255,8 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
       const skip = (parent?.type === 'MemberExpression' && key === 'property' && !parent.computed) || (parent?.type === 'Property' && key === 'key' && !parent.computed && !parent.shorthand) || key === 'label'
       if (!skip) {
         const b = /** @type {{ spec: string, name: string }} */ (bound.get(n.name))
+        // (`dom.method`: the member, by its name)
+        if (b.spec === '@qatjs/core' && b.name === 'dom' && parent?.type === 'MemberExpression' && key === 'object' && !parent.computed) return renderer(parent, parent.property.name)
         use(b.spec, b.name, parent?.type === 'CallExpression' && key === 'callee' ? parent : null, parent?.type === 'CallExpression' && key === 'callee' ? parent : n)
       }
       return

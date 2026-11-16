@@ -69,7 +69,12 @@ export default function A(p) {
     expect(names(units(`import { render } from '@qatjs/core'\nrender(App, el, { foo: 1 })`))).toEqual([])
     expect(names(units(`import * as q from '@qatjs/core'`))).toEqual(['*'])
     expect(names(units(`export * from '@qatjs/core'`))).toEqual(['*'])
-    expect(names(units(`import { dom } from '@qatjs/core'\ndom.setStyle(el, 'color', 'red')`))).toEqual(['*'])
+    // the renderer used directly: a method is its unit; as a value, every unit a method of it has —
+    // never the whole core (no method of it reaches {for}, a transition, a boundary)
+    expect(names(units(`import { dom } from '@qatjs/core'\ndom.setStyle(el, 'color', 'red')`))).toEqual(['style'])
+    expect(names(units(`import { dom } from '@qatjs/core'\ndom.insert(p, dom.text('a')); dom.remove(n)`))).toEqual([])
+    expect(names(units(`import { dom, setRenderer } from '@qatjs/core'\nsetRenderer({ ...dom, text: (v) => dom.text(v) })`))).toEqual(['attr', 'class', 'events.delegated:*', 'events.direct', 'prop', 'style', 'svg'])
+    expect(names(units(`import { dom } from '@qatjs/core'\ndom[name](el)`))).toEqual(['attr', 'class', 'events.delegated:*', 'events.direct', 'prop', 'style', 'svg'])
     expect(names(units(`const q = await import('@qatjs/core')`))).toEqual(['*'])
     expect(names(units(`import '@qatjs/core/deep/collections'`))).toEqual(['deep.collections'])
     expect(names(units(`import { type Signal, signal } from '@qatjs/core'\nsignal(1)`, 'a.ts'))).toEqual([])

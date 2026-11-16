@@ -463,3 +463,4 @@ Measurement, the outside review, the package review, what 1.0 promises, examples
 - **D336** — The record is split: `DECISIONS.md` is the index, `decisions/` holds the entries, one file per phase
 - **D337** — The examples' Playwright suites, run after the review's changes: what they found
 - **D338** — A link to no route is said plainly in `qatjs check`
+- **D339** — A build that resumes is trimmed like any other: the `dom` renderer used directly keeps its methods' units, not the whole core

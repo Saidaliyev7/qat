@@ -53,6 +53,15 @@ describe('the catalogue and the builds', () => {
     expect([...used].sort()).toEqual(Object.keys(catalogue.flags).sort())
     for (const u of Object.values<any>(catalogue.units)) for (const f of u.flags ?? []) expect(used).toContain(f)
   })
+  it('`renderer`: each method of the DOM renderer that a flag can remove, with the unit of that flag', () => {
+    // (what `qatjs compress` keeps when an app uses `dom` directly: the method's unit, not the whole core)
+    const src = readFileSync(join(pkg, 'src/renderer.ts'), 'utf8')
+    const flagged = [...src.matchAll(/^ {2}(\w+): (__QAT_[A-Z_]+__)/gm)].map((m) => [m[1], m[2]])
+    expect(flagged.map(([name]) => name).sort()).toEqual(Object.keys(catalogue.renderer).filter((k) => k !== 'template').sort())
+    for (const [name, flag] of flagged) expect(catalogue.units[catalogue.renderer[name]].flags, name).toContain(flag)
+    // (and `template`, whose second argument is the SVG flag's)
+    expect(catalogue.renderer.template).toBe('svg')
+  })
   it('dist/ and dist/min/ are the full core (no flag left); dist/units/ keeps every flag free', () => {
     const read = (d: string) => readdirSync(join(pkg, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(pkg, d, f), 'utf8')).join('\n')
     // (a unit flag left; `__QAT_DEVTOOLS__`, @qatjs/store's devtools global that @qatjs/core/cold writes too, is not one)
