@@ -39,7 +39,8 @@ describe('typed routes in qatjs check', () => {
     // (what each error means, whichever compiler checks it: the missing param is TS2345 from TypeScript 6
     // and TS2741 from 7 — both say the property is missing, D233)
     expect(ds.map((d) => `${d.file}:${d.line}:${d.col}`)).toEqual(['pages/home.qx:8:8', 'pages/home.qx:9:30'])
-    expect(ds[0]).toMatchObject({ code: 'TS2322', message: expect.stringContaining(`'"/userz/7"' is not assignable`) })
+    // (said plainly, not as TypeScript says it — the whole route table, three times over)
+    expect(ds[0]).toMatchObject({ code: 'TS2322', message: '"/userz/7" is not a route of this app. The nearest is /users/:param. (routes.d.ts lists them; an external link starts with its scheme: https://…)' })
     expect(['TS2345', 'TS2741']).toContain(ds[1].code)
     expect(ds[1].message).toMatch(/Property 'id' is missing in type '\{\}'/)
   })

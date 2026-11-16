@@ -16,6 +16,7 @@ import type * as TS from 'typescript-6'
 import { createQatLanguagePlugin } from './plugin'
 import { nativeEmitDeclarations, nativeTypeDiagnostics, typescriptMajor } from './native'
 import { inside, relativePosix } from './paths'
+import { plain } from './plain'
 
 /** defaults when the project has no tsconfig.json (DECISIONS D30) */
 export const DEFAULT_OPTIONS: TS.CompilerOptions = {
@@ -99,7 +100,7 @@ export function typeDiagnostics(project: Project, root: string, shard: { only?: 
       end: d.start + (d.length ?? 0),
       code: 'TS' + d.code,
       severity: d.category === ts.DiagnosticCategory.Error ? 'error' : 'warning',
-      message: ts.flattenDiagnosticMessageText(d.messageText, '\n'),
+      message: plain(d.code, ts.flattenDiagnosticMessageText(d.messageText, '\n')),
     })
   }
   return out

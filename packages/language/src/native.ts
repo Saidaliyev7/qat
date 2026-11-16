@@ -15,6 +15,7 @@ import ts from './ts'
 import type * as TS from 'typescript-6'
 import type { Project } from './typecheck'
 import { relativePosix, toPosix } from './paths'
+import { plain } from './plain'
 
 /** the major version of the TypeScript the project at `root` resolves (null: none installed) */
 export function typescriptMajor(root: string): number | null {
@@ -120,7 +121,7 @@ export async function nativeTypeDiagnostics(project: Project, root: string): Pro
       const source = readFileSync(file, 'utf8')
       const [line, col] = lineCol(source, start)
       const [endLine, endCol] = lineCol(source, end)
-      out.push({ file: relativePosix(root, file), line, col, endLine, endCol, start, end, code: 'TS' + d.code, severity: d.category === 1 ? 'error' : 'warning', message: flatten(d) })
+      out.push({ file: relativePosix(root, file), line, col, endLine, endCol, start, end, code: 'TS' + d.code, severity: d.category === 1 ? 'error' : 'warning', message: plain(d.code, flatten(d)) })
     }
     return out
   } finally {

@@ -690,3 +690,17 @@ entry is as it was written.
     before the page used `Form`. `npm run ui` first — the example's `build` script does; its
     Playwright config does not. Left as it is: the suite is run through the script in CI.
   - All twelve pass after it.
+
+- **D338 (2026-11-16) — A link to no route is said plainly in `qatjs check`.** TypeScript's
+  message for `<a href="/cataloge">` is the type of a link: every route, each again with a query
+  and with a fragment — on examples/market, ten routes, 480 characters cut short with "... 20 more
+  ...", and the fact itself (this is not a route) nowhere in it. `@qatjs/language`'s `plain()`
+  (`src/plain.ts`) gives it as `"/cataloge" is not a route of this app. The nearest is /catalog.
+  (routes.d.ts lists them; an external link starts with its scheme: https://…)`: the nearest from
+  TypeScript's own "Did you mean" when it has one, else by edit distance over the routes the
+  message lists, a parameter matching anything.
+  - The code stays TypeScript's (`TS2322`, `TS2820`): what reads `check --json` matches on codes,
+    and the message of a code is not part of the compatibility promise (D189).
+  - Both checkers go through it (TypeScript 6 in process, TypeScript 7 native).
+  - **Not done: the editor.** There the message is the TypeScript service's own, through Volar; it
+    is not rewritten. Open.
