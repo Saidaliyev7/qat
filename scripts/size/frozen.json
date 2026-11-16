@@ -5,10 +5,10 @@
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6517,
     "@qatjs/head": 397,
     "@qatjs/router": 2996,
-    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2488,
-    "@qatjs/resume + /later (prioritized resume, islands)": 3046,
-    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3032,
-    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2529,
+    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2535,
+    "@qatjs/resume + /later (prioritized resume, islands)": 3081,
+    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3074,
+    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2534,
     "@qatjs/server (server-only: never shipped to the browser)": 7974,
     "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6033,
     "@qatjs/load": 1417,
@@ -85,6 +85,34 @@
       "from": 2940,
       "to": 2996,
       "reason": "a page whose setup throws shows its catch page, or nothing — the page before it stayed on the screen, dead, under the new URL",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)",
+      "from": 2488,
+      "to": 2535,
+      "reason": "a Portal in a page that resumes makes its content without claiming server nodes — it took its neighbours' markers and its content stayed among them (D334)",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/resume + /later (prioritized resume, islands)",
+      "from": 3046,
+      "to": 3081,
+      "reason": "a Portal in a page that resumes makes its content without claiming server nodes — it took its neighbours' markers and its content stayed among them (D334)",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/resume + /delta (delta navigation between server-rendered routes)",
+      "from": 3032,
+      "to": 3074,
+      "reason": "a Portal in a page that resumes makes its content without claiming server nodes — it took its neighbours' markers and its content stayed among them (D334)",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume",
+      "from": 2529,
+      "to": 2534,
+      "reason": "a Portal in a page that resumes makes its content without claiming server nodes — it took its neighbours' markers and its content stayed among them (D334)",
       "date": "2026-11-16"
     }
   ]

@@ -7803,3 +7803,31 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     waits): it handled one of these shapes, and with the order right it is not needed. The resume
     package is back at 2,488 B and its raise is taken out of frozen.json. The qat package is
     6,514 → 6,517 B for the export.
+- **D334 (2026-11-16) — The small defects left, and the resume test over a boundary, a Portal, a slot, a `<Head>` and islands.**
+  - **Fixed, each with its test:**
+    - `load.mutate`: a commit that fails put back what was there before it, erasing a later update;
+      it puts back only what it showed.
+    - A path that is no route's answered 200 when its `*` route is rendered in the browser: 404,
+      with the page (`missing()` in `@qatjs/router/server`).
+    - `{if (routes.pending)}` — a signal not called, always true — was TS2774 at a place the type
+      shadow had no mapping for (the typed unwrap after the block's own `if (`), so it was reported
+      nowhere. The unwrap's place is marked; any diagnostic that begins there is reported.
+    - A page whose setup throws: the page before it stayed on the screen, dead, under the new
+      URL. The navigation goes to the nearest catch page, as for a load that fails; with none,
+      nothing is shown and the error is reported (router 2940 → 2996 B).
+    - **A Portal in a page that resumes** (found by the test below): the server renders nothing
+      for it, and in the browser its markers and elements were claimed from the next server nodes
+      there were — its neighbours' — so its content stayed among them and the blocks beside it
+      lost theirs. A build that resumes imports `<Portal>` from `@qatjs/resume`, which makes its
+      content without claiming (resume 2488 → 2535 B).
+  - **The resume test** now has 2,700 shapes on server-rendered pages and 400 more on pages
+    rendered as islands: an error boundary and a Portal among the parts, a component's named slot
+    among the places, a `<Head>` on every page (the title follows the state).
+  - **Kept as it is, with its reason:**
+    - Code that a component's setup runs directly reads an import as written
+      (`session.user()`): there a value would be a snapshot, taken once — QX-SNAPSHOT is the
+      warning for exactly that — and a call says it is read now. The type checker names a field
+      used without its call.
+    - A build that resumes ships nearly the whole core to each route (the shop: +4.2 kB a page):
+      `@qatjs/resume` stands in for the DOM renderer and so keeps every unit of it. Trimming it
+      needs the server's markup known at build time; not attempted.

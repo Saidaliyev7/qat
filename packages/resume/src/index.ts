@@ -9,4 +9,4 @@
  * resume and island mode: components left for later) and `@qatjs/resume/element` (Declarative Shadow
  * DOM for `define(…, { shadow: true })`).
  */
-export { route, routeLoad } from './claim'
+export { Portal, route, routeLoad } from './claim'

@@ -5,6 +5,7 @@
  * this module exports; they are separate entries, loaded only by the builds that use them.
  */
 import { type Renderer, dom, setRenderer } from '@qatjs/core'
+import { Portal as corePortal } from '@qatjs/core/portal'
 import { resumeLoads } from '@qatjs/load'
 
 type N = any
@@ -362,6 +363,22 @@ export function begin(nodes: N[], c: typeof close) {
 export const setLoads = (n: number) => (ln = n)
 export const drop = (...n: N[]) => trash.push(...n)
 export const claimingNow = () => claiming
+
+/**
+ * `<Portal>` in a build that resumes (the compiler imports it from here). The server renders
+ * nothing for a Portal — its content is the browser's — so nothing is claimed while it is made:
+ * its markers and elements took the next server nodes there were, the neighbours', and its content
+ * stayed where those were instead of going to its target (D334).
+ */
+export const Portal: typeof corePortal = (props) => {
+  const was = claiming
+  claiming = false
+  try {
+    return corePortal(props)
+  } finally {
+    claiming = was
+  }
+}
 export { S, replay, mine, claim, finish, F, doomed, close }
 
 /** a route's module loader (numbered for the server); the first pass waits for what it loads */

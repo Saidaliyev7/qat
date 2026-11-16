@@ -41,6 +41,8 @@ export function component<P, R>(Comp: (props: P) => R, props: P): R {
   return r
 }
 
+/** (a build that resumes imports `<Portal>` from @qatjs/resume: on the server it renders nothing) */
+export { Portal } from './stubs'
 export const route = <T extends () => unknown>(n: number, loader: T): T => Object.assign(() => loader(), { qn: n }) as unknown as T
 export const routeLoad = <T>(_n: number, load: T): T => load
 /** `@qatjs/resume/delta`'s router hook: nothing to do on the server */

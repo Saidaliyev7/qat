@@ -1334,7 +1334,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const name = tagOf(el)
     let callee: Code
     const builtin = ctx.target(name)
-    if (builtin === 'Portal' || builtin === 'Dynamic') callee = [gen(ctx.use(builtin === 'Portal' ? ENTRY.portal : ENTRY.dynamic, builtin), name.start)]
+    if (builtin === 'Portal' || builtin === 'Dynamic') // (a build that resumes: `<Portal>` from @qatjs/resume, which makes its content without claiming the server's nodes for it)
+      callee = [gen(ctx.use(builtin === 'Portal' ? (ctx.options.resume ? '@qatjs/resume' : ENTRY.portal) : ENTRY.dynamic, builtin), name.start)]
     else {
       const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
       callee = b?.role ? [gen(ctx.read(b), name.start)] : [{ text: ctx.src.slice(name.start, name.end), orig: name.start }]
