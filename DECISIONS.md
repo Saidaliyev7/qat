@@ -7759,3 +7759,24 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     and by two apps (tasks-app, market); rewriting 300 working lines for their style alone would
     risk more than it gives. The rule from here: a line that needs a comment to say what it does is
     written out when it is next touched.
+- **D332 (2026-11-13) — What throws does not break what follows: the failure paths of each package, probed.**
+  - **Method.** For the core, load, form, store and the router: what happens when something throws,
+    is removed, is cancelled or comes back — a cleanup, a branch, a dynamic value, a list's source
+    and key, an effect, a mount hook, a boundary's retry, a kept branch, a computed, a batch; a
+    load that throws, is disposed or reloaded while pending, a key that changes back and forth; a
+    form's handler, a field mounted again, a reset while submitting; a storage that refuses a
+    write, an action that throws; a page module that does not import, a guard, a load or a setup
+    that throws, a router disposed mid-navigation. Thirty cases; twenty-eight held.
+  - **Fixed in the core (each with its test):**
+    - **A cleanup that throws** skipped every cleanup registered before it and reached the write
+      that disposed it — `n.set(1)` threw because a branch's `onCleanup` did. Each cleanup runs
+      on its own; one that throws is reported (`onError`, the nearest `{try}`).
+    - **A derived that threw was never computed again for its readers.** `derived(JSON.parse(text))`
+      with text that does not parse, then text that does: what showed it stayed as it was. A
+      reader is linked to a computed also when reading it throws, and a computed that threw (it
+      holds itself as its value) passes a change of what it read on to its readers.
+  - **Size:** the core 4129 → 4163 B, the qat package 6482 → 6514 B, raised for the two fixes and
+    listed under `raised`; `@qatjs/core/events` over the core 400 → 401 B (its file unchanged).
+  - **Seen, left:** a page whose setup throws leaves the old page under the new URL (the error is
+    reported; `{try}` in a layout is the remedy); `mutate`'s rollback after a later `mutate` puts
+    back the older value (`@qatjs/load/optimistic` is the tool for concurrent drafts).

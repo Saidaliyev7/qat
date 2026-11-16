@@ -436,3 +436,60 @@ describe('dev: an effect that writes what it reads', () => {
     stop?.()
   })
 })
+
+describe('what throws does not break what follows (D332)', () => {
+  it('a cleanup that throws is reported; the cleanups before it still run, and the write that disposed it does not throw', () => {
+    const errors: string[] = []
+    onError((e) => errors.push((e as Error).message))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const ran: string[] = []
+    const n = signal(0)
+    const stop = effect(() => {
+      n()
+      onCleanup(() => ran.push('first'))
+      onCleanup(() => {
+        throw new Error('cleanup')
+      })
+      onCleanup(() => ran.push('last'))
+    })
+    expect(() => n.set(1)).not.toThrow()
+    expect(ran).toEqual(['last', 'first'])
+    expect(() => stop()).not.toThrow()
+    expect(ran).toEqual(['last', 'first', 'last', 'first'])
+    expect(errors).toEqual(['cleanup', 'cleanup'])
+    log.mockRestore()
+    onError(() => {})
+  })
+  it('a derived that threw is computed again when what it read changes: its readers follow', () => {
+    const errors: string[] = []
+    onError((e) => errors.push((e as Error).message))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const text = signal('{"n":1}')
+    const parsed = computed(() => JSON.parse(text()) as { n: number })
+    const shown: number[] = []
+    const caught: string[] = []
+    // (one reader lets the error out, as a binding does; one catches it)
+    const a = effect(() => void shown.push(parsed().n))
+    const b = effect(() => {
+      try {
+        caught.push('' + parsed().n)
+      } catch {
+        caught.push('error')
+      }
+    })
+    text.set('{"n":')
+    text.set('{"n":2}')
+    expect(shown).toEqual([1, 2])
+    expect(caught).toEqual(['1', 'error', '2'])
+    expect(errors.length).toBe(1)
+    // (and again: a second failure, a second recovery)
+    text.set('nope')
+    text.set('{"n":3}')
+    expect(shown).toEqual([1, 2, 3])
+    expect(caught).toEqual(['1', 'error', '2', 'error', '3'])
+    a()
+    b()
+    log.mockRestore()
+    onError(() => {})
+  })
+})

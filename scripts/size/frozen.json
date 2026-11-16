@@ -1,8 +1,8 @@
 {
   "$comment": "D188: frozen since Phase 8 (store, load, form, federate added in Phase 9a, D225); lowered by node scripts/size/frozen.mjs --update, never raised; raised only for a bug fix, by --raise with its reason (D326), listed under raised",
   "sizes": {
-    "qat core (entry every component loads)": 4129,
-    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6482,
+    "qat core (entry every component loads)": 4163,
+    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6514,
     "@qatjs/head": 397,
     "@qatjs/router": 2940,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2519,
@@ -71,6 +71,20 @@
       "from": 2909,
       "to": 2940,
       "reason": "one route matcher for the browser's router and the server's, written plainly (the owner's decision, D331): each fix to matching was made twice",
+      "date": "2026-11-13"
+    },
+    {
+      "name": "qat core (entry every component loads)",
+      "from": 4129,
+      "to": 4163,
+      "reason": "a cleanup that throws is reported and skips no other; a derived that threw is computed again when what it read changes (its readers never updated: D332)",
+      "date": "2026-11-13"
+    },
+    {
+      "name": "qat package, all entry points (incl. qat/keep, qat/deep/collections)",
+      "from": 6482,
+      "to": 6514,
+      "reason": "a cleanup that throws is reported and skips no other; a derived that threw is computed again when what it read changes (its readers never updated: D332)",
       "date": "2026-11-13"
     }
   ]

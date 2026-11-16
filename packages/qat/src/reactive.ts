@@ -111,13 +111,16 @@ function unlink(n: Computation) {
 }
 
 function mark(n: Computation, state: number) {
-  if (n._state < state) {
-    if (!n._state) {
+  // (a computed that threw holds itself as its value, and stays DIRTY: what it read changing must
+  // still reach its readers — they were left CLEAN by the throw — or they would never read it again)
+  const failed = n._value === n
+  if (n._state < state || failed) {
+    if (!n._state || failed) {
       if (n._kind) Queue.push(n)
       const obs = n._obs
       if (obs) for (let i = 0; i < obs.length; i++) mark(obs[i], CHECK)
     }
-    n._state = state
+    if (n._state < state) n._state = state
   }
 }
 
@@ -142,8 +145,13 @@ export function notify(s: Sig) {
 
 /** @internal read a raw node, tracking it */
 export function readNode(s: Sig) {
-  if ((s as unknown as Computation)._state) update(s as unknown as Computation)
-  if (Listener) link(s)
+  try {
+    if ((s as unknown as Computation)._state) update(s as unknown as Computation)
+  } finally {
+    // (also when it throws: a reader of a computed that threw is still its reader, and is told
+    // when what the computed read changes)
+    if (Listener) link(s)
+  }
   return s._value
 }
 
@@ -174,7 +182,7 @@ function run(n: Computation) {
     else if (n._kind) typeof v === 'function' && (n._cleanups = add(n._cleanups, v))
     else if (!Object.is(v, n._value)) (n._value = v), markAll(n)
   } catch (e) {
-    if (!n._kind) throw ((n._state = DIRTY), e)
+    if (!n._kind) throw ((n._state = DIRTY), (n._value = n), e)
     handleError(e, n)
   } finally {
     CurrentOwner = o
@@ -187,8 +195,16 @@ function clean(n: Owner) {
   const owned = n._owned
   const cleanups = n._cleanups
   n._owned = n._cleanups = null
-  if (owned) for (let i = owned.length - 1; i >= 0; i--) dispose(owned[i])
-  if (cleanups) for (let i = cleanups.length - 1; i >= 0; i--) cleanups[i]()
+  if (owned) for (let i = owned.length; i--; ) dispose(owned[i])
+  // (each on its own: one that throws is reported, and neither skips the others nor reaches the
+  // write that disposed it)
+  if (cleanups)
+    for (let i = cleanups.length; i--; )
+      try {
+        cleanups[i]()
+      } catch (e) {
+        handleError(e, n)
+      }
 }
 
 /** @internal */
