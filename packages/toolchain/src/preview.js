@@ -4,7 +4,7 @@
 // .wasm when the browser accepts it, as a static host does. A build made with --base is served
 // under it (read from its index.html): /shop/… are its files, / redirects there, the rest is a 404.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { pathOf } from '@qatjs/server/node'
+import { pathOf } from '@qatjs/server/safe'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'

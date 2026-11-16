@@ -21,7 +21,7 @@ export const urlPathOf = (/** @type {string} */ root, /** @type {string} */ file
 
 // (the folder check and the URL → file step are @qatjs/server's, the same ones its static server
 // uses: one implementation for every server of Qat's, D330)
-export { inside, fileUnder as fileOfURL } from '@qatjs/server/node'
+export { inside, fileUnder as fileOfURL } from '@qatjs/server/safe'
 
 /**
  * `file` relative to `root` with `/` separators when it is inside `root` (not `root` itself), else

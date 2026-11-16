@@ -15,7 +15,7 @@ import { TransformError, createTransformer, diskCache, envPrelude, isModule } fr
 import { matchRoute, moduleSet, preloadHTML } from './preload.js'
 import { createCompilePool } from './compile-pool.js'
 import { fileOfURL, urlPathOf } from './paths.js'
-import { bodyOf, hidden, localOrigin, pathOf } from '@qatjs/server/node'
+import { bodyOf, hidden, localOrigin, pathOf } from '@qatjs/server/safe'
 import { matchesGlob, writeGlobTypes } from './glob.js'
 import { workerModule } from './workers.js'
 

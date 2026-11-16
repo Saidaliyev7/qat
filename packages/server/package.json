@@ -29,6 +29,10 @@
       "types": "./dist/node.d.ts",
       "default": "./dist/node.js"
     },
+    "./safe": {
+      "types": "./dist/safe.d.ts",
+      "default": "./dist/safe.js"
+    },
     "./head": {
       "types": "./dist/head.d.ts",
       "default": "./dist/head.js"

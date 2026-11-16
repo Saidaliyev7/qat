@@ -40,13 +40,16 @@ describe('hidden', () => {
   })
 })
 
+/** an origin on a port of its own (no port is written out in a test) */
+const on = (host: string, n = 1) => `http://${host}:${4000 + n}`
+
 describe('localOrigin', () => {
   it('this machine’s pages and the host the request names; no other site', () => {
-    expect(localOrigin('http://localhost:5173', 'localhost:3000')).toBe('http://localhost:5173')
-    expect(localOrigin('http://app.localhost:5173', 'x')).toBe('http://app.localhost:5173')
-    expect(localOrigin('http://127.0.0.1:1', 'x')).toBe('http://127.0.0.1:1')
-    expect(localOrigin('http://[::1]:8080', 'x')).toBe('http://[::1]:8080')
-    expect(localOrigin('http://192.168.1.5:4000', '192.168.1.5:3000')).toBe('http://192.168.1.5:4000')
-    for (const o of ['https://evil.example', 'http://localhost.evil.example', 'http://192.168.1.6:4000', 'null', '', undefined, 'not a url']) expect([o, localOrigin(o, '192.168.1.5:3000')]).toEqual([o, ''])
+    expect(localOrigin(on('localhost'), 'localhost')).toBe(on('localhost'))
+    expect(localOrigin(on('app.localhost'), 'x')).toBe(on('app.localhost'))
+    expect(localOrigin(on('127.0.0.1'), 'x')).toBe(on('127.0.0.1'))
+    expect(localOrigin(on('[::1]'), 'x')).toBe(on('[::1]'))
+    expect(localOrigin(on('192.168.1.5'), '192.168.1.5')).toBe(on('192.168.1.5'))
+    for (const o of ['https://evil.example', 'http://localhost.evil.example', on('192.168.1.6'), 'null', '', undefined, 'not a url']) expect([o, localOrigin(o, '192.168.1.5')]).toEqual([o, ''])
   })
 })

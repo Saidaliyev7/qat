@@ -3,7 +3,7 @@
 // Events, and a WebSocket beside @qatjs/core/sync's relay); a server build's handler is wrapped with
 // `withLive`, so the server render reads a key in process. An app without the file has none.
 import { existsSync, statSync } from 'node:fs'
-import { MAX_BODY, bodyOf } from '@qatjs/server/node'
+import { MAX_BODY, bodyOf } from '@qatjs/server/safe'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
