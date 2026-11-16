@@ -89,6 +89,9 @@ describe('qatjs dev: serving', () => {
     // a dot file is never served, and only this machine's pages are answered across origins
     expect((await get('/.env')).status).toBe(404)
     expect((await get('/src/.hidden/x.js')).status).toBe(404)
+    // (but what dev itself writes for the page: the program graph, read by the devtools and explain())
+    expect((await get('/.qat/graph.json')).status).toBe(200)
+    expect((await get('/.qat/..%2F.env')).status).toBe(404)
     const cors = async (origin: string) => (await fetch(server.url + '/src/util.js', { headers: { origin } })).headers.get('access-control-allow-origin')
     expect(await cors('https://evil.example')).toBe(null)
     const other = `http://localhost:${Number(new URL(server.url).port) + 1}`

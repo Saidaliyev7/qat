@@ -182,9 +182,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     if (from) res.setHeader('access-control-allow-origin', from), res.setHeader('vary', 'origin')
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
-    // a dot file of the project is never served (.env, .git, .qat): the server's secrets are not
-    // the page's (a proxied path, above, is the backend's own)
-    if (hidden(path)) return notFound(res)
+    // a dot file of the project is never served (.env, .git): the server's secrets are not the
+    // page's (a proxied path, above, is the backend's own). `.qat/` is this server's own output for
+    // the page — the program graph the devtools and `explain()` read (what follows the folder's
+    // name is checked as any path is: `/.qat/../.env` is a dot file)
+    if (hidden(path.startsWith('/.qat/') ? path.slice(5) : path)) return notFound(res)
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await (await import('./live-server.js')).serveLive(root, req, res, `${scheme}://${req.headers.host ?? req.headers[':authority']}`))) return
     // the vault's server copy, server/vault.js — or the developer's own (13.2, D319)
