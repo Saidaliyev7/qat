@@ -111,12 +111,12 @@ node scripts/ci/use-typescript.mjs 7                      # the workspace on Typ
 
 ## Open issues
 
-- **Windows, three tests:**
-  - On Windows `packageOf` doesn't recognise `@qat/*` modules as packages, so the chunk plan treats
-    them as the app's own: there is no `form.js` chunk, and the report's dependency diff is empty.
-    The failing tests now print `packageOf`'s answer.
-  - `qat compress --base` on Windows writes no `public/` files. The test prints the listing.
-  - Once the `packageOf` bug is fixed, the deterministic job gains windows-latest, with a
-    linux = windows comparison (D233).
+- **Windows:** the two bugs this list held are fixed (`58e7a897`, 2026-10-23): `packageOf` goes
+  by a module's real path (Rolldown's ids there are node_modules' links, so every `@qatjs/*`
+  package was the app's own and there was no `form.js` chunk), and `compress --base` keeps
+  `public/` through the prune. The last CI run (42409941542, 2026-11-07) passed 5,561–5,562 tests
+  in each Windows job. What is left there is in `reports/14-d/needs-ci.md`: the fixes of `5c01388`
+  no run has seen, three timing checks, and the deterministic job's windows-latest leg with a
+  linux = windows comparison (D233). None can be closed without the runners.
 - **TypeScript 7:** `@qat/typescript-plugin` cannot work, because TS 7's native tsserver loads no
   plugins. It is documented (docs/dev.md), and `qat check` reports `QX-TS7-NO-PLUGIN` (an info).
