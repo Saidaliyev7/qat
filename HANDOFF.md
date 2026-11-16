@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D342): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D343): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -129,13 +129,11 @@ node scripts/ci/use-typescript.mjs 7                      # the workspace on Typ
   - *The editor says a link to no route as TypeScript does* (D338): `qatjs check` says it plainly.
   - *A page that resumes ships the core and `@qatjs/resume`* (≈ 6.3 kB) whatever it does in the
     browser; `mode: 'island'` and static pages are the answer where nothing runs (D339).
-  - *Not read line by line:* `migrate*.js` (3,300 lines), most of `compress.js`, the devtools
-    panel, the language server, `@qatjs/vault`'s cryptography (the audit's, above).
-  - *Failure paths not probed:* qat/ui's overlays (Dialog, Menu, Combobox, DataGrid, Upload) when
-    what they are given throws; the vault when the device's key is gone mid-session.
-  - *Resume is tested where the browser's value differs from the server's and through a delta
-    navigation* (D341) — not yet with `keep` routes or a federation fragment in the generated
-    shapes (examples/federation's e2e covers fragments by hand).
+  - *Not read line by line, still* (D343 read the vault, the language server, the page compress
+    writes, and ran migrate on cases): `migrate-config.js`, `migrate-map.js`, compress's
+    incremental cache and chunk plan, `@qatjs/devtools`' replay and report, the panel's views.
+  - *A reading of the vault is not its audit* (above): D343 found what was wrong around the
+    cryptography, not in it.
   - *The official benchmark and the timed gates were not re-measured* after the core's changes
     (D326, D332): the idle window's. The in-repo harness was, on a machine in use: within budget
     (D342).

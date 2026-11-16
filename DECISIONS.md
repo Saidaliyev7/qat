@@ -467,3 +467,4 @@ Measurement, the outside review, the package review, what 1.0 promises, examples
 - **D340** — A guard and a route load are given the request on the server
 - **D341** — What the browser knows and the server does not: resume where the two disagree, and a delta navigation's rows
 - **D342** — After the reviews: the whole gate, the examples' suites, the harness against Solid, and the "4 kB" of the spec
+- **D343** — What was not read, read; what was not probed, probed; resume over kept routes and federation fragments

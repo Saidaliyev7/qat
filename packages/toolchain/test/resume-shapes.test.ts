@@ -101,7 +101,18 @@ for (const place of Object.keys(ARMS)) DIFFERS.push(...[...keys, ...pairs, ...mo
 const PER_PAGE = 120
 const chunk = (all: Shape[]) => Array.from({ length: Math.ceil(all.length / PER_PAGE) }, (_, i) => all.slice(i * PER_PAGE, (i + 1) * PER_PAGE))
 /** each page: its shapes and how its route is rendered */
-const PAGES: { shapes: Shape[]; mode: 'server' | 'island'; differs?: boolean }[] = [...chunk(SHAPES).map((shapes) => ({ shapes, mode: 'server' as const })), ...chunk(ISLANDS).map((shapes) => ({ shapes, mode: 'island' as const })), ...chunk(DIFFERS).map((shapes) => ({ shapes, mode: 'server' as const, differs: true }))]
+/**
+ * And on routes that are kept (`keep: true`): the page's instance stays when it is left, hidden,
+ * and is shown again — as the server sent it and the browser resumed it, with what was done to it.
+ * The pairs in every plain place, the same value on both sides and another.
+ */
+const KEPT: Shape[] = PLAIN.flatMap((place) => pairs.map((run, i) => shape(place, run, 4000 + i)))
+const PAGES: { shapes: Shape[]; mode: 'server' | 'island'; differs?: boolean; keep?: boolean }[] = [
+  ...chunk(SHAPES).map((shapes) => ({ shapes, mode: 'server' as const })),
+  ...chunk(ISLANDS).map((shapes) => ({ shapes, mode: 'island' as const })),
+  ...chunk(DIFFERS).map((shapes) => ({ shapes, mode: 'server' as const, differs: true })),
+  ...chunk(KEPT).flatMap((shapes) => [{ shapes, mode: 'server' as const, keep: true }, { shapes: shapes.map((s) => ({ ...s, id: s.id + 'd' })), mode: 'server' as const, keep: true, differs: true }]),
+]
 const expected = (s: Shape, n: number) => {
   const arm = ARMS[s.place]
   // (an arm the browser does not take: what the place shows without it)
@@ -126,13 +137,13 @@ beforeAll(async () => {
   write('src/badge.qx', 'export default function Badge(props) {\n  return <b class="badge">{props.children}</b>\n}\n')
   write('src/box.qx', 'export default function Box(props) {\n  return <section>{props.children}</section>\n}\n')
   write('src/frame.qx', 'export default function Frame(props) {\n  return <section>{props.children}<footer>{props.slots?.foot?.()}</footer></section>\n}\n')
-  write('src/routes.js', `import { page, router } from '@qatjs/router'\nexport default router({\n  '/start': page('./pages/start.qx', { mode: 'server' }),\n${PAGES.map((p, i) => `  '/p${i}': page('./pages/p${i}.qx', { mode: '${p.mode}' }),`).join('\n')}\n})\n`)
+  write('src/routes.js', `import { page, router } from '@qatjs/router'\nexport default router({\n  '/start': page('./pages/start.qx', { mode: 'server' }),\n${PAGES.map((p, i) => `  '/p${i}': page('./pages/p${i}.qx', { mode: '${p.mode}'${p.keep ? ', keep: true' : ''} }),`).join('\n')}\n})\n`)
   // (where a delta navigation starts from: a link to every page)
   write('src/pages/start.qx', `export default function Start() {\n  return <main><h1>start</h1>${PAGES.map((_, i) => `<a id="to-p${i}" href="/p${i}">p${i}</a>`).join(' ')}</main>\n}\n`)
   PAGES.forEach(({ shapes, differs }, i) =>
     write(
       `src/pages/p${i}.qx`,
-      `import { Head } from '@qatjs/head'\nimport Badge from '../badge.qx'\nimport Box from '../box.qx'\nimport Frame from '../frame.qx'\nexport default function P() {\n  let n = state(${differs ? "typeof localStorage === 'undefined' ? 1 : 2" : 1})\n  return (\n    <Head><title>{\`page ${i}, n ${'$'}{n}\`}</title></Head>\n    <main>\n      <button id="more" on:click={() => n++}>more</button>\n${shapes.map((s) => `      <div data-shape="${s.id}">${s.src}</div>`).join('\n')}\n    </main>\n  )\n}\n`,
+      `import { Head } from '@qatjs/head'\nimport Badge from '../badge.qx'\nimport Box from '../box.qx'\nimport Frame from '../frame.qx'\nexport default function P() {\n  let n = state(${differs ? "typeof localStorage === 'undefined' ? 1 : 2" : 1})\n  return (\n    <Head><title>{\`page ${i}, n ${'$'}{n}\`}</title></Head>\n    <main>\n      <button id="more" on:click={() => n++}>more</button> <a id="home" href="/start">start</a>\n${shapes.map((s) => `      <div data-shape="${s.id}">${s.src}</div>`).join('\n')}\n    </main>\n  )\n}\n`,
     ),
   )
   mkdirSync(join(dir, 'node_modules/@qatjs'), { recursive: true })
@@ -190,14 +201,55 @@ describe(`resume in Chrome: ${SHAPES.length} shapes of content, ${ISLANDS.length
       }
     }, 60_000)
 
+  // A kept page: resumed, used, left for another page and come back to — the same instance, with
+  // what was done to it, and still working.
+  for (const [i, { shapes, differs, keep }] of PAGES.entries())
+    if (keep)
+      it(`page ${i}, kept: left and come back to${differs ? ' (the browser starts from another value)' : ''}`, async () => {
+        const n0 = differs ? 2 : 1
+        const page = await browser.newPage()
+        const errors: string[] = []
+        page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]))
+        page.on('console', (m) => m.type() === 'error' && !/status of 404/.test(m.text()) && errors.push(m.text().split('\n')[0]))
+        try {
+          await page.goto(`${server.url}/p${i}`)
+          await page.waitForFunction(() => !(self as any).__qatq?.length && document.querySelector('#more'))
+          await page.waitForTimeout(150)
+          const wrong = async (n: number) => {
+            const got: Record<string, { text: string; els: number }> = await page.evaluate(READ)
+            return shapes.filter((s) => JSON.stringify(got[s.id]) !== JSON.stringify(expected(s, n))).map((s) => `${s.id}: ${s.src} → ${JSON.stringify(got[s.id])}, expected ${JSON.stringify(expected(s, n))}`)
+          }
+          expect(await wrong(n0), 'after resume').toEqual([])
+          await page.click('#more')
+          await page.waitForTimeout(50)
+          const first = await page.evaluate(() => document.querySelector('[data-shape]'))
+          await page.evaluate(() => ((self as any).__kept = document.querySelector('[data-shape]')))
+          await page.click('#home')
+          await page.waitForSelector(`#to-p${i}`)
+          await page.click(`#to-p${i}`)
+          await page.waitForFunction(() => document.querySelector('#more')?.isConnected && (document.querySelector('#more') as HTMLElement).offsetParent !== null)
+          await page.waitForTimeout(100)
+          // (the same nodes, the state as it was left)
+          expect(await page.evaluate(() => (self as any).__kept === document.querySelector('[data-shape]')), 'the same instance').toBe(true)
+          expect(await wrong(n0 + 1), 'come back to').toEqual([])
+          await page.click('#more')
+          await page.waitForTimeout(50)
+          expect(await wrong(n0 + 2), 'and used again').toEqual([])
+          expect(errors).toEqual([])
+          void first
+        } finally {
+          await page.close()
+        }
+      }, 60_000)
+
   // The same pages reached by a link from another server-rendered page: a delta navigation — the
   // server sends the page's HTML, the browser puts it in and claims it as it does on a first load.
   // What is claimed there is found a little differently (a claimed range stops its content from
   // claiming past it), and a row of several nodes — an element, then a branch: qat/ui's Breadcrumb —
   // lost its place: its branch could not find its markers behind the element's still open frame.
-  for (const [i, { shapes, mode, differs }] of PAGES.entries())
+  for (const [i, { shapes, mode, differs, keep }] of PAGES.entries())
     if (mode == 'server')
-      it(`page ${i} by a delta navigation${differs ? ' (the browser starts from another value)' : ''}`, async () => {
+      it(`page ${i} by ${keep ? 'a link (kept: made by the browser, no delta)' : 'a delta navigation'}${differs ? ' (the browser starts from another value)' : ''}`, async () => {
         const n0 = differs ? 2 : 1
         const page = await browser.newPage()
         const errors: string[] = []
@@ -211,7 +263,8 @@ describe(`resume in Chrome: ${SHAPES.length} shapes of content, ${ISLANDS.length
           await page.click(`#to-p${i}`)
           await page.waitForSelector('#more')
           await page.waitForTimeout(150)
-          expect(deltas, 'navigated by delta').toBeGreaterThan(0)
+          // (a kept page is the browser's to make: the server sends no delta for it)
+          expect(deltas > 0, 'navigated by delta').toBe(!keep)
           const wrong = async (n: number) => {
             const got: Record<string, { text: string; els: number }> = await page.evaluate(READ)
             return shapes.filter((s) => JSON.stringify(got[s.id]) !== JSON.stringify(expected(s, n))).map((s) => `${s.id}: ${s.src} → ${JSON.stringify(got[s.id])}, expected ${JSON.stringify(expected(s, n))}`)

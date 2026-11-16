@@ -814,3 +814,83 @@ entry is as it was written.
     (D326). Those files are the owner's and were not edited. What the repository itself says is
     the measured number: docs/why.md's table, and docs/runtime.md, which said "≤ 4.1 kB" and now
     says 4,163 B. No other document outside the prompts claims 4 kB.
+
+- **D343 (2026-11-17) — What was not read, read; what was not probed, probed; resume over kept
+  routes and federation fragments.** The four items D342 left. Each finding below has its test,
+  written first and seen to fail.
+  - **`@qatjs/vault` (read whole: `index`, `setup`, `escrow`, `sync`, `words`, the server's
+    `vault.ts`).** The cryptography is WebCrypto's throughout and used as its documents say: a
+    fresh 96-bit nonce per seal, the store's id and the version as additional data, keys
+    non-extractable, the root's bytes zeroed after their two uses. Nothing to change there — and
+    this is a reading, not the audit (D319). What was wrong is around it:
+    - *A save that failed stopped every save after it.* `chain = chain.then(…)`: one rejection —
+      a full disk, IndexedDB gone — and each later `.then` was skipped, without a word. The store
+      looked as if it worked and kept nothing. Reported to `onError`, and made again with the next
+      write. The same chain was the sealed socket's send queue, its receive queue (one frame that
+      was not JSON, and no frame after it was read) and the sync log's writer: all three go on.
+    - *`vault.create()` where a vault exists wrote over it*: new keys, saved here and on the
+      server at the next version — the old vault's data could not be opened again, not with its
+      passkey, not with its recovery code. It throws now (`code: 'exists'`). A `replace` option was
+      tried and taken out: the server still holds the old ciphertext under higher versions, and a
+      client that writes over what it cannot open is what a hostile server would ask for. Starting
+      over is the operator's.
+    - *A create the user cancelled left half a vault in memory*: `unlock()` then said "wrong key"
+      where there was no vault.
+    - *`session: 0` ("until the tab closes") did not survive a reload* — nothing was kept to
+      restore — *and a timed session that ran out stayed in IndexedDB*: the root, non-extractable,
+      but there. Kept for the tab; deleted when it no longer holds.
+    - *The server:* a malformed `%` in a record's id threw; the per-record lock map kept an entry
+      for every record ever written.
+    - `@qatjs/core/sync`: a kept log that does not parse (cut short, another program's) threw
+      when the document was made; it starts as on a new device.
+  - **qat/ui's overlays and grid when what they are given fails or is late** (`failure.test.ts`,
+    both surfaces):
+    - `<Menu>`: an item whose `onSelect` threw left the menu open, the focus in it.
+    - `<Combobox>`: options that arrive after the value (a load) left the field showing the id —
+      and searching the options for it, so the list was empty; a value taken away from outside (a
+      form reset) left the old label. The field follows its value's label unless the user has
+      typed. A row that is gone when the click lands threw.
+    - `<DataGrid>`: the rows filtered while a later row had the focus — Enter or Space called the
+      app's `rowKey(undefined)`.
+    - `<FileUpload>`: an `add` handler that threw left the file in the field: choosing it again
+      changed nothing.
+    - `<Dialog>`/`<Confirm>` with a handler that throws, and a grid cell whose renderer throws,
+      were right already (closed; the cell empty, reported, the rest drawn).
+  - **`qatjs compress` (read: the page it writes).** A stylesheet inlined into the page went in by
+    `String.replace` with a string: a `$&` or a `` $` `` in a `content:` was a replacement pattern,
+    and the page's own HTML — its `<script>` tag — landed inside the `<style>`. The same for a
+    runtime variable's value in `#qat-env`, the federation boot's options and a plugin's tags.
+    Functions, each (`page-text.test.ts`). The rest of `compress.js` — the incremental cache, the
+    chunk plan, the report — was read for what it deletes and overwrites, not line by line.
+  - **`qatjs migrate`** was run on React written seven ways, each result compiled and — the three
+    that were wrong — run (`migrate-cases.test.ts`):
+    - a setter given to a child, the state called `value`: `(value) => (value = value)`. Nothing
+      was ever set, and it compiled.
+    - a setter below an early return stayed `setOpen(…)`: a function that no longer exists (the
+      statements above the early return were converted after the ones below it).
+    - a fragment at the root gave two roots that touch: QX-ADJACENT-ROOTS.
+    - a functional update's parameter was replaced by name: `(x) => x.filter((i) => i.x !== id)`
+      became `i.items`.
+    Known and left: a state's name reused by a callback's parameter (`items.map((sel) => …
+    setSel(sel.id))`) assigns the parameter — the compiler refuses it (QX-DERIVED-ASSIGN), so it
+    is seen. `migrate-config.js` and `migrate-map.js` were not read.
+  - **The language server (read whole).** Hovering a class in `class="…"` put it into a `RegExp`
+    with only its hyphens escaped: `w-[calc(100%-4px)]` threw and the hover failed.
+  - **The devtools (the agent's and panel's reading of the app's state).** A state with no JSON
+    — a cycle, a BigInt — threw in the snapshot: the Stores tab showed nothing. It is named
+    there. A file that is not a snapshot, given to restore, is said. HTML built from data is
+    escaped where it is built. `@qatjs/devtools`' replay and report, and the panel's views, were
+    not read line by line.
+  - **Resume over kept routes and federation fragments.** `resume-shapes.test.ts`: 248 more
+    shapes on `keep: true` routes, the same value and another — resumed, used, left by a link,
+    come back to: the same nodes, the state as it was left, and still working (89 pages now). A
+    kept route gets no delta, as designed; the test says so. `fragment-shapes.test.ts`: a shell
+    and a remote written by the test, each built by `qatjs federate` and served by `qatjs
+    preview`; the shell mounts the remote's routes with `ssr: 'fragment'`, and 224 shapes are
+    rendered by the remote's server, put into the shell's page and resumed with the remote's
+    code — the same value on both sides, and another. Both found nothing.
+  - **New apps for federation, sync and the vault: not written.** examples/federation, sync and
+    vault-notes are those apps, and their suites pass (D342). What was added instead is above: a
+    generated shell and remote, and the failure tests of the vault and its sealed sync.
+  - Sizes: `@qatjs/vault` went 7 B over its 3 kB limit with the fixes; the limit is 3,010 B. The
+    rest are within theirs.
