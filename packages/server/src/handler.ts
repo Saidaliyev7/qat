@@ -5,7 +5,7 @@
  * `'client'` route, or the page rendered and streamed. Node, edge and static adapters wrap it.
  */
 import { component } from '@qatjs/core'
-import { type Router, modeOf, pageOf, peek, resolve } from '@qatjs/router/server'
+import { type Router, missing, modeOf, pageOf, peek, resolve } from '@qatjs/router/server'
 import { type Context, context, ext } from './context'
 import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
@@ -64,7 +64,8 @@ export function createHandler(o: HandlerOptions): Handler {
     if (asset) return asset
     const url = new URL(request.url)
     // a 'client' route: the shell, and nothing of it runs here
-    if (isRouter(o.app) && (peek(o.app, url)?.mode ?? o.mode ?? 'client') === 'client') return html(o.template)
+    // (a path that is no route's is a 404 here too: the browser's router shows its `*` page)
+    if (isRouter(o.app) && (peek(o.app, url)?.mode ?? o.mode ?? 'client') === 'client') return html(o.template, missing(o.app, url) ? 404 : 200)
     const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null
     if (res?.location) return new Response(null, { status: 302, headers: { location: res.location } })
     // (a page's own mode, else the nearest layout's: a federation remote mounted with `ssr`)

@@ -10,6 +10,24 @@ const flush = async () => {
 afterEach(() => vi.useRealTimers())
 
 describe('createLoad', () => {
+  it('mutate: a commit that fails puts back what it showed, not a later update', async () => {
+    let r: any
+    const dispose = root((d) => ((r = createLoad(async () => 1)), d))
+    await flush()
+    let fail!: (e: Error) => void
+    const first = r.mutate((v: number) => v + 10, new Promise((_, no) => (fail = no)))
+    expect(r.data()).toBe(11)
+    fail(new Error('no'))
+    await first.catch(() => {})
+    expect([r.data(), r.error().message]).toEqual([1, 'no'])
+    // (a later update meanwhile: it stays)
+    const second = r.mutate((v: number) => v + 10, new Promise((_, no) => (fail = no)))
+    r.mutate((v: number) => v + 100)
+    fail(new Error('again'))
+    await second.catch(() => {})
+    expect(r.data()).toBe(111)
+    dispose()
+  })
   it('a keyed load resumed while its value was still streaming fetches when its key changes next', async () => {
     const { resumeLoads } = await import('../src')
     const page = signal(1)

@@ -32,6 +32,12 @@ describe('the server router', () => {
     expect(await statusOf('/p/9')).toBe(404)
     expect(await statusOf('/p/x')).toBe(500)
   })
+  it('a path that is no route’s is missing: the * route’s, or none at all', async () => {
+    const { missing } = await import('@qatjs/router/server')
+    const at = (p: string) => missing(app, new URL('http://h' + p))
+    expect([at('/u/7'), at('/nope'), at('/v1.0/x')]).toEqual([false, true, false])
+    expect(missing(router({ '/a': route(() => C) }), new URL('http://h/b'))).toBe(true)
+  })
   it("a path's characters are literal", async () => {
     expect(await pathOf('/v1X0/x')).toBe('*')
     expect(await pathOf('/v1.0/x')).toBe('/v1.0/x')

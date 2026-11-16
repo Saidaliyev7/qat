@@ -9,9 +9,9 @@
     "@qatjs/resume + /later (prioritized resume, islands)": 3046,
     "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3032,
     "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2529,
-    "@qatjs/server (server-only: never shipped to the browser)": 7955,
+    "@qatjs/server (server-only: never shipped to the browser)": 7974,
     "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6033,
-    "@qatjs/load": 1409,
+    "@qatjs/load": 1417,
     "@qatjs/store": 588,
     "@qatjs/form": 1194,
     "@qatjs/federate": 1939
@@ -64,6 +64,20 @@
       "from": 6514,
       "to": 6517,
       "reason": "toNodes exported from @qatjs/core/dynamic: a build that resumes makes each string and value of a content in its place (D333)",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/load",
+      "from": 1409,
+      "to": 1417,
+      "reason": "mutate: a commit that fails puts back only what it showed (it erased a later update)",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/server (server-only: never shipped to the browser)",
+      "from": 7955,
+      "to": 7974,
+      "reason": "a path that is no route's is a 404 on a client-rendered route too (it was 200)",
       "date": "2026-11-16"
     }
   ]

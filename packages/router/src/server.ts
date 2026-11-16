@@ -219,6 +219,12 @@ export function levelOf(routes: Router, from: URL, res: Resolution): { k: number
  * A page without a `mode` takes its nearest layout's (a federation remote's, mounted with `ssr`),
  * also while that layout's table is not loaded yet.
  */
+/** does `url` name no route of the table (the `*` route's, or nothing's)? — a 404, whichever way the page is rendered */
+export function missing(routes: Router, url: URL): boolean {
+  const [m, , star] = match(routes as ServerRouter, url)
+  return !m || m == star
+}
+
 export function peek(routes: Router, url: URL): PageOptions | undefined {
   const chain = match(routes as ServerRouter, url)[0]?._chain ?? []
   const d = chain[chain.length - 1]

@@ -635,6 +635,7 @@
    "guard": "{ (check: () => unknown, target: Def, o?: { redirect?: string | undefined; }) => Def }",
    "layout": "{ (c: Loader, children: Table | (() => Promise<{ default: Table; }>), o?: PageOptions) => Def }",
    "levelOf": "{ (routes: Router, from: URL, res: Resolution) => { k: number; same: boolean; } | null }",
+   "missing": "{ (routes: Router, url: URL) => boolean }",
    "modeOf": "{ (res: Resolution) => \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined }",
    "navigate": "{ (to?: string | undefined) => Promise<void> }",
    "navigateHook": "{ (fn: ((to: string) => void) | undefined) => undefined }",

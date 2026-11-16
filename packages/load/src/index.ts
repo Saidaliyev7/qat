@@ -228,12 +228,14 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
     mutate(update, commit) {
       const e = current()
       const before = e._data()
-      e._data.set(update(before))
+      const shown = e._data.set(update(before))
       if (!commit) return
       return Promise.resolve(typeof commit === 'function' ? commit() : commit).then(
         (v) => (v !== undefined && e._data.set(v), v),
         (x) => {
-          batch(() => (e._data.set(before), e._error.set(x)))
+          // (put back only what this update showed: a later update, or a reload that arrived
+          // meanwhile, is newer than `before` and stays)
+          batch(() => (untrack(e._data) === shown && e._data.set(before), e._error.set(x)))
           throw x
         },
       )
