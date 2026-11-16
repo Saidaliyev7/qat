@@ -466,3 +466,4 @@ Measurement, the outside review, the package review, what 1.0 promises, examples
 - **D339** — A build that resumes is trimmed like any other: the `dom` renderer used directly keeps its methods' units, not the whole core
 - **D340** — A guard and a route load are given the request on the server
 - **D341** — What the browser knows and the server does not: resume where the two disagree, and a delta navigation's rows
+- **D342** — After the reviews: the whole gate, the examples' suites, the harness against Solid, and the "4 kB" of the spec

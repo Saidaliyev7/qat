@@ -1,0 +1,67 @@
+# The in-repo harness after the reviews' core changes (D326, D332), 2026-11-16.
+# Not an idle machine: the owner's Chrome and editor were running (load average 3.4–4.0).
+# 1: 15 runs, every row. 2: rows 03, 04, 08 again at 30 runs. 3: row 03 at 30 runs, a third time.
+
+## 1
+01_run1k                   qat 13.13ms ±0.73 (1000 rows)   qat-qx 12.83ms ±0.82 (1000 rows)   solid 13.08ms ±0.60 (1000 rows)
+02_replace1k               qat 13.73ms ±0.55 (1000 rows)   qat-qx 13.66ms ±0.41 (1000 rows)   solid 13.84ms ±0.41 (1000 rows)
+03_update10th1k            qat 6.66ms ±1.39 (1000 rows)   qat-qx 7.02ms ±0.53 (1000 rows)   solid 6.47ms ±0.37 (1000 rows)
+   04_select1k qat: 15 runs, min/p25/median/p75/max = 0.45 / 0.50 / 0.51 / 0.76 / 0.97 ms
+   04_select1k qat-qx: 15 runs, min/p25/median/p75/max = 0.42 / 0.52 / 0.76 / 0.92 / 1.09 ms
+   04_select1k solid: 15 runs, min/p25/median/p75/max = 0.41 / 0.47 / 0.52 / 1.00 / 1.26 ms
+04_select1k                qat 0.51ms ±0.19 (1000 rows)   qat-qx 0.76ms ±0.20 (1000 rows)   solid 0.52ms ±0.30 (1000 rows)
+05_swap1k                  qat 6.33ms ±0.51 (1000 rows)   qat-qx 6.39ms ±0.59 (1000 rows)   solid 6.77ms ±0.56 (1000 rows)
+06_remove-one-1k           qat 5.67ms ±0.25 (994 rows)   qat-qx 5.71ms ±0.24 (994 rows)   solid 5.76ms ±0.27 (994 rows)
+07_create10k               qat 138.77ms ±1.83 (10000 rows)   qat-qx 137.41ms ±1.47 (10000 rows)   solid 133.73ms ±1.63 (10000 rows)
+08_create1k-after1k_x2     qat 13.39ms ±0.34 (2000 rows)   qat-qx 13.69ms ±0.39 (2000 rows)   solid 12.99ms ±0.38 (2000 rows)
+09_clear1k_x8              qat 7.34ms ±0.66 (0 rows)   qat-qx 7.34ms ±0.55 (0 rows)   solid 7.05ms ±0.70 (0 rows)
+21_ready-memory            qat 1.868MB   qat-qx 1.890MB   solid 1.880MB
+22_run-memory              qat 3.150MB   qat-qx 3.076MB   solid 2.933MB
+25_run-clear-memory        qat 2.025MB   qat-qx 2.049MB   solid 2.053MB
+
+qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.005 ok
+02_replace1k               0.992 ok
+03_update10th1k            1.029 ok
+04_select1k                0.990 ok
+05_swap1k                  0.935 ok
+06_remove-one-1k           0.984 ok
+07_create10k               1.038 ok
+08_create1k-after1k_x2     1.030 ok
+09_clear1k_x8              1.043 ok
+21_ready-memory            0.993 ok
+22_run-memory              1.074 ok
+25_run-clear-memory        0.987 ok
+
+qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   0.981 ok
+02_replace1k               0.987 ok
+03_update10th1k            1.086 OVER
+04_select1k                1.476 OVER
+05_swap1k                  0.944 ok
+06_remove-one-1k           0.992 ok
+07_create10k               1.028 ok
+08_create1k-after1k_x2     1.054 OVER
+09_clear1k_x8              1.041 ok
+21_ready-memory            1.005 ok
+22_run-memory              1.049 ok
+25_run-clear-memory        0.998 ok
+
+## 2
+03_update10th1k            qat 7.09ms ±0.87 (1000 rows)   qat-qx 7.05ms ±1.07 (1000 rows)   solid 6.37ms ±0.78 (1000 rows)
+   04_select1k qat: 30 runs, min/p25/median/p75/max = 0.13 / 0.47 / 0.52 / 0.77 / 1.19 ms
+   04_select1k qat-qx: 30 runs, min/p25/median/p75/max = 0.14 / 0.47 / 0.66 / 0.78 / 1.04 ms
+   04_select1k solid: 30 runs, min/p25/median/p75/max = 0.42 / 0.49 / 0.67 / 0.89 / 1.26 ms
+04_select1k                qat 0.52ms ±0.24 (1000 rows)   qat-qx 0.63ms ±0.21 (1000 rows)   solid 0.62ms ±0.25 (1000 rows)
+08_create1k-after1k_x2     qat 13.35ms ±0.40 (2000 rows)   qat-qx 13.23ms ±0.35 (2000 rows)   solid 12.91ms ±0.37 (2000 rows)
+03_update10th1k            1.114 OVER
+04_select1k                0.835 ok
+08_create1k-after1k_x2     1.034 ok
+03_update10th1k            1.106 OVER
+04_select1k                1.016 ok
+08_create1k-after1k_x2     1.024 ok
+
+## 3
+03_update10th1k            qat 6.55ms ±0.74 (1000 rows)   qat-qx 6.68ms ±0.81 (1000 rows)   solid 6.61ms ±0.81 (1000 rows)
+03_update10th1k            0.991 ok
+03_update10th1k            1.011 ok

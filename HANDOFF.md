@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D341): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D342): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -136,4 +136,6 @@ node scripts/ci/use-typescript.mjs 7                      # the workspace on Typ
   - *Resume is tested where the browser's value differs from the server's and through a delta
     navigation* (D341) — not yet with `keep` routes or a federation fragment in the generated
     shapes (examples/federation's e2e covers fragments by hand).
-  - *Benchmarks were not re-measured* after the core's changes (D326, D332): the owner's window.
+  - *The official benchmark and the timed gates were not re-measured* after the core's changes
+    (D326, D332): the idle window's. The in-repo harness was, on a machine in use: within budget
+    (D342).

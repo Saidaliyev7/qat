@@ -789,3 +789,28 @@ entry is as it was written.
   - The market, all of it rendered by the server: 26 steps in Chrome (a cart added, the pages
     reloaded, sign-in, checkout, sign-out) without an error; before, the checkout threw and showed
     its empty state and its form at once.
+
+- **D342 (2026-11-16) — After the reviews: the whole gate, the examples' suites, the harness against
+  Solid, and the "4 kB" of the spec.** Run once, at the end, at `a751f0e4`.
+  - **The gate:** `pnpm build && pnpm typecheck && pnpm lint && pnpm size && pnpm test` — all pass;
+    280 test files, 6,054 tests, one skipped.
+  - **The examples' Playwright suites:** twelve runs, all pass (shop built, server-rendered, as
+    islands, in `qatjs dev`; admin; ssr; router-cases; everything; sync; vault-notes; federation;
+    ui-gallery).
+  - **The in-repo harness against Solid** (`results/review-2026-11-16.txt`), on a machine in use
+    — the owner's browser and editor running, load average 3.4–4.0 — so not a gated number:
+    - the raw API: every row within budget at 15 runs (time 0.94–1.04× Solid, memory 0.99–1.07×);
+    - the `.qx` build: within budget but rows 03, 04 and 08 at 15 runs (1.09, 1.48, 1.05);
+      at 30 runs 04 and 08 are 1.02 and 1.02; 03 was 1.11 once and 1.01 the next time. Row 03's
+      spread is ±1 ms on 7 (its README: closed as noise at 30 runs), row 04 is half a millisecond.
+    - The one change of the reviews on a hot path is `readNode`'s `try … finally` (D332). A variant
+      that takes the `try` only for a computed was built and measured beside it, row 03, 30 runs:
+      1.00 / 1.03 against the current 0.99 / 1.01. No difference; the code stays (the variant is
+      8 B larger).
+    - **Not run:** the official js-framework-benchmark runner (`benchmarks/official`) and the other
+      timed gates. They are the idle window's (D155), and this was not one.
+  - **"4 kB".** The owner's prompts (`CLAUDE.md` §3 and §10, `qat-main-prompt.md`) say the core is
+    ≤ 4 kB; the budget has been 4.1 kB since D3, 4.15 since D58, and the core is 4,163 B, frozen
+    (D326). Those files are the owner's and were not edited. What the repository itself says is
+    the measured number: docs/why.md's table, and docs/runtime.md, which said "≤ 4.1 kB" and now
+    says 4,163 B. No other document outside the prompts claims 4 kB.
