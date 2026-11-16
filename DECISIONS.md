@@ -7831,3 +7831,42 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - A build that resumes ships nearly the whole core to each route (the shop: +4.2 kB a page):
       `@qatjs/resume` stands in for the DOM renderer and so keeps every unit of it. Trimming it
       needs the server's markup known at build time; not attempted.
+- **D335 (2026-11-16) — Failure paths of the server, the relay, federation and qat/ui; the router written out; what was read.**
+  - **Probed and held:** the server's render — a component or a child that throws (500; inside
+    `{try}`, its catch), a load that rejects, throws at once or never settles (the page, with its
+    error; the timeout), a value that cannot be serialized (500), `</script>` in data and markup
+    in text (escaped), an effect, a mount hook and a derived that throw.
+  - **Fixed, each with its test:**
+    - `@qatjs/sync-server`: one peer whose socket could not be written to left the peers after
+      it without the operation. It is closed; the others get what was said.
+    - `@qatjs/federate`: a remote that did not answer kept the shell from starting, and one that
+      answered with what is not a manifest ended its boot. Unavailable after 5 s (`timeout`), and
+      for no `exposes` (1939 → 1988 B).
+    - `@qatjs/server/federate`: a remote's server entry was fetched without a limit and imported
+      whatever came back, an error page too. Ten seconds, and only an `ok` answer.
+    - `qatjs compress --pwa`: the worker kept a load's response the server marked `no-store`.
+      It does not; docs/compress.md says to delete `qat-data` on sign-out (the cache is the
+      profile's, not a user's).
+    - qat/ui `toast()`: a toast pushed out of the three that show stayed in the list and came
+      back once the newer ones had gone, with its whole time again. It is dropped, unless it
+      still waits for its update.
+  - **The router**, the owner's decision: its history, the focus after a page and its link
+    handlers are written out — `FIRST`, `PUSH`, `REPLACE` for the modes, a click and a hover each
+    its own handler, `shown()` for what follows a page (2996 → 3023 B).
+  - **Read in this pass:** `@qatjs/server/federate`, the worker `qatjs compress --pwa` writes,
+    `secure.js` (SRI, CSP), qat/ui's toast. **Not read:** `migrate*.js` (3,300 lines), the rest of
+    `compress.js` and the bundle plan, the devtools and its panel, the language tools, the
+    compiler's passes line by line, the other qat/ui components, the vault's cryptography.
+  - **The packages (a proposal, nothing moved).** Thirty-six in one repository, one version:
+    - *the framework* — core, compiler, router, load, store, form, head, toolchain, create-qatjs:
+      what 1.0 promises;
+    - *rendering on a server* — server, resume: with the framework, experimental until an app
+      of the owner's runs on it;
+    - *its own repository each, released on its own* — vault with sync-server and sync-yjs
+      (cryptography and a relay: their audit and their pace); the bridges and federate (they
+      follow React's, Vue's and Angular's releases); ui (a design system: copied in, versioned by
+      its components); devtools with its panel, the editor, lint and format plugins;
+    - *adapters, kept small or dropped* — tanstack-query, report-sentry, report-otel, vitals,
+      policy, stack.
+    Splitting costs the one-version rule (`fixed` in .changeset) and the layer lint across
+    repositories; it buys a 1.0 that nine packages can keep. The owner decides.
