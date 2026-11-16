@@ -199,8 +199,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   const match = (url: URL) => matchPath(routes, star, url.pathname)
 
   /** 0: the first render, undefined: pop (both falsy), 1: push, 2: replace */
-  const go = (url: URL, mode?: number, missing?: boolean): Promise<void> => nav(url, mode, missing).catch(report) // what it cannot handle goes to onError, then console.error (D156)
-  async function nav(url: URL, mode?: number, missing?: boolean): Promise<void> {
+  const go = (url: URL, mode?: number, missing?: boolean, thrown?: [unknown]): Promise<void> => nav(url, mode, missing, thrown).catch(report) // what it cannot handle goes to onError, then console.error (D156)
+  /** `thrown`: what a page of this URL threw while it was set up — the navigation is its catch page's */
+  async function nav(url: URL, mode?: number, missing?: boolean, thrown?: [unknown]): Promise<void> {
     const [r, p] = missing ? [star, {}] : match(url)
     const to: Route = { path: r?._path ?? '', params: p, url }
     if (mode) for (const h of hooks) if (h(untrack(route), to) === false) return
@@ -221,6 +222,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       return { _d: d, _c: comps![i], _data: signal(v == d ? undefined : v), _key: key, _err: err }
     }
     try {
+      // (the layouts around the page that threw are the ones shown: their components are theirs)
+      if (thrown) throw ((comps = prev.map((l) => l._c)), thrown[0])
       for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
       // lazy children: the table goes in place of this route, under its prefix
       const d = chain[last]
@@ -290,12 +293,23 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
           // (dev: a route page is a root for HMR — its parent is the router, not the layout it renders in)
           const props = { get data() { return L._data() }, ...L._err, ...(import.meta.env?.DEV && { [Symbol.for('qat.route')]: 1 }) }
           const keep: any = !L._err && L._d._o.keep
-          if (!keep) return mount(L, props, i)
+          // A page whose setup throws: the page before it stayed on the screen, dead, under the
+          // new URL. Nothing is shown in its place, and the navigation goes to the nearest catch
+          // page, as for a load that fails (a catch page that throws is reported, and shows nothing).
+          const made = (): any => {
+            try {
+              return mount(L, props, i)
+            } catch (e) {
+              L._err ? report(e) : go(untrack(route).url, 2, false, [e])
+              return []
+            }
+          }
+          if (!keep) return made()
           let cache = kept.get(L._d)
           kept.set(L._d, (cache ??= new Map()))
           let hit = cache.get(L._key)
           cache.delete(L._key)
-          hit ??= root((dispose) => [[mount(L, props, i)].flat(9) as Node[], dispose, []])
+          hit ??= root((dispose) => [[made()].flat(9) as Node[], dispose, []])
           cache.set(L._key, hit)
           for (const [k, v] of cache) if (cache.size > (keep.max || 5) && k != L._key) v[1](), cache.delete(k)
           const [nodes, , tops] = hit

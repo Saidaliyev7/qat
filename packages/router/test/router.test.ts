@@ -421,6 +421,36 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
     expect(document.querySelector('[aria-live]')).toBeNull()
     dispose = undefined
   })
+  it('a page whose setup throws: its catch page is shown; with none, nothing (not the page before, under the new URL)', async () => {
+    const errors: string[] = []
+    onError((e) => errors.push((e as Error).message))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const boom = () => () => {
+      throw new Error('setup')
+    }
+    start(
+      router({
+        '/': layout(text('<div>L<qat-outlet></qat-outlet></div>'), {
+          '/': page(text('<p>home</p>')),
+          '/caught': page(boom, { catch: () => (p: any) => el(`<p>caught ${p.error.message}</p>`) }),
+          '/bare': page(boom),
+        }),
+      }),
+    )
+    await settle()
+    expect(app()).toBe('Lhome')
+    await navigate('/caught')
+    await settle()
+    expect([app(), location.pathname]).toEqual(['Lcaught setup', '/caught'])
+    await navigate('/bare')
+    await settle()
+    expect([app(), location.pathname, errors]).toEqual(['L', '/bare', ['setup']])
+    await navigate('/')
+    await settle()
+    expect(app()).toBe('Lhome')
+    log.mockRestore()
+    onError(() => {})
+  })
   it('query().set inside an effect does not make the effect depend on the route (no loop)', async () => {
     start(router({ '/': page(text('<p>home</p>')) }))
     await settle()
