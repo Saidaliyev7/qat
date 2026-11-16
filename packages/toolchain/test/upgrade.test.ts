@@ -64,7 +64,7 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
     expect(readFileSync(join(dir, 'src/pages/checkout.qx'), 'utf8')).toMatch(/api\.order\(values, cart\.count\)[\s\S]*cart\.clear\(\)/)
     // (its copies are qat/ui's as of phase-9: today's, which import @qatjs/*; its own files move to @qatjs/*)
     const by = (c: string) => r.changed.filter((i: any) => i.codemod === c).map((i: any) => i.file)
-    expect(by('0.9/ui-copies')).toEqual(['src/ui/_core/core.css', 'src/ui/_core/core.ts', 'src/ui/badge/badge.qx', 'src/ui/button/button.qx', 'src/ui/card/card.qx', 'src/ui/empty/empty.qx', 'src/ui/form/form.qx', 'src/ui/input/input.css', 'src/ui/input/input.qx', 'src/ui/shell/shell.qx', 'src/ui/tooltip/tooltip.qx'])
+    expect(by('0.9/ui-copies')).toEqual(['src/ui/_core/core.css', 'src/ui/_core/core.ts', 'src/ui/badge/badge.qx', 'src/ui/button/button.qx', 'src/ui/card/card.qx', 'src/ui/empty/empty.qx', 'src/ui/form/form.qx', 'src/ui/input/input.css', 'src/ui/input/input.qx', 'src/ui/shell/shell.qx', 'src/ui/toast/toast.qx', 'src/ui/tooltip/tooltip.qx'])
     expect(by('0.9/scoped-packages')).toEqual(['src/layouts/shell.qx', 'src/main.js', 'src/pages/404.qx', 'src/pages/cart.qx', 'src/pages/checkout.qx', 'src/pages/done.qx', 'src/pages/home.qx', 'src/pages/product.qx', 'src/pages/products.qx', 'src/routes.js', 'src/stores/cart.js', 'package.json', 'tsconfig.json', '.github/workflows/ci.yml'])
     expect(r.changed.at(-1)).toEqual({ file: 'package.json', codemod: 'versions', what: `@qatjs/core, @qatjs/router, @qatjs/head, @qatjs/store, @qatjs/form, @qatjs/ui, @qatjs/toolchain → ^${HEAD} (then install)` })
     expect(r.review).toEqual([])

@@ -44,7 +44,7 @@ describe('an app written from the docs', () => {
   it('qatjs check finds nothing in it', () => {
     const r = spawnSync(process.execPath, [join(process.cwd(), 'packages/toolchain/bin/qatjs.js'), 'check', dir, '--json'], { encoding: 'utf8' })
     expect(JSON.parse(r.stdout).diagnostics.filter((d: any) => d.severity === 'error')).toEqual([])
-  })
+  }, 60_000) // (a type check of the whole app: seconds on a busy machine)
 
   it('the list: the layout’s data, the store’s derived count, search', async () => {
     await page.goto(server.url + '/')

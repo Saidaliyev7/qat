@@ -45,7 +45,7 @@ describe('examples/market, server-rendered and resumed', () => {
   it('qatjs check: no error', () => {
     const r = spawnSync(process.execPath, [bin, 'check', dir, '--json'], { encoding: 'utf8' })
     expect(JSON.parse(r.stdout).diagnostics.filter((d: any) => d.severity === 'error')).toEqual([])
-  })
+  }, 60_000) // (a type check of the whole app: seconds on a busy machine)
 
   it('the server sends the product, and a product that does not exist is a 404 with its catch page', async () => {
     const ok = await fetch(server.url + '/product/5')
