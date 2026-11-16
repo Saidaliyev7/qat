@@ -50,6 +50,35 @@ track(ref(count))                    // passes the signal itself, so track() can
 - A `state`/`derived` variable used **as an argument** passes its current value.
 - `ref(x)` passes the underlying signal (a function: call it to read, `.set(v)` to write).
 
+### What is imported, and what a call gave
+
+A signal or a store need not be declared with `state` in the file: it is imported
+(`import { session } from './session.js'`), or a call gave it (`const { cart } = useStores()`,
+`const q = query('q', '')`). In the JSX, and in **a function written in the component's body** — a
+handler with a name, a helper — such a name reads as a `state` does:
+
+```jsx
+import { count } from './count.js'
+
+export default function Counter() {
+  const q = query('q', '')
+  const { cart } = useStores()
+
+  const add = () => {
+    count.set(count + 1)        // `count` is its value; `count.set` is the signal's
+    if (q) cart.open = true     // `q` is its value; a store's field is read and written by name
+  }
+  return <button on:click={add}>{count}</button>
+}
+```
+
+- the name alone is the **value**; `x.set(v)`, `x.update(fn)`, `x()` and `ref(x)` are the signal;
+- a plain `let` (or a constant that is a literal, an arrow, a function) is a variable, as written;
+- code that setup evaluates directly — not inside a function, not in the JSX — reads an import as
+  written: `const first = count()`. It runs once; nothing there would re-read.
+
+`x.set(v)` returns `v`, as an assignment does: `const next = count.set(count + 1)`.
+
 ## Deep state
 
 `state(v)` is deep when `v` is a plain object, an array, a `Map` or a `Set`: nested reads are

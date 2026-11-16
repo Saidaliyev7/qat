@@ -62,7 +62,9 @@ export default function Counter({ start = 0 }) {
 ## The one rule to remember
 
 Inside a closure, a `state` variable is read **live**. Passed to a function, it passes its current
-**value**; to pass the signal itself, write `ref(x)`. Details: [reactivity.md](./reactivity.md).
+**value**; to pass the signal itself, write `ref(x)`. An imported signal or store, or one a call
+gave (`const q = query('q', '')`), reads the same way in the JSX and in a function beside it.
+Details: [reactivity.md](./reactivity.md).
 
 ## Status
 

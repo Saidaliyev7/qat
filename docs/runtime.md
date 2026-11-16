@@ -17,7 +17,7 @@ its limit 6.5 kB).
 ### `signal(initial)`
 
 A value you can read (`s()`), replace (`s.set(v)`) or update (`s.update(fn)`). `set`/`update` can
-be passed around on their own.
+be passed around on their own; `set` returns the value it was given, as an assignment does.
 
 ```js
 import { signal } from '@qatjs/core'

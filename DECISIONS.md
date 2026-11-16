@@ -461,3 +461,4 @@ Measurement, the outside review, the package review, what 1.0 promises, examples
 - **D334** — The small defects left, and the resume test over a boundary, a Portal, a slot, a `<Head>` and islands
 - **D335** — Failure paths of the server, the relay, federation and qat/ui; the router written out; what was read
 - **D336** — The record is split: `DECISIONS.md` is the index, `decisions/` holds the entries, one file per phase
+- **D337** — The examples' Playwright suites, run after the review's changes: what they found

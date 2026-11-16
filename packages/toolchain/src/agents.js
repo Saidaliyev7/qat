@@ -34,6 +34,9 @@ ${dictionary()}
   \`{count}\`, \`count * 2\`.
 - **The closure rule:** a \`state\` read inside a function is read when the function runs. Passing
   \`x\` to a function passes its current *value*; to pass the live signal, pass \`ref(x)\` or \`() => x\`.
+  An imported signal or store, or one a call gave (\`const q = query('q', '')\`), reads the same way
+  in the JSX and in a function written in the component's body: \`q\` is its value, \`q.set(v)\` and
+  \`ref(q)\` the signal. Code that setup runs directly reads an import as written: \`count()\`.
 - **JSX:** \`class\` and \`for\` (not \`className\`/\`htmlFor\`); \`on:click\` (React's \`onClick\` works on
   elements, without modifiers), with modifiers \`on:submit|prevent\`, \`on:input|debounce:300\`,
   \`on:keydown|key:Enter\` (a number or key is always written: no defaults); gestures \`on:outside\`,

@@ -26,9 +26,13 @@ export const doubled = computed(() => count() * 2)
 import { count, doubled } from './count.js'
 
 export default function Counter() {
-  return <button on:click={() => count.set(count() + 1)}>{count} × 2 = {doubled}</button>
+  return <button on:click={() => count.set(count + 1)}>{count} × 2 = {doubled}</button>
 }
 ```
+
+In the JSX and in a function written in the component's body, `count` is its value and `count.set`
+the signal's; code that setup runs directly reads it as written, `count()`
+([the closure rule](./reactivity.md#what-is-imported-and-what-a-call-gave)).
 
 ## `store()`
 

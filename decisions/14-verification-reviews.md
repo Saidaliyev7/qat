@@ -672,3 +672,21 @@ entry is as it was written.
     changed.
   - **A new decision** takes the next number, goes at the end of the last file (a new file when a
     phase opens) and gets its line in the index. HANDOFF.md and CONTRIBUTING.md say so.
+
+- **D337 (2026-11-16) — The examples' Playwright suites, run after the review's changes: what they
+  found.** Twelve runs (the shop built, server-rendered, as islands and in `qatjs dev`; admin, ssr,
+  router-cases, everything, sync, vault-notes, federation, ui-gallery): 321 tests. Two failed for
+  a reason in the product, one for a reason on the machine.
+  - **`qatjs dev` no longer served `/.qat/graph.json`** — the rule of D327 that no dot file is
+    served took the server's own output with it: the devtools' graph and `explain()`'s ids had
+    nothing to read. `.qat/` is served again, and what follows the folder's name is checked as any
+    path is: the test written for it found that `/.qat/..%2F.env` answered with the `.env`.
+  - **The page being shown was prefetched again after the click that led to it.** Chrome says
+    `mouseover` again once a view transition ends, the pointer still on the link; the navigation
+    had used up the prefetch, so the router made another: the page's loads ran twice (on a
+    server-rendered route, a second delta request). A hover over the link to the page being shown
+    prefetches nothing. `@qatjs/router` 3,023 → 3,030 B, raised for the fix (D326).
+  - **examples/admin did not build**: its `src/ui` (git-ignored, copied by `qatjs add`) was from
+    before the page used `Form`. `npm run ui` first — the example's `build` script does; its
+    Playwright config does not. Left as it is: the suite is run through the script in CI.
+  - All twelve pass after it.
