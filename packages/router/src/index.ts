@@ -111,6 +111,14 @@ export const layout = (c: Loader, children: Table | (() => Promise<{ default: Ta
 export const guard = (check: () => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
 
 const TO = Symbol()
+/**
+ * What a navigation does to the history. The first render and back/forward (no mode at all: the
+ * browser moved already) leave it as it is, and restore the scroll position; a link pushes; a
+ * redirect, a retry and `{ replace: true }` replace.
+ */
+const FIRST = 0
+const PUSH = 1
+const REPLACE = 2
 const NOT_FOUND = {}
 /** `throw redirect('/login')` from a load or guard */
 export const redirect = (to: string) => ({ [TO]: to })
@@ -198,7 +206,6 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   }
   const match = (url: URL) => matchPath(routes, star, url.pathname)
 
-  /** 0: the first render, undefined: pop (both falsy), 1: push, 2: replace */
   const go = (url: URL, mode?: number, missing?: boolean, thrown?: [unknown]): Promise<void> => nav(url, mode, missing, thrown).catch(report) // what it cannot handle goes to onError, then console.error (D156)
   /** `thrown`: what a page of this URL threw while it was set up — the navigation is its catch page's */
   async function nav(url: URL, mode?: number, missing?: boolean, thrown?: [unknown]): Promise<void> {
@@ -246,7 +253,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       commit(next, to, url, mode)
     } catch (e: any) {
       if (c.signal.aborted) return
-      if (e?.[TO]) return go(at(e[TO]), mode || 2) // a link pushes the target in place of the redirecting url; the first render or back/forward replaces
+      if (e?.[TO]) return go(at(e[TO]), mode || REPLACE) // a link pushes the target in place of the redirecting url; the first render or back/forward replaces
       if (star && r != star && e == NOT_FOUND) return go(url, mode, true)
       // the nearest catch: this route's, then the enclosing layouts', then the router's (a layout
       // around it that stays keeps the data it has)
@@ -257,29 +264,49 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       if (k < 0) k = 0
       const comp = await modOf(loader)
       comps = [...(comps ?? []).slice(0, k), comp]
-      commit([...chain.slice(0, k).map((d, i) => lvl(d, i, d)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(), 2) })], to, url, mode)
+      commit([...chain.slice(0, k).map((d, i) => lvl(d, i, d)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(), REPLACE) })], to, url, mode)
     } finally {
       if (c == ctrl) toward.set(null)
     }
   }
 
   function commit(next: Level[], to: Route, url: URL, mode?: number) {
-    if (mode) history.replaceState({ ...history.state, y: scrollY }, ''), history[mode < 2 ? 'pushState' : 'replaceState']({}, '', url)
-    const apply = () =>
-      transition(() => (route.set(to), levels.set(next))).then(() => {
-        // links in view are prefetched; focus goes to the page's [autofocus] or h1, else the deepest
-        // outlet: the last of them in document order (a layout's header comes before its outlet)
-        let t: any
-        document.querySelectorAll('a[href],body,qat-outlet,h1,[autofocus]').forEach((a: any) => (a.href ? io?.observe(a) : (t = a)))
-        // (not on the first render, nor while the user types in a field still on the page)
-        // and the new page's title is announced (in the next task: <Head> sets it in a microtask)
-        mode != 0 && (setTimeout(() => (live.textContent = document.title)), !(document.activeElement as any).select && ((t.tabIndex = t.tabIndex), t.focus()))
-        // to the #hash, else the top; back/forward and the first render restore the position (undefined scrolls to 0)
-        mode && url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, mode ? 0 : history.state?.y)
-      }, report)
+    if (mode) {
+      // (where the page being left was scrolled to, for when it is come back to)
+      history.replaceState({ ...history.state, y: scrollY }, '')
+      if (mode == PUSH) history.pushState({}, '', url)
+      else history.replaceState({}, '', url)
+    }
+    const apply = () => transition(() => (route.set(to), levels.set(next))).then(() => shown(url, mode), report)
     const vt = (document as any).startViewTransition
     // (a transition skipped by the next one rejects its `ready`: nothing to report)
     vt ? vt.call(document, apply).ready.catch(noop) : apply()
+  }
+
+  /** the new page is in the document: its links, the focus, the announcement, the scroll position */
+  function shown(url: URL, mode?: number) {
+    // The links in view are prefetched. The place focus goes to is the page's [autofocus] or its
+    // h1, else its deepest outlet: the last of them in document order (a layout's header comes
+    // before its outlet).
+    let target: any
+    for (const el of document.querySelectorAll<any>('a[href],body,qat-outlet,h1,[autofocus]'))
+      if (el.href) io?.observe(el)
+      else target = el
+    if (mode !== FIRST) {
+      // the new page's title is announced (in the next task: <Head> sets it in a microtask)
+      setTimeout(() => (live.textContent = document.title))
+      // (the focus stays where it is while the user types in a field still on the page)
+      const typing = (document.activeElement as any)?.select
+      if (!typing) {
+        // (an element that is not focusable becomes so: its tabindex written out)
+        target.tabIndex = target.tabIndex
+        target.focus()
+      }
+    }
+    // To the #hash, else the top; back/forward and the first render restore the position the
+    // history holds (none: the top).
+    if (mode && url.hash) document.getElementById(url.hash.slice(1))?.scrollIntoView()
+    else scrollTo(0, mode ? 0 : history.state?.y)
   }
 
   /** level i's content: a layout keeps its instance; a keep page comes back from its LRU cache */
@@ -300,7 +327,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
             try {
               return mount(L, props, i)
             } catch (e) {
-              L._err ? report(e) : go(untrack(route).url, 2, false, [e])
+              L._err ? report(e) : go(untrack(route).url, REPLACE, false, [e])
               return []
             }
           }
@@ -340,14 +367,24 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   const preload = (href: string) => match(at(href))[0]?._chain.forEach((d) => d._o.prefetch !== false && modOf(d._c))
   const io = self.IntersectionObserver && new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && preload((e.target as HTMLAnchorElement).href)))
 
-  const link = (e: MouseEvent) => {
+  /** the link an event is on, when it is the router's: of this origin, and not opted out, a download or for another window */
+  const linkOf = (e: MouseEvent) => {
     const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
-    if (!a || a.origin != location.origin || a.matches('[data-no-router],[download],[target]:not([target=_self])')) return
-    if (e.type > 'm') return prefetch(a.href) // mouseover (the only other event)
-    // (and a same-document #hash link — a skip link, an in-page anchor — is the browser's)
-    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.hash && doc(a.href) == doc(location.href))) return
+    return a && a.origin == location.origin && !a.matches('[data-no-router],[download],[target]:not([target=_self])') ? a : null
+  }
+  const hovered = (e: MouseEvent) => {
+    const a = linkOf(e)
+    if (a) prefetch(a.href)
+  }
+  const clicked = (e: MouseEvent) => {
+    const a = linkOf(e)
+    if (!a || e.defaultPrevented) return
+    // (another button or a modifier key is the browser's: a new tab, a download)
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    // (and a same-document #hash link — a skip link, an in-page anchor — is the browser's too)
+    if (a.hash && doc(a.href) == doc(location.href)) return
     e.preventDefault()
-    go(at(a.href), a.href == location.href ? 2 : 1)
+    go(at(a.href), a.href == location.href ? REPLACE : PUSH)
   }
 
   const view = (() => {
@@ -358,15 +395,15 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     // (through the CSSOM, not a style attribute: a strict CSP allows it)
     ;(live as HTMLElement).style.cssText = 'position:fixed;clip:rect(0,0,0,0)'
     history.scrollRestoration = 'manual'
-    addEventListener('click', link, o)
-    addEventListener('mouseover', link, o)
+    addEventListener('click', clicked, o)
+    addEventListener('mouseover', hovered, o)
     // (a #hash change within the page is the browser's too)
     addEventListener('popstate', () => doc(location.href) != doc(untrack(route).url.href) && go(at()), o)
     onCleanup(() => (off.abort(), io?.disconnect(), (live as ChildNode).remove(), kept.forEach((c) => c.forEach((v) => v[1]()))))
-    go(at(), 0)
+    go(at(), FIRST)
     return dynamic(slot(0) as any)
   }) as unknown as Router
-  view.navigate = (to, o = {}) => go(at(to), o.replace ? 2 : 1)
+  view.navigate = (to, o = {}) => go(at(to), o.replace ? REPLACE : PUSH)
   view.pending = pending
   view.route = route
   view.onNavigate = (fn) => (hooks.add(fn), () => hooks.delete(fn))
@@ -386,7 +423,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       routes = reuse(routes, flatten(t))
       star = routes.find((r) => r._path == '*')
       options = o
-      return go(at(), 2)
+      return go(at(), REPLACE)
     }
     // a lazy child table (a federation remote's routes.js) re-executed: its routes are replaced in place
     ;(view as any).__table = (prev: Table, next: Table) => {
@@ -394,7 +431,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       if (!d?._at) return false
       const mine = routes.filter((r) => r._chain.includes(d))
       routes.splice(routes.indexOf(mine[0]), mine.length, ...reuse(mine, flatten((d._k = next), d._at[0], d._at[1])))
-      go(at(), 2)
+      go(at(), REPLACE)
       return true
     }
   }
