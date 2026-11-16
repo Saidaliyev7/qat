@@ -579,7 +579,12 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
   async function loadSnapshot(/** @type {Event} */ e) {
     const f = /** @type {any} */ (e.target).files?.[0]
     if (!f) return
-    await bridge.call('restore', JSON.parse(await f.text()))
+    // (a file that is not a snapshot: said, not thrown where nobody sees it)
+    try {
+      await bridge.call('restore', JSON.parse(await f.text()))
+    } catch (x) {
+      alert(`${f.name} is not a snapshot: ${/** @type {Error} */ (x).message}`)
+    }
     render()
   }
 

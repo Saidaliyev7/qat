@@ -61,6 +61,13 @@ export function toLsp(d: Diagnostic, locale = 'en', uri?: string): LspDiagnostic
   }
 }
 
+/**
+ * Does `selector` name the class `word`? (`word` is what the pointer is on in `class="…"`: any
+ * text — `w-[calc(100%-4px)]`, `sm:p-2` — so every character of it is taken as it is. Put into a
+ * RegExp unescaped, a bracket in it threw, and the hover failed.)
+ */
+export const usesClass = (selector: string, word: string): boolean => new RegExp('\\.' + word.replace(/[^\w]/g, '\\$&') + '(?![\\w-])').test(selector)
+
 /** `locale`: the editor's (LSP initialize), for the diagnostics' messages */
 export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
   return {
@@ -214,7 +221,7 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
           const sheets = [['this file', localCss(text)], ...[...(project()?.sheets ?? new Map())].map(([f, c]) => [f.replace(/^.*\//, ''), c])]
           for (const [from, css] of sheets) {
             const ix = indexCSS(css)
-            for (const r of ix.rules) if (r.selectors.some((sel) => new RegExp('\\.' + word.replace(/[-]/g, '\\-') + '(?![\\w-])').test(sel))) rules.push(`/* ${from} */\n${css.slice(r.start, r.end + 1).trim()}`)
+            for (const r of ix.rules) if (r.selectors.some((sel) => usesClass(sel, word))) rules.push(`/* ${from} */\n${css.slice(r.start, r.end + 1).trim()}`)
           }
           // (the templates' hover card, B6: the class, where it is defined, its rules as the one code block)
           return rules.length ? { contents: { kind: 'markdown', value: card({ name: '.' + word, kind: 'class', table: { head: ['Defined in', 'Rules'], rows: [...new Set(rules.map((r) => r.slice(3, r.indexOf(' */'))))].map((f): [string, string] => [f, String(rules.filter((r) => r.startsWith(`/* ${f} */`)).length)]) }, code: { lang: 'css', text: rules.join('\n\n') }, links: [['Docs', DOCS + 'styling.md']] }) } } : undefined

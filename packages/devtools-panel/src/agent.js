@@ -483,9 +483,20 @@
     s.__qatLogged = true
   }
 
+  /**
+   * A value as the panel shows it: its JSON. One that has none — a cycle, a BigInt — is named, not
+   * thrown: with one such state in the app, the snapshot failed and the Stores tab showed nothing.
+   */
+  const plain = (/** @type {any} */ v) => {
+    try {
+      return JSON.parse(JSON.stringify(v ?? null))
+    } catch (e) {
+      return `[not JSON: ${/** @type {Error} */ (e).message.split('\n')[0]}]`
+    }
+  }
   const storeState = (/** @type {any} */ s) => {
     /** @type {Record<string, any>} */ const o = {}
-    for (const k of Object.keys(s)) if (typeof s[k] === 'function' && typeof s[k].set === 'function') o[k] = JSON.parse(JSON.stringify(q.untrack(s[k]) ?? null))
+    for (const k of Object.keys(s)) if (typeof s[k] === 'function' && typeof s[k].set === 'function') o[k] = plain(q.untrack(s[k]))
     return o
   }
 
@@ -517,7 +528,7 @@
     snapshot() {
       /** @type {any} */ const snap = { $schema: 'local', version: 0, t: now(), stores: {}, state: {} }
       for (const [key, s] of stores) snap.stores[dev.graphId(key)] = storeState(s)
-      for (const inst of dev.instances()) for (const [name, e] of inst.states) if (typeof e.value?.set === 'function') snap.state[`${idOf(inst)}.${name}`] = JSON.parse(JSON.stringify(q.untrack(e.value) ?? null))
+      for (const inst of dev.instances()) for (const [name, e] of inst.states) if (typeof e.value?.set === 'function') snap.state[`${idOf(inst)}.${name}`] = plain(q.untrack(e.value))
       return snap
     },
     restore(/** @type {any} */ s) {

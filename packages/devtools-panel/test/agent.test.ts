@@ -155,6 +155,23 @@ describe('the agent', () => {
     expect(agent.call('actions').filter((a: any) => a.signal === 'src/counter.qx#Counter.n')).toHaveLength(1)
   })
 
+  it('a state with no JSON — a cycle, a BigInt — is named in the snapshot; the others are there', () => {
+    const r = rec('Odd')
+    mount(r, (inst) => {
+      const loop: any = { name: 'a' }
+      loop.self = loop
+      for (const [name, v] of [['loop', loop], ['big', 10n], ['fine', 'ok']] as const) {
+        const entry = { tag: 'object', value: signal<any>(v), history: [] }
+        inst.states.set(name, entry)
+        agent.state(inst, name, entry)
+      }
+    })
+    const snap = agent.call('snapshot')
+    expect(snap.state['src/odd.qx#Odd.fine']).toBe('ok')
+    expect(snap.state['src/odd.qx#Odd.loop']).toMatch(/^\[not JSON: /)
+    expect(snap.state['src/odd.qx#Odd.big']).toMatch(/^\[not JSON: /)
+  })
+
   it('time travel: each frame names the action that made it and what it changed from the frame before', () => {
     const r = rec('Stepper')
     let n: any

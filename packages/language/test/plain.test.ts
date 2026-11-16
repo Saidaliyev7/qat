@@ -20,3 +20,15 @@ describe('plain(): a TypeScript message as qatjs check gives it', () => {
     expect(plain(2345, `Type '"/x"' is not assignable to type '\`/?\${string}\`'.`)).toContain('not assignable')
   })
 })
+
+describe('usesClass(): the class under the pointer, found in a selector', () => {
+  it('any text is a class name: brackets, colons and percent signs are not a pattern', async () => {
+    const { usesClass } = await import('../src/service')
+    expect(usesClass('.card .title', 'title')).toBe(true)
+    expect(usesClass('.title-large', 'title')).toBe(false)
+    expect(usesClass('.btn-primary:hover', 'btn-primary')).toBe(true)
+    // (what threw: an unbalanced bracket, a group)
+    for (const word of ['w-[calc(100%-4px)]', 'sm:p-2', 'a(b', 'x[', 'p-1.5']) expect(() => usesClass('.other', word)).not.toThrow()
+    expect(usesClass('.a\\(b', 'a(b')).toBe(false)
+  })
+})
