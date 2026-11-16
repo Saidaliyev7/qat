@@ -453,14 +453,15 @@ adds three files to `dist/`, each built from what `compress` already knows. Ther
   | install | precaches the shell (`index.html`), the offline page, the manifest and its icons, and the entry route's set: every chunk and stylesheet `/` needs (the same files as its route budget) |
   | a navigation | network first. Offline, a route whose whole set is cached (precached, or visited before) gets the shell and the router renders it; any other URL gets the offline page |
   | `/assets/…` (hashed) | cache first; a miss is fetched with the file's SRI hash, so the cache never keeps a file the page would refuse |
-  | a `load`'s GET | fresh within the load's `stale` from the cache (no request); after that, the network, with the cache as the offline answer |
+  | a `load`'s GET | fresh within the load's `stale` from the cache (no request); after that, the network, with the cache as the offline answer. A response the server marks `cache-control: no-store` is never kept |
   | anything else | not touched (POSTs, other origins, plain `fetch` outside a `load`) |
 
   `@qatjs/load` marks each request's `signal` with its `stale`. While the worker controls the page,
   the page's `fetch` carries that value to the worker in an `x-qat-stale` header, and the worker
   removes the header before the request leaves. A new build gets a new worker. The first worker
   takes over at once. A later one waits until the pages of the old build are closed, so a running
-  page never loses its chunks.
+  page never loses its chunks. The cache of loads (`qat-data`) is the browser profile's, not a
+  user's: when someone signs out, `caches.delete('qat-data')`.
 - **`app.webmanifest`**, from `index.html`: `<title>`, `<meta name="description">`,
   `<meta name="theme-color">`, `<meta name="application-name">` (the short name), `<html lang>`,
   and the `<link rel="icon">`s. If the page links its own manifest, that one is precached and

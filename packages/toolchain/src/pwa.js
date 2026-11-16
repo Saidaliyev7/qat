@@ -201,7 +201,8 @@ async function data(r, stale) {
   if (hit && Date.now() - Number(hit.headers.get('x-qat-time')) < stale) return hit
   try {
     const res = await fetch(req)
-    if (res.ok) {
+    // (what the server says must not be stored is not: \`cache-control: no-store\`, a user's own data)
+    if (res.ok && !/no-store/i.test(res.headers.get('cache-control') || '')) {
       const h = new Headers(res.headers)
       h.set('x-qat-time', String(Date.now()))
       await c.put(req, new Response(await res.clone().blob(), { status: res.status, statusText: res.statusText, headers: h }))

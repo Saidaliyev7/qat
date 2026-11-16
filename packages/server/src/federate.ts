@@ -313,7 +313,10 @@ export const expose = async <T = any>(name: string, path: string): Promise<T> =>
   const m = await manifest(name, 1e4)
   const e = exposeOf(m, path)
   if (!e.server) throw new Error(`qat federation: remote ${name} has no server entry for ${path}`)
-  return importRemote(await (await fetch(new URL(e.server, m.url))).text())
+  // (within ten seconds, and only what the remote answered with: an error page is not its module)
+  const r = await fetch(new URL(e.server, m.url), { signal: timed(1e4) })
+  if (!r.ok) throw new Error(`qat federation: remote ${name}'s server entry for ${path}: ${r.status}`)
+  return importRemote(await r.text())
 }
 
 // ---------------------------------------------------------------- the remote's own server

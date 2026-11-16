@@ -219,4 +219,17 @@ describe('the generated service worker', () => {
     // an untagged GET (not a load's) is not the worker's business
     expect(await sw.get('/api/other')).toBeUndefined()
   })
+  it('a load GET the server marks no-store is never kept: each read is the network, and offline there is none', async () => {
+    let online = true
+    let version = 0
+    const sw = make(async () => {
+      if (!online) throw new TypeError('offline')
+      return new Response(JSON.stringify({ version: ++version }), { headers: { 'cache-control': 'private, no-store' } })
+    })
+    const read = async () => (await sw.get('/api/me', { 'x-qat-stale': '60000' })).json()
+    expect(await read()).toEqual({ version: 1 })
+    expect(await read()).toEqual({ version: 2 })
+    online = false
+    await expect(read()).rejects.toThrow('offline')
+  })
 })
