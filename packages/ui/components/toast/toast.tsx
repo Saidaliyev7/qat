@@ -23,7 +23,10 @@ let next = 0
 /** show a toast; returns its handle (update it, or dismiss it now) */
 export function toast(o: ToastOptions) {
   const id = ++next
-  items.set([...items(), { ...o, id }])
+  // (three show: a toast pushed out by newer ones is gone — unless it still waits for its update.
+  // Kept in the list, it came back once the newer ones had gone, with its whole time again)
+  const all = [...items(), { ...o, id }]
+  items.set(all.filter((t, i) => i >= all.length - 3 || t.kind === 'pending'))
   return {
     update: (patch: Partial<ToastOptions>) => items.set(items().map((t) => (t.id === id ? { ...t, ...patch } : t))),
     dismiss: () => items.set(items().filter((t) => t.id !== id)),
