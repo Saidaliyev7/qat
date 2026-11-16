@@ -150,6 +150,18 @@ describe('@qatjs/vault/sync', () => {
     for (const op of relay.snapshot('vault:board')[0]) expect(op).toEqual([expect.stringMatching(/^[A-Za-z0-9+/]{16}$/), expect.stringMatching(/^[A-Za-z0-9+/=]+$/)])
   })
 
+  it('a frame that is not one (the relay’s, or changed on the way) is dropped: what comes after it is still read', async () => {
+    const a = await device('a')
+    await a.v.vault.create()
+    a.board.title.set('One')
+    const b = await device('b')
+    await b.v.vault.unlock()
+    await until(() => b.board.title() === 'One')
+    for (const s of sockets) if ((s as any).device === 'b') (s as any).onmessage?.({ data: 'not a frame' })
+    a.board.title.set('Two')
+    await until(() => b.board.title() === 'Two')
+  })
+
   it('both offline, both edit; online again, they converge on one document', async () => {
     const a = await device('a')
     await a.v.vault.create()

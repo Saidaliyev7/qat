@@ -182,6 +182,13 @@ describe('@qatjs/core/sync: shared()', () => {
     expect(room(browser).status()).toBe('open')
   })
 
+  it("persist: 'local' — what was kept does not read (cut short, another program's): the document starts as on a new device", () => {
+    localStorage.setItem('qat:sync:torn', '[[["a1",')
+    const doc = shared(['x'] as string[], { room: 'torn', persist: 'local' })
+    expect([...doc]).toEqual(['x'])
+    doc.push('y')
+    expect([...doc]).toEqual(['x', 'y'])
+  })
   it("persist: 'local' — a reload offline keeps the document and its queued writes", async () => {
     online = false
     const a = shared([] as string[], { room: 'kept', persist: 'local' })

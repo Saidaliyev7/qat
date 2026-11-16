@@ -50,15 +50,25 @@ export async function enroll(e: Uint8Array, passphrase?: string, name = 'vault')
 /** `vault.create`: a new root, wrapped; its recovery code */
 export async function create(o: { passphrase?: string; name?: string; escrow?: { consent: true } }): Promise<string[]> {
   await start()
+  // (a second vault here took the first one's place: its keys were written over, here and on the
+  // server, and what they had sealed could not be opened again — not even with its recovery code)
+  // Starting over, for someone who lost every key and the code, is the operator's: the user's
+  // records deleted on the server (they are ciphertext nobody can open), the site's data cleared
+  // on the device — then there is no vault, and one is made.
+  if (K.keys) throw fail('exists', 'there is a vault here already: unlock it, or recover it with its code')
   const e = rand(16)
   const root = await hkdf(e)
-  K.keys = { v: K.keys?.v ?? 0, k: {}, c: b64(await seal(await derive(root, 'check', ['encrypt']), te('qat-vault'), 'check')) }
+  K.keys = { v: 0, k: {}, c: b64(await seal(await derive(root, 'check', ['encrypt']), te('qat-vault'), 'check')) }
   try {
     await enroll(e, o.passphrase, o.name)
     if (o.escrow?.consent === true) await (await import('./escrow')).deposit(e)
     const words = await (await import('./words')).toWords(e)
     await enter(root, o.passphrase != null)
     return words
+  } catch (x) {
+    // (not made — the passkey's prompt was dismissed: nothing was saved, and there is no vault)
+    if (!(await local.get('keys'))) K.keys = null
+    throw x
   } finally {
     e.fill(0)
   }

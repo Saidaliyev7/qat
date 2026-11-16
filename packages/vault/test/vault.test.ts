@@ -418,6 +418,103 @@ describe('@qatjs/vault', () => {
 })
 
 describe('@qatjs/vault/words', () => {
+  it('a save that fails (the disk is full, IndexedDB is gone) is reported and tried again with the next write: the ones after it are not lost', async () => {
+    const a = await device()
+    const errors: unknown[] = []
+    const { onError } = await import('@qatjs/core')
+    onError((e) => errors.push((e as Error).message))
+    const notes: any = a.v.vaultStore({ ...NOTES })
+    await a.v.vault.create()
+    notes.title.set('One')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 1)
+    // the device's storage refuses one write
+    const set = a.idb.data.set.bind(a.idb.data)
+    let refuse = true
+    a.idb.data.set = (k: string, v: unknown) => {
+      if (k === 'blob:notes' && refuse) throw ((refuse = false), new DOMException('full', 'QuotaExceededError'))
+      return set(k, v)
+    }
+    notes.title.set('Two')
+    await until(() => errors.length === 1)
+    expect(errors).toEqual(['full'])
+    // the next write is saved, here and on the server — with what the failed one held
+    notes.items.set(['Milk'])
+    await until(async () => ((await api.store.get('ada', 'blob:notes'))?.version ?? 0) > 1)
+    const b = await device()
+    const n2: any = b.v.vaultStore({ ...NOTES })
+    await b.v.vault.unlock()
+    expect([n2.title(), n2.items()]).toEqual(['Two', ['Milk']])
+  })
+
+  it('create() where there is a vault already is refused: it replaced the keys, and what the old ones had sealed could not be opened again', async () => {
+    const a = await device()
+    const notes: any = a.v.vaultStore({ ...NOTES })
+    const words = await a.v.vault.create()
+    notes.title.set('Kept')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 1)
+    await expect(a.v.vault.create()).rejects.toMatchObject({ code: 'exists' })
+    // (on another device, locked: the same)
+    const b = await device()
+    const n2: any = b.v.vaultStore({ ...NOTES })
+    await b.v.vault.ready()
+    await expect(b.v.vault.create({ passphrase: 'another one entirely' })).rejects.toMatchObject({ code: 'exists' })
+    await b.v.vault.recover(words)
+    expect(n2.title()).toBe('Kept')
+  })
+
+  it('a create() the user cancels leaves no vault behind: still new, and it can be made again', async () => {
+    const a = await device()
+    a.v.vaultStore({ ...NOTES })
+    const make = passkeys.credentials.create
+    passkeys.credentials.create = async () => {
+      throw new DOMException('cancelled', 'NotAllowedError')
+    }
+    await expect(a.v.vault.create()).rejects.toThrow('cancelled')
+    expect(a.v.vault.status()).toBe('new')
+    await expect(a.v.vault.unlock()).rejects.toMatchObject({ code: 'no-vault' })
+    passkeys.credentials.create = make
+    expect(await a.v.vault.create()).toHaveLength(12)
+    expect(a.v.vault.status()).toBe('unlocked')
+  })
+
+  it('session: 0 keeps it open for the tab — across a reload, not past the tab; a session past its time is deleted, not left on the device', async () => {
+    const tab = new Map<string, string>()
+    G.sessionStorage = { getItem: (k: string) => tab.get(k) ?? null, setItem: (k: string, v: string) => void tab.set(k, v), removeItem: (k: string) => void tab.delete(k) }
+    try {
+      const a = await device()
+      a.v.configure({ session: 0 })
+      a.v.vaultStore({ ...NOTES })
+      await a.v.vault.create()
+      // a reload in the same tab
+      const again = await device(a.idb)
+      again.v.configure({ session: 0 })
+      again.v.vaultStore({ ...NOTES })
+      await again.v.vault.ready()
+      await until(() => again.v.vault.status() !== 'opening')
+      expect(again.v.vault.status()).toBe('unlocked')
+      // the tab closed: another one finds it locked, and the root is no longer kept here
+      tab.clear()
+      const next = await device(a.idb)
+      next.v.configure({ session: 0 })
+      next.v.vaultStore({ ...NOTES })
+      await next.v.vault.ready()
+      expect([next.v.vault.status(), a.idb.data.has('session')]).toEqual(['locked', false])
+      // and a timed session that ran out
+      await next.v.vault.unlock()
+      next.v.configure({ session: 1 })
+      await next.v.vault.lock()
+      await next.v.vault.unlock()
+      expect(a.idb.data.has('session')).toBe(true)
+      await new Promise((r) => setTimeout(r, 5))
+      const late = await device(a.idb)
+      late.v.vaultStore({ ...NOTES })
+      await late.v.vault.ready()
+      expect([late.v.vault.status(), a.idb.data.has('session')]).toEqual(['locked', false])
+    } finally {
+      delete G.sessionStorage
+    }
+  })
+
   it('BIP-39 encoding: the standard test vector, and back', async () => {
     const { fromWords, toWords, isWord } = await import('../src/words')
     // (BIP-39's first English vector: 16 zero bytes)
@@ -444,6 +541,8 @@ describe('@qatjs/server/vault', () => {
     expect((await put('escrow', { blob: '{}', version: 2, base: 1 }))!.status).toBe(409)
     expect((await s.handle(new Request('http://x/__qat/vault/escrow')))!.status).toBe(403)
     expect(await s.handle(new Request('http://x/elsewhere'))).toBeNull()
+    // (an id that is not a path the browser could have written: no record, not an error thrown)
+    expect((await s.handle(new Request('http://x/__qat/vault/%E0%A4%A')))!.status).toBe(404)
     const r = await (await s.handle(new Request('http://x/__qat/vault/blob:a')))!.json()
     expect(Object.keys(r).sort()).toEqual(['blob', 'id', 'updatedAt', 'version'])
   })

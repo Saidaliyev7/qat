@@ -61,12 +61,19 @@ has no cryptographic primitive of its own.
 - **The root.** `vault.create()` draws 128 random bits. Every key is derived from it with HKDF: a
   store's data key from the store's name, its sync key the same way. The root is shown once, as
   the recovery code (12 words of the BIP-39 English list, the last word carrying a checksum).
+  Where there is a vault already — on this device, or the server's copy of its keys — `create()`
+  throws (`code: 'exists'`): a second vault took the first one's place, and what the first had
+  sealed could not be opened again. Starting over, for someone who lost every key and the code,
+  is the operator's: the user's records deleted on the server.
 - **A passkey.** The passkey's PRF output becomes a key-encryption key, and that key wraps the root.
   The wrapped root is kept on the server (`keys`), so the same passkey on another device (a synced
   passkey) opens the same vault. Without the passkey, the wrapped root is ciphertext.
 - **This device's session.** Once unlocked, the root is kept in IndexedDB as a non-extractable key,
   for 12 hours by default (`configure({ session })`). A reload does not ask for the passkey again.
-  `vault.lock()` ends the session.
+  `vault.lock()` ends the session; one that ran out is deleted the next time the page opens, not
+  left on the device. `session: 0` keeps it for the tab: across a reload, not past the tab.
+- **A save that fails** — the disk full, IndexedDB gone — goes to `onError`, and is made again with
+  the next write: the store keeps working.
 - **The recovery code.** `vault.recover(code, { passkey: true })` opens the vault on a new device, or
   when every passkey is lost. It then wraps the root under a new passkey. A mistyped code fails its
   checksum, and nothing is derived from it.

@@ -544,6 +544,27 @@
         "@qatjs/router#LoadArgs",
         "@qatjs/router#guard"
       ]
+    },
+    {
+      "id": "vault-create-exists",
+      "from": "0.9.0-rc.2",
+      "to": "1.0.0-rc.1",
+      "kind": "breaking",
+      "packages": [
+        "@qatjs/vault"
+      ],
+      "surface": "@qatjs/vault: vault.create() where there is a vault already",
+      "changed": "vault.create() throws (code: 'exists') when this device or the server holds a vault. It made a second one in the first one's place: the wrapped keys were written over, here and on the server, and what the first had sealed could not be opened again, not even with its recovery code (D343).",
+      "adapt": "Call create() only when vault.status() is 'new'; where it is 'locked', unlock() or recover(code). Starting over for a user who lost every key and the code is the operator's: delete the user's records on the server, then the device has no vault.",
+      "codemod": {
+        "id": "1.0/vault-create-exists",
+        "status": "report"
+      },
+      "decision": "D343",
+      "exports": [
+        "@qatjs/vault#Code",
+        "@qatjs/vault#vault"
+      ]
     }
   ]
 }

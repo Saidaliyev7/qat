@@ -11,7 +11,7 @@
  * sees: the room's name (`vault:` and the store's name), how many operations, their sizes and times.
  * @example export const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault', sync: true })
  */
-import { SIG, batch, computed, signal } from '@qatjs/core'
+import { SIG, batch, computed, report, signal } from '@qatjs/core'
 import { type Op, shared } from '@qatjs/core/sync'
 import type { Store, StoreDef } from '@qatjs/store'
 import { b64, bytes, derive, join, local, open, seal, vaultStore } from '@qatjs/vault'
@@ -53,7 +53,8 @@ export function sealed(key: CryptoKey, room: string, live: () => boolean = () =>
           else if (m[0] == 'o') m[1] = await ops(m[1])
           else if (m[0] == 'p') m[1] = await p(m[1])
           if (live() && ws.readyState == 1) ws.send(JSON.stringify(m))
-        })),
+          // (one that cannot be sealed is reported; the queue goes on — it stopped for good)
+        }).catch(report)),
       close: () => ws.close(),
     }
     ws.onopen = () => (live() ? ((me.readyState = 1), me.onopen?.()) : ws.close())
@@ -65,7 +66,9 @@ export function sealed(key: CryptoKey, room: string, live: () => boolean = () =>
         if (m[0] == 'o') m[1] = await opened(m[1])
         else if (m[0] == 'p') m[2] = await unp(m[2]).catch(() => null)
         if (live()) me.onmessage?.({ data: JSON.stringify(m) })
-      }))
+        // (a frame that is not one — the relay's, or changed on the way — is dropped, as an
+        // operation that does not open is: the frames after it were never read)
+      }).catch(() => {}))
     return me
   }
   // (locked: every connection closes, and with live() false, none reconnects)
@@ -121,7 +124,8 @@ export function syncStore<S extends object, D = object, A = object>(def: StoreDe
       getItem: () => kept,
       setItem: (_: string, v: string) => {
         kept = v
-        w = w.then(async () => mine == gen && local.put(id, b64(await seal(key, te(v), id))))
+        // (a save that fails is reported, and the next one is made: vaultStore's push)
+        w = w.then(async () => mine == gen && local.put(id, b64(await seal(key, te(v), id)))).catch(report)
       },
     }
     const socket = sealed(key, room, () => mine == gen)

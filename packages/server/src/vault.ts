@@ -78,7 +78,10 @@ export function vault(o: VaultOptions) {
   const locks = new Map<string, Promise<unknown>>()
   const one = <T>(k: string, f: () => Promise<T>): Promise<T> => {
     const p = (locks.get(k) ?? Promise.resolve()).then(f, f)
-    locks.set(k, p.catch(() => {}))
+    const done = p.catch(() => {})
+    locks.set(k, done)
+    // (the last write of a record leaves no entry: the map held one for every record ever written)
+    done.then(() => locks.get(k) == done && locks.delete(k))
     return p
   }
   return {
@@ -86,7 +89,12 @@ export function vault(o: VaultOptions) {
     async handle(req: Request): Promise<Response | null> {
       const url = new URL(req.url)
       if (!url.pathname.startsWith(PATH)) return null
-      const id = decodeURIComponent(url.pathname.slice(PATH.length))
+      let id = ''
+      try {
+        id = decodeURIComponent(url.pathname.slice(PATH.length))
+      } catch {
+        // (a malformed %-escape names no record)
+      }
       if (!id || id.length > 200) return json({ error: 'no such record' }, 404)
       const owner = await o.owner(req)
       if (owner == null) return json({ error: 'sign in first' }, 401)

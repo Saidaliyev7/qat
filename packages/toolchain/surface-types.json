@@ -903,7 +903,7 @@
   },
   "@qatjs/vault": {
    "Blob": "interface { id?: string | undefined; blob: string; version: number; updatedAt?: string | undefined }",
-   "Code": "type = \"no-prf\" | \"no-vault\" | \"rolled-back\" | \"wrong-key\"",
+   "Code": "type = \"exists\" | \"no-prf\" | \"no-vault\" | \"rolled-back\" | \"wrong-key\"",
    "K": "{ keys: Keys | null }",
    "KEK": "KeyUsage[]",
    "Keys": "type = { v: number; k: Record<string, string>; c: string; p?: { s: string; i: number; w: string; } | undefined; }",

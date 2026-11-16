@@ -376,7 +376,7 @@
         "./setup-*",
         "./escrow.js"
       ],
-      "limit": "3 kB",
+      "limit": "3010 B",
       "gzip": true
     },
     {

@@ -290,13 +290,17 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   G.__qat_sync || (G.__qat_sync_wait ??= []).push(waiting)
   const kept = seed ?? (G.document?.getElementById('qat-sync') && JSON.parse(G.document.getElementById('qat-sync').textContent)[o.room])
   if (kept) d.recv(kept[0]), (from = kept[1])
-  else if (keep?.getItem(key)) {
-    const [log, at, queued, ep] = JSON.parse(keep.getItem(key))
-    d.recv(log)
-    from = at
-    out = queued
-    epoch = ep
-  }
+  else
+    try {
+      const [log, at, queued, ep] = JSON.parse(keep!.getItem(key)!)
+      d.recv(log)
+      from = at
+      out = queued
+      epoch = ep
+    } catch {
+      // (nothing kept — or what was kept does not read, written by something else or cut short:
+      // the document starts from its initial state and the relay's copy, as on a new device)
+    }
   // ---- the relay: reconnect with backoff; what is pending goes again
   if (!seed && G.WebSocket && G.location) {
     // (a browser: no server mirror comes — its entry leaves the list, which would keep every document)

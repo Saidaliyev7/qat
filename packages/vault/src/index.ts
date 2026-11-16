@@ -26,7 +26,7 @@ import { type Store, type StoreDef, store } from '@qatjs/store'
 /** where the vault stands: 'opening' (reading IndexedDB), 'new' (no vault yet), 'locked', 'unlocked' */
 export type Status = 'opening' | 'new' | 'locked' | 'unlocked'
 /** a vault error's `code`: 'no-prf' (the browser or the passkey cannot derive a key), 'wrong-key' (the passkey, passphrase or code does not open this vault), 'no-vault', 'rolled-back' (the server's copy is older than this device's: refused) */
-export type Code = 'no-prf' | 'wrong-key' | 'no-vault' | 'rolled-back'
+export type Code = 'no-prf' | 'wrong-key' | 'no-vault' | 'rolled-back' | 'exists'
 /** a server record, as `@qatjs/server/vault` keeps it: ciphertext and a version, nothing else */
 export interface Blob {
   id?: string
@@ -189,8 +189,10 @@ export async function enter(root: CryptoKey, passphrase?: boolean): Promise<void
     throw e
   }
   weak.set(!!passphrase)
-  if (o.session) await local.put('session', { r: root, u: Date.now() + o.session, w: !!passphrase })
-  else G.sessionStorage?.setItem('qat-vault', '1')
+  // (the session: the root, non-extractable, until `u` — or, with `session: 0`, for as long as
+  // the tab's own storage says the tab is the one that opened it)
+  await local.put('session', { r: root, u: o.session ? Date.now() + o.session : 0, w: !!passphrase })
+  o.session || G.sessionStorage?.setItem('qat-vault', '1')
   status.set('unlocked')
 }
 /** @internal read this device's keys (and its session) once */
@@ -203,7 +205,9 @@ export const start = (): Promise<void> =>
     if (theirs && theirs.version > (keys?.v ?? 0)) keys = { ...JSON.parse(theirs.blob), v: theirs.version, p: keys?.p }
     K.keys = keys
     const s = await local.get('session')
-    if (keys && s && (s.u > Date.now() || (!o.session && G.sessionStorage?.getItem('qat-vault')))) return enter(s.r, s.w).catch(() => void status.set('locked'))
+    if (keys && s && (s.u ? s.u > Date.now() : G.sessionStorage?.getItem('qat-vault'))) return enter(s.r, s.w).catch(() => void status.set('locked'))
+    // (a session that ran out, or another tab's: the root is not left on the device)
+    if (s) await local.del('session')
     status.set(keys ? 'locked' : 'new')
   })())
 
@@ -225,6 +229,8 @@ export const vault = {
    * code, to show once — it is the only way back when every passkey is lost.
    * `escrow` (opt-in, with the user's consent): a share for the app's operator, which with this
    * device's share opens the vault (2 of 3: device, recovery code, operator; `@qatjs/vault/escrow`).
+   * Where there is a vault already it throws (`code: 'exists'`): a second one took the first one's
+   * place, and what the first had sealed could never be opened again.
    */
   create: (options: { passphrase?: string; name?: string; escrow?: { consent: true } } = {}): Promise<string[]> => import('./setup').then((m) => m.create(options)),
   /** open it with a passkey this vault knows, or with its passphrase */
@@ -307,17 +313,22 @@ export function vaultStore<S extends object, D = object, A = object>(def: StoreD
   }
   const push = () => {
     dirty = true
-    chain = chain.then(async () => {
-      if (!key || !dirty) return
-      dirty = false
-      const j = last
-      const v = (version = Math.max(version, synced?.version ?? 0) + 1)
-      const rec: Blob = { blob: b64(await seal(key, te(j), aad(v))), version: v }
-      await local.put(id, rec)
-      const r = await remote(id, { ...rec, base: synced?.version ?? 0 })
-      if (r?.moved) await settle(r.moved)
-      else if (r) await local.put('sync:' + id, (synced = rec))
-    })
+    chain = chain
+      .then(async () => {
+        if (!key || !dirty) return
+        dirty = false
+        const j = last
+        const v = (version = Math.max(version, synced?.version ?? 0) + 1)
+        const rec: Blob = { blob: b64(await seal(key, te(j), aad(v))), version: v }
+        await local.put(id, rec)
+        const r = await remote(id, { ...rec, base: synced?.version ?? 0 })
+        if (r?.moved) await settle(r.moved)
+        else if (r) await local.put('sync:' + id, (synced = rec))
+      })
+      // A save that fails — the disk full, IndexedDB gone — is the app's to know of, and is tried
+      // again with the next write. (The chain went on rejected: every write after it was dropped,
+      // without a word.)
+      .catch((e) => ((dirty = true), report(e)))
     return chain
   }
   join(async (root) => {
