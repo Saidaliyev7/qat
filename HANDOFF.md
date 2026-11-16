@@ -1,11 +1,13 @@
 # Handoff
 
 Where Qat stands and how the work is run, for whoever picks it up next — another session of an
-agent, or a person. Read this, then `DECISIONS.md` from the end backwards until the context is clear.
+agent, or a person. Read this, then the decisions from the end backwards until the context is clear:
+`DECISIONS.md` is their index, `decisions/` holds them, one file per phase (the last file first).
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`**: every decision, with its reason (D1…D320). The owner's decisions in it
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D336): the index,
+   and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
    original build prompt, also `CLAUDE.md`), `qat-additions-prompt.md`, `qat-fix-prompt.md`,

@@ -1,0 +1,674 @@
+# Decisions · Phase 14 and after — verification and reviews
+
+Part of the record that [DECISIONS.md](../DECISIONS.md) indexes: measurement, the outside review, the package review, what 1.0 promises, examples/market, D329. Oldest first; every
+entry is as it was written.
+
+## Phase 14 and after — verification and reviews
+
+- **D321 (2026-11-01) — Phase 14 Part A, prepared: the measurement day, the run-memory share, the graph gate's method.**
+  - **The measurement day is scripted, not yet run** (it waits for the owner's idle machine):
+    - `scripts/14/measure.sh` runs `measure.mjs`: every gate a phase left open, each step 5 runs
+      (median), the load before and after each step kept in its record, collected into
+      `benchmarks/14/results.json` (schema 1);
+    - `--smoke` ran every step once: all 14 run (their numbers are not results).
+    - The rows only CI gives are `.github/workflows/measure-14.yml`'s (by hand):
+      - `qat dev`'s cold start on each OS (Windows ≤ 100 ms, a `--cpu-prof` profile when over);
+      - the CRDT merge and `--explore` per component on the runner;
+      - the explorer's twenty races under load on three OS.
+    - Node 22.12's calibrated gates stay `calibrate.yml`'s (`all`).
+    - bench.js gains `--mem-runs`: the prompt's 45 samples of every row, the memory rows included.
+  - **run-memory: 1.107× Solid on Chrome 156, above the standing 1.10 gate.**
+    - Phase 10a measured 1.072 on an older Chrome. Both frameworks fell; Solid fell more:
+      3.137 → 2.815 MB against 2.920 → 2.544 MB.
+    - `heap-split.mjs` splits a row's bytes: owner (a list Row and one Computation per binding),
+      signals, residue (closures, arrays, contexts). Proxy has no share: the rows are `shallow`
+      with explicit signals, so the prompt's first candidate (object-field signals on first read)
+      does not apply.
+    - **The owner's choice: compiler-only, record the rest.**
+      - A `{for}` row's cheap-read bindings are one render effect (Solid's rows are the same),
+        each value written through its own binder only when it changed.
+      - Whole elements only, so each element's attributes are first written in source order (the
+        golden snapshots caught the first version, which moved `class`). A class toggle hosts the
+        effect only as its element's last binding.
+      - A row's element IIFE becomes its arrow's block.
+      - Zero runtime bytes. 2.815 → 2.747 MB: **1.080×** (measured on this machine, not on the
+        idle day).
+    - The 1.03 target needs the core to allocate less: the signal's three closures, the
+      selector's per-key signal. That is not zero net core bytes: **raised, as measured** on the
+      day, a known limitation in the release notes.
+  - **The graph store gate's method.** Phase 8 compared against a checkout from before the graph;
+    thirteen phases later that would measure everything since. The gate is now the graph's
+    critical-path share of a build, with the same toolchain: compress's own `QAT_GRAPH_TIMES`
+    (the main thread's part, the wait for the worker) against the build's time.
+  - **CI had been red since 2026-10-23.** Every push and tag run stopped at
+    `pnpm install --frozen-lockfile`: `ERR_PNPM_IGNORED_BUILDS`, for vue-demi under the Vue
+    bridge's date picker. Local installs use `--ignore-scripts` and never saw it.
+    - vue-demi's script only picks its Vue 2 or 3 build; the default it ships is Vue 3's.
+    - It is denied in `allowBuilds`, and CI is green again (branch smoke).
+    - The reports since then that said CI was green relied on the local gates; this one does not.
+- **D322 (2026-11-01) — Phase 14 Parts B and C: what verification found, fixed and left open.**
+  - **The phase's rule, as applied.** A finding is fixed when the fix costs zero bytes in a frozen
+    package and the model-equivalence gate passes; otherwise it is a known limitation in the
+    release notes. Every fix below has a test that fails without it.
+  - **B — the CRDT fuzz** (`packages/qat/test/sync-fuzz.test.ts`, its corpus of 12 cases):
+    - Seeded events: op, deliver, time, offline, online, crash, reload, upgrade. Fake timers; a
+      failing run is minimized into the corpus. 10,000 runs pass (`QAT_FUZZ`).
+    - Found and fixed (3e2dbea):
+      - a migration lost when two replicas migrated at once;
+      - a divergence after a crash;
+      - `reset()` dropping the ops still waiting;
+      - the join's echo moving the cursor;
+      - waiting ops lost on reload;
+      - the server's waiting list growing until the heap ran out.
+    - The protocol for this: a migration marker (op kind 4) that the relay accepts once per
+      version, one migrator per version (reassigned when it leaves), and a room epoch (a whole-log
+      resend the relay confirms).
+  - **B — Secret<T>:**
+    - a mutation test replaces each sink's `report()`; 40 of 40 are killed;
+    - it found an assignment to a `query()` signal that was not a URL sink (db1fd31). The corpus
+      is now 91 flows.
+  - **B — the vault (security, 3622c15):**
+    - a server copy older than the version the device agreed on is refused (`'rolled-back'`,
+      reported), never merged;
+    - stress: 10⁷ nonces under one key, none repeated; a truncated blob, a replayed blob and the
+      rollback all fail closed; two devices through 1,000 rounds of sync hold one document.
+    - Its message was shortened later to keep @qat/vault within 3 kB (2,995 B).
+  - **B — determinism:** the explorer's twenty races, seeded, give the same results on Linux, macOS
+    and Windows (CI's `deterministic` job, linux = macos = windows).
+  - **B — load flakes, recorded, not hidden:**
+    - sync.test failed in about one run in five after the heavy suites, and passed 5 of 5 when the
+      machine was quiet;
+    - the version-switch stress (`QAT_VERSION_JITTER`, ×50) passed 236 of 250 while builds ran
+      beside it, and 20 of 20 when quiet.
+  - **C — examples/everything** (every part at once: a federation shell with Qat, Angular and Vue
+    remotes, the vault notes on their own origin, az/en, three roles, a scenario, live status, shared
+    comments, `static()`, a cold store, an incremental report, a virtual log, the live version
+    transition, a Secret token):
+    - `qat check` 0;
+    - e2e 11 of 11 in server and island, 10 + 1 skipped in client;
+    - static refused, as the compiler says why;
+    - resume creates 0 nodes on all four pages measured;
+    - `--explore` finds nothing;
+    - first load 53.6 kB, against 60 kB;
+      - correction (2026-11-07, D324): 53.6 kB (method not preserved) → 41.4 kB by
+        scripts/14/first-load.mjs (41,443 B at 1c7722a, the tree before the @qatjs rename); D322
+        acceptance stands on the new number.
+    - a deploy mid-session switches in place, or is kept with its reason;
+    - Lighthouse: a measurement-day step. Its first run, on a busy machine, gave performance 97
+      light and 99 dark, and 100 in the other three categories.
+  - **C — found and fixed:**
+    - **Explore ran out of heap** (8b290fe), from three holders:
+      - its search was one job, so each `WeakRef` kept each run's DOM;
+      - qat/live held a load whose session could not open;
+      - the devtools log held each event's target strongly.
+      - Peak 3.7 → 0.94 GB.
+    - **Resume** (7de7ab7): a `{for}` whose rows are a branch made every row from the third on
+      again. Part B's corpus case had folded the branch away (a state never written). Frozen budgets
+      were lowered, not raised: @qat/resume 2,500 → 2,494 B.
+    - **A live build's server** folded a never-written state into text where the client kept a hole,
+      so a whole section was made again (610c2ff).
+    - **The Vue bridge** (owner's choice, 26a0714):
+      - federate() imported @qat/bridge-vue on every page of a shell, and with it 52 kB of Vue;
+      - `vue()` moved to `@qat/bridge-vue/island`, as React and Angular have it;
+      - @qat/bridge-vue is the shell side (777 B);
+      - the ledger's `bridge-vue-island` entry ships a codemod (0.9.0-rc.2 → 1.0.0-rc.1).
+    - **A live federation shell never switched** (b91eda1): hashed chunk names marked main.js
+      changed on any deploy. A shell compares by code, as a remote did.
+    - **A fresh build's ENOENT** for a module sheet's fonts (b91eda1).
+    - **The shell's nav** was rebuilt by each i18n message file arriving after resume. It is now
+      items made once, with getter labels.
+    - **remotes.d.ts** is sorted; the resume-claims script tells moved server nodes from new ones.
+  - **CI.** Two of today's commits broke CI, and the local gates hid it:
+    - @qat/resume's declaration step failed (its output was hidden);
+    - @qat/vault measured 13 B over against a stale dist.
+    - Both were fixed (4850e6a). Of the full run's six failures, four were environment-bound and
+      are fixed (958efa3: a timezone, tags missing from a shallow clone, gitignored ui copies, the
+      docs search's ranking); surface-types.json is current. sync-ssr passes locally and waits for
+      the next full run.
+  - **Known limitations so far, for the release notes:**
+    - run-memory 1.080× Solid (D321);
+    - resume still makes nodes in four places:
+      - admin `/orders`, the four "Cancel order" buttons (the `{if}` after a Button in row
+        actions; not reproduced in the happy-dom harness);
+      - the docs home's three code panels;
+      - the shop's pending bar (the router's first navigation);
+      - virtual rows;
+    - `--explore` covers a policy page in its default role only;
+    - a message file arriving re-runs every `t()` reader: an unkeyed `{for}` over objects built
+      from `t()` makes its rows again (key the rows, or use getter labels).
+  - **For the docs audit (D):**
+    - a shell declares `@qat/load`;
+    - `remote` is imported from `@qat/federate`;
+    - layouts render through `<qat-outlet>`;
+    - `qat check` does not flag a missing export in plain-JS routes.
+- **D323 (2026-11-01) — Before Part D: the owner's two items; Part D started.**
+  - **`--explore` under every role** (6e70b75; the owner: a gap, not a limitation).
+    - A component whose module graph imports @qat/policy is explored once per role of
+      policy.json, with that role's permissions (`#Orders as clerk`).
+    - A finding names its role, and its generated test replays as that role.
+    - examples/everything's Orders reaches 2 states as a viewer and 19 as a clerk or admin. The
+      shop's Checkout reaches 25 as each of its three roles. Each depth-5 search completes; there
+      is no finding.
+  - **The two resume cases, reproduced in Chrome and fixed** (e7a6a76; the owner: reproduce them
+    before they become limitations).
+    - **admin's "Cancel order" buttons:**
+      - the server compile lacked the app's `secrets`, so its static-props plan made the Button's
+        iconEnd static: no range in the HTML;
+      - the browser's reveal() kept it dynamic, and its range took the next branch's marker.
+      - The server compile now takes `secrets` as the client does: the same rule as the live
+        build's optimizations (610c2ff).
+    - **The docs home's code panels:**
+      - highlight.js's `&#x27;` and `&quot;` differ from the browser's serialization, so the
+        claim set the innerHTML again;
+      - the site's code blocks now hold the quotes plain.
+    - The happy-dom harness compiles without the static-props plan, so it could not reproduce
+      the first case: Chrome, on an unminified build, did.
+  - **Resume claims now:** 10 of 27 pages make content, all of them the shop's: the pending bar
+    (the router's first navigation) and the virtual rows. These two remain known limitations
+    unless a later pass finds a cause.
+  - **CI:** the full `ci.yml` was dispatched once (run 41326219255, the owner's go).
+  - **Part D:** a fresh agent in its own worktree, given the repository and docs only (not the
+    prompts, DECISIONS, HANDOFF or the reports), writes four reports and ten races under
+    `reports/14-d/`. Docs bugs it finds are fixed here, after its reports. Part A waits for the
+    owner's "start", and not while Part D runs.
+- **D324 (2026-11-07) — Phase 14 Part D: what the outside review found, what was fixed, the owner's decisions on it.**
+  - **The review** (a fresh agent in its own worktree, D323) wrote `reports/14-d/`: 1 a quick start
+    from nothing (15 findings, Q1–Q15), 2 and 2b migrations (a sample, then three ≥ 10k-line apps),
+    3 a security review (H1–H4, M1–M5), 4 a docs audit (113 rows over 32 pages). Every finding
+    was fixed or stated; the resolution of 4 is `reports/14-d/4-docs-audit-resolution.md`.
+  - **Security (the review's H and M rows):**
+    - H1 (47397c8): `report()` keeps out what docs/debug.md says it does; @qatjs/report-sentry
+      attaches it only with `report: true` (the page's state a third party then holds). The
+      devtools' limits went 7 → 7.15 kB, 7 → 7.2 kB and 8 → 8.05 kB for it (a security fix in
+      a package outside the frozen set).
+    - H2 (d4a3a80): a remote can no longer replace the shell's runtime; the shell's files carry
+      SRI. Signatures stayed toolchain-only, zero runtime bytes (owner).
+    - H3 (f58d75b): a hostile participant can no longer stop a room; the relay's version defaults
+      to its own build's (owner: no unbounded case). Ledger entry `1.0/sync-relay-join`.
+    - H4 (228f841): a second escrow write is refused, revealing nothing of the record.
+    - M1 (590d431): the URL sinks a browser fetches (an element's `src` set in code, XHR, a
+      cross-origin form, a style's `url()`, `xlink:href`, `document.title`) are secret sinks.
+    - M2–M5 (57deb0e): migrate run twice converts nothing; the sample checks clean.
+  - **Migration, the claim (owner):** HospitalRun, ng-matero and jhipster, each ≥ 10k lines,
+    migrate and pass `qatjs compress` with no edit by hand (2b-migration-large.md; the fixes
+    362ddd7…1040939).
+  - **Names (owner, after Part D).**
+    - The packages are `@qatjs/*`: the runtime `@qatjs/core` (each entry beside it,
+      `@qatjs/core/deep`, `/i18n`, `/sync`, …), every other package `@qatjs/<name>`, the scaffold
+      `create-qatjs`, the command `qatjs` (and `qatjs-sync-server`). The bare `qat` name on npm and
+      the `@qat` scope belong to others, and a scaffold must never depend on a name not reserved.
+    - `qat` still runs the command for one release and says it is deprecated (bin/qat.js);
+      `qat-sync-server` had never shipped and has no alias.
+    - The product's own words stay: `package.json#qat`, `qat.federate.js`, `qat.json`, `.qat/`,
+      `TODO:qat`, `Symbol.for('qat')`, the language id.
+    - History is left as written: DECISIONS, HANDOFF, reports, CHANGELOG, measured benchmark JSON,
+      the phase-9 upgrade fixtures, ROADMAP (written from the prompts).
+    - **The codemod is `0.9/scoped-packages`**, from 0.9.0-rc.1 to 0.9.0-rc.2 (it replaced
+      `0.9/core-package`, which never shipped). 0.9.0-rc.2, not 1.0: today's compiler and qat/ui
+      already import `@qatjs/*`, so a project brought to this toolchain must move with them, or it
+      gets `@qatjs` imports while it depends on `qat`. It runs for any project that still names
+      `qat`, `@qat/*` or `create-qat`, whatever its version (a project made by 0.9.0-rc.2 before the
+      scope). It rewrites the imports under src/ (the qat/ui copies too) and the root modules and
+      index.html, package.json's dependencies and its scripts' command, tsconfig's
+      jsxImportSource, a `shared: [...]` list, the command in .github/workflows. On the three
+      migrated apps its dry run changed 76 (HospitalRun), 40 (ng-matero) and 76 (jhipster) files,
+      left nothing for review, and each then built with `qatjs compress`, no edit by hand.
+    - `qatjs check --impact` builds a ref from before the scope: when the ref's runtime has
+      another name, its packages are built at the ref (not linked from the checkout's dist), both
+      names are linked in its worktree, and the output resolves the app's and the toolchain's
+      packages.
+  - **Size, measured name-independently (owner).** size-limit keeps an external's specifier in
+    its output, so a package's number grew by its dependencies' name lengths (2–8 B per frozen
+    package after `@qat/core`), which no built app ships. `pnpm size` now runs
+    `scripts/size/size.mjs`: size-limit's checks as its CLI reads them, each ignored package
+    imported by a fixed id in the measured bundle — `qa`, `qb`, … in the order of first import —
+    never a name. `q` and a letter, not a letter alone: with `a`, `b`, … gzip weighs
+    @qatjs/load 1 B more than the names did, on the tree before the rename and after alike; with
+    the prefix, no frozen package weighs more than its baseline. A future rename moves no number.
+    - Every frozen package, measured by size.mjs on the tree before the rename (1c7722a) and on
+      HEAD: equal, @qatjs/federate 8 B less. frozen.json lowered to these numbers (`--update`),
+      none raised; 62 of 62 checks within the limits they had before the rename.
+  - **Federation keys (owner, variant 2).** A federated build imports each shared `@qatjs`
+    package by an import-map key derived from its specifier: `@qatjs/core` → `#q`,
+    `@qatjs/core/<entry>` → `#q/<entry>`, `@qatjs/<pkg>[/<entry>]` → `#<pkg>[/<entry>]`; any other
+    shared package keeps its name. Derived, so a shell and its remotes, built apart, agree; `#`
+    begins no package name and no URL; every key is shorter than the pre-rename name it stands for.
+    qat.json lists `keys` (key → name) for tools; the boot reads `imports` alone. `qatjs dev` maps
+    the key and the name to one URL and serves its modules with keyed imports (one key, dev and
+    prod). The runtime changed by two constants, no code path: checkUnits reads `#q` — and the
+    shell's shared core by its name, which it had read as `.qat` since the first rename, so the
+    trimmed-core check had not run.
+  - **Measurements name their script (owner).** First load is scripts/14/first-load.mjs: the JS
+    and CSS Chrome fetches to open '/', each body gzipped (level 9), summed; examples/everything
+    as its e2e serves it, examples/shop built and previewed.
+    - The relay's binary is `qatjs-sync-server`, with no alias (152c119: it never shipped).
+  - **Federation keys (owner, variant 2), the bytes:** examples/everything's first load is
+    41,445 B (scripts/14/first-load.mjs), against the gate of 41,449 B and the pre-rename tree's
+    41,443 B: the rename costs 2 B, accepted (owner). The keys commit (2ecfb5b) left
+    @qatjs/federate 2 B over its frozen 1,940 B; 8945038 brought it to 1,939 B (`new URL(x,
+    location)` resolves as `location.href` does).
+  - **The size guard's gap (owner's item 2).** branch.yml's `pnpm size` caught the +2 B on its
+    first push (run 42371965797, red from 12:21) and on every push after it. It did not block it:
+    it runs after the push to main, nobody read its result, nothing ran it before the push, and
+    `cancel-in-progress` hid intermediate runs. Now (261c090): `scripts/hooks/pre-push` (installed
+    by `pnpm install`'s prepare, or `pnpm hooks`) runs `scripts/size/guard.mjs` — the frozen
+    packages built, then frozen.mjs reading frozen.json, about 3 s — and refuses the push when one
+    grew (checked with a baseline lowered by 1 B); on main, branch.yml no longer cancels a run.
+    Both read frozen.json.
+  - **CSRF on server forms (owner's item 3; 1ac0229, bf9bae3).** `Origin: null` or none from
+    another site was accepted. Now `Sec-Fetch-Site`, when the browser sends it, decides:
+    `same-origin` only (a page's own post under `Referrer-Policy: no-referrer` says `Origin:
+    null` and `same-origin`). Without it (Safari before 16.4, a client that is not a browser) the
+    Origin, else the Referer's origin, must be the app's; `null`, or neither header, is refused.
+    13 cases, the owner's four among them; @qatjs/server 7,966 B, 0 B added.
+  - **Secret arrays (owner's item 4; 03c7470).** Measured trap by trap on the proxy: `map`,
+    `filter` and `forEach` ask `has` for each index, then `get`; spread, for-of, `Array.from` and
+    destructuring go through `get` and the iterator alone; `JSON.stringify` and an object spread
+    reach the wrapper's own keys. No remedy of 0 net bytes was found. The `has` trap is the
+    remedy: @qatjs/core/secret 198 → 211 B, its limit 200 → 211 B — **a security exception, byte
+    debt of 13 B: the first 13 B Part A's compress work frees repay it before any other use.**
+    Each of the eight operations is tested at run time and refused at the sink by the compiler
+    (QX-SECRET-TO-SERVER). Not done, the owner's to decide: making every element read through
+    `get` a secret at run time too (the second line of defense; the compiler is the first) costs
+    +43 B (241 B).
+  - **Head (owner's item 5):** two canonical links with different `href`s are both kept: stated in
+    docs/head.md, carried over after 1.0 (an authoring error, low impact).
+  - **CI red on main (owner's item 1).** The full matrix had failed since 2026-11-01. Triaged on
+    the branch `ci-triage` (runs 42376136803, 42403143694, 42404366095); the table is
+    `reports/14-d/5-ci-triage.md`. In short:
+    - real regressions, each with its first bad commit: report-cases' Sentry attachment
+      (47397c8, H1's opt-in; the example now opts in), docs_search's excerpt (57deb0e; the excerpt
+      starts at the match), the shop's live hub on Node 22.12 (f39fe60: node:sqlite is unflagged
+      from 22.13; the hubs keep values in memory without it), the admin e2e's `qatjs add` list
+      (797c2fe; `form` added), and four of this phase's own (bd8cbe3's message template, 4b3f05e's
+      test, 41caf77's surface entry, 03c7470's test typing);
+    - environment: Windows paths (graph ids, Angular AOT's keys, auto modes' file keys, the
+      explorer's own stack frames, URL pathnames as file paths, add and upgrade lists, tests'
+      `relative()` keys and Unix `find`), TypeScript 7's numbered symbol names in signatures, the
+      minimum Node's uncalibrated gates (calibrate.yml run 42377860741 recorded them), and a
+      stale `packages/toolchain/docs` copy that hid the docs_search failure locally;
+    - the Windows smoke's LSP step did not hang (it failed on two tests in 81 s); it now has an
+      8-minute limit.
+  - **Quick start Q1–Q15:** Q1 by the rename; Q3 by `qatjs init`'s packages (c320505) and
+    QX-DEP-MISSING; Q2 by dev's start message; Q10, Q11 (4936ffe); Q12 (replay takes a JSON
+    sequence); Q14 QX-I18N-UNTRANSLATED; Q5 by a getter message, read at each check, with no byte
+    in the frozen @qatjs/form; Q4, Q6, Q7, Q8, Q9, Q13, Q15 in the docs.
+  - **Recorded slips:** bf9bae3's message names the earlier seeds commit 9a2e0fd; it is 4b3f05e.
+    Several commits went to main without the full suite (main's branch.yml runs no tests): the
+    four "this phase's own" CI failures above. From now on the full suite and the typecheck run
+    before a push that touches code.
+  - **The owner's decisions on the triage report:**
+    - **Secret arrays +43 B: declined; measured first.** In the corpus (111 flows) 6 iterate a
+      secret array, and all 6 reach a sink the compiler sees; 6 reach a sink it cannot see, and
+      none of those iterates first; the three migrated apps hold no secret: zero flows. So the
+      boundary is written in docs/threat-model.md (element secrecy after a spread is enforced at
+      compile time; a sink the compiler cannot see is out of scope), and the warning the owner
+      asked for is the existing QX-SECRET-ESCAPES-UNCHECKED (one name for one concept), extended
+      (e68f709) to the calls it missed for any secret: a function from a module `import()` loads,
+      a global's value held in a variable, a function passed in. 5 flows and 2 clean cases added.
+    - **Q15** (aria-label, placeholder, alt not checked by QX-I18N-BARE-TEXT): a documented
+      limitation, carried over to Part E's accessibility work, target Phase 15.
+    - **Head canonical:** carried over after 1.0 (above).
+  - **For the owner (open):** QX-I18N-UNTRANSLATED meets D252: the templates' `az` catalogs are
+    every value TODO (the owner's choice then), so a new template app now reports one warning per
+    key (69, 43, 15). The templates' test expects exactly those (ef6958c). Translated catalogs are
+    ready to replace them if the owner prefers a template that checks clean.
+  - **CI, the later layers** (runs 42404366095, 42406260689; reports/14-d/5-ci-triage.md): golden's
+    graph keys on Windows, upgrade's reach, three tests' Windows paths; examples/admin's server
+    killed by `database is locked` in the SQLite adapter's poll (46311ec, real since f39fe60);
+    vault/sync's tests leaking a reconnecting document into the next test (8e48032); `qatjs test`
+    importing by a raw Windows path, so its catalogs were none (fac8ee4).
+  - **The merge gate's list** (owner): no test skipped, marked platform-only or retried, and no test
+    timeout raised. One cleanup uses Node's own `rmSync` retry on Windows (devtools-build's
+    `afterAll`, EPERM/EBUSY while a just-closed process holds a handle). Two Windows timings were
+    seen once and left unchanged (the CRDT merge at 57 ms against 50; `dev --https` at 5 s);
+    either failing in the gate run is carried over to Part E, Windows named.
+  - **Next:** main green on ubuntu and windows (the triage branch merged once its run passes),
+    then the owner's "start" for Part A.
+- **D325 (2026-11-13) — A code review of the packages on the owner's request: what it found and fixed, what waits for the owner.**
+  - **Method.** The sources of the core, router, load, store, form, the server's node adapter,
+    handler, document, live and form, the sync relay, the dev and preview servers and the small
+    packages were read; each suspicion was reproduced by a test before its fix, and each fix has a
+    test. The compiler was probed with snippets, not read. Not read: the rest of the toolchain,
+    qat/ui, the vault's cryptography (the external audit's), the devtools, the language tools.
+  - **Fixed, each with its test:**
+    - **`qatjs dev`** served any file of the machine: `/@deps/..%2F..%2F…` and `/@modules/<pkg>/..%2F…`
+      left their folders, and the answers allow every origin, so any page open in the developer's
+      browser could read it. A malformed %-escape (`/%E0%A4%A`) ended the dev server (and
+      `qatjs preview`): it is a 400; a request that throws is a 500.
+    - **`@qatjs/server/node`**: `serveStatic` excluded `/server/` by the request's spelling, so
+      `//server/entry.mjs`, `/%2Fserver/…` and `/x%2F..%2Fserver/…` served the server bundle. The
+      exclusion goes by the file. `listen()` read a request body without a limit and waited
+      forever on a request cut short: 10 MiB (`{ maxBody }`), 413.
+    - **The compiler**: an assignment to state used as a value was `undefined` (`a = b = 0` made
+      `a` undefined; `if ((x = x - 1) > 0)` was always false). It is the state after the write,
+      read untracked. Left as it was, on purpose: what a function hands back — an arrow's whole
+      body, a `return`'s argument — the handler idiom, and `.tsx` compiles alike.
+    - **Core**: a `{for}` row that throws left holes in the list, and every later update threw;
+      `key in x` on deep state missed a key added or deleted with the value `undefined`; a deep Map
+      or Set yielded a copy of a value that is an array (a write to it was lost, `has()` missed
+      it); a Portal left in its target what its content became after mount; a custom element
+      removed and put back lost its children and slots.
+    - **`@qatjs/load`**: a retry that waits ran after its load was disposed or superseded.
+    - **`@qatjs/form`**: an invalid field that left the page kept the form invalid; submit did nothing.
+    - **`@qatjs/store`**: a saved state that does not parse threw at the store's creation.
+    - **`@qatjs/server`**: a `$` in `<Head>` was a replacement pattern (`$$100` → `$100`, `$'` put
+      the rest of the page in the title); the pages a `'static'` route with params renders on
+      request are kept up to 10,000; the server router took a malformed %-escape as a 500 and a
+      path's `.` as any character; a closed live session was retried without end.
+    - **`@qatjs/sync-server`**: a store whose load rejects was an unhandled rejection (it ends a
+      Node process) and the room stayed broken: its clients are closed with 1011, the next one
+      loads it again. A message is 8 MB at most.
+    - **`@qatjs/policy`**: on a server, `can()` outside the owner tree used the last resolver
+      provided — another request's. There it says no.
+  - **Sizes.** No frozen package grew; each fix was paid for in its package: core 4131 → 4128 B,
+    the qat package 6486 → 6482, load 1369 → 1367, form 1201 → 1194, server 7966 → 7955, store
+    588 (frozen.json lowered).
+  - **The owner's decisions (2026-11-13):** the router's four fixes and i18n's guard go in, their
+    sizes raised for them — `@qatjs/router` 2871 → 2909 B (its limit and frozen size 2909),
+    `qat/i18n` 600 → 601 B. The two entries below are closed by it; the race in `setLocale` is
+    reproduced by a test (`packages/qat/test/i18n-race.test.ts`).
+  - **For the owner (as reported, before the decisions above):**
+    - **The router's four fixes are not on main** (branch `fix/router-review`): `query().set`
+      inside an effect loops; a layout that stays loses its data when the page below fails into
+      its catch; a malformed %-escape throws instead of the `*` route; a path's `.` matches any
+      character. Together +38 B on 2871 (and over the 2,900 B limit). No saving was found in the
+      package; D188 says stop and report.
+    - **`qat/i18n`** (600/600 B): two `setLocale` calls close together — the older request
+      finishing last puts its language's messages over the current one's. The guard is +2 B.
+    - Not changed, by reading: a keyed load's cache entry is never released; a sync room is never
+      unloaded from the relay's memory; an effect that writes what it reads runs without end (no
+      guard in dev).
+    - Tests on this machine (Node 24.22.2): `bridge-react` and `bridge-angular`'s
+      `island.test.ts` do not load ("Could not resolve @qatjs/core", Vite's optional-peer stub;
+      CI's last run passed them); the vault's "a server render reads nothing" fails in the full
+      suite and passes alone.
+- **D326 (2026-11-13) — After the review: the owner's decisions, what followed from them, and how sizes are measured.**
+  - **A frozen package may grow for a bug fix, recorded** (owner: the byte budget must not keep a
+    fix out). `node scripts/size/frozen.mjs --raise "<name>" --reason "<the fix>"` raises one
+    package's baseline to its size now and lists it under `raised` in frozen.json, with the
+    reason and the date. It is for a fix with its test that could not be paid for in its package,
+    never for a feature. Raised so far: `@qatjs/router` 2871 → 2909 B (D325's four fixes), the
+    core 4128 → 4129 B, `@qatjs/load` 1367 → 1411 B; `qat/i18n`'s limit 600 → 601 B.
+  - **`set()` returns the value** (core +1 B). D325 made the compiler write the value of an
+    assignment where it is used, and left what a function hands back (`return (x = v)`,
+    `() => (x = v)`) undefined. With `set` returning what it was given, an assignment to state is
+    an expression everywhere, in `.qx` and in `.tsx` (`x.set(v)`) alike; the compiler's rewrite is
+    removed. `defer()`'s collected writes return it too. `Signal['set']` is `(value: T) => T`.
+  - **Dev: an effect that keeps writing what it reads** is stopped after a million runs in one
+    flush, with an error that says so (it froze the page). `import.meta.env.DEV`: 0 B in a build.
+  - **`@qatjs/load`**: a keyed entry no load uses leaves the cache after `stale` ms, five minutes
+    when there is none (the timer is unref'd: a prerendering build is not held).
+  - **`@qatjs/sync-server`**: a room nobody holds (no connection, no mirror) leaves memory once
+    what it has is saved; the next client loads it from the store, under a new epoch, so it is
+    sent the whole log as after a restart. `relay.rooms` counts the rooms held.
+  - **The size measurement held the core twice.** `scripts/size/first-party.js` names the core's
+    `dist/min` entries, and the router, load, form and federate it also names import
+    `@qatjs/core`, which resolved to the readable `dist/`: a second, unminified copy of the
+    reactive core in the measured bundle. `size.mjs` now resolves a first-party package imported
+    by name to `dist/min`, what an app ships. **All first-party runtime packages together are
+    13.36 kB, not 14.89** (limit 15 kB). No frozen package's own number moved.
+  - **Lint:** in the toolchain's files that answer requests, a URL path is not an argument of
+    `join()`/`resolve()`; it becomes a file through `fileOfURL`.
+  - **The tests that failed on the review's machine** were not the product's:
+    - the bridges' `island.test.ts`: vitest's on-disk cache held "@qatjs/core not found" from a
+      run made before the first build (HANDOFF says what to do);
+    - the vault's "a server render reads nothing": the test before it left `start()` running, and
+      under load its fetch of the keys landed in this test's spy (it awaits `vault.ready()` now);
+    - the vault's "the server holds ciphertext only": a recovery word drawn at random, `version`,
+      is a field name of every record (the words are looked for among the values).
+  - **Not done:** the router's and the core's sources are written for their size (comma
+    expressions, `e.type > 'm'`); the review found most of its router defects in such lines. Making
+    them plain and leaving the bytes to the minifier is a rewrite with its own measurements, for
+    the owner to schedule.
+- **D327 (2026-11-13) — What 1.0 promises: stable and experimental pieces; the dev server's doors; the compiler's walk.**
+  - **Stability** (owner: the surface is wider than one maintainer can hold to a 1.0 promise).
+    Stable: the core, the `.qx` language and its compiler, the router, load, store, form, head,
+    and the `qatjs` command's init, dev, check, compress, preview and test. Experimental (works,
+    tested, may change in a minor): render modes, federation and the bridges, collaboration, the
+    vault until its audit, qat/ui, the devtools, migrate, policy, vitals, the adapters and the
+    editor tools. docs/README.md says so; the upgrade ledger's promise is for the stable set.
+  - **`qatjs dev` answered any site.** Its answers carried `access-control-allow-origin: *`
+    (written for a federation remote loaded by its shell), and it served every file of the
+    project, `.env` among them: a page open in the developer's browser read the project's secrets
+    and sources from it. Now a dot file is never served (`.well-known` excepted), an answer is
+    allowed across origins only to this machine's own pages (localhost, 127.0.0.1, [::1], or the
+    host the request names), the HMR socket refuses another site's page, and `--count` takes its
+    counters from this machine's pages only. (D325 closed `/@deps/..%2F`; this is the same door's
+    other side.)
+  - **The compiler's walk.** A settled tree is laid out flat (each node, its parent, where its
+    subtree ends) and each node keeps its child list under a symbol: a pass is a loop. The repo's
+    266 components compile in 230 ms where they took 265 (0.86 ms a file). The profile after it
+    is flat — the transforms 19%, oxc's parse 19%, the printer 11%, control flow 8% — so the next
+    gain is not a hot spot but fewer passes, which is the intermediate form below.
+  - **An app written from the docs** (`packages/toolchain/test/tasks-app.test.ts`, its source in
+    `test/fixtures/tasks-app`): a layout with route data, a persisted store, a keyed list filtered
+    through `query()`, a form with a field that comes and goes, a route load that fails into its
+    catch page — built by `qatjs compress` and used in Chrome, 8 steps. Writing it found two more:
+    - `bind:value={q}` with `let q = query('show', 'all')` assigned the variable instead of
+      writing the signal — the filter did nothing, and nothing said so. A `bind:` to a plain
+      variable now reads and writes what it holds, a signal or a value;
+    - D325's answer to a malformed %-escape, a 400, kept a single-page app's own `*` route from
+      showing: `qatjs dev` and `qatjs preview` answer with the page.
+    Every defect D325–D327 fixed in the router, the form, the compiler and the store is a step of
+    this test, as a user meets it.
+  - **Not done, and why:** an intermediate form between the tree and the printer (one path for
+    `.qx` and `.tsx`, fewer passes, a compile with no module-level state) and a Rust port after
+    it. Both are rewrites of 12,500 lines that 1,968 tests pin today; neither is a fix, and at
+    0.86 ms a file neither is what a user waits for (`qatjs dev` starts in ~20 ms, `compress` on
+    the shop takes 0.23 s). They are worth doing when a measured project is slow, with that
+    project as the benchmark.
+- **D328 (2026-11-13) — examples/market: a shop written on Qat to find what an app finds; what it found.**
+  - **The app** (owner: write something big on it, with qat/ui and data). 240 products from a seed,
+    an API in the page that answers late and can fail, and: a catalog whose search, category,
+    brands, price range, stock, sale, sort and page are all in the URL (`query()`); products with
+    variants, reviews loaded when their tab opens and related products; a persisted cart with
+    coupons, as a page and as a side sheet; a three-step checkout behind a sign-in (`guard`), with
+    fields that come and go and a backend that refuses a phone number or a line; orders with
+    cancel and undo; an account; a wishlist; a dark theme. Twenty qat/ui components, added by
+    `qatjs add`. The front page, the catalog and the product page are rendered on the server and
+    resumed; the stores are made per app instance (`store.scoped`, provided by the frame), as
+    QX-SERVER-GLOBAL asks. `packages/toolchain/test/market.test.ts` builds it, serves it from its
+    own server entry and uses it in Chrome, from the catalog to a placed order.
+  - **What it found, each fixed with its test:**
+    - **The compiler:** `derived({ … })`, `watch({ … })` and `invariant({ … })` of an object
+      literal were written as an arrow whose body is a block — no value with one property, a
+      program that does not parse with two, reported as "not supported in .qx files" at 1:1.
+    - **The compiler:** a write to a store's field in a handler written beside the JSX
+      (`const open = () => (cart.open = true)`) assigned the store's own read-only field — a
+      TypeError — where the same line inside the JSX wrote the value. A write through an imported
+      name, or through a constant a call gave (`const { cart } = useStores()`), goes to its value
+      wherever it is written. **Reads are as they were** (D307: a closure beside the JSX reads the
+      signal, `cart.coupon()`): making them values too changed five qat/ui components' output
+      against their `.tsx`, and is the owner's to decide.
+    - **The compiler:** `ref(x)` of a plain name that may hold a signal (`query()`, an import) is
+      the signal itself; it was an error, and inside JSX there was no way to pass one.
+    - **`@qatjs/load`:** a keyed load resumed while its value was still streaming spent its
+      resumed run on its *next* key: the catalog's second page fetched nothing and showed none.
+    - **`@qatjs/resume`:** a branch of an element, a string and a component
+      (`<span/> <Badge/>`) made the component's element again and threw NotFoundError: the string
+      is made after the component, so the element behind the text that waits is claimed across
+      it (+31 B, raised for the fix).
+    - **The server router:** a load that failed into its catch page answered 500 whatever the
+      error; it answers with the error's own status when it has one (a missing product: 404).
+    - **qat/ui:** Checkbox, RadioGroup and Slider use `.ui-field-label`, which only the input
+      family's stylesheet defined: added alone they had an unstyled label and failed
+      `qatjs check`. The rule is the core's.
+    - **`@qatjs/form`:** a `pattern` the browser cannot compile (it uses the `v` flag) is ignored
+      by it — the field is valid whatever is typed. In dev it is said, with the field's name.
+  - **Seen, not changed:**
+    - `{if (routes.pending)}` is always true (a signal not called, a router is not a store):
+      nothing says so.
+    - a server build ships the whole core to every route (+4.2 kB on the shop's pages): compress
+      says so in its report.
+    - the server answers 200 for a path of a client-rendered `*` route.
+- **D329 (2026-11-13) — A function beside the JSX reads as one inside it (the owner's decision; D307's "a closure as written" is replaced).**
+  - **The rule.** In a function written in a component's body, a name that may be a signal or a
+    store — imported, or a constant a call gave (`const { cart } = useStores()`,
+    `const q = query('q', '')`) — is read as its value (`u(x)`), as inside the JSX; `x.set(v)`,
+    `x.update(fn)`, a call `x()` and `ref(x)` are the signal. A plain `let` there is a variable,
+    read as it is (so qat/ui's `.qx` and `.tsx` still compile alike: no component's output moved).
+    Code that setup runs directly reads an import as written, as before.
+  - **Why.** examples/market: a handler moved out of the JSX changed its meaning — `cart.open =
+    true` threw, `cart.coupon?.label` read a signal's property, `set(sort, v)` passed a signal
+    where the JSX passed a value. D328 fixed the writes; this is the reads.
+  - **What it changed in the repo:** one line of examples/shop (`cart.items().map` in a handler →
+    `cart.items.map`) and four of examples/market; `qatjs check` named each (TS2349: the type
+    shadow follows the compiler). No other example read an import in a function beside the JSX.
+  - **For an app:** a store's field or an imported signal called in a named handler
+    (`cart.items()`, `count()`) is still right for a signal (`count()` is a call on it) and wrong
+    for a store's field, which is now its value: `qatjs check` reports it.
+- **D330 (2026-11-13) — One place where a request is read: `@qatjs/server/node`'s `pathOf`, `fileUnder`, `hidden`, `localOrigin`, `bodyOf`.**
+  - **Why.** The static server, `listen`, `qatjs dev`, `qatjs preview` and the live/vault endpoints
+    each decoded a URL, turned it into a file, read a body and set CORS in their own way, and each
+    copy had its own hole (D325, D327): `//server/x`, `..%2F..%2F`, a malformed %-escape that ended
+    the server, `.env` served, a body without a limit, `access-control-allow-origin: *`. A lint rule
+    caught one shape of it.
+  - **What.** `packages/server/src/safe.ts`: the path a URL names (never a throw), the file it may
+    be under a folder (null outside, on POSIX and Windows), a dot path, the origin a development
+    answer may go to, a body within a limit (10 MiB). The static server and `listen` use them;
+    the toolchain's `paths.js` re-exports `inside` and `fileOfURL` from there (one implementation),
+    and `dev.js`, `preview.js` and `live-server.js` read a request through them. The live and vault
+    endpoints' bodies have the limit now too (a third copy had none), and `qatjs preview` answers a
+    request it cannot handle with its status or a 500 instead of ending.
+  - **Also:** the static server never serves a dot file of the folder it serves.
+- **D331 (2026-11-13) — One route matcher, written plainly, for the browser's router and the server's.**
+  - `packages/router/src/match.ts`: `flatten(table)` and `matchPath(routes, star, pathname)`. Both
+    routers had the same forty lines, written for their size, and D325's two matching fixes were
+    made in each. They import the one now.
+  - **Size** (owner: write it plainly and leave the bytes to the minifier, a little growth is
+    accepted): `@qatjs/router` 2909 → 2940 B, recorded under `raised` in frozen.json with its reason.
+  - **Not rewritten:** the rest of the router (navigation, the commit's focus and scroll, the keep
+    cache, link handling) is as it was. Its four defects were fixed in D325 and are held by tests
+    and by two apps (tasks-app, market); rewriting 300 working lines for their style alone would
+    risk more than it gives. The rule from here: a line that needs a comment to say what it does is
+    written out when it is next touched.
+- **D332 (2026-11-13) — What throws does not break what follows: the failure paths of each package, probed.**
+  - **Method.** For the core, load, form, store and the router: what happens when something throws,
+    is removed, is cancelled or comes back — a cleanup, a branch, a dynamic value, a list's source
+    and key, an effect, a mount hook, a boundary's retry, a kept branch, a computed, a batch; a
+    load that throws, is disposed or reloaded while pending, a key that changes back and forth; a
+    form's handler, a field mounted again, a reset while submitting; a storage that refuses a
+    write, an action that throws; a page module that does not import, a guard, a load or a setup
+    that throws, a router disposed mid-navigation. Thirty cases; twenty-eight held.
+  - **Fixed in the core (each with its test):**
+    - **A cleanup that throws** skipped every cleanup registered before it and reached the write
+      that disposed it — `n.set(1)` threw because a branch's `onCleanup` did. Each cleanup runs
+      on its own; one that throws is reported (`onError`, the nearest `{try}`).
+    - **A derived that threw was never computed again for its readers.** `derived(JSON.parse(text))`
+      with text that does not parse, then text that does: what showed it stayed as it was. A
+      reader is linked to a computed also when reading it throws, and a computed that threw (it
+      holds itself as its value) passes a change of what it read on to its readers.
+  - **Size:** the core 4129 → 4163 B, the qat package 6482 → 6514 B, raised for the two fixes and
+    listed under `raised`; `@qatjs/core/events` over the core 400 → 401 B (its file unchanged).
+  - **Seen, left:** a page whose setup throws leaves the old page under the new URL (the error is
+    reported; `{try}` in a layout is the remedy); `mutate`'s rollback after a later `mutate` puts
+    back the older value (`@qatjs/load/optimistic` is the tool for concurrent drafts).
+- **D333 (2026-11-13) — Resume is tested in a real browser over generated shapes; a build that resumes makes its content in document order.**
+  - **The test** (`packages/toolchain/test/resume-shapes.test.ts`). Eight parts a template is made
+    of — an element, a text, a space, a dynamic value, a component, a branch, a branch with an
+    else, a list — in every pair and triple, in four places (an element's children, a branch, a
+    component's children, a list's row): 2,064 shapes, written into an app whose pages are rendered
+    on the server, built by `qatjs compress`, served by its own entry and resumed in Chrome. Each
+    shape's text and elements are checked after resume and after a state changes, and nothing may
+    be logged as an error. happy-dom, where the resume tests ran, does not throw where Chrome
+    does: D328's `NotFoundError` could not be reproduced there.
+  - **What it found.** As first run, every shape in a branch or among a component's children that
+    held a text or a value beside an element, a component or a block was wrong after resume:
+    pieces out of order, an element lost (`{if (n)}txt<b>e</b><b>e</b>{/if}` showed one `<b>`).
+    One cause: of several pieces of content, a string and a value were made when the array was
+    flattened — after the elements, components and blocks around them — and the browser claims
+    the server's nodes in the order it makes its own.
+  - **The fix is the compiler's.** In a build that resumes, each string and value among several
+    pieces of content is written `toNodes(…)` (exported from `@qatjs/core/dynamic`): made in its
+    place. The server's build is compiled the same way, so both sides agree. Other builds are as
+    they were.
+  - **D328's patch in `@qatjs/resume` is removed** (claiming an element across a text that
+    waits): it handled one of these shapes, and with the order right it is not needed. The resume
+    package is back at 2,488 B and its raise is taken out of frozen.json. The qat package is
+    6,514 → 6,517 B for the export.
+- **D334 (2026-11-16) — The small defects left, and the resume test over a boundary, a Portal, a slot, a `<Head>` and islands.**
+  - **Fixed, each with its test:**
+    - `load.mutate`: a commit that fails put back what was there before it, erasing a later update;
+      it puts back only what it showed.
+    - A path that is no route's answered 200 when its `*` route is rendered in the browser: 404,
+      with the page (`missing()` in `@qatjs/router/server`).
+    - `{if (routes.pending)}` — a signal not called, always true — was TS2774 at a place the type
+      shadow had no mapping for (the typed unwrap after the block's own `if (`), so it was reported
+      nowhere. The unwrap's place is marked; any diagnostic that begins there is reported.
+    - A page whose setup throws: the page before it stayed on the screen, dead, under the new
+      URL. The navigation goes to the nearest catch page, as for a load that fails; with none,
+      nothing is shown and the error is reported (router 2940 → 2996 B).
+    - **A Portal in a page that resumes** (found by the test below): the server renders nothing
+      for it, and in the browser its markers and elements were claimed from the next server nodes
+      there were — its neighbours' — so its content stayed among them and the blocks beside it
+      lost theirs. A build that resumes imports `<Portal>` from `@qatjs/resume`, which makes its
+      content without claiming (resume 2488 → 2535 B).
+  - **The resume test** now has 2,700 shapes on server-rendered pages and 400 more on pages
+    rendered as islands: an error boundary and a Portal among the parts, a component's named slot
+    among the places, a `<Head>` on every page (the title follows the state).
+  - **Kept as it is, with its reason:**
+    - Code that a component's setup runs directly reads an import as written
+      (`session.user()`): there a value would be a snapshot, taken once — QX-SNAPSHOT is the
+      warning for exactly that — and a call says it is read now. The type checker names a field
+      used without its call.
+    - A build that resumes ships nearly the whole core to each route (the shop: +4.2 kB a page):
+      `@qatjs/resume` stands in for the DOM renderer and so keeps every unit of it. Trimming it
+      needs the server's markup known at build time; not attempted.
+- **D335 (2026-11-16) — Failure paths of the server, the relay, federation and qat/ui; the router written out; what was read.**
+  - **Probed and held:** the server's render — a component or a child that throws (500; inside
+    `{try}`, its catch), a load that rejects, throws at once or never settles (the page, with its
+    error; the timeout), a value that cannot be serialized (500), `</script>` in data and markup
+    in text (escaped), an effect, a mount hook and a derived that throw.
+  - **Fixed, each with its test:**
+    - `@qatjs/sync-server`: one peer whose socket could not be written to left the peers after
+      it without the operation. It is closed; the others get what was said.
+    - `@qatjs/federate`: a remote that did not answer kept the shell from starting, and one that
+      answered with what is not a manifest ended its boot. Unavailable after 5 s (`timeout`), and
+      for no `exposes` (1939 → 1988 B).
+    - `@qatjs/server/federate`: a remote's server entry was fetched without a limit and imported
+      whatever came back, an error page too. Ten seconds, and only an `ok` answer.
+    - `qatjs compress --pwa`: the worker kept a load's response the server marked `no-store`.
+      It does not; docs/compress.md says to delete `qat-data` on sign-out (the cache is the
+      profile's, not a user's).
+    - qat/ui `toast()`: a toast pushed out of the three that show stayed in the list and came
+      back once the newer ones had gone, with its whole time again. It is dropped, unless it
+      still waits for its update.
+  - **The router**, the owner's decision: its history, the focus after a page and its link
+    handlers are written out — `FIRST`, `PUSH`, `REPLACE` for the modes, a click and a hover each
+    its own handler, `shown()` for what follows a page (2996 → 3023 B).
+  - **Read in this pass:** `@qatjs/server/federate`, the worker `qatjs compress --pwa` writes,
+    `secure.js` (SRI, CSP), qat/ui's toast. **Not read:** `migrate*.js` (3,300 lines), the rest of
+    `compress.js` and the bundle plan, the devtools and its panel, the language tools, the
+    compiler's passes line by line, the other qat/ui components, the vault's cryptography.
+  - **The packages (a proposal, nothing moved).** Thirty-six in one repository, one version:
+    - *the framework* — core, compiler, router, load, store, form, head, toolchain, create-qatjs:
+      what 1.0 promises;
+    - *rendering on a server* — server, resume: with the framework, experimental until an app
+      of the owner's runs on it;
+    - *its own repository each, released on its own* — vault with sync-server and sync-yjs
+      (cryptography and a relay: their audit and their pace); the bridges and federate (they
+      follow React's, Vue's and Angular's releases); ui (a design system: copied in, versioned by
+      its components); devtools with its panel, the editor, lint and format plugins;
+    - *adapters, kept small or dropped* — tanstack-query, report-sentry, report-otel, vitals,
+      policy, stack.
+    Splitting costs the one-version rule (`fixed` in .changeset) and the layer lint across
+    repositories; it buys a 1.0 that nine packages can keep. The owner decides.
+
+- **D336 (2026-11-16) — The record is split: `DECISIONS.md` is the index, `decisions/` holds the
+  entries, one file per phase.** One file had grown to 608 kB and 7,900 lines: no editor's search
+  was quick in it, no agent could read it whole, and a diff of it was unreadable on the web.
+  - **By phase, not by a topic assigned afterwards.** A split by topic was tried first, by the words
+    of each title: it put "Async setup is a runtime error" under sync and "Core ≤ 4.15 kB" under the
+    vault. An entry's topic is a judgement, and half of the entries (a phase's close, an owner's
+    review) cover several. A phase is a topic already — the runtime, the compiler, the server,
+    qat/ui — and which phase an entry was made in is a fact. So: fourteen files, `01-runtime` to
+    `14-verification-reviews`, each the entries of its phase as they were written, in their order.
+  - **Nothing was rewritten.** The 379 entries (345 `D`, Phase 1's 24, the fix prompt's ten) are in
+    the files byte for byte, under the headings they had; the phases after 8, which had no heading of
+    their own, got one.
+  - **`DECISIONS.md` stays the name everything cites.** "DECISIONS.md D171" in a doc, a comment or a
+    test name means: find D171 in the index, read it in the file the index names. No citation was
+    changed.
+  - **A new decision** takes the next number, goes at the end of the last file (a new file when a
+    phase opens) and gets its line in the index. HANDOFF.md and CONTRIBUTING.md say so.

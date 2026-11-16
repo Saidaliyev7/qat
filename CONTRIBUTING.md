@@ -70,8 +70,8 @@ These come from the project's working rules (CLAUDE.md §13) and apply to every 
 Who decides, and how that changes: [GOVERNANCE.md](./GOVERNANCE.md). A large change (a new package,
 the public API, the language, a budget, anything breaking) starts as an RFC: [rfcs/](./rfcs/README.md).
 
-[DECISIONS.md](./DECISIONS.md) holds every open point of the spec and how it was resolved, newest
-last, grouped by date and phase: *decision — reason*, with a number (`D145`, …) and its source (the
+[DECISIONS.md](./DECISIONS.md) indexes every open point of the spec and how it was resolved; the
+entries are in [decisions/](./decisions/), one file per phase, newest last: *decision — reason*, with a number (`D145`, …) and its source (the
 spec section, or the project owner). A pull request that makes such a choice adds its entry, or
 proposes it in the description as a draft for a maintainer to add. A decision that changes a
 budget, the public API or runtime semantics needs a maintainer's approval, and a semantic change
