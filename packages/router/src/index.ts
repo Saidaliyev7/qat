@@ -374,7 +374,10 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   }
   const hovered = (e: MouseEvent) => {
     const a = linkOf(e)
-    if (a) prefetch(a.href)
+    // (not the page being shown: its link is under the pointer still when the click that led here
+    // is done, and the browser says `mouseover` again once the view transition ends — the page's
+    // loads ran a second time, for nothing)
+    if (a && a.href != location.href) prefetch(a.href)
   }
   const clicked = (e: MouseEvent) => {
     const a = linkOf(e)

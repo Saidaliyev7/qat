@@ -295,6 +295,18 @@ describe('router', () => {
     await settle()
     expect([app(), load.mock.calls.length]).toEqual(['v', 1])
   })
+  it('a hover over the link to the page being shown prefetches nothing: its load is not run again', async () => {
+    const load = vi.fn(async () => 'v')
+    start(router({ '/': page(text('<p>home</p>')), '/p': page(() => () => el('<p><a href="/p">here</a></p>'), { load }) }))
+    await settle()
+    navigate('/p')
+    await settle()
+    expect(load).toHaveBeenCalledTimes(1)
+    // (what the browser does after a view transition, the pointer still where the click was)
+    document.querySelector('a')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    await wait(5)
+    expect(load).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('focus on route change', () => {

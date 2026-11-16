@@ -4,7 +4,7 @@
     "qat core (entry every component loads)": 4163,
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6517,
     "@qatjs/head": 397,
-    "@qatjs/router": 3023,
+    "@qatjs/router": 3030,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2535,
     "@qatjs/resume + /later (prioritized resume, islands)": 3081,
     "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3074,
@@ -127,6 +127,13 @@
       "from": 2996,
       "to": 3023,
       "reason": "its history, focus and link handling written out plainly (the owner's decision, D335)",
+      "date": "2026-11-16"
+    },
+    {
+      "name": "@qatjs/router",
+      "from": 3023,
+      "to": 3030,
+      "reason": "a hover over the link to the page being shown prefetches nothing (the browser repeats mouseover after a view transition: the page's loads ran twice)",
       "date": "2026-11-16"
     }
   ]
