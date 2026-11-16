@@ -247,9 +247,9 @@ function injectTags(/** @type {string} */ html, /** @type {any} */ tags) {
   for (const t of tags) {
     const where = t.injectTo ?? 'head-prepend'
     const s = render(t)
-    if (where === 'head') html = html.replace('</head>', s + '</head>')
+    if (where === 'head') html = html.replace('</head>', () => s + '</head>')
     else if (where === 'head-prepend') html = html.replace(/<head[^>]*>/, (/** @type {any} */ m) => m + s)
-    else if (where === 'body') html = html.replace('</body>', s + '</body>')
+    else if (where === 'body') html = html.replace('</body>', () => s + '</body>')
     else html = html.replace(/<body[^>]*>/, (/** @type {any} */ m) => m + s)
   }
   return html

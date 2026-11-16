@@ -24,7 +24,8 @@ export function runtimeEnv(names, source) {
 
 /** a page with its `#qat-env` filled (the empty element the build wrote; a filled one is kept) */
 export const fillEnv = (/** @type {string} */ html, /** @type {Record<string, string>} */ values) =>
-  Object.keys(values).length ? html.replace(EMPTY, `<script type="application/json" id="qat-env">${JSON.stringify(values).replace(/</g, '\\u003c')}</script>`) : html
+  // (a function: a value with `$&` in it is the value, not a replacement pattern)
+  Object.keys(values).length ? html.replace(EMPTY, () => `<script type="application/json" id="qat-env">${JSON.stringify(values).replace(/</g, '\\u003c')}</script>`) : html
 
 /**
  * Set the server's `import.meta.env` (`globalThis.__qat_env`: the build's values and the runtime

@@ -589,13 +589,18 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         const p = a.params[0].name
         // x = <body with the parameter as x>
         const body = withShadow(new Set(), () => emit(a.body))
+        // (the parameter's name as a property, a key or in a string — `(x) => x.filter((i) => i.x !== id)` —
+        // is not the parameter: there the function is kept and called with the value)
+        if (new RegExp(`[.'"\`]\\s*${p}\\b|\\b${p}\\s*:`).test(body)) return `(${v} = (${emit(a)})(${v}))`
         return `(${v} = ${body.replace(new RegExp(`\\b${p}\\b`, 'g'), v)})`
       }
       return `(${v} = ${a ? emit(a) : 'undefined'})`
     }
     if (n.type === 'Identifier' && setters.has(n.name) && !shadowed(n.name) && !(par?.type === 'CallExpression' && par.callee === n) && isRead(n, par)) {
       const v = nm(setters.get(n.name))
-      return C() ? `((value) => ${v}.set(value))` : `((value) => (${v} = value))`
+      // (a parameter of the state's own name is the state no more: `(value) => (value = value)` set nothing)
+      const p = v === 'value' ? 'next' : 'value'
+      return C() ? `((${p}) => ${v}.set(${p}))` : `((${p}) => (${v} = ${p}))`
     }
     // a component's result computed from state (`return article.match({ some: (a) => <X/> })`,
     // `return children(value)`): a function, so it re-runs when what it reads changes
@@ -665,6 +670,10 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
           }
           return out
         }
+        // (the statements before it first: its hooks are declared there — emitted after the rest,
+        // a `setOpen(…)` below the early return was not known for a setter yet, and stayed a call
+        // of a function that no longer exists)
+        const head = range(0, early)
         earlyDepth++
         let tail
         try {
@@ -673,7 +682,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
           earlyDepth--
         }
         const indent = /\n([ \t]*)$/.exec(source.slice(0, stmts[early].start))?.[1] ?? '  '
-        text = '{' + range(0, early) + `\n${indent}return () => {` + tail.replace(/\n/g, '\n  ') + `\n${indent}}` + source.slice(stmts[stmts.length - 1].end, n.end)
+        text = '{' + head + `\n${indent}return () => {` + tail.replace(/\n/g, '\n  ') + `\n${indent}}` + source.slice(stmts[stmts.length - 1].end, n.end)
       }
       /** @type {any} */ const mine = provides.splice(mark)
       if (!mine.length) return text
@@ -836,8 +845,12 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   function fragment(/** @type {any} */ n) {
     count('fragment', true, n.start)
     /** @type {any} */ const par = parents[parents.length - 1]
-    const inner = n.children.map((/** @type {any} */ c) => withParent(n, () => emit(c))).join('')
     const atRoot = !par || par.type === 'ReturnStatement' || par.type === 'ArrowFunctionExpression' || par.type === 'ParenthesizedExpression'
+    // (.qx: several roots, each apart from the next — two that touch are QX-ADJACENT-ROOTS — and in
+    // parentheses where the fragment was a `return`'s or an arrow's own: a root on the next line is
+    // another statement)
+    const inner = n.children.map((/** @type {any} */ c, /** @type {number} */ i) => withParent(n, () => emit(c)) + (atRoot && !T && c.type !== 'JSXText' && n.children[i + 1] && n.children[i + 1].type !== 'JSXText' ? '\n' : '')).join('')
+    if (atRoot && !T && par && par.type !== 'ParenthesizedExpression' && meaningful(n.children).length > 1) return `(${inner})`
     if (atRoot && T)
       return `[\n${meaningful(n.children)
         .map((/** @type {any} */ c) => withParent(n, () => (c.type === 'JSXText' ? JSON.stringify(c.value.trim()) : c.type === 'JSXExpressionContainer' ? (container(c) ?? emit(c.expression)) : emit(c))))

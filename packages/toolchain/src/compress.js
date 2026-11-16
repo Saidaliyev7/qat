@@ -730,7 +730,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     // (each stylesheet once: one that several of these chunks import is inlined a single time)
     const once = new Map(order.map((c) => cssOf(c)).filter((x) => x?.entry).flatMap((x) => x.parts))
     const css = [...once.values()].join('\n')
-    page = page.replace(s.tag, `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`)
+    // (a function: a `$&` or a `$\`` in the stylesheet — a `content:` — is text, not a replacement
+    // pattern. As one, it put the page's own HTML into the <style>)
+    const inlined = `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`
+    page = page.replace(s.tag, () => inlined)
   }
   // (a preload of a package's file — a theme's font — points at the same hashed file its sheet does)
   for (const [tag, spec] of preloadsOf(page)) page = page.replace(tag, tag.replace(spec, urlOf(base, emitAsset(createRequire(join(root, 'package.json')).resolve(spec)))))

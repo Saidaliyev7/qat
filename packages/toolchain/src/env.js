@@ -106,7 +106,7 @@ export function envBootHTML(/** @type {string} */ html, /** @type {import('./typ
   if (withLoader) for (const m of scripts) html = html.replace(m[0], '')
   let boot = envBootstrap(env)
   if (filled) boot = boot.replace('<script type="application/json" id="qat-env">{}</script>', `<script type="application/json" id="qat-env">${envJSON(filled)}</script>`)
-  const head = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, boot + '\n</head>') : boot + html
+  const head = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => boot + '\n</head>') : boot + html
   if (!withLoader) return head
   return /<\/body>/i.test(head) ? head.replace(/<\/body>/i, loader + '\n</body>') : head + loader
 }
