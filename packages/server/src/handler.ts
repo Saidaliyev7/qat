@@ -66,7 +66,7 @@ export function createHandler(o: HandlerOptions): Handler {
     // a 'client' route: the shell, and nothing of it runs here
     // (a path that is no route's is a 404 here too: the browser's router shows its `*` page)
     if (isRouter(o.app) && (peek(o.app, url)?.mode ?? o.mode ?? 'client') === 'client') return html(o.template, missing(o.app, url) ? 404 : 200)
-    const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null
+    const res = isRouter(o.app) ? await resolve(o.app, url, request.signal, false, request) : null
     if (res?.location) return new Response(null, { status: 302, headers: { location: res.location } })
     // (a page's own mode, else the nearest layout's: a federation remote mounted with `ssr`)
     // (never 'auto' here: `qatjs compress` wrote the route's chosen mode in its place, D290)

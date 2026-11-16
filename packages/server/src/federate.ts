@@ -361,7 +361,7 @@ export function fragmentHandler(o: FragmentOptions) {
       // (none)
     }
     const app = routers.get(key) ?? routers.set(key, router({ '/': layout(() => Outlet as any, o.routes[key]) })).get(key)
-    const res: Resolution = await resolve(app, target, request.signal)
+    const res: Resolution = await resolve(app, target, request.signal, false, request)
     if (res.location) return Response.json({ $schema: FRAGMENT, version: 1, redirect: res.location }, { status: 409 })
     const ctx: Context = context(target, request)
     ;(ctx as any).shellEnv = env

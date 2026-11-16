@@ -131,6 +131,9 @@ export default function Shell() {
   viewport, modules and loads on hover. `page(…, { prefetch: false })` opts a route out. A route
   under a `guard()` is not prefetched on hover (neither modules nor loads: the guard has not
   decided yet); its modules still preload when a link to it is in view.
+- `guard(check, target, { redirect })` calls `check(to)` (sync or async) before the route's loads:
+  `to.path`, `to.params`, `to.url` — and on a server-rendered route `to.request`, the request
+  being answered ([server.md](./server.md#guards-on-the-server)). False redirects.
 
 ## Speculative navigation
 

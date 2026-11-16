@@ -521,6 +521,29 @@
         "note": "Removes the call from a store's field in a function beside the JSX, where the store's module makes it with a store({ … }) literal that names the field under state or derived. A call on a store that was injected (a constant a call gave) is listed for review."
       },
       "decision": "D329"
+    },
+    {
+      "id": "guard-request",
+      "from": "0.9.0-rc.2",
+      "to": "1.0.0-rc.1",
+      "kind": "addition",
+      "packages": [
+        "@qatjs/router",
+        "@qatjs/server"
+      ],
+      "surface": "@qatjs/router: a guard's check is given where the navigation goes; on the server, a guard and a route load are given the request",
+      "changed": "guard(check, …) calls check(to): to.path, to.params, to.url — and on a server-rendered route to.request, the request being answered. A route's load is given request there too. Neither could see the request: a guard that needs to know who is signed in said no on the server, and a signed-in visitor was redirected to the login page by every server-rendered guarded route (D340).",
+      "adapt": "Nothing to adapt: a check that takes no argument works as before. To render a guarded route on the server, read the session's cookie from request.headers there and from document.cookie in the browser.",
+      "codemod": {
+        "id": "1.0/guard-request",
+        "status": "report"
+      },
+      "decision": "D340",
+      "exports": [
+        "@qatjs/router#Def",
+        "@qatjs/router#LoadArgs",
+        "@qatjs/router#guard"
+      ]
     }
   ]
 }

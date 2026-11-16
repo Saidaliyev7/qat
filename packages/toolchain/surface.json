@@ -591,6 +591,7 @@
   ],
   "@qatjs/router": [
    "Def",
+   "GuardArgs",
    "LoadArgs",
    "PageOptions",
    "PathParams",

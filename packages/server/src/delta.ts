@@ -84,7 +84,7 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
   const opts: any = peek(app, url)
   const mode = opts?.mode ?? o.mode ?? 'client'
   if (mode === 'client' || opts?.speculate || opts?.keep) return none()
-  const res = await resolve(app, url, request.signal)
+  const res = await resolve(app, url, request.signal, false, request)
   if (res.status !== 200 || res.location) return none()
   await Promise.allSettled(res.data)
   const from = request.headers.get('x-qat-from')

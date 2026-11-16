@@ -10,7 +10,7 @@
  * level), so the browser can resume them.
  */
 import { type Signal, component, computed, dynamic, provide, signal, untrack } from '@qatjs/core'
-import type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table } from './index'
+import type { Def, GuardArgs, LoadArgs, PageOptions, PathParams, Route, Router, Table } from './index'
 import { type Compiled, flatten, matchPath } from './match'
 
 export type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table }
@@ -20,7 +20,7 @@ type Loader = () => unknown
 
 export const page = (c: Loader, o: PageOptions = {}): Def => ({ _c: c as any, _o: o })
 export const layout = (c: Loader, children: Table | (() => Promise<{ default: Table }>), o: PageOptions = {}): Def => ({ _c: c as any, _o: o, _k: children })
-export const guard = (check: () => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
+export const guard = (check: (to: GuardArgs) => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
 
 const TO = Symbol.for('qat.redirect')
 const NOT_FOUND = { [Symbol.for('qat.notFound')]: true }
@@ -137,9 +137,10 @@ function match(r: ServerRouter, url: URL): [Compiled | undefined, Record<string,
 /**
  * Resolve `url` against the router `routes` (the default export of routes.js): guards, then the
  * chain's loads (in parallel) and modules. `throw redirect()` → 302, `notFound()` → the `'*'`
- * route with 404, a failed load → the nearest `catch` page with 500.
+ * route with 404, a failed load → the nearest `catch` page with 500. `request`, the request being
+ * answered, is given to the guards and the loads (`{ request }`): a session's cookie is read from it.
  */
-export async function resolve(routes: Router, url: URL, signal: AbortSignal = new AbortController().signal, missing = false): Promise<Resolution> {
+export async function resolve(routes: Router, url: URL, signal: AbortSignal = new AbortController().signal, missing = false, request?: Request): Promise<Resolution> {
   const r = routes as ServerRouter
   const [m, p, star] = missing ? [match(r, url)[2], {}, undefined] : match(r, url)
   const to: Route = { path: m?._path ?? '', params: p, url }
@@ -152,7 +153,7 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
   const num = (l: unknown) => (l as any)?.qn as number | string | undefined
   const info = chain.map((d) => ({ n: num(d._c), load: !!d._o.load, defer: !!d._o.defer }))
   try {
-    for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
+    for (const d of chain) if (d._g && !(await d._g[0]({ ...to, request }))) throw redirect(d._g[1])
     const d = chain[last]
     if (d?._k && typeof d._k == 'function') {
       const prefix = m!._path.slice(0, -3)
@@ -162,7 +163,7 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
       const added = flatten((d._k = mod.default as Table), prefix, chain)
       routesList.splice(routesList.indexOf(m!), 1, ...added)
       try {
-        return await resolve(routes, url, signal, missing)
+        return await resolve(routes, url, signal, missing, request)
       } finally {
         // (a stand-in for this request only, `{ default, once: true }`: a federation remote that
         // could not be loaded is tried again on the next request. Only its own entries are put
@@ -172,14 +173,14 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
       }
     }
     const mods = Promise.all(chain.map((d) => modOf(d._c as Loader)))
-    chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))()))
+    chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1], request }))()))
     data.forEach((x, i) => x.then((v) => (settled[i] = [v]), (e) => (settled[i] = [undefined, e])))
     comps = await mods
     const values = await Promise.all(data.map((x, i) => (chain[i]._o.defer ? { loading: true } : x)))
     return { status, route: to, chain, info, levels: chain.map((d, i) => ({ def: d, comp: comps![i], data: values[i], n: num(d._c) })), data, settled }
   } catch (e: any) {
     if (e?.[TO]) return { status: 302, location: new URL(e[TO], url).href, route: to, chain, info, levels: [], data, settled }
-    if (star && m != star && e == NOT_FOUND) return resolve(routes, url, signal, true)
+    if (star && m != star && e == NOT_FOUND) return resolve(routes, url, signal, true, request)
     let k = chain.length
     while (k-- && !chain[k]._o.catch);
     const loader = k < 0 ? r._o.catch : chain[k]._o.catch

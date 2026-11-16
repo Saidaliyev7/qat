@@ -32,6 +32,26 @@ describe('the server router', () => {
     expect(await statusOf('/p/9')).toBe(404)
     expect(await statusOf('/p/x')).toBe(500)
   })
+  it('a guard and a load are given the request: who is signed in is in its cookies', async () => {
+    const { guard } = await import('@qatjs/router/server')
+    const seen: unknown[] = []
+    const signedIn = ({ request, params, path }: any) => (seen.push([path, params.id]), /(^|; )in=1/.test(request?.headers.get('cookie') ?? ''))
+    const shop = router({
+      '/orders/:id': guard(signedIn, route(() => C, { load: ({ request }) => request?.headers.get('x-user') }), { redirect: '/login' }),
+      '/login': route(() => C),
+    })
+    const ask = (headers: Record<string, string>) => {
+      const request = new Request('http://h/orders/7', { headers })
+      return resolve(shop, new URL(request.url), request.signal, false, request)
+    }
+    const out = await ask({})
+    expect([out.status, out.location]).toEqual([302, 'http://h/login'])
+    const page = await ask({ cookie: 'theme=dark; in=1', 'x-user': 'ada' })
+    expect([page.status, page.levels[0].data]).toEqual([200, 'ada'])
+    expect(seen).toEqual([['/orders/:id', '7'], ['/orders/:id', '7']])
+    // (rendered for a file, not a request — a static build: no request, the guard says no)
+    expect((await resolve(shop, new URL('http://h/orders/7'))).status).toBe(302)
+  })
   it('a path that is no route’s is missing: the * route’s, or none at all', async () => {
     const { missing } = await import('@qatjs/router/server')
     const at = (p: string) => missing(app, new URL('http://h' + p))

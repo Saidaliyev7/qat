@@ -295,6 +295,18 @@ describe('router', () => {
     await settle()
     expect([app(), load.mock.calls.length]).toEqual(['v', 1])
   })
+  it('a guard is asked about where the navigation goes: the pattern, the params, the url (no request in the browser)', async () => {
+    const seen: unknown[] = []
+    start(router({ '/': page(text('<p>home</p>')), '/orders/:id': guard((to) => (seen.push([to.path, to.params.id, to.url.search, to.request]), to.params.id != '0'), page(text('<p>order</p>')), { redirect: '/' }) }))
+    await settle()
+    await navigate('/orders/7?x=1')
+    await settle()
+    expect(app()).toBe('order')
+    await navigate('/orders/0')
+    await settle()
+    expect(app()).toBe('home')
+    expect(seen).toEqual([['/orders/:id', '7', '?x=1', undefined], ['/orders/:id', '0', '', undefined]])
+  })
   it('a hover over the link to the page being shown prefetches nothing: its load is not run again', async () => {
     const load = vi.fn(async () => 'v')
     start(router({ '/': page(text('<p>home</p>')), '/p': page(() => () => el('<p><a href="/p">here</a></p>'), { load }) }))

@@ -33,6 +33,12 @@ export interface LoadArgs {
   signal: AbortSignal
   /** the data of the enclosing layout (awaiting it makes this load sequential) */
   parent: () => Promise<unknown>
+  /** on the server: the request being answered (its cookies, its headers). Not there in the browser */
+  request?: Request
+}
+/** what a guard is asked about: where the navigation goes — and, on the server, the request being answered */
+export interface GuardArgs extends Route {
+  request?: Request
 }
 export interface PageOptions {
   load?: (args: LoadArgs) => unknown
@@ -91,7 +97,7 @@ export interface Def {
   _c: Loader
   _o: PageOptions
   _k?: Table | (() => Promise<{ default: Table }>)
-  _g?: [() => unknown, string]
+  _g?: [(to: GuardArgs) => unknown, string]
 }
 export type Table = Record<string, Def>
 /** a rendered level: stable across navigations for layouts */
@@ -107,8 +113,16 @@ interface Level {
 export const page = (c: Loader, o: PageOptions = {}): Def => ({ _c: c, _o: o })
 /** children: a table, or a module whose default export is one (loaded on the first visit below this route's prefix, `'/admin/**'`) */
 export const layout = (c: Loader, children: Table | (() => Promise<{ default: Table }>), o: PageOptions = {}): Def => ({ _c: c, _o: o, _k: children })
-/** `check()` (sync or async) false → redirect */
-export const guard = (check: () => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
+/**
+ * `check(to)` (sync or async) false → redirect. `to` is where the navigation goes: `path`,
+ * `params`, `url` — and on a server-rendered route `request`, the request being answered: who is
+ * signed in is in its cookies there, as it is in `document.cookie` in the browser.
+ *
+ * @example
+ * const signedIn = ({ request }) => /(^|; )in=1/.test(request ? (request.headers.get('cookie') ?? '') : document.cookie)
+ * '/orders': guard(signedIn, page('./pages/orders.qx', { mode: 'server' }), { redirect: '/login' })
+ */
+export const guard = (check: (to: GuardArgs) => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
 
 const TO = Symbol()
 /**
@@ -231,7 +245,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     try {
       // (the layouts around the page that threw are the ones shown: their components are theirs)
       if (thrown) throw ((comps = prev.map((l) => l._c)), thrown[0])
-      for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
+      for (const d of chain) if (d._g && !(await d._g[0](to))) throw redirect(d._g[1])
       // lazy children: the table goes in place of this route, under its prefix
       const d = chain[last]
       if (d?._k?.call) {
