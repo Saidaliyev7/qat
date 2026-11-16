@@ -169,10 +169,14 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
 
   /**
    * The `dom` renderer used directly: `dom.setStyle(…)` is its method's unit, and the renderer as
-   * a value (`{ ...dom, … }`, an argument) is every unit a method of it belongs to — what could be
+   * a value (an argument, `dom[name]`) is every unit a method of it belongs to — what could be
    * called through it. Not the whole core, as it once was: no method of the renderer reaches
-   * `{for}`'s reconciliation, a transition or a boundary, and a build that resumes (its claim
-   * renderer is made from `dom`) kept all of them for every app. (`method`: the member's name.)
+   * `{for}`'s reconciliation, a transition or a boundary. A renderer made from it,
+   * `{ ...dom, text(v) { … } }`, is no use of a unit at all: a method a flag removed is not in the
+   * copy either, and what calls it is the unit that flag belongs to — there when the app uses it.
+   * (`@qatjs/resume`'s claim renderer is made so: a build that resumes kept the whole core for
+   * every app, and told a federation shell it used every delegated event.) (`method`: the
+   * member's name.)
    */
   function renderer(/** @type {any} */ node, /** @type {string} */ method) {
     /** @type {Record<string, string> | undefined} method → unit, from the runtime's own catalogue */
@@ -242,6 +246,8 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
     for (const u of unitsOf(cat, '@qatjs/core', name)) add(u, node, cat.units[u].syntax)
   }
 
+  /** the `dom` of a `{ ...dom }` */
+  const copied = new Set()
   // every reference to an imported runtime binding
   const walk = (/** @type {any} */ n, /** @type {any} */ parent, /** @type {string} */ key) => {
     if (!n || typeof n !== 'object') return
@@ -251,7 +257,9 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
     }
     if (n.type === 'ImportDeclaration' || (n.type === 'ExportNamedDeclaration' && n.source) || n.type === 'ExportAllDeclaration') return
     if (n.type === 'ImportExpression' && isQat(n.source?.value)) all(n, `import('${n.source.value}')`)
-    if (n.type === 'Identifier' && bound.has(n.name)) {
+    // (`{ ...dom, … }`: a renderer made from the DOM renderer, see renderer())
+    if (n.type === 'ObjectExpression') for (const p of n.properties) if (p.type === 'SpreadElement' && p.argument.type === 'Identifier' && bound.get(p.argument.name)?.name === 'dom' && bound.get(p.argument.name)?.spec === '@qatjs/core') copied.add(p.argument)
+    if (n.type === 'Identifier' && bound.has(n.name) && !copied.has(n)) {
       const skip = (parent?.type === 'MemberExpression' && key === 'property' && !parent.computed) || (parent?.type === 'Property' && key === 'key' && !parent.computed && !parent.shorthand) || key === 'label'
       if (!skip) {
         const b = /** @type {{ spec: string, name: string }} */ (bound.get(n.name))
