@@ -1,8 +1,8 @@
 {
   "$comment": "D188: frozen since Phase 8 (store, load, form, federate added in Phase 9a, D225); lowered by node scripts/size/frozen.mjs --update, never raised; raised only for a bug fix, by --raise with its reason (D326), listed under raised",
   "sizes": {
-    "qat core (entry every component loads)": 4163,
-    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6517,
+    "qat core (entry every component loads)": 4194,
+    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6548,
     "@qatjs/head": 397,
     "@qatjs/router": 3029,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2647,
@@ -177,6 +177,20 @@
       "to": 2645,
       "reason": "resume where the browser's value is not the server's (a cart kept in localStorage): a branch given to a component showed nothing; a node claimed from the server's other arm stayed outside its new parent, the other arm's content in it; qat/ui's Breadcrumb out of order after a delta navigation (D341)",
       "date": "2026-11-16"
+    },
+    {
+      "name": "qat core (entry every component loads)",
+      "from": 4163,
+      "to": 4194,
+      "reason": "an effect that writes what it reads is stopped in a build too (a million runs in one flush): the page froze (D345)",
+      "date": "2026-11-21"
+    },
+    {
+      "name": "qat package, all entry points (incl. qat/keep, qat/deep/collections)",
+      "from": 6517,
+      "to": 6548,
+      "reason": "the core's effect-loop stop in a build (D345)",
+      "date": "2026-11-21"
     }
   ]
 }

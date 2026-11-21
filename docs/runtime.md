@@ -4,7 +4,7 @@ The `@qatjs/core` package (the runtime; `qat` is the command) is what compiled `
 JavaScript. Every `js` example below is executed by `scripts/test/docs.test.ts`; `check(a, b)`
 there throws if `a !== b`. The `@qatjs/core/sync` example needs a relay and is not run.
 
-Entry points: `@qatjs/core` (the core: 4,163 B gzip, its frozen size) and, for code that needs them, `/deep`,
+Entry points: `@qatjs/core` (the core: 4,194 B gzip, its frozen size) and, for code that needs them, `/deep`,
 `/deep/collections`, `/boundary`, `/transition`, `/element`, `/props`, `/portal`, `/dynamic`,
 `/style`, `/keep`, `/schedule`, `/events`, `/collections/delta`, `/cold`, `/live` and `/invariant`.
 In `.qx` files you never import these: the compiler adds the imports for the syntax you use. You

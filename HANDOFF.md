@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D344): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D345): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -94,9 +94,9 @@ node scripts/ci/use-typescript.mjs 7                      # the workspace on Typ
 ```
 
 - **Build before the first test run.** Vitest keeps what it resolved on disk
-  (`node_modules/.vitest-cache`): a test run before `pnpm build` stores "@qatjs/core not found" for
+  (`node_modules/.vitest-suite-cache`, the suite's own since D345): a test run before `pnpm build` stores "@qatjs/core not found" for
   the bridges' `island.test.ts`, and they go on failing after the build ("Could not resolve
-  @qatjs/core imported by @qatjs/bridge-react"). Delete `node_modules/.vitest-cache` then.
+  @qatjs/core imported by @qatjs/bridge-react"). Delete `node_modules/.vitest-suite-cache` then.
 - `qat/ui`: `npx vitest run packages/ui`; the gallery `cd examples/ui-gallery && npx playwright test`
   (and `QAT_SERVER=preview`). The gallery copies `packages/ui/components` into its `src/ui/` on
   every server start: edit the package, never the copy. After changing a component's props or

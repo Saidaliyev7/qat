@@ -7,7 +7,7 @@ check it. Machine for every timing: an 11-core Apple Silicon laptop, Node 22 (do
 
 | What | gzip | Budget | Source |
 |---|---|---|---|
-| `@qatjs/core`, the entry every component loads | **4,163 B** | 4,163 B | `pnpm size` |
+| `@qatjs/core`, the entry every component loads | **4,194 B** | 4,194 B | `pnpm size` |
 | the whole `@qatjs/core` package, all entry points | 6.52 kB | 6.52 kB | `pnpm size` |
 | `@qatjs/router` | 3.03 kB | 3.03 kB | `pnpm size` (raised in 0.6 for error routing, hash links and the route announcement; by 38 B for four fixes, D325; by 31 B for one matcher shared with the server, D331) |
 | `@qatjs/load` · `@qatjs/store` · `@qatjs/form` · `@qatjs/head` | 1.41 kB · 588 B · 1.19 kB · 397 B | 1.5 · 1.5 · 3 kB · 400 B | `pnpm size` |

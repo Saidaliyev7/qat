@@ -312,6 +312,12 @@ What it does:
 | `const left = todos.filter(…).length` in a component's body | `derived`: React computes it at every render; a body that runs once would keep the first value |
 | `lazy(() => import('./Chart'))`, `<Suspense fallback>` | `import Chart from './Chart'`; the children (`qatjs compress` finds what to load late) |
 | `<button {...rest}>` | as written (`@qatjs/core/spread`) |
+| `strokeWidth`, `ariaLabel`, `xlinkHref`, `defaultValue` on an element | `stroke-width`, `aria-label`, `xlink:href`, `value` |
+| `useContext(Ctx)` anywhere, `const useAuth = () => useContext(Auth)` | `inject(Ctx) ?? Ctx.default`; the hook's callers read what was provided as it is (`auth.user`) |
+| `usePrevious` (a ref written in an effect, read in the render) | a signal a `watch` writes: the value before the last change |
+| `useId()`, `useImperativeHandle(ref, () => h)` (+ its `forwardRef`), `X.propTypes`, `prop-types` | an id; `expose(h)`; removed |
+| `.map((x, i) => <li key={i}>)` | `{for}` / `<For>` without a key (rows by position) |
+| hooks written in a component's file | stay there (`effect`/`watch` in a function named `use…` are the component's) |
 | `<Routes><Route path element>` | a generated `routes.js` (that component is the layout, with `<qat-outlet />`) |
 | `useParams`, `useSearchParams().get`, `useNavigate`, `<Link to>` | `params()`, `query(name, '')`, `navigate()`, `<a href>` |
 | `useQuery({ queryKey, queryFn })`, `useMutation` | `load(queryFn, { key: () => queryKey })`; an object with `mutate()` and a pending state |
@@ -320,6 +326,9 @@ What it does:
 | `className`, `htmlFor`, `onClick`, `value` + `onChange` | `class`, `for`, `onClick` (kept: Qat accepts it on elements; `onChange` on a text field becomes `on:input`), `bind:value` |
 | `{a && <B/>}`, `? :`, `.map(x => <li key>)`, `<>…</>` | `{if}` / `<If>`, `{for}` / `<For key>`, several roots |
 | `ReactDOM.createRoot(el).render(<App />)` | `render(routes, el)` |
+
+Said, not converted: `X.defaultProps` (write the defaults in the props pattern), React's
+`Children`/`cloneElement`/`createPortal`, a class component, a hook that returns a ref's value.
 
 Left for you on the sample: `NavLink`'s active class (twice), `forwardRef` (a Qat parent's `ref`
 gets what the child `expose()`s, not its element), and a styled interpolation that reads the

@@ -226,11 +226,12 @@ function flush() {
   let error: [unknown] | undefined
   for (let i = 0; i < Queue.length; i++)
     try {
-      // (dev only, 0 B in a build: an effect that writes what it reads runs without end and freezes
-      // the page — a million runs in one flush is that, said instead)
-      if ((import.meta as any).env?.DEV && i > 1e6) {
+      // (an effect that writes what it reads runs without end and freezes the page — a million runs
+      // in one flush is that, stopped and said instead; in a build too, since D345: the user's
+      // page was the one that froze. The sentence is `qatjs dev`'s; a build says it in three words)
+      if (i > 1e6) {
         Queue = []
-        error = [Error('qat: an effect keeps writing what it reads (1,000,000 runs in one flush). Read it with untrack(), or write it from a handler.')]
+        error = [Error((import.meta as any).env?.DEV ? 'qat: an effect keeps writing what it reads (1,000,000 runs in one flush). Read it with untrack(), or write it from a handler.' : 'qat: effect loop')]
         break
       }
       stale(Queue[i]) && runTop(Queue[i])

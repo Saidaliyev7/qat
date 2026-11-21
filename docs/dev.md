@@ -463,6 +463,17 @@ In the editor, each `state`, `derived` and `load` shows what updates with it, as
 each reader and its line. The hints come from the compiler's reactive graph, as in `qatjs explain`.
 They are on in `.qx`; turn them on for `.tsx` with the setting `qat.inlayHints.tsx`.
 
+In a `.qx` file the editor completes what is Qat's own, where it stands: the event after `on:`
+(the gestures among them), a modifier after `|`, a `bind:` target, a `transition:`, a block after
+`{` — a snippet that closes itself — with `{else}`, `{case}`, `{catch}` inside the block they
+belong to, the open block's closing tag after `{/`, and the app's routes in `href="…"`. Everywhere
+else the completions are TypeScript's. A block left open is reported once, by the compiler:
+TypeScript's errors over the same file are held back until it closes.
+
+`QAT_OXC_RAW=0` in the environment makes the compiler read the parser's result as JSON instead of
+from its memory (oxc's raw transfer, which reserves a large buffer per process): the same result,
+about 15 % slower to parse — for a machine where that buffer is refused or slow to get.
+
 ## For agents: `qatjs mcp`, `qatjs explain`
 
 ```sh
@@ -490,7 +501,9 @@ readers and writers across the app.
 - Claude Code: `claude mcp add qatjs -- npx qatjs mcp`
 - Cursor: in `.cursor/mcp.json`, `{ "mcpServers": { "qat": { "command": "npx", "args": ["qatjs", "mcp"] } } }`
 
-It keeps no state, reads the files as they are, and sends nothing anywhere. `qatjs migrate --ai`
+It keeps no state, reads the files as they are, and sends nothing anywhere. A tool reads the
+project it was started in: a path that leaves it is refused, one that is not there is said.
+`qatjs migrate --ai`
 uses it to put each remaining TODO to the connected agent ([migrate.md](migrate.md#what-is-left)).
 
 ## Plugins
@@ -526,6 +539,8 @@ Tailwind CSS v4 and unplugin-icons.
 `@qatjs/prettier-plugin` formats `.qx` files: the code and JSX through Prettier's own TypeScript
 printer (a `.qx` file looks like a `.tsx` file formatted with the same options), blocks indented like
 elements, `on:click|prevent`, `bind:`, `class:`, `style:`, `transition:` and `ref` kept as written,
+the text of a `<pre>` and of a `<textarea>` kept character for character (elsewhere a run of
+spaces is one, as HTML shows it),
 and the top-level `<style>` through Prettier's CSS printer (`lang="scss"` and `lang="less"` with
 theirs). Install it next to `prettier` and list it in your Prettier config (your tool's config, not
 Qat's):

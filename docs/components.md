@@ -193,6 +193,12 @@ A component's static markup is one HTML template, parsed by the browser. Four th
   ([`@qatjs/core/spread`](runtime.md#spread-onto-an-element--qatjscorespread)); an attribute
   written after the spread wins.
 
+- **Attributes are markup's names**, not React's (`QX-REACT-ATTR`, an error with the fix-it):
+  `stroke-width`, `fill-rule`, `clip-path`, `xlink:href` on SVG; `aria-label`, not `ariaLabel`;
+  `value` and `checked` for what React calls `defaultValue` and `defaultChecked`; `class` and
+  `for`. SVG's own camelCase names (`viewBox`, `gradientUnits`) and HTML's case-insensitive ones
+  (`tabIndex`, `readOnly`) are as written. `qatjs migrate` writes the real names.
+
 A component held in a state, a derived or a prop — `let View = state(List)` and `<View />` —
 follows it: the tag compiles to `<Dynamic component={View} />`.
 

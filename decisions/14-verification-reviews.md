@@ -953,3 +953,68 @@ entry is as it was written.
     yet); CI is stopped (`reports/14-d/needs-ci.md`); the timed gates and the official benchmark
     wait for the idle window.
 
+- **D345 (2026-11-21) — The second pass, on the owner's word: "everything right; where bytes are
+  needed, take them, and say how many".** The language server, the formatter, the linter and
+  `qatjs migrate` again, each driven as its user drives it. Tests: `language/test/complete.test.ts`,
+  `compiler/test/corpus/markup.test.ts`, `toolchain/test/migrate-cases.test.ts`,
+  `prettier-plugin/test/format.test.ts`.
+  - **The language server** (driven over LSP, also on half-written files: it answered every
+    state and never died).
+    - *It completed none of Qat's own syntax.* After `on:`, `|`, `bind:`, `{/` TypeScript offered
+      its thousand globals; the names the shadow TSX uses (`__qx_u`, `__qx_ret`, …) led every
+      list. `complete.ts`: events and gestures, modifiers, `bind:` targets, `transition:`, blocks
+      as snippets with `{else}`/`{case}`/`{catch}` where they belong, the closing tag of the open
+      block, the app's routes in `href`. TypeScript's list is left out where only Qat's can
+      stand, kept beside it after `{` (`{i` may be `{if}` or `{items}`), and never shows the
+      shadow's names.
+    - *A block left open drew TypeScript's errors over a program that was not the file's.* Held
+      back while a `QX-BLOCK-*` error stands.
+  - **The compiler.**
+    - *React's attribute names were markup nothing reads*: `strokeWidth="2"`, `ariaLabel`,
+      `xlinkHref`, `defaultValue` compiled as written. `QX-REACT-ATTR` now names each with its
+      fix-it (`react-names.ts`); `dangerouslySetInnerHTML` is said too. No component of the
+      repository used one.
+    - *`effect` and `watch` in a function named `use…`* are allowed (the component's, as in its
+      body): a hook written beside its component did not compile. Elsewhere nested: refused, as
+      before.
+    - *An import under a name ending in `$` from `@qatjs/core` was dropped* (`signal as sig$`:
+      `\b` after `$`), and the call threw.
+    - `QAT_OXC_RAW=0` reads the parser's result as JSON. Observed once, for about two hours, on
+      this machine with its swap full: a single `compile()` stood still for 25 to 1,000 s, a few
+      times per thousand runs, with and without this session's changes; not reproduced in
+      840,000 compiles afterwards. The parser's raw transfer reserves several GiB of address
+      space per process — the suspect, not shown to be the cause. The switch is there to find out.
+  - **The formatter** changed the text of a `<pre>` and of a `<textarea>` (`<pre>  a   b</pre>`
+    → `<pre> a b</pre>`: another page). Kept as written. On all 558 `.qx` files of the repository
+    the formatted file compiles to the same templates, and formats to itself.
+  - **`qatjs migrate`, a second sample** (hooks beside the component, a context behind a hook,
+    `usePrevious`, an index key, `forwardRef` + `useImperativeHandle`, prop-types): 86 % with
+    three compile errors and four silent faults → 91 %, compiling, the rest said.
+    - a `key={i}` became a key function naming an `i` it does not have (a ReferenceError);
+    - `const useAuth = () => useContext(Auth)` was left React; its callers called the provided
+      object as a signal;
+    - `usePrevious` returned `undefined` for good;
+    - hooks in a component's file did not compile (above), and in `.qx` their runtime calls
+      are now imported under other names (`effect as qEffect`): there the bare words are macros;
+    - `.qx`: `<Ctx.Provider>{children}</Ctx.Provider>` returned `{children}`, an object;
+    - `useId`, `useImperativeHandle` → `expose`, `X.propTypes` and prop-types removed;
+      `defaultProps`, `Children`, `cloneElement` said instead of left as if they worked.
+  - **The linter** (`@qatjs/eslint-plugin`) is the compiler's `check()` behind a rule: read
+    whole, nothing found; the new diagnostics and their fix-its reach it as they are.
+  - **Bytes taken** (the owner: "say which grew, and by how much"):
+    - `@qatjs/core`, the entry every component loads: 4,163 → **4,194 B (+31)**: an effect that
+      writes what it reads is stopped after a million runs in a build too (it was `qatjs dev`
+      only, and the user's page was the one that froze). The whole package: 6,517 → 6,548 B.
+    - `@qatjs/core/spread` (D344): a new entry, 633 B, only where an element takes a spread.
+    - examples/docs: the site's JavaScript limit 51,000 → 54,500 B. It measured 53,645 B before
+      D344 (the reviews' fixes to qat/ui), 53.7 kB now.
+    - examples/everything's first load: 41,968 B (it was 41,445 B on 2026-11-07, recorded
+      limit 41,449): of the 523 B, 31 are this decision's; the rest came with D325–D343 and was
+      not measured then.
+    - Per use, in compiled output: a `<select>` with dynamic options ≈ +57 B; `aria-pressed={x}`
+      and the like with a value that may be a boolean ≈ +60 B per module, once.
+  - **Left, and why.** A chain of `derived` values past about a thousand deep still exceeds the
+    stack: each is evaluated by the function that reads it, as in every signals library; a loop
+    in one `derived` is the way. A route load that rejects with no `catch` page leaves the page
+    where it was. `QX-CLASS-UNKNOWN` stays `check`'s error, not `compress`'s.
+

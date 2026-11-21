@@ -469,3 +469,4 @@ Measurement, the outside review, the package review, what 1.0 promises, examples
 - **D342** — After the reviews: the whole gate, the examples' suites, the harness against Solid, and the "4 kB" of the spec
 - **D343** — What was not read, read; what was not probed, probed; resume over kept routes and federation fragments
 - **D344** — The owner's "check everything": a new app in Chromium, React migrated, the MCP server driven; what that found, fixed (`QX-HTML-NESTING`, `@qatjs/core/spread`)
+- **D345** — The second pass on the owner's word: the language server completes Qat's syntax, React's attribute names are named, hooks beside their component, the formatter keeps `<pre>`; the bytes taken, listed

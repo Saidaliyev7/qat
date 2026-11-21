@@ -52,7 +52,7 @@ test('the site’s size (gzip): its JavaScript and CSS, the engines apart, dist/
   const line = `site JS (code) ${kB(sum(js))} in ${js.length} chunks, qat/ui gallery ${kB(sum(gallery))} JS in ${gallery.length} chunks and ${kB(sum(galleryCss))} CSS, docs content ${kB(sum(content))} in ${content.length} pages (reported, not gated), CSS ${kB(sum(css))}, search index ${kB(sum(search))}, playground engines ${kB(sum(engines))} (${engines.join(', ')}); dist/ ${kB(all)} on disk`
   console.log(line)
   info.annotations.push({ type: 'size', description: line })
-  expect(sum(js)).toBeLessThan(51_000) // the site's code (35.4 kB when set; 47.6 kB with B5's landing page, the palette — loaded on first use — and the chrome, D245; 50.4 kB with 11b's versioned docs, raised as measured, D303)
+  expect(sum(js)).toBeLessThan(54_500) // the site's code (35.4 kB when set; 47.6 kB with B5's landing page, the palette — loaded on first use — and the chrome, D245; 50.4 kB with 11b's versioned docs, raised as measured, D303) — 53.7 kB after the reviews' fixes to qat/ui and the core (D325–D345), raised as measured on the owner's word that bytes may grow, D345
   expect(sum(css)).toBeLessThan(12_000) // (8 kB when set; 10.8 kB with B5's chrome and the palette's styles, D245)
   // (the gallery: 41 pages, each its example and the components it shows — set as measured, D245)
   expect(sum(gallery)).toBeLessThan(GALLERY_JS)
