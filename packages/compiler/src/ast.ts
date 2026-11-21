@@ -12,7 +12,8 @@ export type OxcOptions = ParserOptions & { experimentalRawTransfer?: boolean }
 export let RAW = (() => {
   try {
     // (not in Electron — VS Code's language server and tsserver: its V8 refuses the buffer)
-    return !(globalThis as any).process?.versions?.electron && rawTransferSupported()
+    // (QAT_OXC_RAW=0 turns it off: the parse through JSON, the same AST)
+    return !(globalThis as any).process?.versions?.electron && (globalThis as any).process?.env?.QAT_OXC_RAW !== '0' && rawTransferSupported()
   } catch {
     return false
   }

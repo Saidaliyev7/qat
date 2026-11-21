@@ -207,3 +207,60 @@ describe('bind: to a signal held in a const or imported', () => {
     expect(codes(one(`const o = 1; return <input aria-label="x" bind:value={o} />`))).toContain('QX-BIND-TARGET')
   })
 })
+
+describe('QX-REACT-ATTR: React’s names for what markup spells another way (D345)', () => {
+  const apply = (src: string) => {
+    const r = qx(src)
+    const edits = r.errors.flatMap((d) => d.fix?.edits ?? []).sort((a, b) => b.start - a.start)
+    return edits.reduce((t, e) => t.slice(0, e.start) + e.text + t.slice(e.end), src)
+  }
+  it.each([
+    ['strokeWidth', 'stroke-width'],
+    ['strokeLinecap', 'stroke-linecap'],
+    ['fillRule', 'fill-rule'],
+    ['clipPath', 'clip-path'],
+    ['xlinkHref', 'xlink:href'],
+    ['ariaLabel', 'aria-label'],
+    ['ariaLabelledBy', 'aria-labelledby'],
+    ['defaultValue', 'value'],
+    ['httpEquiv', 'http-equiv'],
+    ['className', 'class'],
+  ])('%s is %s, with the fix-it', (name, real) => {
+    const d = qx(one(`return <svg ${name}="x" />`)).errors[0]
+    expect([d.code, d.message, d.fix?.edits[0].text]).toEqual(['QX-REACT-ATTR', `\`${name}\` is React syntax, which Qat does not read`, real])
+  })
+  it('the fix-its applied, an icon written React’s way is SVG', async () => {
+    const fixed = apply(one(`return <svg viewBox="0 0 24 24" strokeWidth="2" strokeLinecap="round" ariaLabel="x"><path fillRule="evenodd" d="M0 0" /></svg>`))
+    const t = await app(fixed)
+    expect(t.html()).toBe('<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" aria-label="x"><path fill-rule="evenodd" d="M0 0"></path></svg>')
+  })
+  it.each(['viewBox', 'preserveAspectRatio', 'gradientUnits', 'tabIndex', 'readOnly', 'maxLength', 'stdDeviation'])('%s is as written', (name) => {
+    expect(codes(one(`return <svg ${name}="x" />`))).not.toContain('QX-REACT-ATTR')
+  })
+  it('a component’s or a custom element’s prop is its own name', () => {
+    expect(codes(`function Icon(p) { return <i>{p.strokeWidth}</i> }\nexport default function A() { return <div><Icon strokeWidth={2} /><my-icon strokeWidth={2} defaultValue="x" /></div> }`)).not.toContain('QX-REACT-ATTR')
+  })
+  it('dangerouslySetInnerHTML is innerHTML', () => {
+    expect(codes(one(`return <p dangerouslySetInnerHTML={{ __html: '<b>x</b>' }} />`))).toContain('QX-REACT-ATTR')
+  })
+})
+
+describe('a function named use… is one a component’s setup calls (D345)', () => {
+  it('effect and watch in it belong to the component, in .qx and in .tsx', async () => {
+    const t = await app(`function useDouble(n) { let d = { v: 0 }; effect(() => { d.v = n() * 2; window.__d = d.v }); return d }
+      const useLog = (n) => { watch(n(), (now, before) => (window.__w = before + '>' + now)) }
+      export default function A() { let n = state(1); useDouble(() => n); useLog(() => n); return <button on:click={() => n++}>{n}</button> }`)
+    t.q('button').click()
+    expect([(window as any).__d, (window as any).__w]).toEqual([4, '1>2'])
+    t.dispose()
+    expect(codes(`import { effect, state } from '@qatjs/core'\nfunction useX(n: () => number) { effect(() => { n() }) }\nexport default function A() { const n = state(1); useX(n); return <p>{n()}</p> }`, { filename: 'a.tsx' } as any)).not.toContain('QX-MACRO-PLACEMENT')
+  })
+  it('in any other nested function — a handler — it is still refused', () => {
+    expect(codes(one(`let n = state(1); const go = () => { effect(() => { n }) }; return <button on:click={go}>x</button>`))).toContain('QX-MACRO-PLACEMENT')
+  })
+  it('an import under a name that ends in $ stays (it was dropped, and the call threw)', () => {
+    const { code } = qx(`import { signal as sig$ } from '@qatjs/core'\nexport default function A() { const s = sig$(1); return <p>{s()}</p> }`)
+    expect(code).toContain('signal as sig$')
+  })
+})
+

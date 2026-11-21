@@ -11,6 +11,7 @@ import { type Code, gen } from './printer'
 import { patternIds } from './scope'
 import { type Mods, GESTURES, SWIPE, handlerLint, keyTest, modifierInName, parseMods, reactEvent } from './events'
 import { phrase } from './diagnostics'
+import { reactAttr } from './react-names'
 import type { Binding } from './scope'
 import { dataOmitSites } from './program'
 import { virtualFor } from './virtual'
@@ -859,9 +860,15 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         if (!isForKey(a)) ctx.error('QX-KEY-OUTSIDE-FOR', a)
         return ''
       }
-      if (name === 'className' || name === 'htmlFor') {
-        const repl = name === 'className' ? 'class' : 'for'
+      // React's name for an attribute HTML or SVG spells another way (`className`, `strokeWidth`,
+      // `ariaLabel`, `defaultValue`): markup would carry it as written, and nothing reads it there
+      const repl = custom ? (name === 'className' || name === 'htmlFor' ? reactAttr(name) : null) : reactAttr(name)
+      if (repl) {
         ctx.error('QX-REACT-ATTR', n, { name, replacement: repl }, [{ message: `use ${repl}`, edits: [{ start: n.start, end: n.end, text: repl }] }])
+        return ''
+      }
+      if (name === 'dangerouslySetInnerHTML' && !custom) {
+        ctx.error('QX-REACT-ATTR', n, { name, replacement: 'innerHTML={html}' })
         return ''
       }
       // React's names on an element are its events (9b B3): `onClick` is `on:click`, without modifiers

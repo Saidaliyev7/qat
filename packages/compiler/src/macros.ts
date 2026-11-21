@@ -143,6 +143,18 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     for (let x = parent(n); x; x = parent(x)) if (FN.has(x.type)) return x
     return null
   }
+  /**
+   * A function named `use…` (D345) is one a component's setup calls — `function useMouse() { … }`,
+   * what React calls a custom hook: an `effect` or a `watch` in it belongs to the component that
+   * called it, as one written in the body does. (Anywhere else in a nested function — a handler —
+   * it would have no owner: refused.)
+   */
+  const inComposable = (n: Node): boolean => {
+    const f = enclosingFn(n)
+    const par = f && parent(f)
+    const name = f?.id?.name ?? (par?.type === 'VariableDeclarator' && par.id.type === 'Identifier' ? par.id.name : '')
+    return /^use[A-Z]/.test(name)
+  }
   const componentOf = (n: Node): ComponentInfo | null => {
     const f = enclosingFn(n)
     return f ? (components.get(f) ?? null) : null
@@ -944,7 +956,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       }
       case 'effect':
       case 'watch':
-        if (nestedFn) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: phrase('in a component body or at module top level') })
+        if (nestedFn && !inComposable(n)) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: phrase('in a component body, in a function named use… that one calls, or at module top level') })
         if (name === 'effect') {
           if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one function: effect(() => …)') })
           callTo(ctx.core('effect'))

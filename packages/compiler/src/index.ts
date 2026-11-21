@@ -37,6 +37,7 @@ export { AZ as DIAGNOSTICS_AZ } from './messages-az'
 export { check, type CheckOptions } from './check'
 export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
 export { isTsx, TSX_TARGETS } from './tsx'
+export { reactAttr } from './react-names'
 export { compileRoutes, parseSize, type RouteInfo, type RoutesResult } from './routes'
 export { coldStores, vaultStores, versionStores } from './cold'
 export { usesVault, vaultInShell, vaultPage } from './vault'
@@ -201,7 +202,8 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   const entries = [...ctx.imports].sort(([a], [b]) => (a === ENTRY.core ? -1 : b === ENTRY.core ? 1 : a < b ? -1 : a > b ? 1 : 0))
   for (const [entry, names] of entries) {
     const list = [...names]
-      .filter(([, local]) => new RegExp(`(^|[^\\w$.])${local.replace(/\$/g, '\\$')}\\b`).test(used))
+      // (the end of the name by what follows it, not `\b`: after a `$` and before `(` there is no word boundary, and an import written `signal as sig$` went, D345)
+      .filter(([, local]) => new RegExp(`(^|[^\\w$.])${local.replace(/\$/g, '\\$')}(?![\\w$])`).test(used))
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([name, local]) => (name === local ? name : `${name} as ${local}`))
     if (list.length) header.push(gen(`import { ${list.join(', ')} } from '${entry}'\n`, 0))

@@ -139,6 +139,7 @@
    "parseSize": "{ (v: unknown) => number | null }",
    "policyUses": "{ (program: Node) => { name: string; node: Node; }[] }",
    "qx2tsx": "{ (source: string, options?: { filename?: string | undefined; env?: string | undefined; }) => Shadow }",
+   "reactAttr": "{ (name: string) => string | null }",
    "renderDiagnostic": "{ (d: Diagnostic, locale?: string) => string }",
    "renderModeDiagnostics": "{ (input: ModesInput) => Diagnostic[] }",
    "routeMode": "{ (literal: string | null | undefined, fallback?: string | null | undefined) => string }",

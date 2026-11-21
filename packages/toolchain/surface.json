@@ -139,6 +139,7 @@
    "parseSize",
    "policyUses",
    "qx2tsx",
+   "reactAttr",
    "renderDiagnostic",
    "renderModeDiagnostics",
    "routeMode",
