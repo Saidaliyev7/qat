@@ -1142,3 +1142,55 @@ entry is as it was written.
     command palette, list, week view, shell, vault, framework. Six components read gave nine
     defects; the rest will hold some.
 
+- **D349 (2026-11-21) — qat/ui read to its end; the passes' diagnostics in the order of the source;
+  the IR's third stage: content as data.** The owner: continue (the rest of qat/ui, then the IR).
+  - **qat/ui, the second half read** — the checkbox and radio group, pagination, popover,
+    disclosure (accordion, tree), upload, command palette, list, table, grid, week view, form,
+    shell, vault, framework, and the small ones — each against its pattern. Every defect has its
+    test on both surfaces (`ui/test/read.test.ts`: 20 tests, all 20 failing with the fixes taken
+    out); the gallery's 105 browser tests pass on the dev server and on the build.
+    - *`<Select>`: options that went while its list was open* — Enter threw on the missing row
+      (`<Combobox>` had this guard since D343). The list closes, nothing is chosen.
+    - *A shortcut was taken as typing.* Typeahead (`_core`) read every one-character key: with a
+      Tree, a Menu or an open Select focused, Ctrl+R or ⌘R was an "r" — the focus jumped and
+      the browser's own action was prevented. It takes the event now, and leaves Ctrl, ⌘ and Alt.
+    - *`<Menu>`: the trigger's `aria-controls` named an id no element had; the focus started on
+      the first item even when it was disabled* (Enter then did nothing).
+    - *`<Tabs>`: a value taken away from outside left no tab selected* and no panel.
+    - *`<Accordion>`: ↓, ↑, Home, End inside a panel went to a header* — out of a text field in
+      the panel, with the key's own effect prevented.
+    - *`<Disclosure>` could not be opened from outside*: `open` was read once. `bind:open` now.
+    - *`<Inspector>`: a chosen row that was no longer a row left the list with no Tab stop.*
+    - *`<VaultUnlock>` kept the passphrase in memory after the vault opened*, and showed the
+      step it had opened from when the vault locked again.
+    - *`<Field>` around a control with its own id*: the label was `for` an id nothing had, and
+      the help and the error described nothing — a given control is now described by them,
+      after what it said of itself.
+    - *`<Combobox>`: closed over text that was no choice, the text stayed* as if chosen; and an
+      emptied field kept its value — there was no way to choose nothing. Closing shows the
+      chosen one again; an emptied field gives the value up (`update:value` with `undefined`).
+    - *Eleven words were English on every page*: "{name} added / removed", "Select {name}",
+      "Reorder {name}", "{label}: files", "done", an avatar's status and "{n} people", "and {n}
+      more". Words now, with their Azerbaijani.
+    Read and found right: checkbox, radio group, pagination, popover, dialog, listbox, upload's
+    refusals, command palette, table, grid, week view, shell, toggle, segmented, stepper,
+    banner, tooltip, progress, button, link.
+  - **The passes' diagnostics come in the order of the source**: by where each starts, then
+    where it ends, then its code and its words. Before, the order was the order the compiler's
+    passes ran in — a fact about its inside, and one the IR's next stage would have changed.
+    The scanner's and the parser's stay first, as found: there the cause (`{/if}` closes
+    `{for}`) stands before what follows from it. 15 of 4,695 outputs differed, in that order
+    alone (compared again with the order ignored: 0).
+  - **The IR, stage 3: what stands in a content position is data.** A component's call (what
+    is called, each prop and how it is given, its children, its slots), a block (its branches,
+    or the branch its build-time tests chose; a `{for}`'s row; a `{try}`'s two contents), an
+    expression (inserted once, or read again), text, an element: a `Value`, made from the
+    source alone (`valueOf`, `componentValue`, `blockValue`) and written by one function
+    (`emitValue`). The data names no variable and no import: those are made as the text is
+    written, in the order it is written — which is why **0 of 4,695 outputs differ**.
+    `meta.ir`'s inserts now say what stands there *and under it* (`ContentIR`: a component's
+    props each with `how` — value, getter, event, bind, ref, spread; a block's branches; an
+    element by its template's index). One defect fell out: a virtual `{for}`'s row was read
+    twice, and each error in it was said twice.
+    *What is not in the IR yet*: the macros (`state`, `derived`, `effect`… rewrite the source
+    through the printer) — stage 4, and the last.

@@ -473,9 +473,12 @@ TypeScript's errors over the same file are held back until it closes.
 `compile(source, { ir: true })` (from `@qatjs/compiler`) also returns `meta.ir`: each template of
 the file as data — its HTML, and its operations in the order they run, each with its kind (`attr`,
 `prop`, `event`, `bind`, `insert`, `spread`, …), the node it works on as a path of child indexes,
-its name, whether it runs again (`dynamic`), and its line. It is what the compiler itself holds
-between reading the markup and writing code; a tool that wants to know what a template does reads
-it instead of the output's text:
+its name, whether it runs again (`dynamic`), and its line. An `insert` says what stands there, and
+under it (`content`): an expression (read again, or inserted once), a component — its name, each
+prop and how it is given (`value`, `getter`, `event`, `bind`, `ref`, `spread`), its children and
+slots — a block with its branches' content, an element by its template's index. It is what the
+compiler itself holds between reading the markup and writing code; a tool that wants to know what
+a template does reads it instead of the output's text:
 
 ```js
 import { compile } from '@qatjs/compiler'
@@ -486,6 +489,9 @@ const { meta } = compile('export default function A() { let n = state(0); return
 `QAT_OXC_RAW=0` in the environment makes the compiler read the parser's result as JSON instead of
 from its memory (oxc's raw transfer, which reserves a large buffer per process): the same result,
 about 15 % slower to parse — for a machine where that buffer is refused or slow to get.
+
+A file's diagnostics come in the order of the source — the scanner's and the parser's first (an
+unclosed block before what follows from it), then every other, by its place.
 
 ## For agents: `qatjs mcp`, `qatjs explain`
 
