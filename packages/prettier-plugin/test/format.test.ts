@@ -114,4 +114,16 @@ describe('Prettier integration', () => {
     const src = 'export default function A() { return <p on:click|self={f}>{for (const x of xs)}<i>{x}</i>{/for}</p> }'
     expect(await formatQx(src)).toBe(await format(src))
   })
+  it('the text of a <pre> and of a <textarea> is kept as written: there the spaces are the content (D345)', async () => {
+    const src = 'export default function A() {\n  return (\n    <div>\n      <pre>  keep   spaces\n  here</pre>\n      <textarea aria-label="t">  ta   x  </textarea>\n      <p>a   b</p>\n    </div>\n  )\n}\n'
+    const out = await format(src)
+    expect(out).toContain('<pre>  keep   spaces\n  here</pre>')
+    expect(out).toContain('<textarea aria-label="t">  ta   x  </textarea>')
+    expect(out).toContain('<p>a b</p>') // (elsewhere a run of spaces is one, as HTML shows it)
+    expect(await format(out)).toBe(out)
+    // (under an opening tag Prettier breaks, the text still stands directly between the tags)
+    const long = await format('export default function A() { return <pre class="language-js a-long-class-name another-long-class-name" data-something="a long value to break the line" title="t">  first\n    second</pre> }')
+    expect(long).toContain('>  first\n    second</pre>')
+    expect(await format(long)).toBe(long)
+  })
 })

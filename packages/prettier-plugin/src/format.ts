@@ -59,7 +59,26 @@ function syntaxError(d: { message: string; line: number; col: number; endLine: n
 }
 
 /** format `.qx` source; throws a SyntaxError for code the `.qx` parser rejects */
+/** an attribute's value, braces two levels deep */
+const ATTRS = String.raw`(?:[^<>"'{}]|"[^"]*"|'[^']*'|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*`
+/** a `<pre>` or `<textarea>` whose content is text only */
+const PRESERVED = new RegExp(String.raw`(<(pre|textarea)\b${ATTRS}>)([^<>{}]*\S[^<>{}]*)(</\2>)`, 'g')
+
+/**
+ * Format a `.qx` file. The text of a `<pre>` and of a `<textarea>` is kept as written (D345):
+ * Prettier fills JSX text like a paragraph, and there the spaces are the content — `<pre>  a   b</pre>`
+ * came back as `<pre> a b</pre>`, another page.
+ */
 export async function formatQx(source: string, options: FormatOptions = {}): Promise<string> {
+  const kept: string[] = []
+  const held = source.replace(PRESERVED, (all, open: string, _tag: string, text: string, close: string) => (/\s{2}|^\s|\s$|\n/.test(text) ? `${open}{$qp${kept.push(text) - 1}}${close}` : all))
+  const out = await formatSource(held, options)
+  // (wherever Prettier put the placeholder — on a line of its own under a long opening tag — the
+  // text goes back directly between the tags: what stands around it is content too)
+  return kept.length ? out.replace(/>\s*\{\$qp(\d+)\}\s*<\/(pre|textarea)>/g, (_, k: string, tag: string) => `>${kept[+k]}</${tag}>`) : out
+}
+
+async function formatSource(source: string, options: FormatOptions = {}): Promise<string> {
   const L = layout(source, 'input.qx')
   if (L.diagnostics.length) throw syntaxError(L.diagnostics[0])
 

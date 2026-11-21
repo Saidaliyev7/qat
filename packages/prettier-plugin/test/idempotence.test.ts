@@ -1,5 +1,6 @@
 // Unformatted inputs (and the repo's own .qx files): format(format(x)) === format(x), and the
 // formatted file compiles to the same program (and the same scoped CSS) as the input.
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -17,7 +18,19 @@ const repoFiles = (dir: string, out: string[] = []): string[] => {
   }
   return out
 }
-const repo = [...repoFiles('examples'), ...repoFiles('packages/ui'), ...repoFiles('benchmarks/js-framework-benchmark/src')].sort()
+// (the files git tracks, where there is a repository: the walk also found what other tests and the
+// examples' servers write there for a moment — a deterministic build's copy, a gallery's copy of
+// qat/ui — and read a file that was gone, D345)
+const tracked = (): string[] | null => {
+  try {
+    const out = execFileSync('git', ['ls-files', '--', 'examples', 'packages/ui', 'benchmarks/js-framework-benchmark/src'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+    const list = out.split('\n').filter((f) => f.endsWith('.qx'))
+    return list.length ? list : null
+  } catch {
+    return null
+  }
+}
+const repo = (tracked() ?? [...repoFiles('examples'), ...repoFiles('packages/ui'), ...repoFiles('benchmarks/js-framework-benchmark/src')]).sort()
 
 const cases: [string, () => string][] = [
   ...Object.entries(INPUTS).map(([name, src]) => [name, () => src] as [string, () => string]),
