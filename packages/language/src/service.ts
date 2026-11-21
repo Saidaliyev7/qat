@@ -7,12 +7,13 @@
  * (`qat.inlayHints.tsx`).
  */
 import type { CodeAction, CompletionItem, Diagnostic as LspDiagnostic, LanguageServicePlugin } from '@volar/language-server'
-import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, graphSummary, indexCSS, renderDiagnostic } from '@qatjs/compiler'
-import { existsSync, readFileSync } from 'node:fs'
+import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, compileRoutes, graphSummary, indexCSS, renderDiagnostic } from '@qatjs/compiler'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { globalStylesheets, projectStyles } from './styles'
 import { i18nHints, i18nHover } from './i18n'
 import { secretHover } from './secrets'
+import { qatCompletions } from './complete'
 import { DOCS, card, command, hint } from './cards'
 import { URI } from 'vscode-uri'
 import { fileURLToPath } from 'node:url'
@@ -67,6 +68,21 @@ export function toLsp(d: Diagnostic, locale = 'en', uri?: string): LspDiagnostic
  * RegExp unescaped, a bracket in it threw, and the hover failed.)
  */
 export const usesClass = (selector: string, word: string): boolean => new RegExp('\\.' + word.replace(/[^\w]/g, '\\$&') + '(?![\\w-])').test(selector)
+
+/** the app's route patterns (its `src/routes.js` or `.ts`), for `href="…"`; read again when the file changes */
+let routesAt: { file: string; mtime: number; paths: string[] } | null = null
+export function routePaths(dir: string | undefined): string[] {
+  if (!dir) return []
+  const file = ['src/routes.js', 'src/routes.ts', 'routes.js', 'routes.ts'].map((f) => join(dir, f)).find((f) => existsSync(f))
+  if (!file) return []
+  try {
+    const mtime = statSync(file).mtimeMs
+    if (routesAt?.file !== file || routesAt.mtime !== mtime) routesAt = { file, mtime, paths: compileRoutes(readFileSync(file, 'utf8'), { filename: file }).routes.map((r) => r.path) }
+    return routesAt.paths
+  } catch {
+    return []
+  }
+}
 
 /** `locale`: the editor's (LSP initialize), for the diagnostics' messages */
 export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
@@ -180,6 +196,12 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
           if (!root(document.uri)) return
           const text = document.getText()
           const before = text.slice(0, document.offsetAt(position))
+          // what is Qat's own (complete.ts): events, modifiers, bind: targets, blocks, routes
+          const own = qatCompletions(before, text.slice(before.length), () => routePaths(context.env.workspaceFolders[0]?.fsPath))
+          if (own) {
+            const range = { start: document.positionAt(before.length - own.replace), end: position }
+            return { isIncomplete: false, items: own.items.map((i) => ({ ...i, filterText: i.label, textEdit: { range, newText: i.insertText ?? i.label } })) }
+          }
           const inStyle = before.lastIndexOf('<style') > before.lastIndexOf('</style>')
           const local = indexCSS(localCss(text))
           const styles = await project()?.styles
