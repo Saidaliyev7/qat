@@ -108,7 +108,7 @@ export function List(
                 <button
                   type="button"
                   class="ui-grip"
-                  aria-label={`Reorder ${name(it())}`}
+                  aria-label={say('reorderItem', 'Reorder {name}', { name: name(it()) })}
                   aria-pressed={held() === i() ? 'true' : 'false'}
                   on:keydown={(e) => key(e, i())}
                   on:blur={() => held.set(-1)}

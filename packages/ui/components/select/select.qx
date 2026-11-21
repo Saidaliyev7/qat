@@ -41,15 +41,18 @@ export function Select(props: FieldProps & { options: SelectOption[]; value?: st
   const id = `${uid('select')}` // (a template literal: a string, not a signal)
   const find = typeahead()
   let picked = derived(props.options.find((o) => o.value === chosen))
-  const skip = (i: number) => !!props.options[i].disabled
+  const skip = (i: number) => !!props.options[i]?.disabled
   const show = () => {
     const at = props.options.findIndex((o) => o.value === chosen)
     active = at >= 0 ? at : (step('Home', 0, props.options.length, skip) ?? -1)
     open = true
   }
   const pick = (i: number) => {
-    chosen = props.options[i].value
+    const o = props.options[i]
     open = false
+    // (the row is gone: the options changed while the list was open)
+    if (!o) return
+    chosen = o.value
     emit('update:value', chosen)
   }
   const key = (e: KeyboardEvent) => {
@@ -63,7 +66,7 @@ export function Select(props: FieldProps & { options: SelectOption[]; value?: st
     const next =
       step(e.key, active, props.options.length, skip) ??
       find(
-        e.key,
+        e,
         props.options.map((o) => o.label),
         active,
       )

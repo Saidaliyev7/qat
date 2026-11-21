@@ -1,6 +1,6 @@
 // <LoadState>, <ErrorFallback>, <IslandMarker>, <Inspector> (qat/ui, 9b B2 wave 3), the .tsx twin of
 // framework.qx: the same components, the same output.
-import { For, If, emits, state, watch, type Events, type QatNode } from '@qatjs/core'
+import { For, If, derived, emits, state, watch, type Events, type QatNode } from '@qatjs/core'
 import { step, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './framework.css'
@@ -146,9 +146,11 @@ export function Inspector(
   const pickTab = (t: string, el?: Element) => (
     tab.set(t),
     emit('update:tab', t),
-    (el?.parentElement?.querySelector(`[data-tab="${t}"]`) as HTMLElement | null)?.focus()
+    (el?.parentElement?.querySelector(`[data-tab="${CSS.escape(t)}"]`) as HTMLElement | null)?.focus()
   )
   const pick = (id: string) => (chosen.set(id), emit('update:selected', id))
+  // (the one Tab stop: the chosen row, else the first — also when what was chosen is no longer a row)
+  const stop = derived(() => (props.nodes.some((n) => n.id === chosen()) ? chosen() : props.nodes[0]?.id))
   const tabKey = (e: KeyboardEvent) => {
     const i = props.tabs.indexOf(tab())
     const next = step(e.key, i, props.tabs.length, () => false, 'x')
@@ -199,7 +201,7 @@ export function Inspector(
               class={`ui-inspector-row ui-kind-${n().kind}`}
               style:padding-left={12 + (n().depth ?? 0) * 20 + 'px'}
               aria-selected={chosen() === n().id ? 'true' : 'false'}
-              tabindex={chosen() === n().id || (!chosen() && n() === props.nodes[0]) ? '0' : '-1'}
+              tabindex={stop() === n().id ? '0' : '-1'}
               on:click={() => pick(n().id)}
             >
               <If

@@ -27,7 +27,7 @@ export default function Tabs(props: {
 }) {
   let emit = emits<{ 'update:value': string }>()
   let current = state(props.value ?? props.items.find((t) => !t.disabled)?.id)
-  watch(props.value, (v) => (current = v))
+  watch(props.value, (v) => (current = v ?? current))
   let fit = state(props.items.length)
   let list
   const id = `${uid('tabs')}` // (a template literal: a string, not a signal)

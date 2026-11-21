@@ -1,5 +1,6 @@
 // <Stepper> (qat/ui, 9b B2 wave 2), the .tsx twin of stepper.qx: the same component, the same output.
 import { For, If, emits, type Events } from '@qatjs/core'
+import { say } from '../_core/core.ts'
 import '../_core/core.css'
 import './stepper.css'
 
@@ -44,7 +45,7 @@ export default function Stepper(
                     <span class="ui-step-label">
                       {s}
                       <If when={i() < props.current}>
-                        <span class="ui-sr-only"> ({props.doneLabel ?? 'done'})</span>
+                        <span class="ui-sr-only"> ({props.doneLabel ?? say('done', 'done')})</span>
                       </If>
                     </span>
                   </>
@@ -66,7 +67,7 @@ export default function Stepper(
                   </span>
                   <span class="ui-step-label">
                     {s}
-                    <span class="ui-sr-only"> ({props.doneLabel ?? 'done'})</span>
+                    <span class="ui-sr-only"> ({props.doneLabel ?? say('done', 'done')})</span>
                   </span>
                 </button>
               </If>

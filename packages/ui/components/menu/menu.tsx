@@ -28,6 +28,7 @@ function MenuList(props: {
   at?: { x: number; y: number }
   side?: 'below' | 'right'
   label?: string
+  id?: string
   close: (back: boolean) => void
 }) {
   let list!: HTMLUListElement
@@ -49,7 +50,9 @@ function MenuList(props: {
   }
   mount(() => {
     float(list, props.anchor, { gap: 4, at: props.at, side: props.side })
-    focus(0)
+    // (the first item that can be chosen: a disabled one first took the focus, and Enter did nothing)
+    const all = rows()
+    focus(step('Home', 0, all.length, (i) => all[i].getAttribute('aria-disabled') === 'true') ?? 0)
   })
   const key = (k: KeyboardEvent) => {
     // (Tab closes every level; the other keys belong to this one, not to the menu around it)
@@ -60,7 +63,7 @@ function MenuList(props: {
     const next =
       step(k.key, at, all.length, (i) => all[i].getAttribute('aria-disabled') === 'true') ??
       find(
-        k.key,
+        k,
         all.map((r) => r.textContent ?? ''),
         at,
       )
@@ -76,6 +79,7 @@ function MenuList(props: {
     <ul
       ref={list}
       role="menu"
+      id={props.id}
       aria-label={props.label}
       class="ui-menu"
       on:outside={(e) => (props.at || !props.anchor.contains(e.target as Node)) && props.close(false)}
@@ -215,6 +219,7 @@ export function Menu(props: {
       </button>
       <If when={open()}>
         <MenuList
+          id={id}
           items={props.items}
           anchor={trigger}
           close={(b) => {

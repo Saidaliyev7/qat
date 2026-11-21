@@ -29,9 +29,9 @@ export function Combobox(
     loading?: boolean
     creatable?: boolean
     empty?: string
-  } & Events<{ 'update:value': string; 'update:values': string[]; create: string }>,
+  } & Events<{ 'update:value': string | undefined; 'update:values': string[]; create: string }>,
 ) {
-  const emit = emits<{ 'update:value': string; 'update:values': string[]; create: string }>()
+  const emit = emits<{ 'update:value': string | undefined; 'update:values': string[]; create: string }>()
   const chosen = state(props.value)
   watch(
     () => props.value,
@@ -83,6 +83,15 @@ export function Combobox(
     open.set(false)
     emit('update:value', o.value)
   }
+  // (closed without a choice: the field emptied gives the value up, any other text goes back to the
+  // chosen one's label — it stayed there as if it were chosen. Many: what was typed to search goes)
+  const shut = () => {
+    open.set(false)
+    if (props.multiple) return query.set('')
+    if (query().trim() || chosen() === undefined) return query.set(labelOf(chosen()))
+    chosen.set(undefined)
+    emit('update:value', undefined)
+  }
   const remove = (v: string) => {
     many.set(many().filter((x) => x !== v))
     emit('update:values', many())
@@ -100,7 +109,7 @@ export function Combobox(
     }
     if (e.key === 'Enter' && open() && active() >= 0 && active() < rows() && !skip(active()))
       return (e.preventDefault(), pick(active()))
-    if (e.key === 'Tab') open.set(false)
+    if (e.key === 'Tab') shut()
   }
   return (
     <Field {...props} id={id}>
@@ -190,7 +199,7 @@ export function Combobox(
           chosen={(o) => (props.multiple ? many().includes(o.value) : o.value === chosen())}
           pick={pick}
           hover={(i) => active.set(i)}
-          close={() => open.set(false)}
+          close={shut}
           multiple={props.multiple}
           query={typed()}
           loading={props.loading}

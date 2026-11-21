@@ -1,5 +1,5 @@
 // <Form>, <Field> (qat/ui, 9c B1), the .tsx twin of form.qx: the same components, the same output.
-import { If, inject, onMount, provide, state, type QatNode } from '@qatjs/core'
+import { If, effect, inject, onMount, provide, state, type QatNode } from '@qatjs/core'
 import { uid } from '../_core/core.ts'
 import { Field as Frame } from '../input/input.tsx'
 import '../input/input.css'
@@ -48,9 +48,11 @@ export function Field(props: {
   children?: QatNode
 }) {
   const f: BoundForm = props.of ?? inject<BoundForm>(FORM)
-  const id = `${uid('field')}` // (a template literal: a string, not a signal)
+  const id = state(uid('field'))
   const required = state(false)
   let box: HTMLElement | undefined
+  let given: Element | undefined
+  let own = ''
   /** the control, bound: f.field sets its type, name, required and limits; the marker follows `required` */
   const bind = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => {
     f.field(props.name)(el)
@@ -60,20 +62,30 @@ export function Field(props: {
   onMount(() => {
     const el = props.children && box?.querySelector<HTMLInputElement>('input, select, textarea')
     if (!el) return
-    el.id ||= id
+    // (the label is for the control: under the control's own id when it has one — the label named no element)
+    el.id ? id.set(el.id) : (el.id = id())
     bind(el)
+    given = el
+    own = el.getAttribute('aria-describedby') ?? ''
+    tell()
   })
   const error = () => f.errors[props.name]
-  const described = () => (error() || props.help ? id + '-help' : undefined)
+  const described = () => (error() || props.help ? id() + '-help' : undefined)
+  // (a given control is described by the help or the error too, after what it said of itself)
+  const tell = () => {
+    const by = [own, described()].filter(Boolean).join(' ')
+    if (given) by ? given.setAttribute('aria-describedby', by) : given.removeAttribute('aria-describedby')
+  }
+  effect(tell)
   return (
-    <Frame id={id} label={props.label} help={props.help} error={error()} required={required()} size={props.size}>
+    <Frame id={id()} label={props.label} help={props.help} error={error()} required={required()} size={props.size}>
       <If
         when={props.children}
         fallback={
           <span class="ui-control">
             <input
               ref={(el) => bind(el)}
-              id={id}
+              id={id()}
               class="ui-input"
               placeholder={props.placeholder}
               autocomplete={props.autocomplete as AutoFill | undefined}

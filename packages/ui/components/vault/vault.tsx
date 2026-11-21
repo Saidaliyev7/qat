@@ -83,6 +83,9 @@ export function VaultUnlock(props: { vault: VaultLike; children?: QatNode }) {
     error.set('')
     try {
       await f()
+      // (it opened: the passphrase is not kept, and a vault locked again starts from the start)
+      pass.set('')
+      if (step() !== 'words') step.set('start')
     } catch (e: any) {
       if (e?.code === 'no-prf') (prf.set(false), step.set('passphrase'))
       error.set(

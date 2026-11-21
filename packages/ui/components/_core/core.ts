@@ -82,13 +82,16 @@ export function step(key: string, i: number, count: number, skip: (i: number) =>
 }
 
 /**
- * Typeahead: a function of a key press giving the first item after `from` whose label starts with
+ * Typeahead: a function of a key press (the event, or its key) giving the first item after `from` whose label starts with
  * what was typed in the last 500 ms (null when none does, or the key is not a character).
  */
 export function typeahead() {
   let typed = ''
   let at = 0
-  return (key: string, labels: string[], from: number): number | null => {
+  return (press: string | KeyboardEvent, labels: string[], from: number): number | null => {
+    // (a shortcut is not typing: with Ctrl+R taken as an "r" the page did not reload while a list had the focus)
+    if (typeof press !== 'string' && (press.ctrlKey || press.metaKey || press.altKey)) return null
+    const key = typeof press === 'string' ? press : press.key
     if (key.length !== 1 || key === ' ') return null
     const now = Date.now()
     typed = (now - at > 500 ? '' : typed) + key.toLowerCase()

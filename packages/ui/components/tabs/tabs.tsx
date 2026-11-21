@@ -25,7 +25,7 @@ export default function Tabs(
   const current = state(props.value ?? props.items.find((t) => !t.disabled)?.id)
   watch(
     () => props.value,
-    (v) => current.set(v),
+    (v) => current.set(v ?? current()),
   )
   const fit = state(props.items.length)
   let list!: HTMLDivElement

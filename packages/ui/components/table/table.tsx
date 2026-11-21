@@ -174,7 +174,9 @@ export default function Table<T extends Record<string, any>>(
                                     <input
                                       type="checkbox"
                                       class="ui-table-check"
-                                      aria-label={`Select ${String(row()[props.columns[0]?.key] ?? props.rowKey(row()))}`}
+                                      aria-label={say('selectRow', 'Select {name}', {
+                                        name: String(row()[props.columns[0]?.key] ?? props.rowKey(row())),
+                                      })}
                                       checked={picked().includes(props.rowKey(row()))}
                                       on:change={() => toggle(props.rowKey(row()))}
                                     />
@@ -212,7 +214,9 @@ export default function Table<T extends Record<string, any>>(
                                   <input
                                     type="checkbox"
                                     class="ui-table-check"
-                                    aria-label={`Select ${String(row()[props.columns[0]?.key] ?? props.rowKey(row()))}`}
+                                    aria-label={say('selectRow', 'Select {name}', {
+                                      name: String(row()[props.columns[0]?.key] ?? props.rowKey(row())),
+                                    })}
                                     checked={picked().includes(props.rowKey(row()))}
                                     on:change={() => toggle(props.rowKey(row()))}
                                   />

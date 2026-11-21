@@ -4,6 +4,7 @@
 // in text-2. With `navigable`, the done steps are buttons that go back to them.
 //
 //   <Stepper label="Checkout" steps={['Recipient', 'Delivery', 'Payment']} current={1} navigable on:step={(i) => (at = i)} />
+import { say } from '../_core/core.ts'
 import '../_core/core.css'
 import './stepper.css'
 
@@ -39,7 +40,7 @@ export default function Stepper(props: {
               </span>
               <span class="ui-step-label">
                 {s}
-                <span class="ui-sr-only"> ({props.doneLabel ?? 'done'})</span>
+                <span class="ui-sr-only"> ({props.doneLabel ?? say('done', 'done')})</span>
               </span>
             </button>
           {else}
@@ -63,7 +64,7 @@ export default function Stepper(props: {
             <span class="ui-step-label">
               {s}
               {if (i < props.current)}
-                <span class="ui-sr-only"> ({props.doneLabel ?? 'done'})</span>
+                <span class="ui-sr-only"> ({props.doneLabel ?? say('done', 'done')})</span>
               {/if}
             </span>
           {/if}

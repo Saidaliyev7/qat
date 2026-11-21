@@ -1,6 +1,11 @@
 // <Avatar>, <AvatarGroup> (qat/ui, 9b B2 wave 2), the .tsx twin of avatar.qx: the same components, the same output.
 import { For, If } from '@qatjs/core'
+import { say } from '../_core/core.ts'
 import './avatar.css'
+
+/** a status in the page's words */
+const status = (s: 'online' | 'away' | 'busy') =>
+  s === 'online' ? say('online', 'online') : s === 'away' ? say('away', 'away') : say('busy', 'busy')
 
 /** the initials of a name: the first letter of its first two words */
 export const initials = (name: string) =>
@@ -31,7 +36,7 @@ export function Avatar(props: {
         <img class="ui-avatar-img" src={props.src} alt={props.name} />
       </If>
       <If when={props.status}>
-        <span class={`ui-avatar-status ui-status-${props.status}`} role="img" aria-label={props.status}></span>
+        <span class={`ui-avatar-status ui-status-${props.status}`} role="img" aria-label={status(props.status!)}></span>
       </If>
     </span>
   )
@@ -40,7 +45,11 @@ export function Avatar(props: {
 /** several people: the first `max` (3 by default), then "+N" */
 export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 32 | 40; label?: string }) {
   return (
-    <span class="ui-avatar-group" role="group" aria-label={props.label ?? `${props.names.length} people`}>
+    <span
+      class="ui-avatar-group"
+      role="group"
+      aria-label={props.label ?? say('people', '{n} people', { n: props.names.length })}
+    >
       <For each={props.names.slice(0, props.max ?? 3)}>
         {(n) => (
           <span class={`ui-avatar ui-avatar-${props.size ?? 32}`} role="img" aria-label={n}>
@@ -52,7 +61,7 @@ export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 
         <span
           class={`ui-avatar ui-avatar-${props.size ?? 32}`}
           role="img"
-          aria-label={`and ${props.names.length - (props.max ?? 3)} more`}
+          aria-label={say('andMore', 'and {n} more', { n: props.names.length - (props.max ?? 3) })}
         >
           +{props.names.length - (props.max ?? 3)}
         </span>

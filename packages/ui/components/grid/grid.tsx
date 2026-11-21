@@ -301,7 +301,9 @@ export default function DataGrid<T extends Record<string, any>>(
                                 type="checkbox"
                                 class="ui-table-check"
                                 tabindex="-1"
-                                aria-label={`Select ${String(row()[cols()[0]?.key] ?? keyOf(row()))}`}
+                                aria-label={say('selectRow', 'Select {name}', {
+                                  name: String(row()[cols()[0]?.key] ?? keyOf(row())),
+                                })}
                                 checked={picked().includes(keyOf(row()))}
                                 on:change={() => toggle(keyOf(row()))}
                               />

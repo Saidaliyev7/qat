@@ -135,9 +135,11 @@ export function Inspector(props: {
   const pickTab = (t: string, el?: Element) => (
     (tab = t),
     emit('update:tab', t),
-    (el?.parentElement?.querySelector(`[data-tab="${t}"]`) as HTMLElement | null)?.focus()
+    (el?.parentElement?.querySelector(`[data-tab="${CSS.escape(t)}"]`) as HTMLElement | null)?.focus()
   )
   const pick = (id: string) => ((chosen = id), emit('update:selected', id))
+  // (the one Tab stop: the chosen row, else the first — also when what was chosen is no longer a row)
+  let stop = derived(props.nodes.some((n) => n.id === chosen) ? chosen : props.nodes[0]?.id)
   const tabKey = (e: KeyboardEvent) => {
     const i = props.tabs.indexOf(tab)
     const next = step(e.key, i, props.tabs.length, () => false, 'x')
@@ -186,7 +188,7 @@ export function Inspector(props: {
             class={`ui-inspector-row ui-kind-${n.kind}`}
             style:padding-left={12 + (n.depth ?? 0) * 20 + 'px'}
             aria-selected={chosen === n.id ? 'true' : 'false'}
-            tabindex={chosen === n.id || (!chosen && n === props.nodes[0]) ? '0' : '-1'}
+            tabindex={stop === n.id ? '0' : '-1'}
             on:click={() => pick(n.id)}
           >
             {if (n.kind === 'component')}

@@ -119,7 +119,7 @@ export default function FileUpload(props: {
         />
       </div>
       {if ((props.items ?? []).length || refused.length)}
-        <ul class="ui-files" aria-label={`${props.label}: files`}>
+        <ul class="ui-files" aria-label={say('filesOf', '{label}: files', { label: props.label })}>
           {for (const f of [...(props.items ?? []), ...refused])}
             <li key={f.id} class="ui-file">
               <span class="ui-file-name">{f.name}</span>

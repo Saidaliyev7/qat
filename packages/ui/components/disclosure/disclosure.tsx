@@ -43,7 +43,9 @@ export function Accordion(
   }
   const key = (e: KeyboardEvent) => {
     const all: HTMLElement[] = [...root.querySelectorAll<HTMLElement>('.ui-accordion-button')]
-    const next = step(e.key, all.indexOf(e.target as HTMLElement), all.length, () => false)
+    // (a key inside a panel is the panel's: ↓ or Home in its text field went to a header)
+    const at = all.indexOf(e.target as HTMLElement)
+    const next = at < 0 ? null : step(e.key, at, all.length, () => false)
     if (next !== null) (e.preventDefault(), all[next].focus())
   }
   return (
@@ -149,7 +151,7 @@ export function Tree(
     let next =
       step(e.key, at, list.length, () => false) ??
       find(
-        e.key,
+        e,
         list.map((x) => x.n.label),
         at,
       )
@@ -191,9 +193,16 @@ export function Tree(
   )
 }
 
-/** more of a paragraph, behind "Show more" (`more`) / "Show less" (`less`) */
-export function Disclosure(props: { more?: string; less?: string; open?: boolean; children?: QatNode }) {
+/** more of a paragraph, behind "Show more" (`more`) / "Show less" (`less`); `bind:open` */
+export function Disclosure(
+  props: { more?: string; less?: string; open?: boolean; children?: QatNode } & Events<{ 'update:open': boolean }>,
+) {
+  const emit = emits<{ 'update:open': boolean }>()
   const open = state(!!props.open)
+  watch(
+    () => props.open,
+    (v) => open.set(!!v),
+  )
   const id = `${uid('more')}` // (a template literal: a string, not a signal)
   return (
     <div class="ui-disclosure">
@@ -202,7 +211,7 @@ export function Disclosure(props: { more?: string; less?: string; open?: boolean
         class="ui-disclosure-button"
         aria-expanded={open() ? 'true' : 'false'}
         aria-controls={id}
-        on:click={() => open.set(!open())}
+        on:click={() => (open.set(!open()), emit('update:open', open()))}
       >
         {open() ? (props.less ?? say('showLess', 'Show less')) : (props.more ?? say('showMore', 'Show more'))}
         {chevron()}

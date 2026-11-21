@@ -1577,7 +1577,7 @@
             {
               "name": "update:value",
               "type": {
-                "text": "CustomEvent<string>"
+                "text": "CustomEvent<string | undefined>"
               }
             },
             {
@@ -2690,7 +2690,7 @@
           "name": "Disclosure",
           "tagName": "ui-disclosure",
           "customElement": true,
-          "description": "more of a paragraph, behind \"Show more\" (`more`) / \"Show less\" (`less`)",
+          "description": "more of a paragraph, behind \"Show more\" (`more`) / \"Show less\" (`less`); `bind:open`",
           "superclass": {
             "name": "HTMLElement"
           },
@@ -2740,7 +2740,14 @@
               }
             }
           ],
-          "events": [],
+          "events": [
+            {
+              "name": "update:open",
+              "type": {
+                "text": "CustomEvent<boolean>"
+              }
+            }
+          ],
           "slots": [
             {
               "name": ""

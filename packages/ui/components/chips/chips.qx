@@ -52,12 +52,13 @@ export default function ChipsInput(props: {
     text = why ? typed : ''
     // (the text may already be '' — after a paste the field still shows it)
     input.value = text
-    if (out.length !== chips.length) set(out, `${out.slice(chips.length).join(', ')} added`)
+    if (out.length !== chips.length)
+      set(out, say('added', '{names} added', { names: out.slice(chips.length).join(', ') }))
   }
   const remove = (v: string) => {
     set(
       chips.filter((c) => c !== v),
-      `${v} removed`,
+      say('removed', '{name} removed', { name: v }),
     )
     input.focus()
   }

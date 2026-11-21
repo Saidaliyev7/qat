@@ -4,7 +4,12 @@
 // the status is said in words too.
 //
 //   <Avatar name="Leyla Məmmədova" size={40} status="online" />  <AvatarGroup names={team} max={2} />
+import { say } from '../_core/core.ts'
 import './avatar.css'
+
+/** a status in the page's words */
+const status = (s: 'online' | 'away' | 'busy') =>
+  s === 'online' ? say('online', 'online') : s === 'away' ? say('away', 'away') : say('busy', 'busy')
 
 /** the initials of a name: the first letter of its first two words */
 export const initials = (name: string) =>
@@ -32,7 +37,7 @@ export function Avatar(props: {
         </span>
       {/if}
       {if (props.status)}
-        <span class={`ui-avatar-status ui-status-${props.status}`} role="img" aria-label={props.status}></span>
+        <span class={`ui-avatar-status ui-status-${props.status}`} role="img" aria-label={status(props.status!)}></span>
       {/if}
     </span>
   )
@@ -41,7 +46,11 @@ export function Avatar(props: {
 /** several people: the first `max` (3 by default), then "+N" */
 export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 32 | 40; label?: string }) {
   return (
-    <span class="ui-avatar-group" role="group" aria-label={props.label ?? `${props.names.length} people`}>
+    <span
+      class="ui-avatar-group"
+      role="group"
+      aria-label={props.label ?? say('people', '{n} people', { n: props.names.length })}
+    >
       {for (const n of props.names.slice(0, props.max ?? 3))}
         <span class={`ui-avatar ui-avatar-${props.size ?? 32}`} role="img" aria-label={n}>
           {initials(n)}
@@ -51,7 +60,7 @@ export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 
         <span
           class={`ui-avatar ui-avatar-${props.size ?? 32}`}
           role="img"
-          aria-label={`and ${props.names.length - (props.max ?? 3)} more`}
+          aria-label={say('andMore', 'and {n} more', { n: props.names.length - (props.max ?? 3) })}
         >
           +{props.names.length - (props.max ?? 3)}
         </span>
