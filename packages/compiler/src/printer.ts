@@ -42,11 +42,23 @@ export class Printer {
     return this.replacements.has(n)
   }
 
+  /**
+   * put code around a node, whatever it prints as — its source, or a replacement another pass gave
+   * it before or gives it after. (A replacement that printed its own node to wrap it ran itself
+   * again without end; and one given to the same node later took the wrapping away, D350.)
+   */
+  wrap(n: Node, w: (inner: Code) => Code) {
+    this.wrappers.set(n, w)
+    for (let x: Node | null | undefined = this.parent.get(n); x && !this.dirty.has(x); x = this.parent.get(x)) this.dirty.add(x)
+  }
+  private wrappers = new Map<Node, (inner: Code) => Code>()
+
   /** print a node */
   print(n: Node): Code {
     const r = this.replacements.get(n)
-    if (r) return r(this)
-    return this.slice(n.start, n.end, n)
+    const inner = r ? r(this) : this.slice(n.start, n.end, n)
+    const w = this.wrappers.get(n)
+    return w ? w(inner) : inner
   }
 
   /** print the source range [start, end), substituting edited descendants of `within` */
@@ -56,7 +68,7 @@ export class Printer {
     let at = start
     for (const c of childNodes(within)) {
       if (c.end <= start || c.start >= end) continue
-      if (!this.replacements.has(c) && !this.dirty.has(c)) continue
+      if (!this.replacements.has(c) && !this.wrappers.has(c) && !this.dirty.has(c)) continue
       if (c.start > at) out.push({ text: this.src.slice(at, c.start), orig: at })
       out.push(...this.print(c))
       at = Math.max(at, c.end)

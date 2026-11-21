@@ -931,7 +931,29 @@ describe('emits / emit', () => {
   })
 })
 
+describe('an arrow component that is its expression, with the rest of its props (D350)', () => {
+  it('the rest is declared before the markup: it was read where nothing declared it — or, in parentheses, the compiler ran without end', async () => {
+    for (const body of ['<ul class={a} {...rest} />', '(<ul class={a} {...rest} />)', 'a ? <ul class={a} {...rest} /> : <i />']) {
+      const r = qx(`export const P = ({ a, ...rest }) => ${body}`)
+      expect(r.diagnostics).toEqual([])
+      expect(r.code).toMatch(/const rest = splitProps\(props, \["a"\]\)\[1\]\nreturn /)
+    }
+    const t = await app({ 'main.qx': `const P = ({ a, ...rest }) => (<ul class={a} {...rest} />)\nexport default function A() { return <P a="list" title="t" /> }` })
+    expect([t.q('ul').className, t.q('ul').title]).toEqual(['list', 't'])
+  })
+})
+
 describe('expose', () => {
+  it('in mount(): the element itself, once it is there — what a forwardRef to an element is (D350)', async () => {
+    const t = await app({
+      'main.qx': `import B from './b.qx'\nexport default function A() { let b; mount(() => (globalThis.__got = b)); return <B ref={b} /> }`,
+      'b.qx': `export default function B() { let el; mount(() => expose(el)); return <input class="field" /> }`.replace('<input', '<input ref={el}'),
+    })
+    expect((globalThis as any).__got).toBe(t.q('input.field'))
+    delete (globalThis as any).__got
+    // (and nowhere else in a function: a handler has no component to speak for)
+    expect(qx(`export default function A() { const f = () => expose({ a: 1 }); return <p on:click={f} /> }`).diagnostics.map((d) => d.code)).toContain('QX-MACRO-PLACEMENT')
+  })
   const parent = `import B from './b.qx'
     export default function A() { let b; return <div><B ref={b} /><i on:click={() => (globalThis.__res = b.value())}>x</i></div> }`
   it('basic: the parent ref receives the exposed object', async () => {

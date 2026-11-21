@@ -234,7 +234,9 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   for (const h of ctx.hoisted) header.push(gen(h + '\n', 0))
   if (register) header.push(gen(`${options.hmr ? '_hot$css.css' : '_css$'}(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, cssAt))
   // the blanked <style> region keeps only its newlines (pieces are split so the map stays exact)
-  const code: Code = [...header, ...withoutStyle(body, scanned.styles)]
+  // (and the braces of a comment that stood among the roots: the scanner took them, the source has them)
+  const cut = [...scanned.styles, ...(scanned.gone ?? []).map((at) => ({ start: at, end: at + 1 }))].sort((a, b) => a.start - b.start)
+  const code: Code = [...header, ...withoutStyle(body, cut)]
   let text = code.map((p) => p.text).join('')
   const diagnostics = [...early, ...ctx.diagnostics.sort(inSourceOrder)]
 

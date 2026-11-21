@@ -172,6 +172,7 @@ export const AZ_PHRASES: Record<string, string> = {
   "one initial value": "bir başlanğıc dəyər",
   "one function: derived(() => a() + b())": "bir funksiya: derived(() => a() + b())",
   "one expression: derived(a + b), or a chain and `{ incremental: true }`": "bir ifadə: derived(a + b), və ya zəncir və `{ incremental: true }`",
+  'in a component body, or in its mount()': 'komponent gövdəsində və ya onun mount()-unda',
   "in a component body, in a function named use… that one calls, or at module top level": "komponent gövdəsində, onun çağırdığı use… adlı funksiyada və ya modulun yuxarı səviyyəsində",
   "one function: effect(() => …)": "bir funksiya: effect(() => …)",
   "one function: {name}(() => …)": "bir funksiya: {name}(() => …)",

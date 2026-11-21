@@ -75,6 +75,10 @@ export interface ScanResult {
   diagnostics: Diagnostic[]
   /** synthetic fragments around blocks that are a component's result (`return ({if (x)}…{/if})`) */
   rootBlocks: Set<number>
+  /** an expression that stands among a component's roots (`<h1/> {children}`), by the offset of its `(` — written over its `{` */
+  rootExprs?: Set<number>
+  // the braces of a comment in braces among the roots: not in the output either
+  gone?: number[]
   /** events as signals, by the offset of `on` */
   eventSignals?: Map<number, EventSignal>
   /** attribute names written with a second colon (`on:swipe:left`) or as `on:*`, by name start */
@@ -103,6 +107,8 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
   const eventNames = new Map<number, string>()
   const diagnostics: Diagnostic[] = []
   const rootBlocks = new Set<number>()
+  const rootExprs = new Set<number>()
+  const gone: number[] = []
   let i = 0
   const n = src.length
   /** last significant JS token: '' (start), an operator/punctuator char, 'word:<w>', 'value' */
@@ -253,9 +259,30 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
   function adjacentRoots() {
     for (;;) {
       let k = i
-      while (k < n && /\s/.test(src[k])) k++
+      // (between two roots: whitespace, a comment, and a comment in braces — `{/* … */}`, which is
+      // nothing among an element's children and nothing here: its braces go, D350)
+      for (;;) {
+        while (k < n && /\s/.test(src[k])) k++
+        const braces = src[k] === '{' ? /^\{\s*(?=\/\*)/.exec(src.slice(k, k + 80)) : null
+        const open = braces ? k + braces[0].length : k
+        if (src[open] !== '/' || src[open + 1] !== '*') break
+        const end = src.indexOf('*/', open + 2)
+        if (end < 0) return
+        if (!braces) {
+          k = end + 2
+          continue
+        }
+        let close = end + 2
+        while (close < n && /\s/.test(src[close])) close++
+        if (src[close] !== '}') break
+        out[k] = ' '
+        out[close] = ' '
+        gone.push(k, close)
+        k = close + 1
+      }
       const block = src[k] === '{' && isRootBlock(k)
-      if (!block && (src[k] !== '<' || !(isIdStart(src[k + 1] || '') || src[k + 1] === '>'))) return
+      const expr = !block && k > i && src[k] === '{' && isRootExpr(k)
+      if (!block && !expr && (src[k] !== '<' || !(isIdStart(src[k + 1] || '') || src[k + 1] === '>'))) return
       if (k === i) {
         error('QX-ADJACENT-ROOTS', k, k + 1)
         return
@@ -265,13 +292,50 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
         // keep the newline: put the comma on the first other whitespace character
         let w = i
         while (w < k && (src[w] === '\n' || src[w] === '\r')) w++
-        // only line breaks: the first one becomes the comma (offsets stay the same)
-        out[w < k ? w : i] = ','
+        // only line breaks (or a comment right after them): the first one becomes the comma (offsets stay the same)
+        out[w < k && /\s/.test(src[w]) ? w : i] = ','
       }
       i = k
       if (block) rootBlock()
+      else if (expr) rootExpr()
       else jsxElement()
     }
+  }
+
+  /**
+   * `{expr}` at k, after a root: a root too (`<h1>…</h1> {children}`), when another root or the
+   * closing parenthesis follows it — after an element nothing else begins with a brace but a block
+   * statement on the next line, which neither follows
+   */
+  function isRootExpr(k: number): boolean {
+    let depth = 0
+    let j = k
+    for (; j < n; j++) {
+      const c = src[j]
+      if (c === '"' || c === "'" || c === '`') {
+        const q = c
+        for (j++; j < n && src[j] !== q; j++) if (src[j] === '\\') j++
+      } else if (c === '{') depth++
+      else if (c === '}' && !--depth) break
+    }
+    if (j >= n) return false
+    for (j++; j < n && /\s/.test(src[j]); j++);
+    return src[j] === ')' || src[j] === '{' || (src[j] === '<' && (isIdStart(src[j + 1] || '') || src[j + 1] === '>')) || (src[j] === '/' && src[j + 1] === '*')
+  }
+
+  /** the expression in parentheses, written over its braces: one more of the sequence the roots are */
+  function rootExpr() {
+    const s = i
+    i++
+    const saved = prev
+    prev = '('
+    js('}')
+    prev = saved
+    if (src[i] !== '}') return
+    out[s] = '('
+    out[i] = ')'
+    i++
+    rootExprs.add(s)
   }
 
   /** `{if (…)}`, `{for (…)}`, `{switch (…)}`, `{try}` at k — not a function body (`{ if (x) return }`) */
@@ -651,7 +715,7 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
   }
 
   js(null, true)
-  return { code: out.join(''), blocks, styles, modifiers, diagnostics, rootBlocks, eventSignals, eventNames }
+  return { code: out.join(''), blocks, styles, modifiers, diagnostics, rootBlocks, rootExprs, gone, eventSignals, eventNames }
 }
 
 export function lineOf(src: string, at: number): number {

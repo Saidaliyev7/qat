@@ -289,14 +289,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (par.type === 'SequenceExpression' && multiRoot(par)) return false
     return true
   }
-  const multiRoot = (s: Node) => s.expressions.every((e: Node) => e.type === 'JSXElement' || e.type === 'JSXFragment')
+  /** an expression that stands among the roots (`<h1/> {children}`): the scanner wrote its braces as parentheses */
+  const rootExpr = (e: Node) => e.type === 'ParenthesizedExpression' && !!ctx.scanned.rootExprs?.has(e.start)
+  const multiRoot = (s: Node) => s.expressions.every((e: Node) => e.type === 'JSXElement' || e.type === 'JSXFragment' || rootExpr(e))
   walk(ctx.program, (n) => {
     if (n.type === 'SequenceExpression' && multiRoot(n) && isRoot(n)) {
       p.replace(n, () => {
         const out: Code = [gen('[', n.start)]
         n.expressions.forEach((e: Node, i: number) => {
           if (i) out.push(gen(', ', e.start))
-          out.push(...root(e))
+          // (an expression among the roots is what it is among an element's children: read again when it changes)
+          out.push(...(rootExpr(e) ? emitValue(valueOf({ kind: 'expr', node: e, expr: e.expression })) : root(e)))
         })
         out.push(gen(']', n.end))
         return out

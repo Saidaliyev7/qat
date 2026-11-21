@@ -1241,10 +1241,15 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         return
       }
       case 'expose': {
-        if (!needComponent('in a component body')) return
+        // (in the component's body — or in its mount(), where an element is there to give:
+        // `mount(() => expose(el))`, what React's forwardRef to an element is, D350)
+        const f = enclosingFn(n)
+        const up = !comp && f ? parent(f) : null
+        const owner = comp ?? (up?.type === 'CallExpression' && up.arguments[0] === f && macroName(up.callee) === 'mount' ? insideComponent(up) : null)
+        if (!owner) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: phrase('in a component body, or in its mount()') })
         if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one object: expose({ focus })') })
-        comp!.meta.hasExpose = true
-        macro({ do: 'expose', n, arg: args[0], comp: comp! })
+        owner.meta.hasExpose = true
+        macro({ do: 'expose', n, arg: args[0], comp: owner })
         return
       }
       case 'emit':
@@ -1288,6 +1293,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   walk(ctx.program, (n) => {
     if (n.type === 'JSXExpressionContainer' && n.expression.type !== 'JSXEmptyExpression') regions.push([n.expression.start, n.expression.end])
     else if (n.type === 'JSXSpreadAttribute' || n.type === 'JSXSpreadChild') regions.push([n.start, n.end])
+    else if (n.type === 'ParenthesizedExpression' && ctx.scanned.rootExprs?.has(n.start)) regions.push([n.expression.start, n.expression.end])
     else if (n.type === 'QxBranch' && n.test) regions.push([n.test.start, n.test.end])
     else if (n.type === 'QxFor') regions.push([n.iterable.start, n.iterable.end])
     else if (n.type === 'QxSwitch') regions.push([n.discriminant.start, n.discriminant.end])
@@ -1583,7 +1589,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const lines = c.prelude.join('\n')
       if (body.type === 'BlockStatement')
         p.replace(body, (pr) => [gen('{\n' + lines + '\n', body.start), ...pr.slice(body.start + 1, body.end, body)])
-      else p.replace(body, (pr) => [gen(`{\n${lines}\nreturn `, body.start), ...pr.print(body), gen('\n}', body.end)])
+      // (an arrow that is its expression: a body around it — around whatever that expression becomes)
+      else p.wrap(body, (inner) => [gen(`{\n${lines}\nreturn `, body.start), ...inner, gen('\n}', body.end)])
     }
     const after: string[] = []
     if (c.meta.props.length && c.meta.name !== 'default') after.push(`${c.meta.name}.props = ${JSON.stringify(c.meta.props)}`)

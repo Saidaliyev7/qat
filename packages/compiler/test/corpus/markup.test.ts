@@ -281,3 +281,31 @@ describe('a <table>’s rows stand in a <tbody>: the compiler writes it (D346)',
   })
 })
 
+
+describe('among a component’s roots: an expression, and a comment (D350, found migrating real React apps)', () => {
+  it('`{expr}` after a root is a root: shown, and shown again when what it reads changes', async () => {
+    const t = await app(one(`let n = state(1)
+      return (
+        <button on:click={() => n++}>more</button>
+        {n * 2}
+        <p>end</p>
+      )`))
+    const text = () => document.body.textContent!.replace(/\s+/g, ' ').trim()
+    expect(text()).toMatch(/more2end$/)
+    t.q('button').click()
+    expect(text()).toMatch(/more4end$/)
+  })
+  it('a comment in braces among the roots is nothing, wherever it stands after the first; a JS comment too', () => {
+    for (const body of [`<h1>a</h1>\n{/* then */}\n<p>b</p>`, `<h1>a</h1>\n<p>b</p>\n{/* end */}`, `/* first */\n<h1>a</h1>\n/* then */\n<p>b</p>`]) {
+      const r = qx(one(`return (\n${body}\n)`))
+      expect(r.diagnostics).toEqual([])
+      expect(r.code).toMatch(/\[_tpl\$1\(\), _tpl\$2\(\)\]/)
+      expect(r.code).not.toMatch(/\{\s*\/\*/)
+    }
+  })
+  it('a block statement on the line after an element is a block statement', () => {
+    const r = qx(`export default function A() {\n  const el = <p>x</p>\n  { console.log(el) }\n  return <div>{el}</div>\n}`)
+    expect(r.diagnostics).toEqual([])
+    expect(r.code).toContain('{ console.log(el) }')
+  })
+})
