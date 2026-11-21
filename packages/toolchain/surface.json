@@ -81,6 +81,7 @@
    "LinkFact",
    "LoadPolicy",
    "MODULE_EXTENSIONS",
+   "MacroIR",
    "MessageFact",
    "Modifier",
    "ModuleEdge",

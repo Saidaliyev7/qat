@@ -3,7 +3,7 @@
  * writes, `u()`), lints, and TypeScript erasure of the common constructs.
  */
 import { type Node, walk } from './ast'
-import { type ComponentMeta, Ctx, ENTRY, NOT_AVAILABLE, RESERVED_SET } from './context'
+import { type ComponentMeta, Ctx, ENTRY, type MacroIR, NOT_AVAILABLE, RESERVED_SET } from './context'
 import { type FixSpec, phrase } from './diagnostics'
 import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
@@ -67,6 +67,296 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
   /** (refTargets' cache) */
   let refsOf: Set<Binding> | null = null
+
+  // ---------------------------------------------------------------- the macros as data (the IR, stage 4: D350)
+  /**
+   * What a macro's site becomes, as data: a declaration (`state`, `derived`, `load`, `emits`), a
+   * call (`effect`, `watch`, `mount`, …), a read or a write of a reactive name. The passes below
+   * decide — from the source alone, saying what is wrong — and hand each site here; `emitMacro` is
+   * the one place a site becomes text. The data names no import and no variable of the output:
+   * those are the emitter's.
+   */
+  type MacroOp =
+    /** a state nobody writes: its initial value, a plain constant (10a (a)) */
+    | { do: 'constState'; b: Binding; call: Node; init: Node | undefined }
+    | { do: 'state'; b: Binding; call: Node; init: Node | undefined; deep: boolean; empty: boolean; tag: string; where: 'module' | 'component' | 'nested' }
+    /**
+     * `how`: a computed; its body where its one reader stands (D281); a collection chain in delta
+     * mode (10b B6); nothing (its argument was refused). `explicit`: .tsx — the function is written.
+     */
+    | { do: 'derived'; b: Binding; call: Node; expr: Node | null; how: 'computed' | 'inline' | 'incremental' | 'none'; explicit: boolean; fn?: Node; options?: boolean; inline?: Inline; chain?: Chain }
+    /** `named`: a dev or recording build names the load; `live`: the server keeps it current */
+    | { do: 'load'; b: Binding; call: Node; args: Node[]; live: boolean; named: boolean }
+    | { do: 'emits'; b: Binding; call: Node; comp: ComponentInfo }
+    /** a macro that is a function of the runtime: `to`, from the core or from an entry of its own; `always`: under another name in .qx too */
+    | { do: 'call'; macro: string; n: Node; to: string; from: 'core' | 'deep'; always: boolean }
+    | { do: 'watch'; n: Node; args: Node[] }
+    | { do: 'idle'; n: Node; arg: Node }
+    | { do: 'ref'; n: Node; name: string }
+    | { do: 'expose'; n: Node; arg: Node; comp: ComponentInfo }
+    | { do: 'emit'; n: Node; b: Binding; event: Node | undefined; payload: Node[]; options: Node | undefined }
+    /** a reactive name read: `shorthand`, the `{ x }` it stands in */
+    | { do: 'read'; id: Node; b: Binding; shorthand: Node | null }
+    /** a load's `loading`, `data` or `error`, read */
+    | { do: 'loadField'; id: Node; member: Node }
+    /** .tsx: a state nobody writes, read as `x()` */
+    | { do: 'constRead'; id: Node; call: Node }
+    /** `x++`, `x--`: `value` — what the expression gives: nothing (a statement), the new value, the old one */
+    | { do: 'update'; id: Node; b: Binding; expr: Node; value: 'none' | 'new' | 'old' }
+    /** `x = v`, `x += v`, `x ||= v`: `deep` — what is written goes through deep() */
+    | { do: 'assign'; id: Node; b: Binding; expr: Node; deep: boolean }
+    /** .tsx: `x.set(fn)` is `x.update(fn)` */
+    | { do: 'updater'; id: Node; b: Binding; property: Node }
+    /** .tsx: a deep state's written value goes through deep() */
+    | { do: 'deepWrite'; id: Node; b: Binding; call: Node; arg: Node; updater: boolean }
+    /** a name that may hold a signal someone else made, read through `u()` */
+    | { do: 'unwrap'; id: Node; shorthand: Node | null }
+  type Inline = { stmt: Node; read: Node }
+  type Chain = { source: Node; stages: [number, Node][]; end: { kind: number; fn?: Node; init?: Node; inverse?: unknown } | null | undefined; line: number }
+  const macro = (op: MacroOp) => {
+    if (ctx.options.ir) ctx.macros.push(describeMacro(op))
+    emitMacro(op)
+  }
+
+  /** a site as the IR shows it */
+  function describeMacro(op: MacroOp): MacroIR {
+    const at = (n: Node) => {
+      const [line, col] = lineColOf(ctx.src, n.start)
+      return { line, col }
+    }
+    switch (op.do) {
+      case 'constState':
+        return { kind: 'state', name: op.b.name, form: 'constant', ...at(op.call) }
+      case 'state':
+        return { kind: 'state', name: op.b.name, form: op.deep ? 'deep' : 'signal', ...at(op.call) }
+      case 'derived':
+        return { kind: 'derived', name: op.b.name, form: op.how, ...at(op.call) }
+      case 'load':
+        return { kind: 'load', name: op.b.name, form: op.live ? 'live' : 'load', ...at(op.call) }
+      case 'emits':
+        return { kind: 'emits', name: op.b.name, ...at(op.call) }
+      case 'call':
+        return { kind: op.macro, ...at(op.n) }
+      case 'watch':
+      case 'idle':
+      case 'expose':
+        return { kind: op.do, ...at(op.n) }
+      case 'ref':
+        return { kind: 'ref', name: op.name, ...at(op.n) }
+      case 'emit':
+        return { kind: 'emit', name: op.b.name, ...at(op.n) }
+      case 'read':
+        return { kind: 'read', name: op.b.name, ...at(op.id) }
+      case 'loadField':
+        return { kind: 'read', name: op.id.name, form: op.member.property.name, ...at(op.id) }
+      case 'constRead':
+        return { kind: 'read', name: op.id.name, form: 'constant', ...at(op.id) }
+      case 'update':
+      case 'assign':
+      case 'updater':
+      case 'deepWrite':
+        return { kind: 'write', name: op.b.name, form: op.do === 'deepWrite' || (op.do === 'assign' && op.deep) ? 'deep' : op.do === 'assign' ? 'set' : 'update', ...at(op.id) }
+      case 'unwrap':
+        return { kind: 'unwrap', name: op.id.name, ...at(op.id) }
+    }
+  }
+
+  /** the text of a macro's site, from its data alone */
+  function emitMacro(op: MacroOp): void {
+    switch (op.do) {
+      case 'constState': {
+        const { call, init } = op
+        p.replace(call, (pr) => (init ? pr.print(init) : [gen('undefined', call.start)]))
+        return
+      }
+      case 'state': {
+        const { call, init, deep, empty, where, tag } = op
+        const signal = ctx.core('signal')
+        // dev (B10): state is kept across hot swaps by name and initializer kind
+        const hot = ctx.instrumented && where !== 'nested' ? ctx.hot() : null
+        p.replace(call, (pr) => {
+          const make: Code = !init
+            ? [gen(signal + '()', call.start)]
+            : deep && !empty
+              ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...pr.print(init), gen('))', call.end)]
+              : [gen(signal + '(', call.start), ...pr.print(init), gen(')', call.end)]
+          if (!hot) return make
+          const key = where === 'module' ? `${ctx.fileRef}, ` : ''
+          return [gen(`${hot}.${where === 'module' ? 'm' : 's'}(${key}${JSON.stringify(op.b.name)}, ${JSON.stringify(tag)}, () => `, call.start), ...make, gen(')', call.end)]
+        })
+        return
+      }
+      case 'derived': {
+        const { call, b } = op
+        const expr = op.expr!
+        const computed = op.explicit ? '' : ctx.core('computed')
+        if (op.how === 'none') return
+        if (op.how === 'incremental') {
+          const { source, stages, end, line } = op.chain!
+          const fn = ctx.use(ENTRY.delta, 'incremental')
+          const where = ctx.instrumented || ctx.options.dev ? `, ${JSON.stringify(`${ctx.options.record ?? ctx.file}:${line} ${b.name}`)}` : ''
+          p.replace(call, (pr) => {
+            const out: Code = [gen(`${fn}(() => `, call.start), ...pr.print(source), gen(', [', source.end)]
+            stages.forEach(([kind, f], i) => out.push(gen(`${i ? ', ' : ''}[${kind}, `, f.start), ...pr.print(f), gen(']', f.end)))
+            out.push(gen('], ', expr.end))
+            if (!end) out.push(gen('null', expr.end))
+            else {
+              out.push(gen(`[${end.kind}`, expr.end))
+              if (end.fn) out.push(gen(', ', end.fn.start), ...pr.print(end.fn))
+              if (end.init) out.push(gen(', ', end.init.start), ...pr.print(end.init))
+              if (end.kind === 1) out.push(gen(`, ${end.inverse}`, expr.end))
+              out.push(gen(']', expr.end))
+            }
+            out.push(gen(`${where})`, call.end))
+            return out
+          })
+          return
+        }
+        if (op.how === 'inline') {
+          const { stmt, read } = op.inline!
+          p.replace(stmt, '')
+          p.replace(read, (pr) => [gen('(', read.start), ...pr.print(expr), gen(')', read.end)])
+          return
+        }
+        if (!op.explicit) p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...body(pr.print(expr), expr.start), gen(')', call.end)])
+        // (.tsx — its options, read: the computed takes the function alone, as .qx's)
+        else if (op.options) p.replace(call, (pr) => [gen(ctx.core('computed') + '(', call.start), ...pr.print(op.fn!), gen(')', call.end)])
+        else p.replace(call.callee, ctx.core('computed'))
+        return
+      }
+      case 'load': {
+        const { call, args } = op
+        let createLoad = ctx.use(ENTRY.load, 'createLoad')
+        // (12 B2, D313: `{ live: true }` — the server keeps it current: `live(createLoad, fn, options)`,
+        // subscribed to its key, which names what the server pushes)
+        if (op.live) createLoad = `${ctx.use('@qatjs/core/live', 'live')}.bind(null, ${createLoad})`
+        // dev and recording builds (§6.3): the load is named, `hot.l("reviews", createLoad, fn, options)`
+        if (op.named) p.replace(call, (pr) => [gen(`${ctx.hot()}.l(${JSON.stringify(op.b.name)}, ${createLoad}, `, call.start), ...args.flatMap((a, i) => [...(i ? [gen(', ', a.start)] : []), ...pr.print(a)]), gen(')', call.end)])
+        else if (op.live) {
+          const create = ctx.use(ENTRY.load, 'createLoad')
+          p.replace(call.callee, ctx.use('@qatjs/core/live', 'live'))
+          p.replace(args[0], (pr) => [gen(create + ', ', args[0].start), ...pr.slice(args[0].start, args[0].end, args[0])])
+        } else p.replace(call.callee, createLoad)
+        return
+      }
+      case 'emits': {
+        const props = propsName(op.comp)
+        p.replace(op.call, `(type, args, options) => ${props}['on:' + type]?.apply(options, args)`)
+        return
+      }
+      case 'call': {
+        const callee = op.n.callee as Node
+        const local = op.from === 'deep' ? ctx.use(ENTRY.deep, op.to) : ctx.core(op.to)
+        // (in .tsx the callee is the user's import, maybe aliased: pointed at the runtime name)
+        if (op.always || (tsx && callee.name !== local)) p.replace(callee, local)
+        return
+      }
+      case 'watch': {
+        const { n, args } = op
+        // with options ({ debounce, throttle }) the wrapper in @qatjs/core/schedule; the core's otherwise
+        const w = args.length === 3 ? ctx.use(ENTRY.schedule, 'watch') : ctx.core('watch')
+        if (tsx) {
+          if (n.callee.name !== w) p.replace(n.callee, w)
+          return
+        }
+        p.replace(n, (pr) => [
+          gen(w + '(() => ', n.start),
+          ...body(pr.print(args[0]), args[0].start),
+          gen(', ', args[0].end),
+          ...pr.print(args[1]),
+          ...(args[2] ? [gen(', ', args[1].end), ...pr.print(args[2])] : []),
+          gen(')', n.end),
+        ])
+        return
+      }
+      case 'idle': {
+        const { n, arg } = op
+        const onMount = ctx.core('onMount')
+        // (Safari has no requestIdleCallback: a timeout there, as the runtime's scheduler does)
+        p.replace(n, (pr) => [gen(onMount + '(() => (globalThis.requestIdleCallback ?? setTimeout)(', n.start), ...pr.print(arg), gen('))', n.end)])
+        return
+      }
+      case 'ref':
+        p.replace(op.n, op.name)
+        return
+      case 'expose': {
+        const { n, arg } = op
+        const props = propsName(op.comp)
+        p.replace(n, (pr) => [gen(props + '.ref?.(', n.start), ...pr.print(arg), gen(')', n.end)])
+        return
+      }
+      case 'emit': {
+        const { n, b, event: ev, payload, options } = op
+        p.replace(n, (pr) => {
+          const out: Code = [gen(b.name + '(', n.start)]
+          if (ev) out.push(...pr.print(ev))
+          out.push(gen(', [', ev ? ev.end : n.start))
+          payload.forEach((a, i) => {
+            if (i) out.push(gen(', ', a.start))
+            out.push(...pr.print(a))
+          })
+          out.push(gen(']', n.end))
+          if (options) out.push(gen(', ', options.start), ...pr.print(options))
+          out.push(gen(')', n.end))
+          return out
+        })
+        return
+      }
+      case 'read': {
+        const { id, b, shorthand } = op
+        if (shorthand) p.replace(shorthand, () => [gen(`${id.name}: ${ctx.read(b)}`, shorthand.start)])
+        else p.replace(id, () => [gen(ctx.read(b), id.start)])
+        return
+      }
+      case 'loadField':
+        p.replace(op.member, `${op.id.name}.${op.member.property.name}()`)
+        return
+      case 'constRead':
+        p.replace(op.call, op.id.name)
+        return
+      case 'update': {
+        const { expr } = op
+        const x = op.id.name
+        const sign = expr.operator === '++' ? '+' : '-'
+        const set = `${x}.set(${x}() ${sign} 1)`
+        p.replace(expr, op.value === 'none' ? set : op.value === 'new' ? `(${set}, ${x}())` : `(${set}, ${x}() ${sign === '+' ? '-' : '+'} 1)`)
+        return
+      }
+      case 'assign': {
+        const { expr } = op
+        const x = op.id.name
+        const right = expr.right as Node
+        const wrap = (v: Code): Code => (op.deep ? [gen(ctx.use(ENTRY.deep, 'deep') + '(', expr.start), ...v, gen(')', expr.end)] : v)
+        const sign = expr.operator as string
+        p.replace(expr, (pr) => {
+          const v = pr.print(right)
+          if (sign === '=') return [gen(`${x}.set(`, expr.start), ...wrap(v), gen(')', expr.end)]
+          if (sign === '||=' || sign === '&&=' || sign === '??=') return [gen(`${x}() ${sign.slice(0, -1)} ${x}.set(`, expr.start), ...wrap(v), gen(')', expr.end)]
+          return [gen(`${x}.set(${x}() ${sign.slice(0, -1)} (`, expr.start), ...v, gen('))', expr.end)]
+        })
+        return
+      }
+      case 'updater':
+        p.replace(op.property, 'update')
+        return
+      case 'deepWrite': {
+        const { call, arg, updater } = op
+        const deep = ctx.use(ENTRY.deep, 'deep')
+        // the call is replaced (not the argument, which may carry its own rewrite, e.g. a prop read)
+        const [open, close] = updater ? [`((${updater && ctx.uid('v')}) => ${deep}((`, ''] : [`(${deep}(`, '))']
+        const v = open.slice(2, open.indexOf(')'))
+        p.replace(call, (pr) => [...pr.print(call.callee), gen(open, arg.start), ...pr.print(arg), gen(updater ? `)(${v})))` : close, arg.end)])
+        return
+      }
+      case 'unwrap': {
+        const { id, shorthand } = op
+        const u = ctx.core('u')
+        if (shorthand) p.replace(shorthand, `${id.name}: ${u}(${id.name})`)
+        else p.replace(id, `${u}(${id.name})`)
+        return
+      }
+    }
+  }
 
   // ---------------------------------------------------------------- reserved names (B5)
   for (const b of info.bindings) {
@@ -365,7 +655,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
    * (D281). The memo's only other effect, fewer evaluations, cannot be seen there. Its statement
    * goes; the reader prints the body in parentheses.
    */
-  function inlineDerived(b: Binding, d: Node, body: Node): boolean {
+  function inlineDerived(b: Binding, d: Node, body: Node): Inline | null {
+    return inlinable(b, d, body) ? { stmt: parent(d)!, read: tsx ? parent(b.references[0])! : b.references[0] } : null
+  }
+  function inlinable(b: Binding, d: Node, body: Node): boolean {
     if (!ctx.optimizing('inlineDerived') || b.references.length !== 1) return false
     const stmt = parent(d)
     if (stmt?.type !== 'VariableDeclaration' || stmt.declarations.length !== 1 || parent(stmt)?.type === 'ExportNamedDeclaration') return false
@@ -389,7 +682,6 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const r = b.references[0]
     let at: Node = tsx ? parent(r)! : r
     if (tsx && !(at?.type === 'CallExpression' && at.callee === r && !at.arguments.length)) return false
-    const read = at
     for (let x = parent(at); ; at = x, x = parent(x)) {
       if (!x || FN.has(x.type)) return false
       if (x.type === 'JSXExpressionContainer') {
@@ -412,8 +704,6 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
     ctx.optimized.add('inlineDerived')
     ctx.inlined.set(b, body)
-    p.replace(stmt, '')
-    p.replace(read, (pr) => [gen('(', read.start), ...pr.print(body), gen(')', read.end)])
     return true
   }
 
@@ -523,25 +813,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
           b.kind = 'const'
           b.init = init ?? null
           ctx.constants.add(b)
-          p.replace(call, (pr) => (init ? pr.print(init) : [gen('undefined', call.start)]))
+          macro({ do: 'constState', b, call, init })
           return
         }
       }
       b.role = { type: 'state', deep, collections: !!init && isCollection(init) }
-      const signal = ctx.core('signal')
-      // dev (B10): state is kept across hot swaps by name and initializer kind
-      const hot = ctx.instrumented && where !== 'nested' ? ctx.hot() : null
-      const tag = !init ? 'none' : init.type === 'Literal' ? typeof init.value : init.type
-      p.replace(call, (pr) => {
-        const make: Code = !init
-          ? [gen(signal + '()', call.start)]
-          : deep && !empty
-            ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...pr.print(init), gen('))', call.end)]
-            : [gen(signal + '(', call.start), ...pr.print(init), gen(')', call.end)]
-        if (!hot) return make
-        const key = where === 'module' ? `${ctx.fileRef}, ` : ''
-        return [gen(`${hot}.${where === 'module' ? 'm' : 's'}(${key}${JSON.stringify(d.id.name)}, ${JSON.stringify(tag)}, () => `, call.start), ...make, gen(')', call.end)]
-      })
+      macro({ do: 'state', b, call, init, deep, empty, tag: !init ? 'none' : init.type === 'Literal' ? typeof init.value : init.type, where })
       if (b.role.collections) ctx.sideEffectImports.add(ENTRY.collections)
     } else if (name === 'derived' && tsx) {
       // .tsx: derived(() => a() + b()) is computed(() => a() + b())
@@ -550,41 +827,25 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (args.length < 1 || args.length > 2 || (args.length === 2 && incremental === null) || !fn || !FN.has(fn.type)) return ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one function: derived(() => a() + b())') })
       b.role = { type: 'derived' }
       checkPure(fn.body)
-      if (fn.body.type !== 'BlockStatement' && incrementalDerived(b, call, fn.body, incremental)) return
-      if (fn.body.type !== 'BlockStatement' && inlineDerived(b, d, fn.body)) return
-      // (its options, read: the computed takes the function alone, as .qx's)
-      if (args[1]) p.replace(call, (pr) => [gen(ctx.core('computed') + '(', call.start), ...pr.print(args[0]), gen(')', call.end)])
-      else p.replace(call.callee, ctx.core('computed'))
+      const one = fn.body.type !== 'BlockStatement'
+      const chain = one ? incrementalDerived(b, call, fn.body, incremental) : null
+      const inline = one && !chain ? inlineDerived(b, d, fn.body) : null
+      macro({ do: 'derived', b, call, expr: fn.body, how: chain ? 'incremental' : inline ? 'inline' : 'computed', explicit: true, fn: args[0], options: !!args[1], ...(chain ? { chain } : {}), ...(inline ? { inline } : {}) })
     } else if (name === 'derived') {
       // (10b B6: a second argument, `{ incremental: true }`, asks a collection chain to run in delta mode)
       const incremental = incrementalOption(args[1])
       if (args.length < 1 || args.length > 2 || (args.length === 2 && incremental === null)) ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one expression: derived(a + b), or a chain and `{ incremental: true }`') })
       b.role = { type: 'derived' }
-      const computed = ctx.core('computed')
-      if (args[0] && !arrowSource(name, args[0])) {
-        checkPure(args[0])
-        if (incrementalDerived(b, call, args[0], incremental)) return
-        if (inlineDerived(b, d, args[0])) return
-        p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...body(pr.print(args[0]), args[0].start), gen(')', call.end)])
-      }
+      const expr = args[0] && !arrowSource(name, args[0]) ? args[0] : null
+      if (expr) checkPure(expr)
+      const chain = expr ? incrementalDerived(b, call, expr, incremental) : null
+      const inline = expr && !chain ? inlineDerived(b, d, expr) : null
+      macro({ do: 'derived', b, call, expr, how: !expr ? 'none' : chain ? 'incremental' : inline ? 'inline' : 'computed', explicit: false, ...(chain ? { chain } : {}), ...(inline ? { inline } : {}) })
     } else if (name === 'load') {
       b.role = { type: 'load' }
-      let createLoad = ctx.use(ENTRY.load, 'createLoad')
-      // (12 B2, D313: `{ live: true }` — the server keeps it current: `live(createLoad, fn, options)`,
-      // subscribed to its key, which names what the server pushes)
       const isLive = liveOption(args[1])
-      if (isLive) {
-        if (!loadKey(call) && !operationPath(args[0])) ctx.error('QX-LIVE-KEY', isLive)
-        createLoad = `${ctx.use('@qatjs/core/live', 'live')}.bind(null, ${createLoad})`
-      }
-      // dev and recording builds (§6.3): the load is named, `hot.l("reviews", createLoad, fn, options)`
-      if (ctx.instrumented && where === 'component' && args.length)
-        p.replace(call, (pr) => [gen(`${ctx.hot()}.l(${JSON.stringify(d.id.name)}, ${createLoad}, `, call.start), ...args.flatMap((a, i) => [...(i ? [gen(', ', a.start)] : []), ...pr.print(a)]), gen(')', call.end)])
-      else if (isLive) {
-        const create = ctx.use(ENTRY.load, 'createLoad')
-        p.replace(call.callee, ctx.use('@qatjs/core/live', 'live'))
-        p.replace(args[0], (pr) => [gen(create + ', ', args[0].start), ...pr.slice(args[0].start, args[0].end, args[0])])
-      } else p.replace(call.callee, createLoad)
+      if (isLive && !loadKey(call) && !operationPath(args[0])) ctx.error('QX-LIVE-KEY', isLive)
+      macro({ do: 'load', b, call, args, live: !!isLive, named: ctx.instrumented && where === 'component' && args.length > 0 })
       if (!tsx) reactiveKey(loadKey(call))
       if (!loadKey(call)) operationKey(call)
     } else if (name === 'emits') {
@@ -593,8 +854,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (comp) {
         comp.meta.hasEmits = true
         comp.meta.emits = events
-        const props = propsName(comp)
-        p.replace(call, `(type, args, options) => ${props}['on:' + type]?.apply(options, args)`)
+        macro({ do: 'emits', b, call, comp })
       }
     }
   }
@@ -771,17 +1031,17 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const prop = opt?.type === 'ObjectExpression' && opt.properties.length === 1 ? opt.properties[0] : null
     return prop?.type === 'Property' && !prop.computed && (prop.key.name ?? prop.key.value) === 'incremental' && prop.value.type === 'Literal' && typeof prop.value.value === 'boolean' ? prop.value.value : null
   }
-  function incrementalDerived(b: Binding, call: Node, body: Node, asked: boolean | null): boolean {
-    if (asked === false) return false
+  function incrementalDerived(b: Binding, call: Node, body: Node, asked: boolean | null): Chain | null {
+    if (asked === false) return null
     const constant = (x: Binding) => x.kind === 'const' && (ctx.constants.has(x) || (x.init?.type === 'Literal' && x.init.value !== undefined) || (x.init?.type === 'UnaryExpression' && x.init.argument.type === 'Literal'))
     const a = analyzeChain(body, info, ctx.src, constant, tsx)
-    if (!a) return false
+    if (!a) return null
     const [line, col] = lineColOf(ctx.src, call.start)
     const note = (applied: boolean, reason: string) => ctx.incremental.push({ name: b.name, line, col, applied, reason })
     if ('reason' in a) {
       note(false, a.reason)
       if (asked) ctx.error('QX-INCREMENTAL-UNPROVED', call, { name: b.name, reason: a.reason })
-      return false
+      return null
     }
     const { source, stages, end } = a.chain
     // (known large: asked for, or a static() collection of ≥ 500 — its length at build)
@@ -792,29 +1052,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const size = init?.type === 'CallExpression' && init.arguments[0] ? staticSize(unparenNode(init.arguments[0])) : undefined
     if (!asked && !((source === root || (source.type === 'CallExpression' && source.callee === root)) && size !== undefined && size >= 500)) {
       note(false, `not known large: \`{ incremental: true }\` runs it in delta mode once it holds 500 elements${size !== undefined ? ` (its static() size is ${size})` : ''}`)
-      return false
+      return null
     }
-    if (!ctx.optimizing('incremental')) return note(false, 'turned off (optimize.incremental: false)'), false
+    if (!ctx.optimizing('incremental')) return note(false, 'turned off (optimize.incremental: false)'), null
     note(true, asked ? 'asked for: { incremental: true }' : `its static() collection holds ${size}`)
     ctx.optimized.add('incremental')
-    const fn = ctx.use(ENTRY.delta, 'incremental')
-    const where = ctx.instrumented || ctx.options.dev ? `, ${JSON.stringify(`${ctx.options.record ?? ctx.file}:${line} ${b.name}`)}` : ''
-    p.replace(call, (pr) => {
-      const out: Code = [gen(`${fn}(() => `, call.start), ...pr.print(source), gen(', [', source.end)]
-      stages.forEach(([kind, f], i) => out.push(gen(`${i ? ', ' : ''}[${kind}, `, f.start), ...pr.print(f), gen(']', f.end)))
-      out.push(gen('], ', body.end))
-      if (!end) out.push(gen('null', body.end))
-      else {
-        out.push(gen(`[${end.kind}`, body.end))
-        if (end.fn) out.push(gen(', ', end.fn.start), ...pr.print(end.fn))
-        if (end.init) out.push(gen(', ', end.init.start), ...pr.print(end.init))
-        if (end.kind === 1) out.push(gen(`, ${end.inverse}`, body.end))
-        out.push(gen(']', body.end))
-      }
-      out.push(gen(`${where})`, call.end))
-      return out
-    })
-    return true
+    return { source, stages, end, line }
   }
 
   function checkPure(e: Node) {
@@ -934,8 +1177,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const name = macroName(callee)
     if (!name) return
     const par = parent(n)
-    /** in .tsx the callee is the user's import (maybe aliased): point it at the runtime name */
-    const callTo = (local: string) => tsx && callee.name !== local && p.replace(callee, local)
+    /** a macro that is a function of the runtime, under its own name (`always`: under another) */
+    const callTo = (to: string, from: 'core' | 'deep' = 'core', always = false) => macro({ do: 'call', macro: name, n, to, from, always })
     if (DECL_MACROS.has(name)) {
       if (!(par?.type === 'VariableDeclarator' && par.init === n)) ctx.error('QX-MACRO-DECL', n, { name })
       return
@@ -959,23 +1202,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         if (nestedFn && !inComposable(n)) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: phrase('in a component body, in a function named use… that one calls, or at module top level') })
         if (name === 'effect') {
           if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one function: effect(() => …)') })
-          callTo(ctx.core('effect'))
+          callTo('effect')
         } else {
-          // with options ({ debounce, throttle }) the wrapper in @qatjs/core/schedule; the core's otherwise
           if (args.length !== 2 && args.length !== 3)
             return ctx.error('QX-MACRO-ARGS', n, { name, expected: tsx ? 'a getter and a callback: watch(() => x(), (now, before) => …)' : 'a source and a callback: watch(x, (now, before) => …)' })
           if (arrowSource(name, args[0])) return
-          const w = args.length === 3 ? ctx.use(ENTRY.schedule, 'watch') : ctx.core('watch')
-          if (tsx) callTo(w)
-          else
-            p.replace(n, (pr) => [
-              gen(w + '(() => ', n.start),
-              ...body(pr.print(args[0]), args[0].start),
-              gen(', ', args[0].end),
-              ...pr.print(args[1]),
-              ...(args[2] ? [gen(', ', args[1].end), ...pr.print(args[2])] : []),
-              gen(')', n.end),
-            ])
+          macro({ do: 'watch', n, args })
         }
         return
       case 'mount':
@@ -983,24 +1215,21 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       case 'idle': {
         if (!needComponent('in a component body')) return
         if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one function: {name}(() => …)', { name }) })
-        if (name === 'idle') {
-          const onMount = ctx.core('onMount')
-          // (Safari has no requestIdleCallback: a timeout there, as the runtime's scheduler does)
-          p.replace(n, (pr) => [gen(onMount + '(() => (globalThis.requestIdleCallback ?? setTimeout)(', n.start), ...pr.print(args[0]), gen('))', n.end)])
-        } else p.replace(callee, ctx.core(name === 'mount' ? 'onMount' : 'onCleanup'))
+        if (name === 'idle') macro({ do: 'idle', n, arg: args[0] })
+        else callTo(name === 'mount' ? 'onMount' : 'onCleanup', 'core', true)
         return
       }
       case 'provide':
         if (!needComponent('in a component body')) return
-        callTo(ctx.core('provide'))
+        callTo('provide')
         return
       case 'inject':
       case 'untrack':
       case 'batch':
-        callTo(ctx.core(name))
+        callTo(name)
         return
       case 'raw':
-        callTo(ctx.use(ENTRY.deep, 'raw'))
+        callTo('raw', 'deep')
         return
       case 'ref': {
         const a = args[0]
@@ -1008,15 +1237,14 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         // (a state, a derived, a load — or a plain name that may hold a signal someone made, a
         // `query()` or an imported one: the signal itself, where the bare name is its value)
         if (args.length !== 1 || !b || (b.role && !['state', 'derived', 'load'].includes(b.role.type))) return ctx.error('QX-REF-TARGET', n, { name: a ? ctx.src.slice(a.start, a.end) : '' })
-        p.replace(n, a.name)
+        macro({ do: 'ref', n, name: a.name })
         return
       }
       case 'expose': {
         if (!needComponent('in a component body')) return
         if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one object: expose({ focus })') })
         comp!.meta.hasExpose = true
-        const props = propsName(comp!)
-        p.replace(n, (pr) => [gen(props + '.ref?.(', n.start), ...pr.print(args[0]), gen(')', n.end)])
+        macro({ do: 'expose', n, arg: args[0], comp: comp! })
         return
       }
       case 'emit':
@@ -1036,19 +1264,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     // payload args: tuple events take all; single-payload events take one, then an optional options object
     const payload = tuple === false ? args.slice(1, 2) : args.slice(1)
     const options = tuple === false ? args[2] : undefined
-    p.replace(n, (pr) => {
-      const out: Code = [gen(b.name + '(', n.start)]
-      if (ev) out.push(...pr.print(ev))
-      out.push(gen(', [', ev ? ev.end : n.start))
-      payload.forEach((a, i) => {
-        if (i) out.push(gen(', ', a.start))
-        out.push(...pr.print(a))
-      })
-      out.push(gen(']', n.end))
-      if (options) out.push(gen(', ', options.start), ...pr.print(options))
-      out.push(gen(')', n.end))
-      return out
-    })
+    macro({ do: 'emit', n, b, event: ev, payload, options })
   }
 
   // ---------------------------------------------------------------- await in setup (§5.8)
@@ -1114,7 +1330,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       // reads and writes are explicit (n(), n.set(v)); props and deep writes still compile
       const called = par?.type === 'CallExpression' && par.callee === id
       if (b && ctx.constants.has(b)) {
-        if (called) p.replace(par, id.name)
+        if (called) macro({ do: 'constRead', id, call: par! })
         continue
       }
       const member = par?.type === 'MemberExpression' && par.object === id && ctx.tsx!.get(b!) === 'transition' // transition.pending()
@@ -1259,9 +1475,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   function wrapU(id: Node, par: Node | null) {
     ctx.wrapped.add(id)
-    const u = ctx.core('u')
-    if (par?.type === 'Property' && par.shorthand && !rekeyed.has(par) && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, `${id.name}: ${u}(${id.name})`)
-    else p.replace(id, `${u}(${id.name})`)
+    macro({ do: 'unwrap', id, shorthand: par?.type === 'Property' && par.shorthand && !rekeyed.has(par) && p.parentOf(par)?.type === 'ObjectExpression' ? par : null })
   }
 
   function lintArg(id: Node, b: Binding, call: Node) {
@@ -1310,12 +1524,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       // (called already, `r.data()`, it stays as written)
       const up = par && parent(par)
       if (par?.type === 'MemberExpression' && par.object === id && !par.computed && ['loading', 'data', 'error'].includes(par.property.name) && !(up?.type === 'CallExpression' && up.callee === par))
-        p.replace(par, `${id.name}.${par.property.name}()`)
+        macro({ do: 'loadField', id, member: par })
       return
     }
-    const read = () => ctx.read(b)
-    if (par?.type === 'Property' && par.shorthand && !rekeyed.has(par) && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, () => [gen(`${id.name}: ${read()}`, par.start)])
-    else p.replace(id, () => [gen(read(), id.start)])
+    macro({ do: 'read', id, b, shorthand: par?.type === 'Property' && par.shorthand && !rekeyed.has(par) && p.parentOf(par)?.type === 'ObjectExpression' ? par : null })
   }
 
   /**
@@ -1331,14 +1543,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const role = b.role as { type: 'state'; deep: boolean }
     const arg = call.arguments[0] as Node
     const updater = method === 'update' || FN.has(unparenNode(arg).type)
-    if (method === 'set' && updater) p.replace(par.property, 'update')
+    if (method === 'set' && updater) macro({ do: 'updater', id, b, property: par.property })
     if (!role.deep || (!updater && primitiveExpr(arg))) return
     if (isCollection(arg)) ctx.sideEffectImports.add(ENTRY.collections)
-    const deep = ctx.use(ENTRY.deep, 'deep')
-    // the call is replaced (not the argument, which may carry its own rewrite, e.g. a prop read)
-    const [open, close] = updater ? [`((${(updater && ctx.uid('v'))}) => ${deep}((`, ''] : [`(${deep}(`, '))']
-    const v = open.slice(2, open.indexOf(')'))
-    p.replace(call, (pr) => [...pr.print(call.callee), gen(open, arg.start), ...pr.print(arg), gen(updater ? `)(${v})))` : close, arg.end)])
+    macro({ do: 'deepWrite', id, b, call, arg, updater })
   }
 
   /**
@@ -1352,30 +1560,20 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   function writeState(id: Node, b: Binding, par: Node) {
     const role = b.role as { type: 'state'; deep: boolean }
-    const x = id.name
-    const wrap = (v: Code): Code => (role.deep && !primitiveExpr(par.right) ? [gen(ctx.use(ENTRY.deep, 'deep') + '(', par.start), ...v, gen(')', par.end)] : v)
     if (par.type === 'UpdateExpression') {
-      const op = par.operator === '++' ? '+' : '-'
       // statement position, or the body of an on: handler (its return value is ignored)
       const holder = p.parentOf(par)
       const holderAttr = holder?.type === 'ArrowFunctionExpression' && holder.body === par ? p.parentOf(p.parentOf(holder)!) : null
       const statement =
         holder?.type === 'ExpressionStatement' || (holderAttr?.type === 'JSXAttribute' && holderAttr.name.type === 'JSXNamespacedName' && holderAttr.name.namespace.name === 'on')
-      const set = `${x}.set(${x}() ${op} 1)`
-      p.replace(par, statement ? set : par.prefix ? `(${set}, ${x}())` : `(${set}, ${x}() ${op === '+' ? '-' : '+'} 1)`)
+      macro({ do: 'update', id, b, expr: par, value: statement ? 'none' : par.prefix ? 'new' : 'old' })
       return
     }
     const right = par.right as Node
     if (role.deep === false && isCollection(right)) {
       /* shallow: nothing */
     } else if (isCollection(right)) ctx.sideEffectImports.add(ENTRY.collections)
-    const op = par.operator as string
-    p.replace(par, (pr) => {
-      const v = pr.print(right)
-      if (op === '=') return [gen(`${x}.set(`, par.start), ...wrap(v), gen(')', par.end)]
-      if (op === '||=' || op === '&&=' || op === '??=') return [gen(`${x}() ${op.slice(0, -1)} ${x}.set(`, par.start), ...wrap(v), gen(')', par.end)]
-      return [gen(`${x}.set(${x}() ${op.slice(0, -1)} (`, par.start), ...v, gen('))', par.end)]
-    })
+    macro({ do: 'assign', id, b, expr: par, deep: role.deep && !primitiveExpr(right) })
   }
 
   // ---------------------------------------------------------------- props: preludes, Comp.props

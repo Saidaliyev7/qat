@@ -55,6 +55,26 @@ export interface Invariant {
 
 /** a template as data (`compile(…, { ir: true })`, D347): what the compiled code does, without the code */
 /**
+ * A macro's site (the IR, stage 4: D350): a declaration (`state`, `derived`, `load`, `emits`), a
+ * call (`effect`, `watch`, `mount`, `unmount`, `idle`, `provide`, `inject`, `untrack`, `batch`,
+ * `raw`, `ref`, `expose`, `emit`), a `read` or a `write` of a reactive name, an `unwrap` (a name
+ * that may hold a signal made elsewhere, read through `u()`).
+ */
+export interface MacroIR {
+  kind: string
+  /** the name declared, read or written */
+  name?: string
+  /**
+   * a state: `signal`, `deep`, or `constant` (nobody writes it); a derived: `computed`, `inline`
+   * (its body where its one reader stands), `incremental`, `none`; a load: `load` or `live`; a
+   * read: a load's field, or `constant`; a write: `set`, `update`, `deep`
+   */
+  form?: string
+  line: number
+  col: number
+}
+
+/**
  * What stands in a content position (the IR, stage 3: D349) — an insert, a component's children, a
  * branch, a row: nothing, text, an expression, an element (its template), a component, a block, or
  * several of these in their places (`list`).
@@ -328,6 +348,8 @@ export class Ctx {
   optimized = new Set<Optimization>()
   /** with `ir`: each template as data, in the order its code is written (meta.ir) */
   readonly templates: TemplateIR[] = []
+  /** `ir`: each macro's site as data, in the order the passes decide them */
+  readonly macros: MacroIR[] = []
   /**
    * is optimization `o` on for this compile? All are by default, but a never-written state stays a
    * signal in dev and recording builds unless asked: devtools edits and golden() write registered

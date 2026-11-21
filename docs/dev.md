@@ -490,6 +490,12 @@ const { meta } = compile('export default function A() { let n = state(0); return
 from its memory (oxc's raw transfer, which reserves a large buffer per process): the same result,
 about 15 % slower to parse — for a machine where that buffer is refused or slow to get.
 
+With `ir`, `meta.macros` is each macro's site as data, in the same spirit: what was declared and
+the form it took (a state: `signal`, `deep`, or `constant` when nobody writes it; a derived:
+`computed`, `inline` where its one reader stands, `incremental`; a load: `load` or `live`), what
+was called (`effect`, `watch`, `mount`, `emit`, …), and each `read` and `write` of a reactive name
+(`set`, `update`, `deep`), with its line and column.
+
 A file's diagnostics come in the order of the source — the scanner's and the parser's first (an
 unclosed block before what follows from it), then every other, by its place.
 

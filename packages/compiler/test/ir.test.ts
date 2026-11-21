@@ -107,7 +107,48 @@ describe('the template IR', () => {
     const all = ir(`let v = state('a'); return <form on:submit|prevent={() => (v = '')}><input aria-label="x" bind:value={v} class:on={v} style:color={v} {...props} /><select aria-label="s" value={v}><option>a</option></select></form>`)
     expect(JSON.parse(JSON.stringify(all))).toEqual(all)
   })
+  it('the macros are data too (stage 4): what is declared, in the form it took; what is called; each read and write', () => {
+    const r = compile(`export default function A({ id }) {
+  let n = state(0)
+  let list = state([])
+  let fixed = state('x')
+  let double = derived(n * 2)
+  let shown = derived(n > 1)
+  let user = load(() => fetch('/u/' + id))
+  let emit = emits<{ done: number }>()
+  effect(() => console.log(double))
+  watch(n, (now) => emit('done', now))
+  mount(() => {})
+  const add = () => { n++; n += 2; list = [1] }
+  return <p class:on={shown} on:click={add}>{fixed}{user.loading}{double}</p>
+}`, { filename: 'a.qx', ir: true })
+    const ms = r.meta.macros!
+    const of = (kind: string) => ms.filter((m) => m.kind === kind).map((m) => [m.name, m.form])
+    expect(of('state')).toEqual([['n', 'signal'], ['list', 'deep'], ['fixed', 'constant']])
+    expect(of('derived')).toEqual([['double', 'computed'], ['shown', 'inline']])
+    expect(of('load')).toEqual([['user', 'load']])
+    expect(ms.filter((m) => ['emits', 'effect', 'watch', 'mount', 'emit'].includes(m.kind)).map((m) => [m.kind, m.line])).toEqual([['emits', 8], ['effect', 9], ['watch', 10], ['emit', 10], ['mount', 11]])
+    expect(of('write')).toEqual([['n', 'update'], ['n', 'set'], ['list', 'deep']])
+    expect(of('read').filter(([name]) => name === 'user')).toEqual([['user', 'loading']])
+    expect(of('read').some(([name]) => name === 'id')).toBe(true)
+    // (data through and through)
+    expect(JSON.parse(JSON.stringify(ms))).toEqual(ms)
+  })
+  it('.tsx: the same declarations, with its explicit writes', () => {
+    const r = compile(`import { state, derived, effect } from '@qatjs/core'
+export default function A() {
+  const n = state(0)
+  const items = state<string[]>([])
+  const double = derived(() => n() * 2)
+  effect(() => console.log(double()))
+  return <button on:click={() => { n.set((v) => v + 1); items.set(['a']) }}>{double()}</button>
+}`, { filename: 'a.tsx', ir: true })
+    const ms = r.meta.macros!
+    expect(ms.filter((m) => m.kind === 'state' || m.kind === 'derived').map((m) => [m.kind, m.name, m.form])).toEqual([['state', 'n', 'signal'], ['state', 'items', 'deep'], ['derived', 'double', 'computed']])
+    expect(ms.filter((m) => m.kind === 'write').map((m) => [m.name, m.form])).toEqual([['n', 'update'], ['items', 'deep']])
+  })
   it('without the option there is no IR in the result', () => {
-    expect(compile(`export default function A() { return <p>x</p> }`, { filename: 'a.qx' }).meta.ir).toBeUndefined()
+    const { meta } = compile(`export default function A() { return <p>x</p> }`, { filename: 'a.qx' })
+    expect([meta.ir, meta.macros]).toEqual([undefined, undefined])
   })
 })

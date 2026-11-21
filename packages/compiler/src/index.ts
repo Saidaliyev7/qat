@@ -9,7 +9,7 @@ import { parseSync } from 'oxc-parser'
 import { dirname, readFile, resolve, stripTypes } from './platform'
 import { parse, settle, unsettle } from './ast'
 import { type ComponentGraph, reactiveGraph } from './graph'
-import { type ComponentMeta, type CompileOptions, type ContentIR, Ctx, ENTRY, type Invariant, RESERVED, type TemplateIR } from './context'
+import { type ComponentMeta, type CompileOptions, type ContentIR, Ctx, ENTRY, type Invariant, type MacroIR, RESERVED, type TemplateIR } from './context'
 import { hash, scopeCSS } from './css'
 import { type Diagnostic, DIAGNOSTICS, diag, toJSON } from './diagnostics'
 import { assignBlockRoles, transformJSX } from './jsx'
@@ -54,7 +54,7 @@ export { audienceDiagnostics, audienceLinkDiagnostic, audienceTable, audienceTab
 export { summary as graphSummary, type ComponentGraph, type Reactive, type Reader, type ReaderKind } from './graph'
 export { appSpec, moduleGraph, routesGraph, type Domain, type EdgeKind, type Endpoint, type FileEdge, type FileGraph, type FileNode, type NodeKind, type Ref, type Span } from './program'
 export { layout, type QxLayout, type BlockTag, type Modifier, type StyleBlock } from './layout'
-export type { CompileOptions, ComponentMeta, ContentIR, Diagnostic, SourceMap, TemplateIR }
+export type { CompileOptions, ComponentMeta, ContentIR, Diagnostic, MacroIR, SourceMap, TemplateIR }
 
 export interface CompileResult {
   /** the compiled module ('' when there are errors) */
@@ -83,6 +83,8 @@ export interface CompileResult {
     incremental?: { name: string; line: number; col: number; applied: boolean; reason: string }[]
     /** with `ir: true`: each template as data — its HTML and its operations in the order they run (D347) */
     ir?: TemplateIR[]
+    /** with `ir`: each macro's site as data — what was declared, called, read and written, and the form it took */
+    macros?: MacroIR[]
     /** the Phase 10a output optimizations this file used, when any (the do-not-touch gate's list) */
     optimized?: string[]
     /** 10b B1: the imported components loaded on first render (the plan's `deferred`) */
@@ -257,7 +259,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     ...(ctx.besideCalls.length ? { beside: ctx.besideCalls } : {}),
     ...(ctx.incremental.length ? { incremental: ctx.incremental } : {}),
     ...(ctx.optimized.size ? { optimized: [...ctx.optimized].sort() } : {}),
-    ...(options.ir ? { ir: ctx.templates } : {}),
+    ...(options.ir ? { ir: ctx.templates, macros: ctx.macros } : {}),
     ...(ctx.deferredUsed.size ? { deferred: [...ctx.deferredUsed].sort() } : {}),
     ...(ctx.statics.length ? { statics: ctx.statics } : {}),
     ...(options.program && !diagnostics.some((d) => d.severity === 'error') ? { program: programGraph(ctx, facts.dynamic) } : {}),
