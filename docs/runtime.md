@@ -335,6 +335,25 @@ content), anything else is inserted once. Without `marker`, a reactive value is 
 content; with it, the content goes before the marker (a template placeholder). `dynamic` returns
 reactive content as a fragment, for positions without a parent element (component roots).
 
+A component may have several roots: elements, blocks, and — after the first — an expression
+in braces, read again when what it reads changes, as among an element's children. A comment
+between them, in braces or not, is nothing:
+
+```jsx
+export default function List({ title, items }) {
+  let count = derived(items.length)
+  return (
+    <h1>{title}</h1>
+    {/* the count, then the list */}
+    {count}
+    {for (const x of items)}<p key={x.id}>{x.name}</p>{/for}
+  )
+}
+```
+
+`expose(…)` may also stand in the component's `mount()`: `mount(() => expose(el))` gives a parent's
+`ref` the element itself, once it is there.
+
 ```js
 import { dynamic, insert, render, signal, template } from '@qatjs/core'
 const who = signal('world')

@@ -1194,3 +1194,58 @@ entry is as it was written.
     twice, and each error in it was said twice.
     *What is not in the IR yet*: the macros (`state`, `derived`, `effect`… rewrite the source
     through the printer) — stage 4, and the last.
+
+- **D350 (2026-11-21) — The IR's last stage: the macros as data. `qatjs migrate` on three real
+  React apps, every output file compiled — and what that found in migrate and in the compiler.**
+  The owner: continue (the IR's fourth stage, then migrate on real apps), then report.
+  - **The IR, stage 4.** A macro's site is data — `MacroOp`: a declaration and the form it took
+    (a state: a signal, a deep one, or a constant nobody writes; a derived: a computed, its body
+    where its one reader stands, a chain in delta mode; a load, named or live; `emits`), a call
+    (`effect`, `watch`, `mount`, `unmount`, `idle`, `provide`, `inject`, `untrack`, `batch`,
+    `raw`, `ref`, `expose`, `emit`), each read and each write of a reactive name. The passes
+    decide and say what is wrong; `emitMacro` is the one place a site becomes text, and makes
+    the names and imports as it writes — **0 of 4,695 outputs differ**. With `ir`, `meta.macros`
+    gives them (`MacroIR`: kind, name, form, line, column).
+    *Not macros, and still written where they are decided*: types taken out, `t()` calls, form
+    contracts, `invariant`, `static()`, events as signals, the dev build's wrappers — each
+    already one function with one job.
+  - **Migrate on three apps** (sources only, never run; each pinned to a commit):
+    bulletproof-react `9506629` (116 files, 6,108 lines), jira_clone `26a9e77` (134, 6,977),
+    tailwind-dashboard-template `173f641` (45, 5,742). Converted: 85 → 92 %, 65 → 77 %, 94 → 94 %.
+    Compile errors in the output: 13 and 3 crashes → 1; 2 → 2; 4 → 1.
+    *In migrate:*
+    - `--audit` on a directory with no `package.json` ended in Node's stack: it reads the nearest
+      one above, or says in a sentence that there is none. `eslint-plugin-react`,
+      `@babel/preset-react` and the like were "keep via bridge-react: React components" — they
+      are tools; webpack is replaced as vite is.
+    - `forwardRef` whose ref is only handed on (`ref={ref}`, the shape of every shadcn-style
+      component: 36 in one app) is converted: the ref's variable, and `mount(() =>
+      expose(forwardedRef))`. An arrow that is its markup gets a body for the two lines.
+    - A dropped parameter left its comma: `(props,\n ref,\n)` became `(props,\n ,\n)`.
+    - `const propTypes = {…}` beside the component stayed when `X.propTypes = propTypes` went,
+      reading a `PropTypes` nothing imports (175 in one app); `const defaultProps` likewise —
+      its defaults now go into the props pattern, all of them or none.
+    - A note carrying an original of several lines was a comment's first line and then code.
+    - An object given to one of the app's own hooks was `() => { a, b: {…} }`, a block.
+    - `<>{ok ? a : b}</>` as a component's result was `return {ok ? a : b}`.
+    - A local migrate itself named `state`, a word of `.qx`.
+    - `<Fragment>` and `<React.Fragment>` were not treated as `<>` is.
+    *In the compiler — defects in hand-written `.qx` too:*
+    - **An arrow component that is its expression, with `...rest` in its props.** `({ a, ...rest })
+      => <ul {...rest} />` read a `rest` nothing declared (the prelude was replaced by the
+      markup's own code); with parentheses around the markup, or a condition, the compiler ran
+      until the stack ended. A replacement that prints its own node to wrap it cannot work, and
+      one given to the same node later takes the wrapping away: the printer has `wrap()` now —
+      code around a node, whatever it prints as.
+    - **Among a component's roots, an expression and a comment had no place**: `<h1/> {count}`
+      and `<h1/> {/* note */} <p/>` did not parse, though both stand among an element's
+      children. After a root, `{expr}` is a root — read again when it changes — when another
+      root or the closing parenthesis follows it; a comment between roots, in braces or not, is
+      nothing. (Before the first root a brace is an object's: no place there, and none added.)
+    - **`expose()` may stand in the component's `mount()`**: `mount(() => expose(el))` is how a
+      component gives a parent's ref its element — there was no way to.
+    *Seen and not done:* jira's styled interpolations that are values or declarations from its
+    own helpers (198); `NavLink`'s active class (the router has nothing that says "this link is
+    the current page" — a small router feature would convert 65 at once, and costs bytes in a
+    frozen budget: the owner's call); `enum` in `.qx`; a fragment that begins with an
+    expression.

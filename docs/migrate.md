@@ -316,6 +316,9 @@ What it does:
 | `useContext(Ctx)` anywhere, `const useAuth = () => useContext(Auth)` | `inject(Ctx) ?? Ctx.default`; the hook's callers read what was provided as it is (`auth.user`) |
 | `usePrevious` (a ref written in an effect, read in the render) | a signal a `watch` writes: the value before the last change |
 | `useId()`, `useImperativeHandle(ref, () => h)` (+ its `forwardRef`), `X.propTypes`, `prop-types` | an id; `expose(h)`; removed |
+| `forwardRef((props, ref) => <input ref={ref} />)` — the ref only handed on, to an element or a component | `let forwardedRef` given to that `ref`, and `mount(() => expose(forwardedRef))`: the parent's `ref` holds what stood there, once it is there |
+| `const propTypes = {…}; X.propTypes = propTypes`, `const defaultProps = {…}; X.defaultProps = defaultProps` | the types and their const go; each default into the props pattern (`{ size = 18 }`) — all of them, or none and a note |
+| `<>{ok ? children : fallback}</>`, `<Fragment>` | the expression; `<>` |
 | `.map((x, i) => <li key={i}>)` | `{for}` / `<For>` without a key (rows by position) |
 | hooks written in a component's file | stay there (`effect`/`watch` in a function named `use…` are the component's) |
 | `<Routes><Route path element>` | a generated `routes.js` (that component is the layout, with `<qat-outlet />`) |
@@ -336,10 +339,34 @@ props pattern. A class that cannot be said exactly stays a class and is said:
 Said, not converted: React's `Children`/`cloneElement`/`createPortal`, such a class, a
 `defaultProps` whose prop a `...rest` hides, a hook that returns a ref's value.
 
-Left for you on the sample: `NavLink`'s active class (twice), `forwardRef` (a Qat parent's `ref`
-gets what the child `expose()`s, not its element), and a styled interpolation that reads the
-theme. The custom-hook rule is the important one: in Qat a component runs once, so a hook that
+Left for you on the sample: `NavLink`'s active class (twice), a `forwardRef` whose ref is used
+for more than handing it on (a Qat parent's `ref` gets what the child `expose()`s), and a styled
+interpolation that reads the theme. The custom-hook rule is the important one: in Qat a component runs once, so a hook that
 received `query` would see its first value forever; `migrate` passes `() => query` instead.
+
+### Three more apps, whole (D350)
+
+Three public React apps were migrated to `.qx` and **every output file compiled** — the count
+migrate prints is of constructs; whether the result is a program is another question, and the one
+that found the most. Sources only, never run:
+[bulletproof-react](https://github.com/alan2207/bulletproof-react) (`apps/react-vite`, TypeScript,
+react-query, zustand, shadcn-style components; commit `9506629`),
+[jira_clone](https://github.com/oldboyxx/jira_clone) (`client`, JavaScript, styled-components,
+prop-types; `26a9e77`), and
+[tailwind-dashboard-template](https://github.com/cruip/tailwind-dashboard-template) (`173f641`).
+
+| App | files, lines | converted, before → after | compile errors in the output, before → after |
+|---|---|---|---|
+| bulletproof-react | 116, 6,108 | 85 % → 92 % | 13 and 3 files the compiler could not finish → 1 (`enum`, which `.qx` does not read) |
+| jira_clone | 134, 6,977 | 65 % → 77 % | 2 → 2 |
+| dashboard template | 45, 5,742 | 94 % → 94 % | 4 → 1 |
+
+What is left, and why: jira's 198 styled interpolations that are not functions of props
+(`${color.primary}`, `${font.size(15)}`, `${mixin.clickable}` — values and whole declarations from
+the app's own style helpers); `NavLink`'s active class (65 in the dashboard: the router has no
+"is this link the current page" to convert it to); react-query's and zustand's hooks used through
+the app's own wrappers; and three files whose fragment begins with an expression or holds bare
+text among its roots — `.qx` has a place for an expression after a root, not before the first.
 
 ## From Angular
 
