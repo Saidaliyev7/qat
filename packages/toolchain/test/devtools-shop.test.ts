@@ -284,6 +284,9 @@ describe('examples/shop/bugs/cart-checkout.json', () => {
 
 describe('qatjs repro', () => {
   const dir = join(shop, 'tests')
+  // (a cache of its own for the Vitest these tests start: the suite's is being written by the run this
+  // file is part of, and a second Vitest that finds it stale removes it under the first — ENOTEMPTY, D344)
+  const NESTED_CACHE = join(repo, 'packages/toolchain/test/.out/devtools-vitest-cache')
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
   it('qatjs repro bugs/cart-checkout.json writes a happy-dom test that passes', async () => {
@@ -292,7 +295,7 @@ describe('qatjs repro', () => {
     const code = readFileSync(test, 'utf8')
     expect(code).toMatch(/^\/\/ @vitest-environment happy-dom\n/)
     expect(code).toContain('"src/stores/cart.js#cart.items": []')
-    const out = execFileSync(process.execPath, [join(repo, 'node_modules/vitest/vitest.mjs'), 'run', test], { cwd: repo, encoding: 'utf8', env: { ...process.env, CI: '1' } })
+    const out = execFileSync(process.execPath, [join(repo, 'node_modules/vitest/vitest.mjs'), 'run', test, '--fsModuleCachePath', NESTED_CACHE], { cwd: repo, encoding: 'utf8', env: { ...process.env, CI: '1' } })
     expect(out).toMatch(/1 passed/)
     rmSync(dir, { recursive: true, force: true })
   }, 120_000)
@@ -322,7 +325,7 @@ describe('qatjs repro', () => {
     expect(code).toContain('"src/stores/cart.js#cart.items"')
     expect(code).toContain('"src/pages/products/detail.qx#Detail.qty": 2')
     // it runs (its own Vitest, from the repository) and passes
-    const out = execFileSync(process.execPath, [join(repo, 'node_modules/vitest/vitest.mjs'), 'run', test], { cwd: repo, encoding: 'utf8', env: { ...process.env, CI: '1' } })
+    const out = execFileSync(process.execPath, [join(repo, 'node_modules/vitest/vitest.mjs'), 'run', test, '--fsModuleCachePath', NESTED_CACHE], { cwd: repo, encoding: 'utf8', env: { ...process.env, CI: '1' } })
     expect(out).toMatch(/1 passed/)
     rmSync(tmp, { recursive: true, force: true })
   }, 120_000)

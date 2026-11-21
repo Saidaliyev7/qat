@@ -25,7 +25,7 @@ const js = (dist: string) => files(dist).filter((f) => f.endsWith('.js')).map((f
 beforeAll(() => {
   rmSync(shop, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
-  cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|test-results|playwright-report|\.out|e2e|node_modules|tests)$/.test(s) })
+  cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|test-results|playwright-report|\.out|e2e|node_modules|tests|\.qat-[\w-]+)$/.test(s) }) // (.qat-…: another test's folder there for the moment — the deterministic build's — which went while this copied it, D344)
   // (its packages linked by their real paths: the copy sits elsewhere in the tree)
   const nm = join(repo, 'examples/shop/node_modules')
   mkdirSync(join(shop, 'node_modules/@qatjs'), { recursive: true })
