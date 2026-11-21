@@ -53,6 +53,26 @@ export interface Invariant {
   unmodeled: string[]
 }
 
+/** a template as data (`compile(…, { ir: true })`, D347): what the compiled code does, without the code */
+export interface TemplateIR {
+  /** the markup cloned for each instance */
+  html: string
+  svg: boolean
+  ops: {
+    kind: 'attr' | 'prop' | 'class' | 'style' | 'event' | 'bind' | 'ref' | 'spread' | 'insert' | 'outlet' | 'text' | 'transition' | 'observe'
+    /** the attribute, property, event or directive ('' : the node's content) */
+    name: string
+    /** the node it works on: child indexes from the template's root */
+    path: number[]
+    /** it runs again when what it reads changes */
+    dynamic: boolean
+    /** it runs after its element's children's operations */
+    after?: 'children'
+    line: number
+    col: number
+  }[]
+}
+
 export interface ComponentMeta {
   name: string
   /** export name ('default' for a default export), or null */
@@ -75,6 +95,8 @@ export interface CompileOptions {
    * compress` gives the path relative to the app, so a build does not depend on where the app is
    */
   scopeKey?: string
+  /** also return each template as data (`meta.ir`): its HTML and its operations, in the order they run */
+  ir?: boolean
   /** dev: the URL of the file's folder (`/src/pages/`), which the relative url()s of its `<style>` are written from */
   cssBase?: string
   /** also return the components' reactive graph (`meta.graph`: `qatjs explain`, inlay hints) */
@@ -281,6 +303,8 @@ export class Ctx {
   staticSizes = new Map<Node, number>()
   /** the Phase 10a optimizations this file's output used (meta.optimized: the do-not-touch gate reads it) */
   optimized = new Set<Optimization>()
+  /** with `ir`: each template as data, in the order its code is written (meta.ir) */
+  readonly templates: TemplateIR[] = []
   /**
    * is optimization `o` on for this compile? All are by default, but a never-written state stays a
    * signal in dev and recording builds unless asked: devtools edits and golden() write registered

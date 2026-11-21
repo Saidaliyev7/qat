@@ -381,17 +381,6 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
       case 'UnaryExpression':
         if (n.operator === 'typeof' && n.argument.type === 'Identifier') return // (`typeof window` reads nothing)
         break
-      case 'QxIf':
-        // (a branch on the vault's status runs in the browser only: the server, locked, renders the others)
-        if (region && n.branches.some((b: Node) => vaulted(b.test))) {
-          const r: Region = region.place === 'setup' ? { ...region, place: 'render' } : region
-          for (const b of n.branches) {
-            if (b.test) go(b.test, r)
-            for (const c of b.children) go(c, vaulted(b.test) ? null : r)
-          }
-          return
-        }
-        break
       case 'IfStatement':
       case 'ConditionalExpression': {
         if (region && vaulted(n.test)) {
@@ -453,6 +442,19 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
       case 'QxFor':
       case 'QxSwitch':
       case 'QxTry':
+        // (one clause for `{if}`: it stood twice, and the second — a block that is a component's
+        // whole result is its render, not its setup — was never reached, D347)
+        if (n.type === 'QxIf') {
+          // (a branch on the vault's status runs in the browser only: the server, locked, renders the others)
+          if (region && n.branches.some((b: Node) => vaulted(b.test))) {
+            const r: Region = region.place === 'setup' ? { ...region, place: 'render' } : region
+            for (const b of n.branches) {
+              if (b.test) go(b.test, r)
+              for (const c of b.children) go(c, vaulted(b.test) ? null : r)
+            }
+            return
+          }
+        }
         if (region?.place === 'setup') {
           for (const c of childNodes(n)) go(c, { ...region, place: 'render' })
           return

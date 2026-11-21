@@ -369,8 +369,19 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const needsAny = (t: TNode, childrenOnly = false): boolean => (!childrenOnly && t.ref) || t.children.some((c) => needsAny(c))
     declare(rootT, rootVar)
     for (const q of queue) {
-      const op = q(names)
+      const op = q.emit(names)
       if (op.length) ops.push(op)
+    }
+    if (ctx.options.ir) {
+      const paths = new Map<TNode, number[]>([[rootT, []]])
+      const walkT = (t: TNode) => t.children.forEach((c) => (paths.set(c, [...paths.get(t)!, c.index]), walkT(c)))
+      walkT(rootT)
+      const where = (at: number) => {
+        const before = ctx.src.slice(0, at)
+        const line = before.split('\n').length
+        return { line, col: at - before.lastIndexOf('\n') }
+      }
+      ctx.templates.push({ html, svg, ops: queue.map((q) => ({ kind: q.kind, name: q.name, path: paths.get(q.t) ?? [], dynamic: q.dynamic, ...(q.after ? { after: q.after } : {}), ...where(q.at) })) })
     }
     // dev and recording builds (§6.3): each element the program graph names (a bound node) is
     // registered under its id, `hot.d(file, id, el)`, so a replay can assert on what a handler touched
@@ -430,8 +441,31 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     })
   }
 
-  /** deferred op builders (they need the variable names chosen after build()) */
-  type Queue = ((names: Map<TNode, string>) => Code)[]
+  /**
+   * A template as the compiler holds it between reading the markup and writing code (D347): its
+   * HTML, the tree of the nodes that need a variable (TNode), and its operations — what is bound
+   * to which node, in the order it runs. An operation is data — its kind, its node, the attribute,
+   * event or property it is for, where it was written, whether it runs again — and `emit`, the
+   * code it becomes once the nodes have their variables. What decides (what is static, what is a
+   * binding, what must wait for the children) is done when the operation is made; `order()` and
+   * `element()` only read them.
+   */
+  type OpKind = 'attr' | 'prop' | 'class' | 'style' | 'event' | 'bind' | 'ref' | 'spread' | 'insert' | 'outlet' | 'text' | 'transition' | 'observe'
+  interface Op {
+    kind: OpKind
+    /** the node it works on */
+    t: TNode
+    /** the attribute, property, event or directive it is for ('' : the node's content) */
+    name: string
+    /** where it was written (an offset in the source) */
+    at: number
+    /** it runs again when what it reads changes (an effect); else once, as the element is made */
+    dynamic: boolean
+    /** it runs after the operations of its element's children (a `<select>`'s value is one of its options) */
+    after?: 'children'
+    emit: (names: Map<TNode, string>) => Code
+  }
+  type Queue = Op[]
 
   /**
    * dev and recording builds (§6.3): a handler named by its graph id, `hot.h(file, id, fn)` (the
@@ -540,23 +574,33 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
    * first one showed — and again when they change (a `{for}` over a load's data, which arrives later).
    */
   function build(el: Node, t: TNode, svg: boolean, queue: Queue): string {
-    const late: Queue = []
-    const html = build0(el, t, svg, queue, late)
+    const from = queue.length
+    const html = build0(el, t, svg, queue)
+    // order: this element's operations that wait for its children go after everything made for it
+    const late = queue.slice(from).filter((q) => q.t === t && q.after)
     if (late.length) {
+      for (const q of late) queue.splice(queue.indexOf(q), 1)
       queue.push(...late)
       const a = (el.openingElement.attributes as Node[]).find(selectValue)!
       const e = a.value.type === 'JSXExpressionContainer' ? a.value.expression : null
       if (e && dynamicBelow(el.children))
-        queue.push((names) => [
-          gen(`typeof MutationObserver == 'function' && new MutationObserver(() => (${names.get(t)}.value = `, a.start),
-          ...(selectValue(a) === 'bind' ? bindRead(e) : p.print(e)),
-          gen(`)).observe(${names.get(t)}, { childList: true, subtree: true })`, a.end),
-        ])
+        queue.push({
+          kind: 'observe',
+          t,
+          name: 'value',
+          at: a.start,
+          dynamic: false,
+          emit: (names) => [
+            gen(`typeof MutationObserver == 'function' && new MutationObserver(() => (${names.get(t)}.value = `, a.start),
+            ...(selectValue(a) === 'bind' ? bindRead(e) : p.print(e)),
+            gen(`)).observe(${names.get(t)}, { childList: true, subtree: true })`, a.end),
+          ],
+        })
     }
     return html
   }
 
-  function build0(el: Node, t: TNode, svg: boolean, queue: Queue, late: Queue): string {
+  function build0(el: Node, t: TNode, svg: boolean, queue: Queue): string {
     const name = tagOf(el)
     const tag = name.type === 'JSXNamespacedName' ? `${name.namespace.name}:${name.name.name}` : (name.name as string)
     const custom = tag.includes('-')
@@ -568,8 +612,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         const e = a.value.type === 'JSXExpressionContainer' ? a.value.expression : null
         if (a.value.type === 'JSXExpressionContainer' && e.type === 'JSXEmptyExpression') continue
         t.ref = true
-        late.push((names) => (e ? [gen(`${ctx.core('prop')}(${names.get(t)}, 'value', `, a.start), ...binderArg(e, a.start), gen(')', a.end)] : [gen(`${names.get(t)}.value = ${quote(decodeEntities(String(a.value.value)))}`, a.start)]))
-      } else attrs += attribute(a, t, tag, custom, svg, sel ? late : queue)
+        queue.push({ kind: 'prop', t, name: 'value', at: a.start, dynamic: !!e && !ctx.staticExpr(e), after: 'children', emit: (names) => (e ? [gen(`${ctx.core('prop')}(${names.get(t)}, 'value', `, a.start), ...binderArg(e, a.start), gen(')', a.end)] : [gen(`${names.get(t)}.value = ${quote(decodeEntities(String(a.value.value)))}`, a.start)]) })
+      } else {
+        const n = queue.length
+        attrs += attribute(a, t, tag, custom, svg, queue)
+        if (sel) for (const q of queue.slice(n)) q.after = 'children'
+      }
     }
     if (ctx.scopeAttr) attrs += ' ' + ctx.scopeAttr
     let html = `<${tag}${attrs}>`
@@ -579,20 +627,27 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     // wherever it is rendered — inside a block too, or later
     if (tag === 'qat-outlet' && !kids.length) {
       t.ref = true
-      queue.push((names) => [gen(`${ctx.core('insert')}(${names.get(t)}, ${ctx.core('inject')}(Symbol.for('qat.outlet')))`, el.start)])
+      queue.push({ kind: 'outlet', t, name: '', at: el.start, dynamic: true, emit: (names) => [gen(`${ctx.core('insert')}(${names.get(t)}, ${ctx.core('inject')}(Symbol.for('qat.outlet')))`, el.start)] })
       return html + `</${tag}>`
     }
     const inSvg = svg || tag === 'svg'
     // <title>/<textarea> content is text only (RCDATA): no markers, one textContent binding
     if ((tag === 'title' || tag === 'textarea') && kids.some((k) => k.kind !== 'text')) {
       t.ref = true
-      queue.push((names) => {
-        const out: Code = [gen(`${ctx.core('prop')}(${names.get(t)}, 'textContent', () => \``, el.start)]
-        for (const k of kids)
-          if (k.kind === 'text') out.push(gen(k.text.replace(/[`\\]|\$\{/g, (c) => '\\' + c), k.node.start))
-          else if (k.kind === 'expr') out.push(gen('${', k.expr.start), ...p.print(k.expr), gen('}', k.expr.end))
-          else ctx.error('QX-PARSE', k.node, { message: `<${tag}> contains text only` })
-        return [...out, gen('`)', el.end)]
+      queue.push({
+        kind: 'text',
+        t,
+        name: 'textContent',
+        at: el.start,
+        dynamic: true,
+        emit: (names) => {
+          const out: Code = [gen(`${ctx.core('prop')}(${names.get(t)}, 'textContent', () => \``, el.start)]
+          for (const k of kids)
+            if (k.kind === 'text') out.push(gen(k.text.replace(/[`\\]|\$\{/g, (c) => '\\' + c), k.node.start))
+            else if (k.kind === 'expr') out.push(gen('${', k.expr.start), ...p.print(k.expr), gen('}', k.expr.end))
+            else ctx.error('QX-PARSE', k.node, { message: `<${tag}> contains text only` })
+          return [...out, gen('`)', el.end)]
+        },
       })
       return html + `</${tag}>`
     }
@@ -600,7 +655,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       // the only child is dynamic: it becomes the element's whole content
       t.ref = true
       const it = kids[0]
-      queue.push((names) => [gen(`${ctx.core('insert')}(${names.get(t)}, `, it.node.start), ...childValue(it), gen(')', it.node.end)])
+      queue.push({ kind: 'insert', t, name: '', at: it.node.start, dynamic: true, emit: (names) => [gen(`${ctx.core('insert')}(${names.get(t)}, `, it.node.start), ...childValue(it), gen(')', it.node.end)] })
       return html + `</${tag}>`
     }
     let index = 0
@@ -617,7 +672,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         t.children.push(m)
         t.ref = true
         html += '<!>'
-        queue.push((names) => [gen(`${ctx.core('insert')}(${names.get(t)}, `, it.node.start), ...childValue(it), gen(`, ${names.get(m)})`, it.node.end)])
+        queue.push({ kind: 'insert', t, name: '', at: it.node.start, dynamic: true, emit: (names) => [gen(`${ctx.core('insert')}(${names.get(t)}, `, it.node.start), ...childValue(it), gen(`, ${names.get(m)})`, it.node.end)] })
       }
     }
     return html + `</${tag}>`
@@ -756,7 +811,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     templateBound.set(queue, all)
     all.push(b)
     t.ref = true
-    queue.push((names) => {
+    queue.push({ kind: kind === 'toggleClass' ? 'class' : (kind as OpKind), t, name, at: a.start, dynamic: thunked, emit: (names) => {
       const el = names.get(t)!
       const row = rowGroup(queue)
       if (row) {
@@ -805,7 +860,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       })
       out.push(gen('  return ', a.start), ...p.print(expr), gen('\n})', a.end))
       return out
-    })
+    } })
   }
 
   // ---------------------------------------------------------------- Phase 14 A: one effect per row
@@ -871,7 +926,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         if (meta) meta.forwards = true
       }
       t.ref = true
-      queue.push((names) => [gen(`${ctx.use(ENTRY.spread, 'spread')}(${names.get(t)}, `, a.start), ...thunk(a.argument, a.start), gen(later.length ? `, [${later.map(quote).join(', ')}])` : ')', a.end)])
+      queue.push({ kind: 'spread', t, name: '', at: a.start, dynamic: true, emit: (names) => [gen(`${ctx.use(ENTRY.spread, 'spread')}(${names.get(t)}, `, a.start), ...thunk(a.argument, a.start), gen(later.length ? `, [${later.map(quote).join(', ')}])` : ')', a.end)] })
       return ''
     }
     const n = a.name
@@ -890,9 +945,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       mods = list.elements.map((x: Node) => x.value as string)
       expr = h
     }
-    const op = (f: (el: string) => Code) => {
+    const op = (kind: OpKind, of: string, f: (el: string) => Code, dynamic = false) => {
       t.ref = true
-      queue.push((names) => f(names.get(t)!))
+      queue.push({ kind, t, name: of, at: a.start, dynamic, emit: (names) => f(names.get(t)!) })
     }
     if (!ns) {
       if (name === 'key') {
@@ -923,12 +978,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           ctx.error('QX-ON-HANDLER', a, { event: alias })
           return ''
         }
-        op((el) => eventOp(el, alias, expr, { plain: [] }, a, true))
+        op('event', alias, (el) => eventOp(el, alias, expr, { plain: [] }, a, true))
         return ''
       }
       if (name === 'ref') {
         if (!expr) return ''
-        op((el) => [...refAssign(expr, el), gen('', a.end)])
+        op('ref', '', (el) => [...refAssign(expr, el), gen('', a.end)])
         return ''
       }
       // static
@@ -937,7 +992,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       // 'unsafe-inline') blocks those, in markup and in setAttribute alike (D134)
       const styleText = name === 'style' ? (value.type === 'Literal' ? decodeEntities(String(value.value)) : expr ? staticText(expr, ctx) : null) : null
       if (styleText !== null) {
-        op((el) => [gen(`${el}.style.cssText = ${quote(styleText)}`, a.start)])
+        op('style', '', (el) => [gen(`${el}.style.cssText = ${quote(styleText)}`, a.start)])
         return ''
       }
       // a custom element's static value under a camelCase name (HTML lowercases attribute names: it
@@ -947,7 +1002,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (custom && !/^(aria-|data-)/.test(name) && !CE_ATTRS.has(name)) {
         const k = value.type === 'Literal' ? { v: decodeEntities(String(value.value)) } : expr ? constant(ctx, expr) : null
         if (k && (/[A-Z]/.test(name) || typeof k.v !== 'string')) {
-          op((el) => [gen(`${el}[${quote(name)}] = ${JSON.stringify(k.v)}`, a.start)])
+          op('prop', name, (el) => [gen(`${el}[${quote(name)}] = ${JSON.stringify(k.v)}`, a.start)])
           return k.v === false || k.v == null ? '' : ` ${kebab(name)}="${escAttr(k.v === true ? '' : String(k.v))}"`
         }
       }
@@ -962,13 +1017,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (known && typeof known.v === 'boolean') return worded ? ` ${name}="${known.v}"` : known.v ? ' ' + name : ''
       if (worded && mayBeBoolean(expr)) {
         const word = ctx.helper('_word$', `const _word$ = (v) => (v === true || v === false ? '' + v : v)`)
-        op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(name)}, () => ${word}(`, a.start), ...p.print(expr), gen('))', a.end)])
+        op('attr', name, (el) => [gen(`${ctx.core('attr')}(${el}, ${quote(name)}, () => ${word}(`, a.start), ...p.print(expr), gen('))', a.end)], true)
         return ''
       }
       if (name === 'style' && unparen(expr).type === 'ObjectExpression') {
         for (const prop of unparen(expr).properties as Node[]) {
           if (prop.type !== 'Property' || prop.computed) {
-            op((el) => styleAttr(el, expr))
+            op('style', '', (el) => styleAttr(el, expr), true)
             return ''
           }
         }
@@ -976,15 +1031,15 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           const k = prop.key.type === 'Identifier' ? prop.key.name : String(prop.key.value)
           const lit2 = staticText(prop.value, ctx)
           if (lit2 !== null) {
-            op((el) => [gen(`${el}.style.setProperty(${quote(kebab(k))}, ${quote(lit2)})`, prop.start)])
+            op('style', kebab(k), (el) => [gen(`${el}.style.setProperty(${quote(kebab(k))}, ${quote(lit2)})`, prop.start)])
             continue
           }
-          op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(k))}, () => `, prop.start), ...p.print(prop.value), gen(')', prop.end)])
+          op('style', kebab(k), (el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(k))}, () => `, prop.start), ...p.print(prop.value), gen(')', prop.end)], true)
         }
         return ''
       }
       if (name === 'style') {
-        op((el) => styleAttr(el, expr))
+        op('style', '', (el) => styleAttr(el, expr), true)
         return ''
       }
       // (10b B1, D286: route data the seed left out — what the server wrote there is the value)
@@ -993,14 +1048,14 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         binding(t, queue, kind, prop, expr!, a, (el) => (kind === 'prop' && fromDom(prop) ? [gen('() => (', a.start), ...p.print(expr!), gen(`) ?? ${el}.${prop}`, a.end)] : binderArg(expr!, a.start, known)), kind === 'prop' && fromDom(prop))
       // textContent with a value that cannot change on an empty element: insert it once (no effect)
       if (name === 'textContent' && ctx.staticExpr(expr) && !items(ctx, (p.parentOf(p.parentOf(a)!) as Node).children).length) {
-        op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
+        op('insert', 'textContent', (el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
         return ''
       }
       // a URL from data must not be script: `javascript:` (and vbscript:) URLs are refused, by a
       // helper this module carries (the runtime has no check to pay for; D135)
       if ((URL_ATTRS.has(name) || (name === 'data' && tag === 'object')) && !staticText(expr, ctx)) {
         const safe = ctx.helper('_url$', `const _url$ = (u) => (/^(javascript|vbscript):/i.test(String(u ?? '').replace(/[\\u0000-\\u0020]/g, '')) ? 'about:blank#blocked' : u)`)
-        op((el) => [gen(`${ctx.core(PROPS.has(name) || custom ? 'prop' : 'attr')}(${el}, ${quote(name)}, () => ${safe}(`, a.start), ...p.print(expr), gen('))', a.end)])
+        op(PROPS.has(name) || custom ? 'prop' : 'attr', name, (el) => [gen(`${ctx.core(PROPS.has(name) || custom ? 'prop' : 'attr')}(${el}, ${quote(name)}, () => ${safe}(`, a.start), ...p.print(expr), gen('))', a.end)], true)
         return ''
       }
       // (an iframe's srcdoc is a whole document from markup, scripts and all: the same warning)
@@ -1017,7 +1072,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         const written = ctx.scanned.eventNames?.get(n.start) ?? `on:${name}`
         if (written === 'on:*' || (ctx.tsx && written === 'on:_')) {
           if (!expr || mods.length) ctx.error('QX-EVENT-FORWARD', a, { why: phrase('on:* forwards the handlers a component received, as they are: on:*={props}') })
-          else op((el) => forwardOp(el, expr, a))
+          else op('event', '*', (el) => forwardOp(el, expr, a))
           return ''
         }
         // .tsx writes a gesture's direction with a dash (`on:swipe-left`): TSX names have one colon
@@ -1046,7 +1101,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           }
         }
         lint(event, expr, parsed, a, modsStart + (mods.length ? 1 + mods.join('|').length : 0))
-        op((el) => eventOp(el, event, expr, parsed, a))
+        op('event', event, (el) => eventOp(el, event, expr, parsed, a))
         return ''
       }
       case 'class': {
@@ -1054,7 +1109,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         const known = constant(ctx, expr)
         // a string is a variant (class:size={'lg'} → size-lg), true the bare class (additions §5.2)
         const cls = known && known.v ? (typeof known.v === 'string' ? `${name}-${known.v}` : name) : ''
-        if (known) cls && op((el) => [gen(`${el}.classList.add(${quote(cls)})`, a.start)])
+        if (known) cls && op('class', cls, (el) => [gen(`${el}.classList.add(${quote(cls)})`, a.start)])
         else binding(t, queue, 'toggleClass', name, expr, a, () => binderArg(expr, a.start))
         return ''
       }
@@ -1062,7 +1117,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         // (`style:position="relative"`, a literal value: set once, as `style:position={'relative'}` is)
         const lit = expr ? staticText(expr, ctx) : value?.type === 'Literal' ? String(value.value) : null
         if (!expr && lit === null) return ''
-        if (lit !== null) op((el) => [gen(`${el}.style.setProperty(${quote(kebab(name))}, ${quote(lit)})`, a.start)])
+        if (lit !== null) op('style', kebab(name), (el) => [gen(`${el}.style.setProperty(${quote(kebab(name))}, ${quote(lit)})`, a.start)])
         else binding(t, queue, 'style', kebab(name), expr, a, () => binderArg(expr, a.start))
         return ''
       }
@@ -1075,7 +1130,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           ctx.error('QX-BIND-TARGET', expr, { what: name })
           return ''
         }
-        op((el) => bindOp(el, name, expr, tag, a))
+        op('bind', name, (el) => bindOp(el, name, expr, tag, a), true)
         return ''
       case 'transition': {
         const fnName = ctx.binding(n.name) ? name : ['fade', 'slide'].includes(name) ? ctx.use(ENTRY.transition, name) : null
@@ -1084,7 +1139,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           return ''
         }
         const tr = ctx.use(ENTRY.transition, 'transition')
-        op((el) => (expr ? [gen(`${tr}(${el}, ${fnName}, `, a.start), ...p.print(expr), gen(')', a.end)] : [gen(`${tr}(${el}, ${fnName})`, a.start)]))
+        op('transition', name, (el) => (expr ? [gen(`${tr}(${el}, ${fnName}, `, a.start), ...p.print(expr), gen(')', a.end)] : [gen(`${tr}(${el}, ${fnName})`, a.start)]))
         return ''
       }
     }
@@ -1092,7 +1147,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const full = `${ns}:${name}`
     if (!value) return ' ' + full
     if (value.type === 'Literal') return ` ${full}="${escAttr(String(value.value))}"`
-    if (expr) op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(full)}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)])
+    if (expr) op('attr', full, (el) => [gen(`${ctx.core('attr')}(${el}, ${quote(full)}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)], !ctx.staticExpr(expr))
     return ''
   }
 
