@@ -6,7 +6,7 @@
 // transport); no SDK.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
-import { dirname, join, posix, resolve, win32 } from 'node:path'
+import { dirname, join, posix, relative, resolve, win32 } from 'node:path'
 import { createInterface } from 'node:readline'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
@@ -87,7 +87,16 @@ const TOOLS = [
 
 /** run one tool: its result as JSON-able data (throws: an error result) */
 async function call(/** @type {string} */ root, /** @type {string} */ name, /** @type {any} */ args = {}) {
-  const at = (/** @type {string | undefined} */ p) => resolve(root, p ?? '.')
+  // (a tool reads the project it serves: a path that leaves it — `../../…`, an absolute one — is
+  // refused, and a path that is not there is said, not reported as a clean project, D344)
+  const at = (/** @type {string | undefined} */ p, /** @type {string} */ what = 'dir') => {
+    if (p !== undefined && typeof p !== 'string') throw new Error(`${name}: \`${what}\` is a path, a string`)
+    const full = resolve(root, p ?? '.')
+    const rel = relative(root, full)
+    if (rel.startsWith('..') || resolve(root, rel) !== full) throw new Error(`${name}: ${p} is outside the project (${root})`)
+    if (!existsSync(full)) throw new Error(`${name}: no ${p} in the project (${root})`)
+    return full
+  }
   if (name === 'check') {
     const { check, toJSON } = await import('@qatjs/compiler')
     const dir = at(args.dir)
@@ -109,13 +118,16 @@ async function call(/** @type {string} */ root, /** @type {string} */ name, /** 
   }
   if (name === 'compile') {
     const { compile } = await import('@qatjs/compiler')
-    const filename = args.file ? relativeURL(root, at(args.file)) : (args.filename ?? 'input.qx')
-    const source = args.source ?? readFileSync(at(args.file), 'utf8')
+    if (args.file === undefined && typeof args.source !== 'string') throw new Error('compile: give `file` (a path in the project) or `source` (the text to compile)')
+    const filename = args.file !== undefined ? relativeURL(root, at(args.file, 'file')) : (args.filename ?? 'input.qx')
+    const source = args.source ?? readFileSync(at(args.file, 'file'), 'utf8')
     const r = compile(source, { filename })
     return { code: r.code, diagnostics: r.diagnostics, map: r.map }
   }
   if (name === 'explain') {
     const { explainFile, formatExplain } = await import('./explain.js')
+    if (args.file === undefined) throw new Error('explain: give `file`, a .qx or .tsx file of the project')
+    at(args.file, 'file')
     const graph = explainFile(args.file, { component: args.component ?? null, root })
     return { text: formatExplain(graph, args.file), graph }
   }
@@ -123,7 +135,7 @@ async function call(/** @type {string} */ root, /** @type {string} */ name, /** 
     const { audit } = await import('./migrate.js')
     return audit(at(args.dir))
   }
-  if (name === 'docs_search') return searchDocs(String(args.query ?? ''), Number(args.limit ?? 5))
+  if (name === 'docs_search') return searchDocs(String(args.query ?? ''), Math.min(20, Math.max(1, Math.trunc(Number(args.limit ?? 5)) || 5)))
   throw new Error(`unknown tool ${name}`)
 }
 
@@ -172,6 +184,9 @@ export async function serveMCP({ root = process.cwd(), input = process.stdin, ou
     } catch {
       return send({ id: null, error: { code: -32700, message: 'parse error' } })
     }
+    // (JSON that is no message — `null`, a number, a list — is answered; `null` threw here, in a
+    // listener nothing catches, and the server was gone)
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return send({ id: null, error: { code: -32600, message: 'invalid request: a JSON-RPC message is an object' } })
     if (m.id !== undefined && !m.method) return waiting.get(m.id)?.(m), waiting.delete(m.id)
     const reply = (/** @type {any} */ result) => m.id !== undefined && send({ id: m.id, result })
     const fail = (/** @type {number} */ code, /** @type {string} */ message) => m.id !== undefined && send({ id: m.id, error: { code, message } })
@@ -217,6 +232,8 @@ export async function serveMCP({ root = process.cwd(), input = process.stdin, ou
   }
   return {
     sample,
+    /** settles when the client is gone (its end of the input closed) */
+    closed: new Promise((ok) => lines.once('close', () => ok(null))),
     close: () => (lines.close(), sock?.close(), process.platform !== 'win32' && rmSync(socketPath(root), { force: true })),
   }
 }

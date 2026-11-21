@@ -404,8 +404,12 @@ export async function main(args) {
   }
   if (cmd === 'mcp') {
     const { serveMCP } = await import('./mcp.js')
-    await serveMCP({ root: process.cwd() })
-    return new Promise(() => {}) // (until the client disconnects)
+    const server = await serveMCP({ root: process.cwd() })
+    // (until the client disconnects — then a clean exit: a promise that never settled left Node to
+    // end the process itself, with code 13 and a warning on stderr at every ordinary shutdown)
+    await server.closed
+    server.close()
+    return 0
   }
   if (cmd === 'env') {
     const { printEnv } = await import('./env.js')

@@ -109,6 +109,41 @@ describe('qatjs mcp', () => {
     const r = await client.call('nope')
     expect(r.isError).toBe(true)
   })
+
+  // D344: found by driving the server as a client would
+  it('a path outside the project is refused; one that is not there is said, not a clean project', async () => {
+    for (const [tool, args] of [['compile', { file: '../../../../package.json' }], ['compile', { file: '/etc/hosts' }], ['check', { dir: '..' }], ['migrate_audit', { dir: '../..' }]] as const) {
+      const r = await client.call(tool, args)
+      expect([tool, r.isError, /outside the project/.test(r.content[0].text)]).toEqual([tool, true, true])
+    }
+    const none = await client.call('check', { dir: 'nope', types: false })
+    expect([none.isError, none.content[0].text]).toEqual([true, expect.stringContaining('no nope in the project')])
+  })
+  it('a tool without what it needs says what that is', async () => {
+    expect((await client.call('compile')).content[0].text).toContain('give `file`')
+    expect((await client.call('explain')).content[0].text).toContain('give `file`')
+    expect((await client.call('docs_search', { query: 'state', limit: -3 })).data.length).toBeGreaterThan(0)
+  })
+  it('JSON that is no message is answered, and the server goes on', async () => {
+    // (a server of its own: its output read here line by line)
+    const p = spawn(process.execPath, [bin, 'mcp'], { cwd: join(dir, 'src'), stdio: ['pipe', 'pipe', 'inherit'] })
+    const got: any[] = []
+    const two = new Promise((ok) => createInterface({ input: p.stdout! }).on('line', (line) => got.push(JSON.parse(line)) === 2 && ok(null)))
+    p.stdin!.write('null\n' + JSON.stringify({ jsonrpc: '2.0', id: 5, method: 'ping' }) + '\n')
+    await two
+    p.kill()
+    expect(got).toEqual([{ jsonrpc: '2.0', id: null, error: { code: -32600, message: expect.any(String) } }, { jsonrpc: '2.0', id: 5, result: {} }])
+  }, 30_000)
+  it('the client gone, the server exits cleanly: code 0, nothing on stderr', async () => {
+    const p = spawn(process.execPath, [bin, 'mcp'], { cwd: join(dir, 'src'), stdio: ['pipe', 'pipe', 'pipe'] })
+    let err = ''
+    p.stderr!.on('data', (d) => (err += d))
+    const c = new Client(p)
+    await c.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } })
+    p.stdin!.end()
+    const code = await new Promise((ok) => p.on('exit', ok))
+    expect([code, err]).toEqual([0, ''])
+  }, 30_000)
 })
 
 describe('qatjs explain', () => {
