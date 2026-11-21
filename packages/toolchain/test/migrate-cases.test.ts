@@ -231,7 +231,7 @@ export default function Who() {
     expect(compile(code, { filename: 'a.tsx' }).diagnostics.filter((d) => d.severity === 'error')).toEqual([])
   })
 
-  it('useImperativeHandle is expose(), useId an id, prop-types gone; defaultProps and React’s Children are said', () => {
+  it('useImperativeHandle is expose(), useId an id, prop-types gone, defaultProps the pattern’s defaults; React’s Children is said', () => {
     const r = convert(`import { forwardRef, useImperativeHandle, useRef, useId, Children } from 'react'
 import PropTypes from 'prop-types'
 export const Input = forwardRef(function Input({ label }, ref) {
@@ -245,9 +245,63 @@ Input.defaultProps = { label: 'x' }
 export function Bar({ children }) { return <div>{Children.count(children)}</div> }`, { file: 'a.jsx', to: 'qx' })
     expect(r.code).toContain('expose({ focus: () => inner.focus() })')
     expect(r.code).not.toMatch(/useImperativeHandle|useId\(|forwardRef|PropTypes|prop-types/)
-    expect(r.code).toContain('// TODO:qat Input.defaultProps')
-    expect(r.todos.length).toBe(1)
+    // (D346: the default is the pattern's, through the forwardRef too)
+    expect(r.code).toContain(`function Input({ label = 'x' }`)
+    expect(r.todos.length).toBe(0)
     // (what is left is counted as left: Children has no conversion)
     expect(residual(r.code, '.qx').map((x: any) => x.kind)).toEqual(expect.arrayContaining([expect.stringContaining('Children')]))
+  })
+
+  // D346: a class component is the function component it stands for; defaultProps are the pattern's defaults
+  it('a class component: state, methods, mount and unmount, props, a ref — converted and running', async () => {
+    const code = qx(`import React, { Component } from 'react'
+export default class Counter extends Component {
+  static defaultProps = { step: 2 }
+  state = { n: 0, label: 'count' }
+  box = React.createRef()
+  constructor(props) { super(props); this.reset = this.reset.bind(this) }
+  componentDidMount() { document.title = this.props.title + ':' + this.box.current.tagName }
+  componentWillUnmount() { document.title = 'gone' }
+  inc = () => this.setState((s) => ({ n: s.n + this.props.step }))
+  reset() { this.setState({ n: 0, label: 'reset' }) }
+  render() {
+    const { n, label } = this.state
+    return <div ref={this.box}><button id="inc" onClick={this.inc}>{label}: {n}</button><button id="reset" onClick={this.reset}>reset</button></div>
+  }
+}`)
+    expect(code).not.toMatch(/\bclass\b|this\.|setState|Component/)
+    expect(code).toContain('step = 2')
+    expect(errors(code)).toEqual([])
+    const t = await app(code, { title: 'T' })
+    expect(document.title).toBe('T:DIV')
+    t.q('#inc').click()
+    t.q('#inc').click()
+    expect(t.q('#inc').textContent).toBe('count: 4')
+    t.q('#reset').click()
+    expect(t.q('#inc').textContent).toBe('reset: 0')
+    t.dispose()
+    expect(document.title).toBe('gone')
+  })
+
+  it('a class it cannot say exactly stays a class, and is said', () => {
+    for (const body of ['componentDidUpdate() {} render() { return <p>{this.props.x}</p> }', 'render() { return <p onClick={() => this.setState({ a: 1 }, () => {})}>{this.context.x}</p> }', 'static contextType = Ctx; render() { return <p /> }']) {
+      const r = convert(`import { Component } from 'react'\nexport class W extends Component { ${body} }`, { file: 'a.jsx', to: 'qx' })
+      expect(r.code).toContain('class W extends Component')
+      expect(residual(r.code, '.qx').map((x: any) => x.kind)).toContain('class component')
+    }
+  })
+
+  it('X.defaultProps goes into the props pattern; where it cannot, it is said', async () => {
+    const code = qx(`function Card({ title, size, children }) { return <section className={size}><h2>{title}</h2>{children}</section> }
+Card.defaultProps = { size: 'md', title: 'Untitled' }
+export default function A() { return <Card size="lg" /> }`)
+    expect(code).toContain(`function Card({ title = 'Untitled', size = 'md', children })`)
+    expect(code).not.toContain('defaultProps')
+    expect(errors(code)).toEqual([])
+    const t = await app(code)
+    expect(t.html()).toBe('<section class="lg"><h2>Untitled</h2></section>')
+    // (a rest element hides the prop a default is for: left, and said)
+    const rest = convert(`function B({ a, ...rest }) { return <b {...rest}>{a}</b> }\nB.defaultProps = { title: 't' }\nexport default B`, { file: 'a.jsx', to: 'qx' })
+    expect(rest.todos.join()).toContain('B.defaultProps')
   })
 })

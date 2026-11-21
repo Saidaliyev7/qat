@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { compile, qx2tsx, reactAttr } from '@qatjs/compiler'
+import { classesToFunctions } from './migrate-class.js'
 import { parseSync } from 'oxc-parser'
 import { relativeURL, specifier } from './paths.js'
 import { RANGE } from './version.js'
@@ -44,6 +45,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
 /** @returns {any} */ export function convert(/** @type {any} */ source, /** @type {any} */ { file, to = 'tsx', project = { stores: new Map(), contexts: new Map() } }) {
   const T = to === 'tsx'
   const lang = /\.(tsx|ts)$/.test(file) ? 'tsx' : 'jsx'
+  // (a class component as the function it is, defaultProps in the props pattern: migrate-class.js)
+  const pre = classesToFunctions(source, lang, file)
+  source = pre.code
   const ast = /** @type {any} */ (parseSync(file.replace(/\.(js|ts)$/, lang === 'tsx' ? '.tsx' : '.jsx'), source, { lang, preserveParens: false }).program)
   /** @type {any} */ const constructs = []
   /** @type {any} */ const todos = []
@@ -56,6 +60,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     constructs.push({ kind, auto, line: at == null ? 0 : lineOf(at) })
   }
   const lineOf = (/** @type {any} */ pos) => source.slice(0, pos).split('\n').length
+  for (let i = 0; i < pre.classes; i++) count('class component', true, -1 - i)
+  for (let i = 0; i < pre.defaults; i++) count('defaultProps', true, -100 - i)
   const src = (/** @type {any} */ n) => source.slice(n.start, n.end)
   // a statement's own `;`, kept when more code follows on its line (`const [n, d] = useReducer(r, 0); return …`)
   const sameLine = (/** @type {any} */ n) => (source[n.end - 1] === ';' && /^[ \t]*[^\s]/.test(source.slice(n.end).split('\n')[0]) ? ';' : '')

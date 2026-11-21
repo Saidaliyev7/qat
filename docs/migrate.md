@@ -327,8 +327,14 @@ What it does:
 | `{a && <B/>}`, `? :`, `.map(x => <li key>)`, `<>…</>` | `{if}` / `<If>`, `{for}` / `<For key>`, several roots |
 | `ReactDOM.createRoot(el).render(<App />)` | `render(routes, el)` |
 
-Said, not converted: `X.defaultProps` (write the defaults in the props pattern), React's
-`Children`/`cloneElement`/`createPortal`, a class component, a hook that returns a ref's value.
+A class component is first written as the function component it stands for — its `state` as
+states, `componentDidMount`/`componentWillUnmount` as one `mount`, its methods as functions,
+`this.props.x` as a prop — and `X.defaultProps` (or `static defaultProps`) as the defaults of the
+props pattern. A class that cannot be said exactly stays a class and is said:
+`componentDidUpdate`, a `contextType`, `setState` with a callback, `this` passed on.
+
+Said, not converted: React's `Children`/`cloneElement`/`createPortal`, such a class, a
+`defaultProps` whose prop a `...rest` hides, a hook that returns a ref's value.
 
 Left for you on the sample: `NavLink`'s active class (twice), `forwardRef` (a Qat parent's `ref`
 gets what the child `expose()`s, not its element), and a styled interpolation that reads the
