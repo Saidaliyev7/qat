@@ -52,7 +52,8 @@ function One(props: { t: Item }) {
     started = Date.now()
     timer = setTimeout(go, left)
   }
-  const pause = () => (clearTimeout(timer), (left -= Date.now() - started))
+  // (paused once: hovered and then focused, the time that had passed was taken off twice, D348)
+  const pause = () => timer && (clearTimeout(timer), (timer = undefined), (left -= Date.now() - started))
   mount(run)
   watch(props.t.kind, run)
   unmount(() => clearTimeout(timer))

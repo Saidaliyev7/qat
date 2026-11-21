@@ -1,5 +1,5 @@
 // <OtpField> (qat/ui, 9b B2 wave 3), the .tsx twin of otp.qx: the same component, the same output.
-import { For, emits, shallow, type Events, type QatNode } from '@qatjs/core'
+import { For, emits, shallow, watch, type Events, type QatNode } from '@qatjs/core'
 import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import '../input/input.css'
@@ -19,6 +19,12 @@ export default function OtpField(
   const n = `${props.length ?? 6}` // (a template literal: a string, not a signal)
   const digits = shallow<string[]>(Array.from({ length: +n }, (_, i) => props.value?.[i] ?? ''))
   let cells!: HTMLDivElement
+  // (a code set or taken away from outside — cleared after a wrong one — is the cells': they kept
+  // what was typed, D348)
+  watch(
+    () => props.value,
+    (v) => (v ?? '') !== digits().join('') && digits.set(Array.from({ length: +n }, (_, i) => v?.[i] ?? '')),
+  )
   const id = `${uid('otp')}` // (a template literal: a string, not a signal)
   const focus = (i: number) => (cells.children[Math.max(0, Math.min(+n - 1, i))] as HTMLElement | undefined)?.focus()
   const set = (next: string[]) => {

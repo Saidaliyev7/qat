@@ -94,7 +94,6 @@ export function DatePicker(
   let emit = emits<{ 'update:value': string | undefined }>()
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
   let value = state(props.value)
-  watch(props.value, (v) => (value = v))
   let text = state(props.value ? format(props.value, locale, 'n') : '')
   let bad = state(false)
   let open = state(false)
@@ -103,16 +102,23 @@ export function DatePicker(
   const id = `${uid('date')}` // (a template literal: a string, not a signal)
   // (the format, as a hint: 23.10.2026 → dd.mm.yyyy)
   const hint = `${format('2026-10-23', locale, 'n').replace('23', 'dd').replace('10', 'mm').replace('2026', 'yyyy')}`
-  const set = (s: string | undefined) => {
+  const show = (s: string | undefined) => {
     value = s
     bad = false
     text = s ? format(s, locale, 'n') : ''
+  }
+  // (a value set or taken away from outside is shown: the field kept the date before it, D348)
+  watch(props.value, show)
+  const set = (s: string | undefined) => {
+    show(s)
     emit('update:value', s)
   }
   const typed = (t: string) => {
     if (!t.trim()) return set(undefined)
     const s = parse(t, locale)
     if (s && !((props.min && s < props.min) || (props.max && s > props.max))) return set(s)
+    // (what was typed is the field's text now: the next date shown replaces it)
+    text = t
     bad = true
   }
   return (
@@ -235,6 +241,12 @@ export function DateRangePicker(props: {
     emit('update:start', s)
     emit('update:end', e)
   }
+  // (closed with one end chosen: the range is the one it had — half of another was left, D348)
+  const shut = (back: boolean) => {
+    open = false
+    if (!b) ((a = props.start), (b = props.end))
+    back && button.focus()
+  }
   return (
     <span class="ui-date-range">
       <button
@@ -250,7 +262,7 @@ export function DateRangePicker(props: {
         {text}
       </button>
       {if (open)}
-        <Popup anchor={button} label={props.label} close={(back) => ((open = false), back && button.focus())}>
+        <Popup anchor={button} label={props.label} close={shut}>
           <div class="ui-range-body">
             <div class="ui-range-presets" role="group" aria-label={say('presets', 'Presets')}>
               {for (const p of props.presets ?? PRESETS)}
@@ -298,7 +310,6 @@ const steps = (n: number, step: number) => Array.from({ length: Math.ceil(n / st
 export function TimePicker(props: FieldProps & { value?: string; step?: number; invalidText?: string }) {
   let emit = emits<{ 'update:value': string | undefined }>()
   let value = state(props.value)
-  watch(props.value, (v) => (value = v))
   let text = state(props.value ?? '')
   let bad = state(false)
   let open = state(false)
@@ -306,16 +317,22 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
   let input
   let cols
   const id = `${uid('time')}` // (a template literal: a string, not a signal)
-  const set = (t: string | undefined) => {
+  const show = (t: string | undefined) => {
     value = t
     text = t ?? ''
     bad = false
+  }
+  // (a value set or taken away from outside is shown, as a date's is)
+  watch(props.value, show)
+  const set = (t: string | undefined) => {
+    show(t)
     emit('update:value', t)
   }
   const typed = (t: string) => {
     const m = /^(\d{1,2})\D?(\d{2})$/.exec(t.trim())
     if (!t.trim()) return set(undefined)
     if (m && +m[1] < 24 && +m[2] < 60) return set(`${pad(+m[1])}:${m[2]}`)
+    text = t
     bad = true
   }
   // (a column's keys: ↑/↓ move and choose, ←/→ go to the other column, Enter closes)

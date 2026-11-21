@@ -24,7 +24,8 @@ function Rail(props: {
   let track!: HTMLDivElement
   const held = state(-1)
   const id = `${uid('slider')}` // (a template literal: a string, not a signal)
-  const pct = (v: number) => ((v - props.min) / (props.max - props.min)) * 100
+  // (a track of no length — min and max the same — is all at its start: it was NaN %, D348)
+  const pct = (v: number) => ((v - props.min) / (props.max - props.min || 1)) * 100
   const at = (x: number) => {
     const r = track.getBoundingClientRect()
     return snap(props.min + ((x - r.left) / (r.width || 1)) * (props.max - props.min), props.min, props.max, props.step)
@@ -76,7 +77,7 @@ function Rail(props: {
         ></span>
         <If when={props.ticks}>
           <For each={Array.from({ length: props.ticks! }, (_, k) => k)}>
-            {(t) => <span class="ui-tick" style:left={(t / (props.ticks! - 1)) * 100 + '%'}></span>}
+            {(t) => <span class="ui-tick" style:left={(t / (props.ticks! - 1 || 1)) * 100 + '%'}></span>}
           </For>
         </If>
         {/* (by index, never by value: a thumb is the same node while its value changes, and keeps the focus) */}
@@ -177,7 +178,7 @@ export function RangeSlider(
       step={props.step ?? 1}
       ticks={props.ticks}
       text={props.text}
-      names={props.names ?? ['minimum', 'maximum']}
+      names={props.names ?? [say('minimum', 'minimum'), say('maximum', 'maximum')]}
       disabled={props.disabled}
       set={set}
     />

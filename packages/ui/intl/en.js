@@ -39,6 +39,8 @@ export const words = {
   loadFailed: "Couldn't load this",
   loading: "Loading",
   main: "Main",
+  maximum: "maximum",
+  minimum: "minimum",
   minutes: "Minutes",
   month: "Month",
   moreTabs: "More tabs",

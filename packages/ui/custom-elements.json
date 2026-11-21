@@ -757,7 +757,7 @@
             {
               "name": "update:end",
               "type": {
-                "text": "CustomEvent<string>"
+                "text": "CustomEvent<string | undefined>"
               }
             },
             {

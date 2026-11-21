@@ -58,6 +58,8 @@ const az = {
     loadFailed: "Bunu yükləmək olmadı",
     loading: "Yüklənir",
     main: "Əsas",
+    maximum: "maksimum",
+    minimum: "minimum",
     minutes: "Dəqiqələr",
     month: "Ay",
     moreTabs: "Digər tablar",

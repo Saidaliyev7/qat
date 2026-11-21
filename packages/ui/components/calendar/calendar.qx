@@ -50,7 +50,7 @@ export function Calendar(props: {
   locale?: string
   autofocus?: boolean
 }) {
-  let emit = emits<{ 'update:value': string; 'update:start': string; 'update:end': string; pick: string }>()
+  let emit = emits<{ 'update:value': string; 'update:start': string; 'update:end': string | undefined; pick: string }>()
   const locale = `${lang(props.locale)}` // (template literals: strings, not signals)
   const id = `${uid('calendar')}` // (a template literal: a string, not a signal)
   let a = state(props.range ? props.start : props.value)
@@ -74,7 +74,8 @@ export function Calendar(props: {
     at = s
     if (!props.range) return ((a = s), emit('update:value', s), emit('pick', s))
     // (a range: the first pick starts it, the second ends it — before the start, they swap)
-    if (!a || b) return ((a = s), (b = undefined), emit('update:start', s))
+    // (… and takes the end of the range before it away, here and where it is bound: it stayed there, D348)
+    if (!a || b) return ((a = s), (b = undefined), emit('update:start', s), emit('update:end', undefined))
     const lo = s < a ? s : a
     b = s < a ? a : s
     a = lo

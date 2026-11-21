@@ -22,6 +22,12 @@ export default function OtpField(props: {
   const n = `${props.length ?? 6}` // (a template literal: a string, not a signal)
   let digits = shallow<string[]>(Array.from({ length: +n }, (_, i) => props.value?.[i] ?? ''))
   let cells
+  // (a code set or taken away from outside — cleared after a wrong one — is the cells': they kept
+  // what was typed, D348)
+  watch(
+    props.value,
+    (v) => (v ?? '') !== digits.join('') && (digits = Array.from({ length: +n }, (_, i) => v?.[i] ?? '')),
+  )
   const id = `${uid('otp')}` // (a template literal: a string, not a signal)
   const focus = (i: number) => cells.children[Math.max(0, Math.min(+n - 1, i))]?.focus()
   const set = (next: string[]) => {

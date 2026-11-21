@@ -27,18 +27,23 @@ export default function ColorField(
 ) {
   const emit = emits<{ 'update:value': string }>()
   const value = state(hex(props.value ?? '') ?? '#000000')
-  watch(
-    () => props.value,
-    (v) => value.set(hex(v ?? '') ?? value()),
-  )
   const text = state(value())
   const bad = state(false)
   const id = `${uid('color')}` // (a template literal: a string, not a signal)
-  const set = (v: string | null) => {
-    if (!v) return bad.set(true)
+  const show = (v: string) => {
     value.set(v)
     text.set(v)
     bad.set(false)
+  }
+  // (a colour set from outside is the swatch's and the field's: the field kept the one before, D348)
+  watch(
+    () => props.value,
+    (v) => hex(v ?? '') && show(hex(v ?? '')!),
+  )
+  // (`typed`: text that is no colour stays the field's, so the next colour shown replaces it)
+  const set = (v: string | null, typed?: string) => {
+    if (!v) return (typed !== undefined && text.set(typed), bad.set(true))
+    show(v)
     emit('update:value', v)
   }
   return (
@@ -69,7 +74,7 @@ export default function ColorField(
           aria-invalid={bad() || props.error ? 'true' : undefined}
           aria-describedby={bad() || props.error || props.help ? id + '-help' : undefined}
           disabled={props.disabled}
-          on:change={(e, el, v: string) => set(hex(v))}
+          on:change={(e, el, v: string) => set(hex(v), v)}
         />
       </span>
       <If when={props.swatches}>

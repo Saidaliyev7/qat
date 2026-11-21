@@ -83,12 +83,13 @@ for (const surface of ['qx', 'tsx']) {
       expect([between(), t.all('.ui-chosen').map((d) => d.dataset.date)]).toEqual([['2026-10-11'], ['2026-10-10', '2026-10-12']])
       const at = (d: string) => t.q(`[data-date="${d}"]`) as HTMLButtonElement
       at('2026-10-20').click()
-      expect([got, between()]).toEqual([['s2026-10-20'], []])
+      // (a new range's first day takes the end before it away where it is bound too, D348)
+      expect([got, between()]).toEqual([['s2026-10-20', 'eundefined'], []])
       at('2026-10-17').dispatchEvent(new Event('pointerenter'))
       expect(between()).toEqual(['2026-10-17', '2026-10-18', '2026-10-19'])
       at('2026-10-17').click()
-      expect(got.slice(1)).toEqual(['s2026-10-17', 'e2026-10-20'])
-      expect([at('2026-10-02').getAttribute('aria-disabled'), (at('2026-10-02').click(), got.length)]).toEqual(['true', 3])
+      expect(got.slice(2)).toEqual(['s2026-10-17', 'e2026-10-20'])
+      expect([at('2026-10-02').getAttribute('aria-disabled'), (at('2026-10-02').click(), got.length)]).toEqual(['true', 4])
     })
     it('DatePicker: typed in the locale format; invalid text says the format; the popup opens on the chosen day, a pick closes it, focus back in the field; Today', async () => {
       const { DatePicker, iso } = await load(`date/date.${surface}`)

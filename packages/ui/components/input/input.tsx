@@ -204,7 +204,16 @@ export function NumberField(
   const emit = emits<{ 'update:value': number | null }>()
   let input!: HTMLInputElement
   const id = `${uid('field')}` // (a template literal: the compiler then knows a string is not a signal)
-  const changed = (el: HTMLInputElement) => emit('update:value', el.value === '' ? null : el.valueAsNumber)
+  const now = (el: HTMLInputElement) => (el.value === '' ? null : el.valueAsNumber)
+  const changed = (el: HTMLInputElement) => emit('update:value', now(el))
+  // (the field is the user's while they type: "1." is no number yet, and reads as empty — written
+  // back from the value it was the field cleared, and 1.5 could not be typed. A value from outside
+  // is written only when it is another number than the field holds, D348)
+  const first = `${props.value ?? ''}` // (a template literal: a string, not a signal)
+  watch(
+    () => props.value,
+    (v) => (v ?? null) !== now(input) && (input.value = `${v ?? ''}`),
+  )
   const by = (up: boolean) => {
     up ? input.stepUp() : input.stepDown()
     changed(input)
@@ -217,7 +226,7 @@ export function NumberField(
           id={id}
           class="ui-input ui-mono"
           type="number"
-          value={props.value ?? ''}
+          value={first}
           name={props.name}
           min={props.min}
           max={props.max}
