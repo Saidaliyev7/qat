@@ -5,7 +5,7 @@
 // `--audit` classifies the dependencies instead.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
-import { compile, qx2tsx } from '@qatjs/compiler'
+import { compile, qx2tsx, reactAttr } from '@qatjs/compiler'
 import { parseSync } from 'oxc-parser'
 import { relativeURL, specifier } from './paths.js'
 import { RANGE } from './version.js'
@@ -87,11 +87,16 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   const hookDefaults = new WeakSet()
   /** @type {Record<string, string>} */
   const RUNTIME = { state: 'signal', derived: 'computed', mount: 'onMount', effect: 'effect', inject: 'inject', provide: 'provide', load: 'createLoad' }
-  const api = (/** @type {any} */ name) => (hookMode ? RUNTIME[name] ?? name : name)
+  // (.qx: a hook beside a component is plain runtime calls in a file where `effect`, `watch`,
+  // `inject`, `provide` are the compiler's words and cannot be imported: under other names there, D345)
+  const willBeQx = !T && /<[A-Za-z][^<>]*>|<\/[A-Za-z]/.test(source)
+  const QX_WORDS = new Set(['effect', 'watch', 'inject', 'provide'])
+  const rt = (/** @type {string} */ name) => (willBeQx && QX_WORDS.has(name) ? `q${name[0].toUpperCase()}${name.slice(1)}` : name)
+  const api = (/** @type {any} */ name) => (hookMode ? rt(RUNTIME[name] ?? name) : name)
   const C = () => T || hookMode
   // (a hook's imports are runtime imports in either target)
   const runtimeImports = new Set()
-  const need = (/** @type {any} */ name) => (hookMode ? runtimeImports.add(api(name)) : qatImports.add(name))
+  const need = (/** @type {any} */ name) => (hookMode ? runtimeImports.add(RUNTIME[name] ?? name) : qatImports.add(name))
   // <Route path element={<Page />}>: the page components (their imports become split points in routes.js)
   const routeElements = new Map()
   const attrOf = (/** @type {any} */ el, /** @type {any} */ k) => el.openingElement.attributes.find((/** @type {any} */ a) => a.type === 'JSXAttribute' && a.name.name === k)
@@ -161,6 +166,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     else if (/^react-router(-dom)?$/.test(from)) removeImport.add(st), count('import react-router', true, st.start)
     else if (/^(@tanstack\/react-query|react-query)$/.test(from)) removeImport.add(st), count('import react-query', true, st.start)
     else if (from === 'styled-components' || from === '@emotion/styled') removeImport.add(st), count('import styled-components', true, st.start)
+    else if (from === 'prop-types') removeImport.add(st), count('import prop-types', true, st.start) // (the types are the component's props' types; nothing checks at run time)
     else if (from === 'zustand') removeImport.add(st), count('import zustand', true, st.start), extraImports.push(`import { store } from '@qatjs/store'`)
     else if (from === 'react-dom' || from === 'react-dom/client') removeImport.add(st), count('import react-dom', true, st.start), qatImports.add('render')
   }
@@ -473,14 +479,16 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       const expr = source.slice(body.start, body.end).replaceAll(`${param}.`, T ? `${st.name}().` : `${st.name}.`)
       return T ? `const ${d.id.name} = derived(() => ${expr})` : `let ${d.id.name} = derived(${expr})`
     }
+    // a hook that returns a tuple or an object written out: the places that hold a state are
+    // signals, read as such — `const [open, toggle] = useToggle()`: `open()` (D344)
+    const shape = project.hooks?.has(callee) ? project.hookReturns?.get(callee) : null
+    // a hook that returns what a context provides: an object of live getters, read as it is
+    if (shape?.type === 'context' && d.id.type === 'Identifier') return null
     if (project.hooks?.has(callee) && d.id.type === 'Identifier') {
       // what a project hook returns is an accessor (a signal or computed)
       scope.set(d.id.name, { kind: 'accessor' })
       return null
     }
-    // a hook that returns a tuple or an object written out: the places that hold a state are
-    // signals, read as such — `const [open, toggle] = useToggle()`: `open()` (D344)
-    const shape = project.hooks?.has(callee) ? project.hookReturns?.get(callee) : null
     if (shape?.type === 'array' && d.id.type === 'ArrayPattern' && d.id.elements.every((/** @type {any} */ e) => !e || e.type === 'Identifier')) {
       d.id.elements.forEach((/** @type {any} */ e, /** @type {number} */ i) => e && shape.kinds[i] && scope.set(e.name, { kind: 'accessor' }))
       count('destructured hook result', true, init.start)
@@ -506,7 +514,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         }
       }
       if (visit(d.id, '') !== false) {
-        for (const [name, path] of paths) scope.set(name, { kind: 'alias', expr: `${r}()${path}`, raw: true })
+        for (const [name, path] of paths) scope.set(name, { kind: 'alias', expr: `${r}${shape?.type === 'context' ? '' : '()'}${path}`, raw: true })
         count('destructured hook result', true, init.start)
         return `const ${r} = ${emit(init)}`
       }
@@ -586,6 +594,18 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     if (n.type === 'CallExpression' && /^(React\.)?memo$/.test(src(n.callee))) return count('memo', true, n.start), emit(n.arguments[0])
     if (n.type === 'CallExpression' && /^(React\.)?forwardRef$/.test(src(n.callee))) {
       const fn = n.arguments[0]
+      // (the ref given only to useImperativeHandle: that is expose(), and the wrapper is nothing)
+      const refName = fn?.params?.[1]?.type === 'Identifier' ? fn.params[1].name : null
+      let other = !refName
+      if (refName && fn.body)
+        walk(fn.body, (/** @type {any} */ x, /** @type {any} */ xp) => {
+          if (x.type === 'Identifier' && x.name === refName && !(xp?.type === 'CallExpression' && xp.arguments[0] === x && /useImperativeHandle$/.test(src(xp.callee))) && !(xp?.type === 'MemberExpression' && xp.property === x && !xp.computed)) other = true
+        })
+      if (!other && fn.body.type === 'BlockStatement') {
+        count('forwardRef', true, n.start)
+        dropParam = fn.params[1]
+        return component(fn)
+      }
       count('forwardRef', false, n.start)
       todos.push(`forwardRef: a parent’s ref gets what this component expose()s, not an element — expose({ focus: () => forwardedRef.focus() }) what it needs (original: ${src(n).split('\n')[0]} …)`)
       if (fn?.params?.[1]) {
@@ -594,6 +614,18 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       }
       /** @type {any} */ const out = fn && (fn.type === 'FunctionExpression' || fn.type === 'ArrowFunctionExpression') && fn.body.type === 'BlockStatement' ? component(fn, fn.params[1] ? [`let ${nm(fn.params[1].name)}${T ? ': any' : ''}`] : []) : emit(fn)
       return out
+    }
+    // `X.propTypes = …` goes with prop-types; `X.defaultProps = …` has no reader here: the defaults
+    // belong in the props pattern, which migrate does not rewrite — said, not left as if it worked (D345)
+    if (n.type === 'ExpressionStatement' && n.expression.type === 'AssignmentExpression' && n.expression.left.type === 'MemberExpression' && !n.expression.left.computed && par?.type === 'Program') {
+      const prop = n.expression.left.property.name
+      if (prop === 'propTypes') return count('propTypes', true, n.start), ''
+      if (prop === 'defaultProps' || prop === 'displayName') {
+        if (prop === 'displayName') return count('displayName', true, n.start), ''
+        count('defaultProps', false, n.start)
+        todos.push(`${src(n.expression.left)}: Qat reads no defaultProps — write the defaults in the component's props pattern, ({ id = 1 }) (original: ${src(n).split('\n')[0]})`)
+        return `// ${src(n).split('\n').join('\n// ')}`
+      }
     }
     // React.lazy: an import like any other — `qatjs compress` finds what to load late itself, and
     // there is no lazy() in Qat to call (it was left as it was: undefined when the module ran, D344)
@@ -615,6 +647,20 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     // ---- components and hooks
     // a route guard wrapper whose every use became a guard() in routes.js
     if (n.type === 'FunctionDeclaration' && guards.has(n.id?.name)) return count('route guard wrapper', true, n.start), ''
+    // usePrevious — a ref written in an effect and read in the render: the value one render ago.
+    // Here nothing renders again: it is the value before the last change, which `watch` hands over (D345)
+    if (n.type === 'FunctionDeclaration' && /^use[A-Z]/.test(n.id?.name ?? '') && n.params.length === 1 && n.params[0].type === 'Identifier' && n.body.body.length === 3) {
+      const [a, b, c] = n.body.body
+      const ref = a.type === 'VariableDeclaration' && a.declarations[0]?.init?.type === 'CallExpression' && /useRef$/.test(src(a.declarations[0].init.callee)) ? a.declarations[0].id.name : null
+      const v = n.params[0].name
+      const sets = ref && b.type === 'ExpressionStatement' && /useEffect$/.test(src(b.expression.callee ?? b)) && new RegExp(`^\\(\\)\\s*=>\\s*\\{?\\s*\\(?${ref}\\.current\\s*=\\s*${v}\\)?;?\\s*\\}?$`).test(src(b.expression.arguments[0]))
+      if (sets && c.type === 'ReturnStatement' && src(c.argument ?? c) === `${ref}.current`) {
+        count('custom hook', true, n.start)
+        count('previous value (useRef + useEffect)', true, a.start)
+        runtimeImports.add('signal').add('watch')
+        return `function ${n.id.name}(${v}) {\n  const previous = signal(undefined)\n  ${rt('watch')}(${v}, (_now, before) => previous.set(before))\n  return previous\n}`
+      }
+    }
     if (n.type === 'FunctionDeclaration' && isComponent(n, n.id?.name)) return component(n)
     if (n.type === 'VariableDeclarator' && (n.init?.type === 'ArrowFunctionExpression' || n.init?.type === 'FunctionExpression') && isComponent(n.init, n.id?.name)) {
       return `${n.id.name}${n.id.typeAnnotation ? src(n.id.typeAnnotation) : ''} = ${component(n.init, [], n.id.name)}`
@@ -687,8 +733,30 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       // (a shorthand's name is visited as its key)
       if (n.argument.type === 'ObjectExpression') for (const pr of n.argument.properties) if (pr.type === 'Property' && pr.shorthand && bare.has(pr.value)) bare.add(pr.key)
     }
+    if (n.type === 'ReturnStatement' && hookMode && nearestFunction() === currentComponent && n.argument?.type === 'MemberExpression' && n.argument.property.name === 'current' && refs.has(n.argument.object.name)) {
+      count('a ref read as the hook’s result', false, n.start)
+      todos.push(`${src(n.argument)} returned by a hook: a ref's value at setup, once — hold it in a signal the hook returns (or watch(src, (now, before) => …) for a previous value)`)
+    }
     // a hook returns its signal (an accessor), not the value
     if (n.type === 'ReturnStatement' && hookMode && n.argument?.type === 'Identifier' && ['state', 'derived'].includes(scope.get(n.argument.name)?.kind)) return `return ${nm(n.argument.name)}`
+    // useContext(X) where it is not a declaration's whole value (`const useAuth = () => useContext(Auth)`)
+    if (n.type === 'CallExpression' && /^(React\.)?useContext$/.test(src(n.callee)) && n.arguments.length === 1 && !(par?.type === 'VariableDeclarator' && par.init === n && inComponent && !hookMode)) {
+      count('useContext', true, n.start)
+      // (in a hook that is an arrow — `const useAuth = () => useContext(Auth)` — as in any other)
+      const inHook = hookMode || /^use[A-Z]/.test(parents.findLast((/** @type {any} */ x) => x.type === 'VariableDeclarator')?.id?.name ?? '')
+      inHook ? runtimeImports.add('inject') : qatImports.add('inject')
+      const token = src(n.arguments[0])
+      return `(${inHook ? rt('inject') : 'inject'}(${token}) ?? ${token}.default)`
+    }
+    // useId(): an id of its own
+    if (n.type === 'CallExpression' && /^(React\.)?useId$/.test(src(n.callee)) && !n.arguments.length) return count('useId', true, n.start), "`id-${Math.random().toString(36).slice(2, 8)}`"
+    // useImperativeHandle(ref, () => handle): what the component exposes to a parent's ref
+    if (n.type === 'CallExpression' && /^(React\.)?useImperativeHandle$/.test(src(n.callee)) && /Function/.test(n.arguments[1]?.type ?? '')) {
+      const fn = n.arguments[1]
+      count('useImperativeHandle', true, n.start)
+      qatImports.add('expose')
+      return `expose(${fn.body.type === 'BlockStatement' ? `(${emit(fn)})()` : emit(unparen(fn.body))})`
+    }
     // useLocation() inline (a page is created per navigation: its location at setup is the one it renders)
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'useLocation' && !n.arguments.length) return count('useLocation', true, n.start), 'window.location'
     // a project hook: its arguments become accessors
@@ -955,6 +1023,15 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       /** @type {any} */ const par = parents[parents.length - 1]
       // (only a component's result becomes an array; inside a block the children are concatenated)
       const atRoot = par?.type === 'ReturnStatement' || par?.type === 'ParenthesizedExpression' || par?.type === 'ArrowFunctionExpression'
+      // (.qx, a wrapper whose whole content is one expression — `<Ctx.Provider>{children}</Ctx.Provider>`:
+      // the expression itself; `return {children}` was an object, and the component none, D345)
+      if (atRoot && !T && jsxDepth === 0) {
+        const only = meaningfulKids(n)
+        if (only.length === 1 && only[0].type === 'JSXExpressionContainer' && only[0].expression.type !== 'JSXEmptyExpression') {
+          const block = withParent(n, () => container(only[0]))
+          if (block == null) return withParent(n, () => emit(only[0].expression))
+        }
+      }
       if (!atRoot || !T || jsxDepth > 0) return n.children.map((/** @type {any} */ c) => withParent(n, () => emit(c))).join('')
       /** @type {any} */ const kids = []
       const flat = (/** @type {any} */ el) => {
@@ -1088,8 +1165,12 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         const reads = st.interps.some((/** @type {any} */ i) => i.ok && propsUsed(i.fn)?.has(name))
         if (reads && !HTML_ATTRS.has(name)) continue
       }
+      // (React's names for what markup spells another way — strokeWidth, ariaLabel, xlinkHref,
+      // defaultValue — on an element: the attribute's own name, D345)
+      const real = /^[a-z]/.test(tag) && !tag.includes('-') ? reactAttr(name) : null
       if (name === 'className') name = 'class'
       else if (name === 'htmlFor') name = 'for'
+      else if (real) (name = real), count('React attribute name', true, a.start)
       else if (name === 'to' && isLink) name = 'href'
       else if (name === 'key' && (keyed.has(n) ? T : rowDepth > 0)) continue
       else if (name === 'dangerouslySetInnerHTML') {
@@ -1224,7 +1305,10 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     const keyAttr = row0?.type === 'JSXElement' ? row0.openingElement.attributes.find((/** @type {any} */ a) => a.type === 'JSXAttribute' && a.name.name === 'key') : null
     const fragmentRow = row0?.type === 'JSXElement' && /^(React\.)?Fragment$/.test(src(row0.openingElement.name))
     // a key on the row element, and a plain item name: a keyed list (.tsx: the item is an accessor)
-    const keyedRow = !!keyAttr && itemP.type === 'Identifier' && !fragmentRow
+    // (a key that is the index — `key={i}` — is no key: rows by position, which is {for} without one;
+    // written as a key function it named an `i` that function does not have, D345)
+    const byIndex = !!keyAttr && indexP?.type === 'Identifier' && keyAttr.value?.type === 'JSXExpressionContainer' && new RegExp(`(^|[^\\w$.])${indexP.name}(?![\\w$])`).test(src(keyAttr.value.expression))
+    const keyedRow = !!keyAttr && itemP.type === 'Identifier' && !fragmentRow && !byIndex
     count(keyAttr ? '.map(… key)' : '.map(…)', true, at.start)
     const list = emit(e.callee.object)
     const item = itemP.type === 'Identifier' ? itemP.name : null
@@ -1243,7 +1327,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         const kids = meaningfulKids(row0).map((/** @type {any} */ k) => withParent(row0, () => (k.type === 'JSXExpressionContainer' ? (container(k) ?? `{${emit(k.expression)}}`) : emit(k))))
         row = T ? `[${kids.join(', ')}]` : kids.join('')
       } else {
-        if (keyedRow) keyed.add(row0)
+        if (keyedRow || byIndex) keyed.add(row0)
         row = jsxExpr(ret, at)
       }
       const pattern = item ?? src(itemP)
@@ -1277,8 +1361,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   if (!usesReact && !styled.size && !constructs.length) return null
   // imports
   const head = []
-  const qxFree = new Set(['state', 'derived', 'effect', 'mount', 'inject', 'provide', 'load', 'watch', 'unmount'])
-  const fromQat = [...new Set([...(T ? [...qatImports] : [...qatImports].filter((x) => !qxFree.has(x) && x !== 'If' && x !== 'For')), ...runtimeImports])]
+  const qxFree = new Set(['state', 'derived', 'effect', 'mount', 'inject', 'provide', 'load', 'watch', 'unmount', 'expose'])
+  const fromQat = [...new Set([...(T ? [...qatImports] : [...qatImports].filter((x) => !qxFree.has(x) && x !== 'If' && x !== 'For')), ...[...runtimeImports].map((x) => (rt(x) === x ? x : `${x} as ${rt(x)}`))])]
   if (fromQat.length) head.push(`import { ${fromQat.sort().join(', ')} } from '@qatjs/core'`)
   if (typeImports.size) head.push(`import type { ${[...typeImports].sort().join(', ')} } from '@qatjs/core'`)
   if (routerImports.size) head.push(`import { ${[...routerImports].sort().join(', ')} } from '@qatjs/router'`)
@@ -1331,7 +1415,9 @@ export function paramKinds(/** @type {any} */ fn) {
  * which the caller reads as one (D344). null: anything else (one value, or returns that differ).
  */
 export function returnShape(/** @type {any} */ fn) {
-  if (fn.body?.type !== 'BlockStatement') return null
+  const isContext = (/** @type {any} */ e) => e?.type === 'CallExpression' && /^(React\.)?useContext$/.test(e.callee.type === 'Identifier' ? e.callee.name : e.callee.type === 'MemberExpression' ? `React.${e.callee.property?.name}` : '')
+  // (`const useAuth = () => useContext(Auth)`: what was provided — an object of live getters, not a signal)
+  if (fn.body?.type !== 'BlockStatement') return isContext(fn.body) ? { type: 'context' } : null
   const signals = new Set()
   /** @type {any[]} */ const returns = []
   const visit = (/** @type {any} */ n, top = true) => {
@@ -1353,6 +1439,7 @@ export function returnShape(/** @type {any} */ fn) {
   visit(fn)
   if (!returns.length || !returns.every((r) => r?.type === returns[0]?.type)) return null
   const first = returns[0]
+  if (returns.every(isContext)) return { type: 'context' }
   if (first?.type === 'ArrayExpression') {
     if (!returns.every((r) => r.elements.length === first.elements.length)) return null
     const kinds = first.elements.map((/** @type {any} */ _e, /** @type {number} */ i) => returns.every((r) => r.elements[i]?.type === 'Identifier' && signals.has(r.elements[i].name)))
@@ -1411,6 +1498,8 @@ const isTest = (/** @type {any} */ f) => /\.(test|spec)\.[jt]sx?$|(^|[\\/])(setu
  */
 const REACT_PKG = /^(react|react-dom|react-dom\/client|react-redux|react-router|react-router-dom|@reduxjs\/toolkit\/query\/react|@tanstack\/react-query|react-query|styled-components|@emotion\/(react|styled)|react-hook-form|react-helmet(-async)?|@testing-library\/react)$|^react-/
 const QAT_NAMES = new Set(['state', 'derived', 'effect', 'mount', 'unmount', 'inject', 'provide', 'load', 'watch', 'If', 'For', 'Switch', 'Case', 'Default', 'Try', 'Show', 'navigate', 'params', 'query', 'store', 'render', 'signal', 'computed', 'onMount', 'onCleanup', 'createLoad'])
+/** React's own names that have no automatic conversion: left in the code they are undefined */
+const REACT_API = new Set(['Children', 'cloneElement', 'isValidElement', 'createElement', 'createPortal', 'createRef', 'flushSync', 'startTransition', 'PropTypes', 'ReactDOM', 'Profiler', 'findDOMNode'])
 export function residual(/** @type {string} */ code, /** @type {any} */ ext, hooks = new Set()) {
   /** @type {any} */ const out = []
   let program
@@ -1435,6 +1524,7 @@ export function residual(/** @type {string} */ code, /** @type {any} */ ext, hoo
     if (n.type === 'MemberExpression' && n.object.name === 'React' && !n.computed) add(`React.${n.property.name}`)
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && /^use[A-Z]/.test(n.callee.name) && !hooks.has(n.callee.name) && !declared.has(n.callee.name)) add(`hook ${n.callee.name}`)
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'lazy' && !declared.has('lazy')) add('lazy() (React.lazy, undefined after migrate: import the component)')
+    if (n.type === 'Identifier' && REACT_API.has(n.name) && !declared.has(n.name) && !(par?.type === 'MemberExpression' && par.property === n && !par.computed) && !(par?.type === 'Property' && par.key === n && !par.computed)) add(`${n.name} (React's, undefined after migrate)`)
     if (n.type === 'ClassDeclaration' && n.superClass && /Component$/.test(n.superClass.type === 'MemberExpression' ? n.superClass.property.name : n.superClass.name ?? '')) add('class component')
     if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXIdentifier') {
       const tag = n.name.name

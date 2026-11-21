@@ -205,7 +205,7 @@ export async function exploreApp(dir, o = {}) {
   const reportFile = join(work, 'report.json')
   const spec = join(work, 'explore.test.js')
   writeFileSync(spec, specOf(targets, { depth: o.depth ?? 5, walk: o.walk ?? 10_000, walks: o.walks ?? 2000, seed: o.seed ?? 1, reportFile, routesFile }))
-  const ctx = await vitest.startVitest('test', [spec], { root, watch: false, run: true, config: false, include: [posix(relative(root, spec))], reporters: [{ onInit() {} }], testTimeout: 0, hookTimeout: 0 }, { root, plugins: [plugin.qat()], test: { include: [posix(relative(root, spec))], exclude: [] } })
+  const ctx = await vitest.startVitest('test', [spec], { root, watch: false, run: true, config: false, include: [posix(relative(root, spec))], reporters: [{ onInit() {} }], testTimeout: 0, hookTimeout: 0, fsModuleCache: false /* (a spec written for this run: nothing to keep, and the app's own Vitest cache — which a run of its tests may be writing — is left alone, D345) */ }, { root, plugins: [plugin.qat()], test: { include: [posix(relative(root, spec))], exclude: [] } })
   await ctx?.close()
   if (!existsSync(reportFile)) throw new Error('qatjs check --explore: the exploration did not finish (see the Vitest output above)')
   const results = JSON.parse(readFileSync(reportFile, 'utf8'))

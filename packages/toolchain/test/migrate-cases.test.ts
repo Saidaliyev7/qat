@@ -8,7 +8,7 @@ import { app } from '../../compiler/test/harness'
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { convert, migrateProject } from '../src/migrate.js'
+import { convert, migrateProject, residual } from '../src/migrate.js'
 
 /** (the harness links the files of a case by their single-quoted specifiers) */
 const single = (code: string) => code.replace(/"(\.\/[^"]+)"/g, "'$1'")
@@ -158,5 +158,96 @@ export default function Page() {
     expect(r.code).toMatch(/import \{ Pie as Named \} from ['"]\.\/charts/)
     expect(r.code).not.toMatch(/lazy\(|Suspense/)
     expect(errors(r.code).filter((c) => c !== 'QX-IMPORT')).toEqual([])
+  })
+
+  it('React’s attribute names on an element become markup’s (D345)', async () => {
+    const code = qx(`export default function Icon({ size = 24 }) {
+  return <svg viewBox="0 0 24 24" width={size} strokeWidth={2} strokeLinecap="round" fillRule="evenodd" ariaLabel="icon"><use xlinkHref="#a" /></svg>
+}`)
+    expect(errors(code)).toEqual([])
+    const t = await app(code)
+    expect(t.html()).toBe('<svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" fill-rule="evenodd" aria-label="icon" width="24"><use xlink:href="#a"></use></svg>')
+  })
+
+  // D345: the second sample — hooks beside their component, a context behind a hook, an index key
+  it('hooks written in the component’s file compile there, and usePrevious is the value before the change', async () => {
+    const code = single(project({ 'Box.jsx': `import { useState, useRef, useEffect } from 'react'
+function usePrevious(value) {
+  const ref = useRef()
+  useEffect(() => { ref.current = value })
+  return ref.current
+}
+function useDouble(n) {
+  const [d, setD] = useState(0)
+  useEffect(() => { setD(n * 2) }, [n])
+  return d
+}
+export default function Box() {
+  const [n, setN] = useState(1)
+  const before = usePrevious(n)
+  const twice = useDouble(n)
+  return <button onClick={() => setN(n + 1)}>{n}/{twice}/{before ?? 'none'}</button>
+}` })['Box.qx'])
+    expect(code).toContain('qWatch(value, (_now, before) => previous.set(before))')
+    expect(errors(code)).toEqual([])
+    const t = await app(code)
+    expect(t.q('button').textContent).toBe('1/2/none')
+    t.q('button').click()
+    expect(t.q('button').textContent).toBe('2/4/1')
+  })
+
+  it('a hook that returns useContext: what was provided, read as it is', async () => {
+    const out = project({
+      'auth.jsx': `import { createContext, useContext, useState } from 'react'
+const Auth = createContext(null)
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState('ann')
+  return <Auth.Provider value={{ user, rename: () => setUser('bob') }}>{children}</Auth.Provider>
+}
+export const useAuth = () => useContext(Auth)`,
+      'Who.jsx': `import { AuthProvider, useAuth } from './auth'
+function Name() {
+  const { user, rename } = useAuth()
+  return <button onClick={rename}>{user}</button>
+}
+export default function Who() {
+  return <AuthProvider><Name /></AuthProvider>
+}`,
+    })
+    expect(out['auth.qx']).toContain('qInject(Auth) ?? Auth.default')
+    expect(out['Who.qx']).not.toMatch(/authState\(\)/)
+    expect([errors(out['auth.qx']), errors(out['Who.qx'])]).toEqual([[], []])
+    const t = await app({ 'main.qx': single(out['Who.qx']).replace('./auth.qx', './auth.qx'), 'auth.qx': out['auth.qx'] })
+    t.q('button').click()
+    expect(t.q('button').textContent).toBe('bob')
+  })
+
+  it('a key that is the index is no key (it named an `i` the key function does not have)', async () => {
+    const code = convert(`export default function L({ items }) {
+  return <ul>{items.map((t, i) => <li key={i} className={i % 2 ? 'odd' : 'even'}>{t}</li>)}</ul>
+}`, { file: 'a.jsx', to: 'tsx' }).code
+    expect(code).not.toMatch(/key=/)
+    expect(code).toContain('{t}</li>') // (without a key the item is the value, not an accessor)
+    expect(compile(code, { filename: 'a.tsx' }).diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+  })
+
+  it('useImperativeHandle is expose(), useId an id, prop-types gone; defaultProps and React’s Children are said', () => {
+    const r = convert(`import { forwardRef, useImperativeHandle, useRef, useId, Children } from 'react'
+import PropTypes from 'prop-types'
+export const Input = forwardRef(function Input({ label }, ref) {
+  const inner = useRef(null)
+  const id = useId()
+  useImperativeHandle(ref, () => ({ focus: () => inner.current.focus() }))
+  return <label htmlFor={id}>{label}<input id={id} ref={inner} /></label>
+})
+Input.propTypes = { label: PropTypes.string }
+Input.defaultProps = { label: 'x' }
+export function Bar({ children }) { return <div>{Children.count(children)}</div> }`, { file: 'a.jsx', to: 'qx' })
+    expect(r.code).toContain('expose({ focus: () => inner.focus() })')
+    expect(r.code).not.toMatch(/useImperativeHandle|useId\(|forwardRef|PropTypes|prop-types/)
+    expect(r.code).toContain('// TODO:qat Input.defaultProps')
+    expect(r.todos.length).toBe(1)
+    // (what is left is counted as left: Children has no conversion)
+    expect(residual(r.code, '.qx').map((x: any) => x.kind)).toEqual(expect.arrayContaining([expect.stringContaining('Children')]))
   })
 })
