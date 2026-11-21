@@ -106,7 +106,7 @@
    "Span": "type = [number, number, number, number]",
    "StyleBlock": "interface { start: number; end: number; contentStart: number; contentEnd: number; attrs: Record<string, string> }",
    "TSX_TARGETS": "Set<string>",
-   "TemplateIR": "interface { html: string; svg: boolean; ops: { kind: \"attr\" | \"bind\" | \"class\" | \"event\" | \"insert\" | \"observe\" | \"outlet\" | \"prop\" | \"ref\" | \"spread\" | \"style\" | \"text\" | \"transition\"; name: string; path: number[]; dynamic: boolean; after?: \"children\" | undefined; line: number; col: number; }[] }",
+   "TemplateIR": "interface { html: string; svg: boolean; ops: { kind: \"attr\" | \"bind\" | \"class\" | \"event\" | \"insert\" | \"observe\" | \"outlet\" | \"prop\" | \"ref\" | \"spread\" | \"style\" | \"text\" | \"transition\"; name: string; path: number[]; dynamic: boolean; after?: \"children\" | undefined; content?: { kind: \"component\" | \"expr\" | \"for\" | \"if\" | \"switch\" | \"try\"; name?: string | undefined; } | undefined; line: number; col: number; }[] }",
    "appSpec": "{ (s: string) => boolean }",
    "audienceDiagnostics": "{ (input: AudienceInput) => Diagnostic[] }",
    "audienceLinkDiagnostic": "{ (file: string, src: string, link: LinkFact, targets: AudiencePage[], builds: string[], lint?: Record<string, string> | undefined) => Diagnostic | null }",

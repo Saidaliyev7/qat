@@ -19,7 +19,7 @@ describe('the template IR', () => {
       { kind: 'attr', name: 'title', path: [], dynamic: true, line: 1, col: expect.any(Number) },
       { kind: 'event', name: 'click', path: [], dynamic: false, line: 1, col: expect.any(Number) },
       { kind: 'ref', name: '', path: [0], dynamic: false, line: 1, col: expect.any(Number) },
-      { kind: 'insert', name: '', path: [1], dynamic: true, line: 1, col: expect.any(Number) },
+      { kind: 'insert', name: '', path: [1], dynamic: true, content: { kind: 'expr' }, line: 1, col: expect.any(Number) },
     ])
   })
   it('what cannot change is in the HTML, and no operation', () => {
@@ -58,6 +58,17 @@ describe('the template IR', () => {
     const tsx = compile(`import { state } from '@qatjs/core'\nexport default function A() { const n = state(1); return <p title={n()} on:click={() => n.set(n() + 1)}>{n()}</p> }`, { filename: 'a.tsx', ir: true }).meta.ir!
     const shape = (ts: typeof qx) => ts.map((t) => [t.html, t.ops.map((o) => [o.kind, o.name, o.path, o.dynamic])])
     expect(shape(tsx)).toEqual(shape(qx))
+  })
+  it('an insert says what stands there: an expression, a component by its name, a block by its kind', () => {
+    const r = compile(`function Card(p) { return <b>{p.t}</b> }
+      export default function A() { let n = state(1); let xs = state([1])
+        return <div on:click={() => { n++; xs.push(n) }}>{n}<Card t={n} />{if (n > 1)}<i>x</i>{/if}{for (const x of xs)}<u key={x}>{x}</u>{/for}{switch (n)}{case 1}a{/switch}{try}<Card t="y" />{catch (e)}<s>e</s>{/try}</div> }`, { filename: 'a.qx', ir: true })
+    const div = r.meta.ir!.find((t) => t.html.startsWith('<div'))!
+    expect(div.ops.filter((o) => o.kind === 'insert').map((o) => o.content)).toEqual([{ kind: 'expr' }, { kind: 'component', name: 'Card' }, { kind: 'if' }, { kind: 'for' }, { kind: 'switch' }, { kind: 'try' }])
+  })
+  it('the IR is data through and through: it survives JSON as it is', () => {
+    const all = ir(`let v = state('a'); return <form on:submit|prevent={() => (v = '')}><input aria-label="x" bind:value={v} class:on={v} style:color={v} {...props} /><select aria-label="s" value={v}><option>a</option></select></form>`)
+    expect(JSON.parse(JSON.stringify(all))).toEqual(all)
   })
   it('without the option there is no IR in the result', () => {
     expect(compile(`export default function A() { return <p>x</p> }`, { filename: 'a.qx' }).meta.ir).toBeUndefined()

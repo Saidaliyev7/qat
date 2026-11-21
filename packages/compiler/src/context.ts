@@ -68,6 +68,8 @@ export interface TemplateIR {
     dynamic: boolean
     /** it runs after its element's children's operations */
     after?: 'children'
+    /** an `insert`: what stands there — an expression, a component (its name), a block */
+    content?: { kind: 'expr' | 'component' | 'if' | 'for' | 'switch' | 'try'; name?: string }
     line: number
     col: number
   }[]
