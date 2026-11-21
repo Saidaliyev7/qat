@@ -5,7 +5,7 @@
  * `list` and `tryCatch`.
  */
 import { type Node, walk } from './ast'
-import { type Ctx, ENTRY } from './context'
+import { type ContentIR, type Ctx, ENTRY } from './context'
 import type { ComponentInfo } from './macros'
 import { type Code, gen } from './printer'
 import { patternIds } from './scope'
@@ -303,17 +303,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       })
     } else if ((n.type === 'JSXElement' || n.type === 'JSXFragment') && isRoot(n)) p.replace(n, () => root(n))
     // a block as a component's result (.tsx `return <If …>`): the block node is the result
-    else if (BLOCKS.has(n.type) && isRoot(n)) p.replace(n, () => block(n))
+    else if (BLOCKS.has(n.type) && isRoot(n)) p.replace(n, () => emitValue(blockValue(n)))
   })
 
   function root(n: Node): Code {
     // a block that is the result (`return ({if (x)}…{/if})`): its synthetic fragment renders its content
-    if (n.type === 'JSXFragment' && ctx.scanned.rootBlocks?.has(n.start)) return content(items(ctx, n.children), n)
+    if (n.type === 'JSXFragment' && ctx.scanned.rootBlocks?.has(n.start)) return emitValue(contentValue(items(ctx, n.children), n))
     if (n.type === 'JSXFragment') {
       ctx.error('QX-FRAGMENT', { start: n.start, end: n.start + 2 })
       return [gen('null', n.start)]
     }
-    return isComponentName(tagOf(n)) ? componentCall(n) : element(n, indentAt(n.start))
+    return isComponentName(tagOf(n)) ? emitValue(componentValue(n)) : element(n, indentAt(n.start))
   }
 
   // ---------------------------------------------------------------- elements
@@ -381,7 +381,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         const line = before.split('\n').length
         return { line, col: at - before.lastIndexOf('\n') }
       }
-      ctx.templates.push({ html, svg, ops: queue.map((q) => ({ kind: q.kind, name: q.name, path: paths.get(q.t) ?? [], dynamic: q.dynamic, ...(q.after ? { after: q.after } : {}), ...(q.code.do === 'insert' ? { content: contentOf(q.code.item) } : {}), ...where(q.at) })) })
+      templateOf.set(rootEl, ctx.templates.length)
+      ctx.templates.push({ html, svg, ops: queue.map((q) => ({ kind: q.kind, name: q.name, path: paths.get(q.t) ?? [], dynamic: q.dynamic, ...(q.after ? { after: q.after } : {}), ...(q.code.do === 'insert' && q.code.value ? { content: describe(q.code.value) } : {}), ...where(q.at) })) })
     }
     // dev and recording builds (§6.3): each element the program graph names (a bound node) is
     // registered under its id, `hot.d(file, id, el)`, so a replay can assert on what a handler touched
@@ -399,13 +400,43 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return out
   }
 
-  /** an insert's content as data: what stands there */
-  const contentOf = (it: Item): { kind: 'expr' | 'component' | 'if' | 'for' | 'switch' | 'try'; name?: string } =>
-    it.kind === 'component'
-      ? { kind: 'component', name: ctx.src.slice(tagOf(it.node).start, tagOf(it.node).end) }
-      : it.kind === 'block'
-        ? { kind: it.node.type.slice(2).toLowerCase() as 'if' | 'for' | 'switch' | 'try' }
-        : { kind: 'expr' }
+  /** each element's template, by its place in `ctx.templates` (for a value that is an element) */
+  const templateOf = new Map<Node, number>()
+  const HOW = { true: 'value', literal: 'value', static: 'value', getter: 'getter', ref: 'ref', event: 'event', bind: 'bind', spread: 'spread' } as const
+  /** a value as the IR shows it: what stands there, and under it */
+  const describe = (v: Value): ContentIR => {
+    switch (v.is) {
+      case 'none':
+      case 'text':
+        return { kind: v.is }
+      case 'expr':
+        return { kind: 'expr', dynamic: v.how !== 'once' }
+      case 'element':
+        return { kind: 'element', template: templateOf.get(v.node) }
+      case 'many':
+        return { kind: 'list', children: v.parts.map(describe) }
+      case 'component': {
+        const k = v.kids
+        const children = !k ? [] : 'render' in k ? [{ kind: 'expr' as const, dynamic: false }] : k.rest ? [describe(k.rest.value)] : []
+        const slots = k && !('render' in k) && k.slots.length ? Object.fromEntries(k.slots.map((x) => [x.name, describe(x.value)])) : null
+        return {
+          kind: 'component',
+          name: ctx.src.slice(v.name.start, v.name.end),
+          ...(v.props.length ? { props: v.props.map((x) => ({ name: x.how === 'event' ? 'on:' + x.name : x.name, how: HOW[x.how] })) } : {}),
+          ...(children.length ? { children } : {}),
+          ...(slots ? { slots } : {}),
+        }
+      }
+      case 'if':
+      case 'switch':
+        return v.fold ? describe(v.fold) : { kind: v.is, children: v.branches.map((b) => describe(b.body)) }
+      case 'for':
+      case 'virtual':
+        return { kind: 'for', children: [describe(v.body)] }
+      case 'try':
+        return { kind: 'try', children: [describe(v.body), describe(v.handler)] }
+    }
+  }
 
   /**
    * The code of one operation, from its data alone (D348): the one place a template's operations
@@ -464,18 +495,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         return [...out, gen('`)', c.el.end)]
       }
       case 'insert':
-        return [gen(`${ctx.core('insert')}(${el}, `, c.item.node.start), ...childValue(c.item), gen(c.marker ? `, ${names.get(c.marker)})` : ')', c.item.node.end)]
-    }
-  }
-
-  /** a `{for}` row's content: its element's template is a row's (one effect for its bindings) */
-  function rowContent(n: Node): Code {
-    const its = items(ctx, n.children)
-    rowNext = its.length === 1 && its[0].kind === 'element'
-    try {
-      return content(its, n)
-    } finally {
-      rowNext = false
+        return [gen(`${ctx.core('insert')}(${el}, `, c.item.node.start), ...emitValue((c.value = valueOf(c.item))), gen(c.marker ? `, ${names.get(c.marker)})` : ')', c.item.node.end)]
     }
   }
 
@@ -561,7 +581,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     | { do: 'observe'; expr: Node; bind: boolean; a: Node }
     | { do: 'outlet'; el: Node }
     | { do: 'text'; kids: Item[]; el: Node; tag: string }
-    | { do: 'insert'; item: Item; marker: TNode | null }
+    | { do: 'insert'; item: Item; marker: TNode | null; value?: Value }
   type Queue = Op[]
 
   /**
@@ -806,37 +826,20 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return !role || (!!ctx.tsx && (role.type === 'state' || role.type === 'derived' || role.type === 'accessor'))
   }
 
+  /** is this expression shown through `reveal` (an app that uses secrets; not a function, an element or a literal) */
+  function reveals(expr: Node): boolean {
+    if (!ctx.options.secrets) return false
+    const e = unparen(expr)
+    return !(isFunction(e) || e.type === 'JSXElement' || e.type === 'JSXFragment' || e.type === 'Literal')
+  }
+
   /**
    * 13.1, D318: in an app that uses secrets (`secrets`), what the markup shows is revealed there —
    * its own view is where a secret may be seen — as a getter, `() => reveal(x)`
    */
   function revealed(expr: Node, at: number): Code | null {
-    if (!ctx.options.secrets) return null
-    const e = unparen(expr)
-    if (isFunction(e) || e.type === 'JSXElement' || e.type === 'JSXFragment' || e.type === 'Literal') return null
+    if (!reveals(expr)) return null
     return [gen(`() => ${ctx.use('@qatjs/core/secret', 'reveal')}(`, at), ...p.print(expr), gen(')', expr.end)]
-  }
-
-  /** the value inserted for a dynamic child */
-  function childValue(it: Item): Code {
-    if (it.kind === 'component') return componentCall(it.node)
-    if (it.kind === 'block') return block(it.node)
-    if (it.kind === 'expr') {
-      const shown = revealed(it.expr, it.expr.start)
-      if (shown) return shown
-      const e = unparen(it.expr)
-      // functions are reactive content already; values that cannot change are inserted once
-      if (isFunction(e) || e.type === 'JSXElement' || ctx.staticExpr(it.expr)) return p.print(it.expr)
-      // (10a (e): a snapshot `const` — a value taken once, `const snap = n * 2` — is inserted once too:
-      // its thunk could only ever return that value)
-      if (e.type === 'Identifier' && ctx.optimizing('snapshot') && snapshotConst(ctx.binding(e))) {
-        ctx.optimized.add('snapshot')
-        return p.print(it.expr)
-      }
-      return thunk(it.expr, it.expr.start)
-    }
-    if (it.kind === 'element') return element(it.node)
-    return [gen(quote(it.text), it.node.start)]
   }
 
   // ---------------------------------------------------------------- 10a (d): one effect per element
@@ -1641,19 +1644,39 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'Head'
   }
 
-  function componentCall(el: Node): Code {
+  /** a component's call as data: what is called, each prop and how it is given, its children */
+  function componentValue(el: Node): ComponentValue {
     const name = tagOf(el)
+    const builtin = ctx.target(name)
+    const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
+    // a component held in a state, a derived or a prop may be another one later: `<W />` is
+    // `<Dynamic component={W} />` (D344) — called once, the first one stayed, without a word
+    // (not a {for}'s item: a keyed row is made for its item, and stays a plain call)
+    const held = builtin !== 'Portal' && builtin !== 'Dynamic' && !!b?.role && b.kind !== 'for-item' && ['state', 'derived', 'prop'].includes(b.role.type) && !ctx.plain.has(b) && !ctx.inlined.has(b)
+    const props: Prop[] = []
+    // (12 B3, D314: `<App scope={s} />` in a file that uses @qatjs/core/scenario — the component under the
+    // scenario `s`, its loads in the scenario's own cache)
+    let scope: Node | null = null
+    for (const a of el.openingElement.attributes as Node[]) {
+      if (a.type === 'JSXSpreadAttribute') props.push({ how: 'spread', a, name: '', value: a.argument })
+      else if (a.name?.type === 'JSXIdentifier' && a.name.name === 'scope' && a.value?.type === 'JSXExpressionContainer' && usesScenario() && !fromScenario(name)) scope = a.value.expression
+      else {
+        const prop = propOf(a)
+        if (prop) props.push(prop)
+      }
+    }
+    const kids = items(ctx, el.children)
+    return { is: 'component', node: el, name, builtin, b, held, props, scope, kids: kids.length ? kidsOf(kids, el) : null, head: isHead(name) }
+  }
+
+  function emitComponent(v: ComponentValue): Code {
+    const { node: el, name, builtin, b } = v
     let callee: Code
     let held: Code | null = null
-    const builtin = ctx.target(name)
     if (builtin === 'Portal' || builtin === 'Dynamic') // (a build that resumes: `<Portal>` from @qatjs/resume, which makes its content without claiming the server's nodes for it)
       callee = [gen(ctx.use(builtin === 'Portal' ? (ctx.options.resume ? '@qatjs/resume' : ENTRY.portal) : ENTRY.dynamic, builtin), name.start)]
     else {
-      const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
-      // a component held in a state, a derived or a prop may be another one later: `<W />` is
-      // `<Dynamic component={W} />` (D344) — called once, the first one stayed, without a word
-      // (not a {for}'s item: a keyed row is made for its item, and stays a plain call)
-      if (b?.role && b.kind !== 'for-item' && ['state', 'derived', 'prop'].includes(b.role.type) && !ctx.plain.has(b) && !ctx.inlined.has(b)) held = [gen(`get component() { return ${ctx.read(b)} }`, name.start)]
+      if (v.held) held = [gen(`get component() { return ${ctx.read(b!)} }`, name.start)]
       callee = held ? [gen(ctx.use(ENTRY.dynamic, 'Dynamic'), name.start)] : b?.role ? [gen(ctx.read(b), name.start)] : [{ text: ctx.src.slice(name.start, name.end), orig: name.start }]
     }
     const groups: Code[] = []
@@ -1662,28 +1685,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (current.length) groups.push(joinProps(current, el.start))
       current = []
     }
-    // (12 B3, D314: `<App scope={s} />` in a file that uses @qatjs/core/scenario — the component under the
-    // scenario `s`, its loads in the scenario's own cache)
-    let scope: Node | null = null
-    for (const a of el.openingElement.attributes as Node[]) {
-      if (a.type === 'JSXSpreadAttribute') {
+    for (const prop of v.props) {
+      if (prop.how === 'spread') {
         flush()
-        groups.push(p.print(a.argument))
-        continue
-      }
-      if (a.name?.type === 'JSXIdentifier' && a.name.name === 'scope' && a.value?.type === 'JSXExpressionContainer' && usesScenario() && !fromScenario(name)) {
-        scope = a.value.expression
-        continue
-      }
-      const prop = componentProp(a)
-      if (prop) current.push(...prop)
+        groups.push(p.print(prop.value!))
+      } else current.push(...emitProp(prop))
     }
-    const kids = items(ctx, el.children)
     // (Phase 12 A5: inside @qatjs/head's <Head>, blocks are plain values — Head keeps the elements its
     // children give, once, on the server and in the browser, D308)
     const outer = inHead
-    inHead = isHead(name)
-    if (kids.length) current.push(...childrenProps(kids, el))
+    inHead = v.head
+    if (v.kids) current.push(...emitKids(v.kids, el))
     inHead = outer
     flush()
     // (a resumable build with prioritized resume or islands, Phase 7: components the server left for
@@ -1691,7 +1703,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const cc = ctx.options.resume === 'later' ? ctx.use('@qatjs/resume/later', 'component') : ctx.core('component')
     let props: Code
     if (!groups.length) props = [gen('{}', el.start)]
-    else if (groups.length === 1 && !el.openingElement.attributes.some((a: Node) => a.type === 'JSXSpreadAttribute')) props = groups[0]
+    else if (groups.length === 1 && !v.props.some((x) => x.how === 'spread')) props = groups[0]
     else {
       const merge = ctx.use(ENTRY.props, 'mergeProps')
       props = [gen(merge + '(', el.start)]
@@ -1702,7 +1714,6 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       props.push(gen(')', el.end))
     }
     // (a deferred import: the component once its module is here — until then, nothing)
-    const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
     const loader = !builtin ? deferredLoader(b) : null
     if (loader) {
       const sp = (b!.decl.specifiers as Node[]).find((x) => x.local === b!.id)!
@@ -1712,9 +1723,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       return [gen(`() => { const ${m} = ${loader}(); return ${m} && ${ctx.core('untrack')}(() => ${cc}(${m}[${quote(imported)}], `, el.start), ...props, gen(')) }', el.end)]
     }
     const call: Code = [gen(cc + '(', el.start), ...callee, gen(', ', el.start), ...props, gen(')', el.end)]
-    if (!scope) return call
+    if (!v.scope) return call
     const cache = ctx.imports.has(ENTRY.load) || ctx.program.body.some((x: Node) => x.type === 'ImportDeclaration' && x.source.value === ENTRY.load) ? `, ${ctx.use(ENTRY.load, 'LoadCache')}` : ''
-    return [gen(`${ctx.use('@qatjs/core/scenario', 'within')}(`, el.start), ...p.print(scope), gen(', () => ', el.start), ...call, gen(`${cache})`, el.end)]
+    return [gen(`${ctx.use('@qatjs/core/scenario', 'within')}(`, el.start), ...p.print(v.scope), gen(', () => ', el.start), ...call, gen(`${cache})`, el.end)]
   }
 
   /** a component of @qatjs/core/scenario itself (`<Compare scope={s}>` takes its scope as a prop) */
@@ -1740,7 +1751,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
 
   const keyText = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : quote(k))
 
-  function componentProp(a: Node): Code[] | null {
+  /** a component's prop as data: its name and how it is given (null: not a prop — a key, or an error said) */
+  function propOf(a: Node): Prop | null {
     const n = a.name
     const ns = n.type === 'JSXNamespacedName' ? n.namespace.name : null
     const name = ns ? n.name.name : n.name
@@ -1751,18 +1763,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         if (!isForKey(a)) ctx.error('QX-KEY-OUTSIDE-FOR', a)
         return null
       }
-      if (name === 'ref') {
-        if (!expr) return null
-        const v = ctx.uid('v')
-        return [[gen(`ref: (${v}) => `, a.start), ...refValue(expr, v)]]
-      }
-      if (!value) return [[gen(`${keyText(name)}: true`, a.start)]]
-      if (value.type === 'Literal') return [[gen(`${keyText(name)}: ${quote(decodeEntities(String(value.value)))}`, a.start)]]
-      if (value.type === 'JSXElement') return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(value), gen(' }', a.end)]]
+      if (name === 'ref') return expr ? { how: 'ref', a, name, value: expr } : null
+      if (!value) return { how: 'true', a, name }
+      if (value.type === 'Literal') return { how: 'literal', a, name, text: decodeEntities(String(value.value)) }
+      if (value.type === 'JSXElement') return { how: 'getter', a, name, value }
       if (!expr) return null
       // values that cannot change are passed as is; everything else is a getter (lazy, reactive)
-      if (ctx.staticExpr(expr)) return [[gen(`${keyText(name)}: `, a.start), ...p.print(expr)]]
-      return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(expr), gen(' }', a.end)]]
+      return { how: ctx.staticExpr(expr) ? 'static' : 'getter', a, name, value: expr }
     }
     if (ns === 'on') {
       if (ctx.scanned.eventNames?.get(n.start) === 'on:*' || (ctx.tsx && name === '_')) {
@@ -1777,22 +1784,47 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (mods?.length) ctx.error('QX-MODIFIER', a, { mod: mods[0] })
       if (expr.type === 'CallExpression' && ctx.target(expr.callee) === 'withModifiers') ctx.error('QX-MODIFIER', expr, { mod: 'withModifiers' })
       // (as written: `on:update:open` is scanned as `on:update-open`, TSX names having one colon)
-      const event = ctx.scanned.eventNames?.get(n.start)?.slice(3) ?? name
-      return [[gen(`${quote('on:' + event)}: `, a.start), ...named(a, p.print(expr), a.start, expr.end)]]
+      return { how: 'event', a, name: ctx.scanned.eventNames?.get(n.start)?.slice(3) ?? name, value: expr }
     }
     if (ns === 'bind') {
       if (!expr || !assignable(expr)) {
         ctx.error('QX-BIND-TARGET', expr ?? a, { what: name })
         return null
       }
-      const v = ctx.uid('v')
-      return [
-        [gen(`get ${keyText(name)}() { return `, a.start), ...bindRead(expr), gen(' }', a.end)],
-        [gen(`${quote('on:update:' + name)}: `, a.start), ...named(a, [gen(`(${v}) => `, a.start), ...bindTo(expr, v, a.start)], a.start, a.start)],
-      ]
+      return { how: 'bind', a, name, value: expr }
     }
     ctx.error('QX-MACRO-ARGS', a, { name: `${ns}:${name}`, expected: phrase('an element (directives do not apply to components)') })
     return null
+  }
+
+  /** a prop's entries in the props object (a binding is two: its getter and its `on:update:`) */
+  function emitProp(prop: Prop): Code[] {
+    const { a, name } = prop
+    const value = prop.value!
+    switch (prop.how) {
+      case 'ref': {
+        const v = ctx.uid('v')
+        return [[gen(`ref: (${v}) => `, a.start), ...refValue(value, v)]]
+      }
+      case 'true':
+        return [[gen(`${keyText(name)}: true`, a.start)]]
+      case 'literal':
+        return [[gen(`${keyText(name)}: ${quote(prop.text!)}`, a.start)]]
+      case 'static':
+        return [[gen(`${keyText(name)}: `, a.start), ...p.print(value)]]
+      case 'getter':
+        return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(value), gen(' }', a.end)]]
+      case 'event':
+        return [[gen(`${quote('on:' + name)}: `, a.start), ...named(a, p.print(value), a.start, value.end)]]
+      case 'bind': {
+        const v = ctx.uid('v')
+        return [
+          [gen(`get ${keyText(name)}() { return `, a.start), ...bindRead(value), gen(' }', a.end)],
+          [gen(`${quote('on:update:' + name)}: `, a.start), ...named(a, [gen(`(${v}) => `, a.start), ...bindTo(value, v, a.start)], a.start, a.start)],
+        ]
+      }
+    }
+    return []
   }
 
   function refValue(expr: Node, v: string): Code {
@@ -1804,9 +1836,10 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return [gen('(', expr.start), ...p.print(expr), gen(`)(${v})`, expr.end)]
   }
 
-  function childrenProps(kids: Item[], el: Node): Code[] {
+  /** a component's children as data: a render function, or what stands there — the rest, and each named slot's */
+  function kidsOf(kids: Item[], el: Node): Kids {
     // render prop: a single function child
-    if (kids.length === 1 && kids[0].kind === 'expr' && isFunction(unparen(kids[0].expr))) return [[gen('children: ', kids[0].node.start), ...p.print(kids[0].expr)]]
+    if (kids.length === 1 && kids[0].kind === 'expr' && isFunction(unparen(kids[0].expr))) return { render: kids[0].expr, at: kids[0].node }
     const slots = new Map<string, Item[]>()
     const rest: Item[] = []
     for (const it of kids) {
@@ -1816,16 +1849,22 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         slots.get(slot)!.push(it)
       } else rest.push(it)
     }
+    return {
+      rest: rest.length ? { at: rest[0].node, value: contentValue(rest, el) } : null,
+      slots: [...slots].map(([name, its]) => ({ name, at: its[0].node, value: contentValue(its, el) })),
+    }
+  }
+
+  function emitKids(k: Kids, el: Node): Code[] {
+    if ('render' in k) return [[gen('children: ', k.at.start), ...p.print(k.render)]]
     const out: Code[] = []
-    if (rest.length) out.push([gen('children: ', rest[0].node.start), ...lazy(content(rest, el), el)])
-    if (slots.size) {
+    if (k.rest) out.push([gen('children: ', k.rest.at.start), ...lazy(emitValue(k.rest.value), el)])
+    if (k.slots.length) {
       const s: Code = [gen('slots: { ', el.start)]
-      let first = true
-      for (const [name, its] of slots) {
-        if (!first) s.push(gen(', ', el.start))
-        first = false
-        s.push(gen(`${keyText(name)}: `, its[0].node.start), ...lazy(content(its, el), el))
-      }
+      k.slots.forEach((slot, i) => {
+        if (i) s.push(gen(', ', el.start))
+        s.push(gen(`${keyText(slot.name)}: `, slot.at.start), ...lazy(emitValue(slot.value), el))
+      })
       s.push(gen(' }', el.start))
       out.push(s)
     }
@@ -1853,51 +1892,71 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return name
   }
 
-  // ---------------------------------------------------------------- content (branches, rows, children)
+  // ---------------------------------------------------------------- values (the IR, stage 3: D349)
 
-  function content(its: Item[], at: Node): Code {
-    if (!its.length) return [gen('null', at.start)]
-    const codes = its.map((it) => childValue(it))
-    if (codes.length === 1) return codes[0]
-    // A build that resumes (D333): the browser claims the server's nodes in the order it makes its
-    // own, and of several pieces of content a string and a value were made last — when the array
-    // was flattened, after the elements, components and blocks around them. `<b/> text <C/>`
-    // then claimed `<C/>`'s element where the text's marker was. Each is made in its place.
-    const inOrder = ctx.options.resume ? ctx.use(ENTRY.dynamic, 'toNodes') : null
-    const out: Code = [gen('[', its[0].node.start)]
-    codes.forEach((c, i) => {
-      if (i) out.push(gen(', ', its[i].node.start))
-      if (inOrder && (its[i].kind === 'text' || its[i].kind === 'expr')) out.push(gen(inOrder + '(', its[i].node.start), ...c, gen(')', its[i].node.end))
-      else out.push(...c)
-    })
-    out.push(gen(']', its[its.length - 1].node.end))
-    return out
+  /**
+   * What stands in a content position — a component's children, a branch, a row, an insert — as
+   * data: made from the source alone (`valueOf`, `contentValue`, `blockValue`, `componentValue`),
+   * and turned to text in one place (`emitValue`). The data names no variable and no import:
+   * those are the emitter's, made in the order the text is written.
+   */
+  type Value =
+    | { is: 'none'; node: Node }
+    | { is: 'text'; node: Node; text: string }
+    /** `how`: through `reveal`, as it is (it cannot change, or is a function), or as a getter */
+    | { is: 'expr'; node: Node; expr: Node; how: 'reveal' | 'once' | 'thunk' }
+    | { is: 'element'; node: Node }
+    | { is: 'many'; node: Node; parts: Value[] }
+    | ComponentValue
+    /** `fold`: the tests are known at build — the chosen branch's content stands there, with no block */
+    | { is: 'if' | 'switch'; node: Node; fold?: Value; branches: Branch[] }
+    /** `row`: the row is one element — its template is a row's (one effect for its bindings) */
+    | { is: 'for'; node: Node; body: Value; row: boolean }
+    | { is: 'virtual'; node: Node; body: Value }
+    | { is: 'try'; node: Node; body: Value; handler: Value }
+  type Branch = { node: Node; test: Node | null; body: Value }
+  type Prop = { how: 'true' | 'literal' | 'static' | 'getter' | 'ref' | 'event' | 'bind' | 'spread'; a: Node; name: string; value?: Node; text?: string }
+  type Kids = { render: Node; at: Node } | { rest: { at: Node; value: Value } | null; slots: { name: string; at: Node; value: Value }[] }
+  type ComponentValue = {
+    is: 'component'
+    node: Node
+    name: Node
+    /** a built-in it names (Portal, Dynamic, …) */
+    builtin: string | null | undefined
+    b: Binding | null
+    /** held in a state, a derived or a prop: called through Dynamic */
+    held: boolean
+    props: Prop[]
+    scope: Node | null
+    kids: Kids | null
+    /** @qatjs/head's <Head>: the blocks in its children are plain values */
+    head: boolean
   }
 
-  // ---------------------------------------------------------------- blocks
+  /** what `its` are, together: nothing, the one, or each in its place */
+  function contentValue(its: Item[], at: Node): Value {
+    if (!its.length) return { is: 'none', node: at }
+    const parts = its.map(valueOf)
+    return parts.length === 1 ? parts[0] : { is: 'many', node: at, parts }
+  }
 
-  function block(n: Node): Code {
-    switch (n.type) {
-      case 'QxIf':
-        return ifBlock(n)
-      case 'QxSwitch':
-        return switchBlock(n)
-      case 'QxFor':
-        return forBlock(n)
-      case 'QxTry':
-        return tryBlock(n)
+  function valueOf(it: Item): Value {
+    if (it.kind === 'component') return componentValue(it.node)
+    if (it.kind === 'block') return blockValue(it.node)
+    if (it.kind === 'element') return { is: 'element', node: it.node }
+    if (it.kind === 'text') return { is: 'text', node: it.node, text: it.text }
+    const e = unparen(it.expr)
+    let how: 'reveal' | 'once' | 'thunk' = 'thunk'
+    if (reveals(it.expr)) how = 'reveal'
+    // functions are reactive content already; values that cannot change are inserted once
+    else if (isFunction(e) || e.type === 'JSXElement' || ctx.staticExpr(it.expr)) how = 'once'
+    // (10a (e): a snapshot `const` — a value taken once, `const snap = n * 2` — is inserted once too:
+    // its thunk could only ever return that value)
+    else if (e.type === 'Identifier' && ctx.optimizing('snapshot') && snapshotConst(ctx.binding(e))) {
+      ctx.optimized.add('snapshot')
+      how = 'once'
     }
-    return []
-  }
-
-  function branchArray(branches: Node[]): Code {
-    const out: Code = [gen('[', branches[0]?.start ?? 0)]
-    branches.forEach((b, i) => {
-      if (i) out.push(gen(', ', b.start))
-      out.push(gen('() => ', b.start), ...arrowBody(content(items(ctx, b.children), b)))
-    })
-    out.push(gen(']', branches[branches.length - 1]?.end ?? 0))
-    return out
+    return { is: 'expr', node: it.node, expr: it.expr, how }
   }
 
   /** 10b B2: the branch a block's compile-time-constant tests choose (null: none; undefined: not constant) */
@@ -1911,61 +1970,135 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return null
   }
 
-  function ifBlock(n: Node): Code {
+  function blockValue(n: Node): Value {
+    const body = (b: Node) => contentValue(items(ctx, b.children), b)
+    const branches = (list: Node[]): Branch[] => list.map((b) => ({ node: b, test: b.test ?? null, body: body(b) }))
     // (every test up to the chosen branch known at build — a static() value, a literal const: that
     // branch, inserted once; no branch() and no effect, 10b B2)
-    const fold = chosen(n.branches, (b) => (b.test ? constant(ctx, b.test) : 'else'))
-    if (fold !== undefined) return fold ? content(items(ctx, fold.children), fold) : [gen('null', n.start)]
-    if (inHead) {
-      const out: Code = [gen('(', n.start)]
-      let hasElse = false
-      for (const b of n.branches as Node[]) {
-        if (b.test) out.push(...p.print(b.test), gen(' ? ', b.test.end), ...content(items(ctx, b.children), b), gen(' : ', b.end))
-        else (hasElse = true), out.push(...content(items(ctx, b.children), b))
+    const folded = (fold: Node | null): Value => (fold ? body(fold) : { is: 'none', node: n })
+    switch (n.type) {
+      case 'QxIf': {
+        const fold = chosen(n.branches, (b) => (b.test ? constant(ctx, b.test) : 'else'))
+        return fold !== undefined ? { is: 'if', node: n, fold: folded(fold), branches: [] } : { is: 'if', node: n, branches: branches(n.branches) }
       }
-      if (!hasElse) out.push(gen('null', n.end))
-      return [...out, gen(')', n.end)]
+      case 'QxSwitch': {
+        const d = constant(ctx, n.discriminant)
+        const fold = d
+          ? chosen(n.cases, (c) => {
+              if (!c.test) return 'else'
+              const t = constant(ctx, c.test)
+              return t && { v: t.v === d.v }
+            })
+          : undefined
+        return fold !== undefined ? { is: 'switch', node: n, fold: folded(fold), branches: [] } : { is: 'switch', node: n, branches: branches(n.cases) }
+      }
+      case 'QxFor': {
+        const rows = items(ctx, n.children)
+        if (!(n as any).virtual) return { is: 'for', node: n, body: contentValue(rows, n), row: rows.length === 1 && rows[0].kind === 'element' }
+        // (Phase 11a A1: each item is one element, placed and recycled by the virtual: a block or text is not)
+        // (a component's row is its own: what it renders is not known here)
+        if (rows.length !== 1 || (rows[0].kind !== 'element' && rows[0].kind !== 'component'))
+          ctx.error('QX-VIRTUAL-ROW', n, { found: phrase(!rows.length ? 'nothing' : rows.length > 1 ? `${rows.length} parts` : rows[0].kind === 'block' ? 'a block' : 'text') })
+        return { is: 'virtual', node: n, body: contentValue(rows, n) }
+      }
     }
-    const sel: Code = [gen(`${ctx.core('branch')}(() => (`, n.start)]
-    let hasElse = false
-    n.branches.forEach((b: Node, i: number) => {
-      if (b.test) sel.push(gen('', b.start), ...p.print(b.test), gen(` ? ${i} : `, b.test.end))
-      else {
-        hasElse = true
-        sel.push(gen(String(i), b.start))
-      }
-    })
-    if (!hasElse) sel.push(gen('-1', n.end))
-    sel.push(gen('), ', n.start))
-    return [...sel, ...branchArray(n.branches), gen(')', n.end)]
+    return { is: 'try', node: n, body: contentValue(items(ctx, n.children), n), handler: contentValue(items(ctx, n.handler), n) }
   }
 
-  function switchBlock(n: Node): Code {
-    const d = constant(ctx, n.discriminant)
-    if (d) {
-      const fold = chosen(n.cases, (c) => {
-        if (!c.test) return 'else'
-        const t = constant(ctx, c.test)
-        return t && { v: t.v === d.v }
-      })
-      if (fold !== undefined) return fold ? content(items(ctx, fold.children), fold) : [gen('null', n.start)]
+  /** the code of a value, from its data alone: the one place content becomes text */
+  function emitValue(v: Value): Code {
+    const n = v.node
+    switch (v.is) {
+      case 'none':
+        return [gen('null', n.start)]
+      case 'text':
+        return [gen(quote(v.text), n.start)]
+      case 'expr':
+        return v.how === 'reveal' ? revealed(v.expr, v.expr.start)! : v.how === 'once' ? p.print(v.expr) : thunk(v.expr, v.expr.start)
+      case 'element':
+        return element(n)
+      case 'component':
+        return emitComponent(v)
+      case 'many': {
+        const codes = v.parts.map(emitValue)
+        // A build that resumes (D333): the browser claims the server's nodes in the order it makes its
+        // own, and of several pieces of content a string and a value were made last — when the array
+        // was flattened, after the elements, components and blocks around them. `<b/> text <C/>`
+        // then claimed `<C/>`'s element where the text's marker was. Each is made in its place.
+        const inOrder = ctx.options.resume ? ctx.use(ENTRY.dynamic, 'toNodes') : null
+        const out: Code = [gen('[', v.parts[0].node.start)]
+        codes.forEach((c, i) => {
+          const part = v.parts[i]
+          if (i) out.push(gen(', ', part.node.start))
+          if (inOrder && (part.is === 'text' || part.is === 'expr')) out.push(gen(inOrder + '(', part.node.start), ...c, gen(')', part.node.end))
+          else out.push(...c)
+        })
+        out.push(gen(']', v.parts[v.parts.length - 1].node.end))
+        return out
+      }
+      case 'if': {
+        if (v.fold) return emitValue(v.fold)
+        if (inHead) {
+          const out: Code = [gen('(', n.start)]
+          let hasElse = false
+          for (const b of v.branches) {
+            if (b.test) out.push(...p.print(b.test), gen(' ? ', b.test.end), ...emitValue(b.body), gen(' : ', b.node.end))
+            else (hasElse = true), out.push(...emitValue(b.body))
+          }
+          if (!hasElse) out.push(gen('null', n.end))
+          return [...out, gen(')', n.end)]
+        }
+        const sel: Code = [gen(`${ctx.core('branch')}(() => (`, n.start)]
+        let hasElse = false
+        v.branches.forEach((b, i) => {
+          if (b.test) sel.push(gen('', b.node.start), ...p.print(b.test), gen(` ? ${i} : `, b.test.end))
+          else {
+            hasElse = true
+            sel.push(gen(String(i), b.node.start))
+          }
+        })
+        if (!hasElse) sel.push(gen('-1', n.end))
+        sel.push(gen('), ', n.start))
+        return [...sel, ...branchArray(v.branches), gen(')', n.end)]
+      }
+      case 'switch': {
+        if (v.fold) return emitValue(v.fold)
+        if (inHead) {
+          const out: Code = [gen('(() => {\n  switch (', n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
+          for (const c of v.branches) out.push(...(c.test ? [gen('    case ', c.node.start), ...p.print(c.test), gen(': ', c.test.end)] : [gen('    default: ', c.node.start)]), gen('return ', c.node.start), ...emitValue(c.body), gen('\n', c.node.end))
+          return [...out, gen('  }\n  return null\n})()', n.end)]
+        }
+        const out: Code = [gen(`${ctx.core('branch')}(() => {\n  switch (`, n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
+        v.branches.forEach((c, i) => {
+          if (c.test) out.push(gen('    case ', c.node.start), ...p.print(c.test), gen(`: return ${i}\n`, c.test.end))
+          else out.push(gen(`    default: return ${i}\n`, c.node.start))
+        })
+        out.push(gen('  }\n  return -1\n}, ', n.start), ...branchArray(v.branches), gen(')', n.end))
+        return out
+      }
+      case 'for':
+        return emitFor(v.node, v.body, v.row)
+      case 'virtual':
+        return emitVirtual(v.node, v.body)
+      case 'try': {
+        const tc = ctx.use(ENTRY.boundary, 'tryCatch')
+        const params = n.params.map((x: Node) => x.name).join(', ')
+        return [gen(`${tc}(() => `, n.start), ...emitValue(v.body), gen(`, (${params}) => `, n.catchStart), ...emitValue(v.handler), gen(')', n.end)]
+      }
     }
-    if (inHead) {
-      const out: Code = [gen('(() => {\n  switch (', n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
-      for (const c of n.cases as Node[]) out.push(...(c.test ? [gen('    case ', c.start), ...p.print(c.test), gen(': ', c.test.end)] : [gen('    default: ', c.start)]), gen('return ', c.start), ...content(items(ctx, c.children), c), gen('\n', c.end))
-      return [...out, gen('  }\n  return null\n})()', n.end)]
-    }
-    const out: Code = [gen(`${ctx.core('branch')}(() => {\n  switch (`, n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
-    n.cases.forEach((c: Node, i: number) => {
-      if (c.test) out.push(gen('    case ', c.start), ...p.print(c.test), gen(`: return ${i}\n`, c.test.end))
-      else out.push(gen(`    default: return ${i}\n`, c.start))
+  }
+
+  function branchArray(branches: Branch[]): Code {
+    const out: Code = [gen('[', branches[0]?.node.start ?? 0)]
+    branches.forEach((b, i) => {
+      if (i) out.push(gen(', ', b.node.start))
+      out.push(gen('() => ', b.node.start), ...arrowBody(emitValue(b.body)))
     })
-    out.push(gen('  }\n  return -1\n}, ', n.start), ...branchArray(n.cases), gen(')', n.end))
+    out.push(gen(']', branches[branches.length - 1]?.node.end ?? 0))
     return out
   }
 
-  function forBlock(n: Node): Code {
-    if ((n as any).virtual) return virtualBlock(n)
+  function emitFor(n: Node, body: Value, row: boolean): Code {
     const list = ctx.core('list')
     const key = (n as any).key as Node | null
     const param = (n as any).param as string | undefined
@@ -1975,7 +2108,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const out: Code = [gen(`${list}(() => `, n.start), ...p.print(n.iterable), gen(', (', n.start), ...itemCode, ...indexCode, gen(') => ', n.start)]
     // (10a (c): a row's `sel === item.id` is a selector's — made once for the list, O(1) per change)
     const selectors = ctx.optimizing('selector') ? rowSelectors(n) : []
-    out.push(...arrowBody(rowContent(n)))
+    // (a row that is one element: its template is a row's — one effect for its bindings)
+    rowNext = row
+    try {
+      out.push(...arrowBody(emitValue(body)))
+    } finally {
+      rowNext = false
+    }
     if (key && (n as any).keyFn === key) out.push(gen(', ', key.start), ...p.print(key))
     else if (key) {
       const keyExpr = key.value?.type === 'JSXExpressionContainer' ? key.value.expression : key.value
@@ -1991,29 +2130,21 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       out.push(gen(', (', key.start), ...(n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : [{ text: ctx.src.slice(n.item.start, n.item.end), orig: n.item.start }]), ...indexParam, gen(') => ', key.start), ...keyCode)
     }
     out.push(gen(')', n.end))
-    if (!selectors.length) return out
-    // (the selectors are made where the list is: once per list, owned by it)
-    return [
-      gen('(() => {\n', n.start),
-      ...selectors.flatMap((x) => [gen(`  const ${x.name} = ${ctx.core('selector')}(() => `, n.start), ...p.print(x.source), gen(')\n', n.start)]),
-      gen('  return ', n.start),
-      ...out,
-      gen('\n})()', n.end),
-    ]
+    return withSelectors(n, selectors, out)
   }
 
   /** Phase 11a A1: `{for (const row of v)}` over a virtual — `v.list((row, i) => …)`, the pool's recycler */
-  function virtualBlock(n: Node): Code {
-    // (each item is one element, placed and recycled by the virtual: a block or text is not)
-    // (a component's row is its own: what it renders is not known here)
-    const rows = items(ctx, n.children)
-    if (rows.length !== 1 || (rows[0].kind !== 'element' && rows[0].kind !== 'component'))
-      ctx.error('QX-VIRTUAL-ROW', n, { found: phrase(!rows.length ? 'nothing' : rows.length > 1 ? `${rows.length} parts` : rows[0].kind === 'block' ? 'a block' : 'text') })
+  function emitVirtual(n: Node, body: Value): Code {
     const param = (n as any).param as string | undefined
     const itemCode: Code = param ? [gen(param, n.item.start)] : n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : p.print(n.item)
     const indexCode: Code = n.index ? [gen(', ', n.index.start), ...p.print(n.index)] : []
     const selectors = ctx.optimizing('selector') ? rowSelectors(n) : []
-    const out: Code = [...p.print(n.iterable), gen('.list((', n.start), ...itemCode, ...indexCode, gen(') => ', n.start), ...arrowBody(content(items(ctx, n.children), n)), gen(')', n.end)]
+    const out: Code = [...p.print(n.iterable), gen('.list((', n.start), ...itemCode, ...indexCode, gen(') => ', n.start), ...arrowBody(emitValue(body)), gen(')', n.end)]
+    return withSelectors(n, selectors, out)
+  }
+
+  /** (the selectors are made where the list is: once per list, owned by it) */
+  function withSelectors(n: Node, selectors: { name: string; source: Node }[], out: Code): Code {
     if (!selectors.length) return out
     return [
       gen('(() => {\n', n.start),
@@ -2082,18 +2213,6 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     }
     n.children.forEach(visit)
     return [...made.values()]
-  }
-
-  function tryBlock(n: Node): Code {
-    const tc = ctx.use(ENTRY.boundary, 'tryCatch')
-    const params = n.params.map((x: Node) => x.name).join(', ')
-    return [
-      gen(`${tc}(() => `, n.start),
-      ...content(items(ctx, n.children), n),
-      gen(`, (${params}) => `, n.catchStart),
-      ...content(items(ctx, n.handler), n),
-      gen(')', n.end),
-    ]
   }
 
   void components

@@ -51,6 +51,8 @@ describe('style directives: the literal form', () => {
     expect(errors('<p>a</p><p>b</p>')).toEqual(['QX-VIRTUAL-ROW'])
     expect(errors('{row.name}')).toEqual(['QX-VIRTUAL-ROW'])
     expect(errors('<div class="row">{if (row.on)}<p>{row.name}</p>{/if}</div>')).toEqual([])
+    // (a row's own errors are said once: its children were read twice, and each of theirs said twice, D349)
+    expect(errors('<p>a</p>{...row.more}')).toEqual(['QX-PARSE'])
     expect(qx(`  const v = virtual(rows, { size: 32 })\n  return <div>{for (const row of v)}{if (row.on)}<p/>{/if}{/for}</div>`).diagnostics.find((d) => d.code === 'QX-VIRTUAL-ROW')?.message).toMatch(/one element.*a block/)
   })
 })

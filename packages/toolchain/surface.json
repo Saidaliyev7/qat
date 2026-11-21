@@ -61,6 +61,7 @@
    "ComponentGraph",
    "ComponentMeta",
    "Constant",
+   "ContentIR",
    "CssIndex",
    "DIAGNOSTICS",
    "DIAGNOSTICS_AZ",

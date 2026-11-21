@@ -9,7 +9,7 @@ import { parseSync } from 'oxc-parser'
 import { dirname, readFile, resolve, stripTypes } from './platform'
 import { parse, settle, unsettle } from './ast'
 import { type ComponentGraph, reactiveGraph } from './graph'
-import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, type Invariant, RESERVED, type TemplateIR } from './context'
+import { type ComponentMeta, type CompileOptions, type ContentIR, Ctx, ENTRY, type Invariant, RESERVED, type TemplateIR } from './context'
 import { hash, scopeCSS } from './css'
 import { type Diagnostic, DIAGNOSTICS, diag, toJSON } from './diagnostics'
 import { assignBlockRoles, transformJSX } from './jsx'
@@ -54,7 +54,7 @@ export { audienceDiagnostics, audienceLinkDiagnostic, audienceTable, audienceTab
 export { summary as graphSummary, type ComponentGraph, type Reactive, type Reader, type ReaderKind } from './graph'
 export { appSpec, moduleGraph, routesGraph, type Domain, type EdgeKind, type Endpoint, type FileEdge, type FileGraph, type FileNode, type NodeKind, type Ref, type Span } from './program'
 export { layout, type QxLayout, type BlockTag, type Modifier, type StyleBlock } from './layout'
-export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap, TemplateIR }
+export type { CompileOptions, ComponentMeta, ContentIR, Diagnostic, SourceMap, TemplateIR }
 
 export interface CompileResult {
   /** the compiled module ('' when there are errors) */

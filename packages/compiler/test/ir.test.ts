@@ -19,7 +19,7 @@ describe('the template IR', () => {
       { kind: 'attr', name: 'title', path: [], dynamic: true, line: 1, col: expect.any(Number) },
       { kind: 'event', name: 'click', path: [], dynamic: false, line: 1, col: expect.any(Number) },
       { kind: 'ref', name: '', path: [0], dynamic: false, line: 1, col: expect.any(Number) },
-      { kind: 'insert', name: '', path: [1], dynamic: true, content: { kind: 'expr' }, line: 1, col: expect.any(Number) },
+      { kind: 'insert', name: '', path: [1], dynamic: true, content: { kind: 'expr', dynamic: true }, line: 1, col: expect.any(Number) },
     ])
   })
   it('what cannot change is in the HTML, and no operation', () => {
@@ -59,12 +59,49 @@ describe('the template IR', () => {
     const shape = (ts: typeof qx) => ts.map((t) => [t.html, t.ops.map((o) => [o.kind, o.name, o.path, o.dynamic])])
     expect(shape(tsx)).toEqual(shape(qx))
   })
-  it('an insert says what stands there: an expression, a component by its name, a block by its kind', () => {
+  it('an insert says what stands there, and under it: an expression, a component with its props, a block with its branches (stage 3)', () => {
     const r = compile(`function Card(p) { return <b>{p.t}</b> }
       export default function A() { let n = state(1); let xs = state([1])
         return <div on:click={() => { n++; xs.push(n) }}>{n}<Card t={n} />{if (n > 1)}<i>x</i>{/if}{for (const x of xs)}<u key={x}>{x}</u>{/for}{switch (n)}{case 1}a{/switch}{try}<Card t="y" />{catch (e)}<s>e</s>{/try}</div> }`, { filename: 'a.qx', ir: true })
-    const div = r.meta.ir!.find((t) => t.html.startsWith('<div'))!
-    expect(div.ops.filter((o) => o.kind === 'insert').map((o) => o.content)).toEqual([{ kind: 'expr' }, { kind: 'component', name: 'Card' }, { kind: 'if' }, { kind: 'for' }, { kind: 'switch' }, { kind: 'try' }])
+    const all = r.meta.ir!
+    const div = all.find((t) => t.html.startsWith('<div'))!
+    const at = (html: string) => all.findIndex((t) => t.html.startsWith(html))
+    expect(div.ops.filter((o) => o.kind === 'insert').map((o) => o.content)).toEqual([
+      { kind: 'expr', dynamic: true },
+      { kind: 'component', name: 'Card', props: [{ name: 't', how: 'getter' }] },
+      { kind: 'if', children: [{ kind: 'element', template: at('<i>x</i>') }] },
+      { kind: 'for', children: [{ kind: 'element', template: at('<u>') }] },
+      { kind: 'switch', children: [{ kind: 'text' }] },
+      { kind: 'try', children: [{ kind: 'component', name: 'Card', props: [{ name: 't', how: 'value' }] }, { kind: 'element', template: at('<s>e</s>') }] },
+    ])
+    // (each element named there is a template of this file)
+    expect([at('<i>x</i>'), at('<u>'), at('<s>e</s>')].every((i) => i >= 0)).toBe(true)
+  })
+  it('a component’s props, each as it is given; its children and its slots; a render function', () => {
+    const r = compile(`import Dialog from './dialog.qx'
+      export default function A(props) { let open = state(false); let el
+        return <main><Dialog title="Edit" big count={3} label={open ? 'a' : 'b'} bind:open={open} on:close={() => (open = false)} ref={el} {...props}>text {open}<p>body</p><footer slot="actions">ok</footer></Dialog><Dialog>{(id) => id}</Dialog></main> }`, { filename: 'a.qx', ir: true })
+    const [first, second] = r.meta.ir!.find((t) => t.html.startsWith('<main'))!.ops.map((o) => o.content!)
+    expect(first.props).toEqual([
+      { name: 'title', how: 'value' },
+      { name: 'big', how: 'value' },
+      { name: 'count', how: 'value' },
+      { name: 'label', how: 'getter' },
+      { name: 'open', how: 'bind' },
+      { name: 'on:close', how: 'event' },
+      { name: 'ref', how: 'ref' },
+      { name: '', how: 'spread' },
+    ])
+    expect(first.children).toEqual([{ kind: 'list', children: [{ kind: 'text' }, { kind: 'expr', dynamic: true }, { kind: 'element', template: expect.any(Number) }] }])
+    expect(first.slots).toEqual({ actions: { kind: 'element', template: expect.any(Number) } })
+    expect(second).toEqual({ kind: 'component', name: 'Dialog', children: [{ kind: 'expr', dynamic: false }] })
+  })
+  it('a block whose tests are known at build is what its chosen branch holds; a value that cannot change is inserted once', () => {
+    const r = compile(`const BIG = true
+      export default function A() { const fixed = 'x'; return <div>{if (BIG)}<b>big</b>{else}<i>small</i>{/if}<span>{fixed}</span>{fixed.length}</div> }`, { filename: 'a.qx', ir: true })
+    const contents = r.meta.ir!.flatMap((t) => t.ops.filter((o) => o.kind === 'insert').map((o) => o.content))
+    expect(contents.some((c) => c?.kind === 'if')).toBe(false)
+    expect(r.meta.ir!.some((t) => t.html === '<i>small</i>')).toBe(false)
   })
   it('the IR is data through and through: it survives JSON as it is', () => {
     const all = ir(`let v = state('a'); return <form on:submit|prevent={() => (v = '')}><input aria-label="x" bind:value={v} class:on={v} style:color={v} {...props} /><select aria-label="s" value={v}><option>a</option></select></form>`)

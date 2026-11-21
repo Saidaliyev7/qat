@@ -54,6 +54,27 @@ export interface Invariant {
 }
 
 /** a template as data (`compile(…, { ir: true })`, D347): what the compiled code does, without the code */
+/**
+ * What stands in a content position (the IR, stage 3: D349) — an insert, a component's children, a
+ * branch, a row: nothing, text, an expression, an element (its template), a component, a block, or
+ * several of these in their places (`list`).
+ */
+export interface ContentIR {
+  kind: 'none' | 'text' | 'expr' | 'element' | 'component' | 'if' | 'for' | 'switch' | 'try' | 'list'
+  /** an expression: it is read again when what it reads changes (false: inserted once) */
+  dynamic?: boolean
+  /** an element: its template's index in `meta.ir` */
+  template?: number
+  /** a component: its name as written */
+  name?: string
+  /** a component: each prop in order, and how it is given — as it is, as a getter, a handler, a two-way binding, a ref, a spread */
+  props?: { name: string; how: 'value' | 'getter' | 'event' | 'bind' | 'ref' | 'spread' }[]
+  /** a component's children; a list's parts; an {if}'s or a {switch}'s branches, each its content; a {for}'s row; a {try}'s content, then its {catch}'s */
+  children?: ContentIR[]
+  /** a component: its named slots' content */
+  slots?: Record<string, ContentIR>
+}
+
 export interface TemplateIR {
   /** the markup cloned for each instance */
   html: string
@@ -68,8 +89,8 @@ export interface TemplateIR {
     dynamic: boolean
     /** it runs after its element's children's operations */
     after?: 'children'
-    /** an `insert`: what stands there — an expression, a component (its name), a block */
-    content?: { kind: 'expr' | 'component' | 'if' | 'for' | 'switch' | 'try'; name?: string }
+    /** an `insert`: what stands there, and under it */
+    content?: ContentIR
     line: number
     col: number
   }[]
