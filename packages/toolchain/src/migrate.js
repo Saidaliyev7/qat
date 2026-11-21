@@ -215,6 +215,75 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       if (decl.declarations.length === 1) removeDecl.add(decl)
     }
   }
+  // `X.propTypes = propTypes`, `X.defaultProps = defaultProps` with the object a const beside the
+  // component (a common style): the types go with prop-types — the const too, which stayed and
+  // read a PropTypes nothing imports; the defaults go where Qat reads them, the props pattern
+  /** @type {Set<any>} */ const removeStmt = new Set()
+  /** @type {Map<any, string>} a props pattern's property → its default */
+  const defaultsAt = new Map()
+  {
+    /** the top-level `const name = …`: its statement and declarator */
+    const constOf = (/** @type {string} */ name) => {
+      for (const st of ast.body) if (st.type === 'VariableDeclaration' && st.declarations.length === 1 && st.declarations[0].id.name === name) return { st, d: st.declarations[0] }
+      return null
+    }
+    const uses = (/** @type {string} */ name) => {
+      let k = 0
+      walk(ast, (/** @type {any} */ x, /** @type {any} */ xp) => void (x.type === 'Identifier' && x.name === name && !(xp?.type === 'MemberExpression' && xp.property === x && !xp.computed) && !(xp?.type === 'Property' && xp.key === x && !xp.shorthand) && k++))
+      return k
+    }
+    /** the object assigned: written there, or a const used nowhere else */
+    const objectOf = (/** @type {any} */ right) => {
+      if (right.type === 'ObjectExpression') return { object: right, held: null }
+      const c = right.type === 'Identifier' && uses(right.name) === 2 ? constOf(right.name) : null
+      return c?.d.init?.type === 'ObjectExpression' ? { object: c.d.init, held: c } : null
+    }
+    /** the function of the component `name`: declared, or a const's — through memo() and forwardRef() */
+    const componentFn = (/** @type {string} */ name) => {
+      for (const st of ast.body) {
+        const f = st.type === 'ExportNamedDeclaration' || st.type === 'ExportDefaultDeclaration' ? st.declaration : st
+        if (f?.type === 'FunctionDeclaration' && f.id?.name === name) return f
+      }
+      let init = constOf(name)?.d.init
+      while (init?.type === 'CallExpression' && /^(React\.)?(memo|forwardRef)$/.test(src(init.callee))) init = init.arguments[0]
+      return init && /Function/.test(init.type) ? init : null
+    }
+    for (const st of ast.body) {
+      const e = st.type === 'ExpressionStatement' && st.expression.type === 'AssignmentExpression' && st.expression.left.type === 'MemberExpression' && !st.expression.left.computed && st.expression.left.object.type === 'Identifier' ? st.expression : null
+      const prop = e?.left.property.name
+      if (prop !== 'propTypes' && prop !== 'defaultProps') continue
+      const found = objectOf(e.right)
+      if (!found) continue
+      if (prop === 'propTypes') {
+        if (found.held) removeDecl.add(found.held.st)
+        continue
+      }
+      const fn = componentFn(e.left.object.name)
+      const param = fn?.params[0]
+      const pattern = param?.type === 'AssignmentPattern' ? param.left : param
+      if (pattern?.type !== 'ObjectPattern') continue
+      /** @type {[any, string][]} */ const placed = []
+      let all = true
+      for (const p of found.object.properties) {
+        if (p.type !== 'Property' || p.computed || p.kind !== 'init' || p.method) all = false
+        // (`undefined` is what a prop not given already is)
+        else if (p.value.type === 'Identifier' && p.value.name === 'undefined') continue
+        else {
+          const key = p.key.name ?? p.key.value
+          const at = pattern.properties.find((/** @type {any} */ q) => q.type === 'Property' && !q.computed && (q.key.name ?? q.key.value) === key)
+          let jsx = false
+          walk(p.value, (/** @type {any} */ x) => void (/^JSX/.test(x.type) && (jsx = true)))
+          if (!at || at.value.type !== 'Identifier' || jsx) all = false
+          else placed.push([at, src(p.value)])
+        }
+      }
+      // (every default has its place, or none moves: half of them in the pattern would say less than the comment does)
+      if (!all) continue
+      for (const [at, text] of placed) defaultsAt.set(at, text)
+      removeStmt.add(st)
+      if (found.held) removeDecl.add(found.held.st)
+    }
+  }
   if (styled.size && !T) {
     // (qx: the rules go in <style>; tsx: next to the file, imported with { scope: 'component' })
   }
@@ -469,7 +538,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       if (!sel) {
         count('zustand useStore()', false, init.start)
         todos.push(`${callee}() without a selector: read ${st.name}.<field> directly`)
-        return `const ${d.id.type === 'Identifier' ? d.id.name : 'state'} = ${st.name}() // TODO:qat ${src(d)}`
+        return `const ${d.id.type === 'Identifier' ? d.id.name : 'store'} = ${st.name}() // TODO:qat ${src(d).replace(/\s*\n\s*/g, ' ')}`
       }
       const param = sel.params[0]?.name
       const body = sel.body
@@ -568,6 +637,17 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   /** @returns {any} */ function rule(/** @type {any} */ n) {
     /** @type {any} */ const par = parents[parents.length - 1]
     if (n === dropParam) return ''
+    if (wrapBody && n === wrapBody.node) {
+      const { lines } = wrapBody
+      wrapBody = null
+      return `\0{\n  ${lines.join('\n  ')}\n  return ${emit(n)}\n}\0`
+    }
+    if (removeStmt.has(n)) return count(n.expression.left.property.name, true, n.start), ''
+    if (defaultsAt.has(n)) {
+      const d = defaultsAt.get(n)
+      defaultsAt.delete(n)
+      return `${emit(n)} = ${d}`
+    }
     // ---- imports / top level
     if (removeImport.has(n)) return ''
     if (n.type === 'ImportDeclaration' && n.source.value.startsWith('.')) {
@@ -611,6 +691,29 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         count('forwardRef', true, n.start)
         dropParam = fn.params[1]
         return component(fn)
+      }
+      // (the ref only handed on, `ref={ref}`: what stands there — an element, or what a component
+      // below exposes — is what this one exposes, once it is there)
+      let handed = !!refName && !!fn.body
+      if (handed)
+        walk(fn.body, (/** @type {any} */ x, /** @type {any} */ xp) => {
+          if (x.type === 'Identifier' && x.name === refName && !(xp?.type === 'MemberExpression' && xp.property === x && !xp.computed) && !(xp?.type === 'JSXExpressionContainer' && /\bref=$/.test(source.slice(0, xp.start)))) handed = false
+        })
+      if (handed && /Function/.test(fn.type)) {
+        count('forwardRef', true, n.start)
+        dropParam = fn.params[1]
+        refs.add(refName)
+        qatImports.add('mount')
+        qatImports.add('expose')
+        const lines = [`let ${nm(refName)}${T ? ': any' : ''}`, `mount(() => expose(${nm(refName)}))`]
+        if (fn.body.type === 'BlockStatement') return component(fn, lines)
+        // (an arrow that is its markup: a body, so the two lines have where to stand)
+        wrapBody = { node: fn.body, lines }
+        // (the parentheses around the markup went with it: `=> ({ … })` is an object, not a body)
+        return emit(fn)
+          .replace(/\(\s*\0/, '')
+          .replace(/\0\s*\)/, '')
+          .replaceAll('\0', '')
       }
       count('forwardRef', false, n.start)
       todos.push(`forwardRef: a parent’s ref gets what this component expose()s, not an element — expose({ focus: () => forwardedRef.focus() }) what it needs (original: ${src(n).split('\n')[0]} …)`)
@@ -769,7 +872,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && project.hooks?.has(n.callee.name) && !shadowed(n.callee.name)) {
       count('custom hook call', true, n.start)
       const kinds = project.hookParams?.get(n.callee.name) ?? []
-      return `${n.callee.name}(${n.arguments.map((/** @type {any} */ a, /** @type {any} */ i) => (kinds[i] === 'function' ? withParent(n, () => emit(a)) : `() => ${withParent(n, () => emit(a))}`)).join(', ')})`
+      return `${n.callee.name}(${n.arguments.map((/** @type {any} */ a, /** @type {any} */ i) => (kinds[i] === 'function' ? withParent(n, () => emit(a)) : `() => ${arrowBody(withParent(n, () => emit(a)))}`)).join(', ')})`
     }
     // searchParams.get('x') → query('x', '')
     if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && scope.get(n.callee.object.name)?.kind === 'search' && n.callee.property.name === 'get') {
@@ -873,7 +976,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     parents.push(n)
     for (const c of children(n)) {
       if (c.start < at) continue
-      out += source.slice(at, c.start) + emit(c)
+      // (a parameter that goes takes the comma before it: `(props,\n ref,\n)` was `(props,\n ,\n)`, no JavaScript)
+      if (c === dropParam) out = (out + source.slice(at, c.start)).replace(/,\s*$/, '')
+      else out += source.slice(at, c.start) + emit(c)
       at = c.end
     }
     parents.pop()
@@ -904,6 +1009,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     return found
   }
   /** @type {any} */ let dropParam = null
+  /** @type {{ node: any, lines: string[] } | null} an arrow's expression body that becomes a block, these lines first */
+  let wrapBody = null
   let bodyMark = 0
   function component(/** @type {any} */ fn, /** @type {any} */ first = [], name = fn.id?.name) {
     /** @type {any} */ const prev = [scope, inComponent, bodyOf, hookMode, currentComponent]
@@ -1003,13 +1110,25 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     // (.qx: several roots, each apart from the next — two that touch are QX-ADJACENT-ROOTS — and in
     // parentheses where the fragment was a `return`'s or an arrow's own: a root on the next line is
     // another statement)
-    const inner = n.children.map((/** @type {any} */ c, /** @type {number} */ i) => withParent(n, () => emit(c)) + (atRoot && !T && c.type !== 'JSXText' && n.children[i + 1] && n.children[i + 1].type !== 'JSXText' ? '\n' : '')).join('')
-    if (atRoot && !T && par && par.type !== 'ParenthesizedExpression' && meaningful(n.children).length > 1) return `(${inner})`
+    // (a comment in braces among the roots: a comment — first of them, its braces were an object's)
+    const piece = (/** @type {any} */ c) => (atRoot && !T && c.type === 'JSXExpressionContainer' && c.expression.type === 'JSXEmptyExpression' ? source.slice(c.start + 1, c.end - 1).trim() : withParent(n, () => emit(c)))
+    const inner = n.children.map((/** @type {any} */ c, /** @type {number} */ i) => piece(c) + (atRoot && !T && c.type !== 'JSXText' && n.children[i + 1] && n.children[i + 1].type !== 'JSXText' ? '\n' : '')).join('')
+    // (`return <>{ok ? children : fallback}</>`: the expression itself — `return {ok ? …}` is no JavaScript)
+    const only = meaningful(n.children)
+    if (atRoot && !T && only.length === 1 && only[0].type === 'JSXExpressionContainer' && only[0].expression.type !== 'JSXEmptyExpression') {
+      const text = withParent(n, () => emit(only[0].expression))
+      return par?.type === 'ParenthesizedExpression' ? text : `(${text})`
+    }
+    if (atRoot && !T && par && par.type !== 'ParenthesizedExpression' && only.length > 1) return `(${inner})`
     if (atRoot && T)
       return `[\n${meaningful(n.children)
         .map((/** @type {any} */ c) => withParent(n, () => (c.type === 'JSXText' ? JSON.stringify(c.value.trim()) : c.type === 'JSXExpressionContainer' ? (container(c) ?? emit(c.expression)) : emit(c))))
         .join(',\n')},\n]`
     return inner.trim() ? inner.replace(/^\s*\n/, '\n').replace(/\n\s*$/, '\n') : inner
+  }
+  /** an expression as an arrow's body: an object literal in parentheses (`() => { a }` is a block) */
+  function arrowBody(/** @type {string} */ text) {
+    return text.trimStart().startsWith('{') ? `(${text})` : text
   }
   function withParent(/** @type {any} */ p, /** @type {any} */ f) {
     parents.push(p)
@@ -1052,6 +1171,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       /** @type {any} */ const out = kids.map((/** @type {any} */ [el, k]) => withParent(el, () => (k.type === 'JSXExpressionContainer' ? (container(k) ?? emit(k.expression)) : k.type === 'JSXText' ? JSON.stringify(k.value.trim()) : emit(k))))
       return out.length === 1 ? out[0] : `[\n${out.join(',\n')},\n]`
     }
+    // (<Fragment> and <React.Fragment> with no key are `<>`: its children as roots, as that one's)
+    if (/^(React\.)?Fragment$/.test(tagName) && !n.openingElement.attributes.length) return fragment(n)
     // wrappers React needs and Qat does not: their children stay
     if (WRAPPERS.test(tagName)) {
       // (HashRouter: Qat's routes are paths — /#/x links become /x, and the entry sends old /#/ URLs to their path)
@@ -1380,7 +1501,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   }
   // lines emptied by removed imports and declarations go; at most one blank line in a row
   code = code.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
-  /** @type {any} */ const notes = [...fileTodos, ...todos].map((t) => `// TODO:qat ${t}`)
+  // (a note is one line: an original written over several — a <NavLink> with its props — was a comment's first line and then code)
+  /** @type {any} */ const notes = [...fileTodos, ...todos].map((t) => `// TODO:qat ${t.replace(/\s*\n\s*/g, ' ')}`)
   const styledNotes = [...styled.values()].filter((s) => s.interps.some((/** @type {any} */ i) => !i.ok)).map((s) => `// TODO:qat original styled template:\n// ${s.original.replace(/\n/g, '\n// ')}`)
   // the new imports, the file's own, then the notes
   const lines = code.split('\n')
@@ -1631,7 +1753,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       const kinds = new Map()
       for (const c of left) kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1)
       const notes = [...kinds].map(([k, n]) => `${k}${n > 1 ? ` (${n}×)` : ''}: not converted, still React`)
-      res.code = noteAfterImports(res.code, notes.map((t) => `// TODO:qat ${t}`))
+      res.code = noteAfterImports(res.code, notes.map((t) => `// TODO:qat ${t.replace(/\s*\n\s*/g, ' ')}`))
       res.todos = [...res.todos, ...notes]
     }
     results.push({ file: f, out, ...res })
@@ -1796,7 +1918,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       const lines = [
         `// qatjs migrate --keep-unconverted: ${components.map(name).join(', ')} ${components.length > 1 ? 'are' : 'is'} still React — ${basename(reactName(r.file))} is the original,`,
         `// mounted as an island with this app's React (@qatjs/bridge-react). Convert it later (qatjs migrate --ai, or by hand).`,
-        ...r.todos.map((/** @type {string} */ t) => `// TODO:qat ${t}`),
+        ...r.todos.map((/** @type {string} */ t) => `// TODO:qat ${t.replace(/\s*\n\s*/g, ' ')}`),
         reactImports.trimEnd(),
         `import { island } from '@qatjs/bridge-react/island'`,
         `import { ${exported.map((x) => (x.name === 'default' ? `default as React_${x.local}` : `${x.name} as React_${x.name}`)).join(', ')} } from ${JSON.stringify(rel)}`,
@@ -1919,6 +2041,15 @@ const REPLACED = {
   'framer-motion': 'transition: directives (simple cases); keep via bridge-react for the rest',
   'prop-types': 'TypeScript prop types (removed)',
   '@vitejs/plugin-react': 'nothing (qat compiles JSX)',
+  '@vitejs/plugin-react-swc': 'nothing (qat compiles JSX)',
+  '@babel/preset-react': 'nothing (qat compiles JSX)',
+  // (tools for React's own rules: named by React, but no component to keep in an island)
+  'eslint-plugin-react': 'nothing (its rules are React\'s; qatjs check reads .qx and .tsx)',
+  'eslint-plugin-react-hooks': 'nothing (no hooks, no rules of hooks)',
+  'eslint-plugin-react-refresh': 'nothing (qatjs dev swaps components itself)',
+  webpack: 'qatjs dev / qatjs compress',
+  'webpack-cli': 'qatjs dev / qatjs compress',
+  'webpack-dev-server': 'qatjs dev / qatjs compress',
   vite: 'qatjs dev / qatjs compress',
   'react-scripts': 'qatjs dev / qatjs compress',
   '@testing-library/react': "@testing-library/dom, on what Qat's render() puts in the page",
@@ -1985,7 +2116,11 @@ export function auditImports(specifiers, { metadata = () => null } = {}) {
  */
 export function audit(dir) {
   dir = resolve(dir)
-  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  // (the app's package.json: the directory's, or the nearest above it — `qatjs migrate src --audit`)
+  let at = dir
+  while (!existsSync(join(at, 'package.json')) && dirname(at) !== at) at = dirname(at)
+  if (!existsSync(join(at, 'package.json'))) throw new Error(`qatjs migrate: no package.json in ${dir} or above it (--audit reads the app's dependencies from it)`)
+  const pkg = JSON.parse(readFileSync(join(at, 'package.json'), 'utf8'))
   /** @type {Record<string, string>} */
   const deps = { ...pkg.dependencies, ...pkg.devDependencies }
   // the installed package.json, from the nearest node_modules up

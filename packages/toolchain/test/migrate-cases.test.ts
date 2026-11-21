@@ -305,3 +305,76 @@ export default function A() { return <Card size="lg" /> }`)
     expect(rest.todos.join()).toContain('B.defaultProps')
   })
 })
+
+// D350: three public React apps migrated whole (bulletproof-react, jira_clone, a Tailwind dashboard
+// template), each output file compiled. What they wrote that the cases above did not.
+describe('React as three real apps write it (D350)', () => {
+  const clean = (code: string) => compile(code, { filename: 'a.qx' }).diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.code} ${d.line}`)
+  it('forwardRef over several lines, and as an arrow that is its markup: the ref it hands on is what the component exposes', async () => {
+    const r = convert(`import * as React from 'react'
+const Button = React.forwardRef(
+  (
+    { className, children, ...props },
+    ref,
+  ) => {
+    return (
+      <button className={className} ref={ref} {...props}>
+        {children}
+      </button>
+    );
+  },
+);
+Button.displayName = 'Button';
+export const Label = React.forwardRef(({ className, ...props }, ref) => (
+  <label ref={ref} className={className} {...props} />
+));
+export { Button };`, { file: 'a.jsx', to: 'qx' })
+    expect(r.todos).toEqual([])
+    expect(clean(r.code)).toEqual([])
+    expect(r.code.match(/mount\(\(\) => expose\(forwardedRef\)\)/g)).toHaveLength(2)
+    // (run: the parent's ref is the element)
+    const t = await app({ 'main.qx': `import { Label } from './a.qx'\nexport default function A() { let l; mount(() => (globalThis.__label = l)); return <Label ref={l} className="x" /> }`, 'a.qx': r.code })
+    expect((globalThis as any).__label).toBe(t.q('label.x'))
+    delete (globalThis as any).__label
+  })
+  it('a ref used for more than handing on keeps its note', () => {
+    const r = convert(`import { forwardRef } from 'react'\nexport const A = forwardRef((props, ref) => { const focus = () => ref.current.focus(); return <input ref={ref} onFocus={focus} /> })`, { file: 'a.jsx', to: 'qx' })
+    expect(r.todos.join()).toContain('forwardRef')
+  })
+  it('propTypes and defaultProps kept in a const beside the component: the types go, the defaults are the pattern’s', () => {
+    const r = convert(`import React from 'react'
+import PropTypes from 'prop-types'
+const propTypes = { variant: PropTypes.oneOf(['a', 'b']), size: PropTypes.number, className: PropTypes.string }
+const defaultProps = { variant: 'a', size: 18, className: undefined }
+const Tag = ({ variant, size, ...rest }) => <i data-variant={variant} data-size={size} {...rest} />
+Tag.propTypes = propTypes
+Tag.defaultProps = defaultProps
+export default Tag`, { file: 'a.jsx', to: 'qx' })
+    expect(r.todos).toEqual([])
+    expect(r.code).toContain("({ variant = 'a', size = 18, ...rest })")
+    expect(r.code).not.toMatch(/PropTypes|propTypes|defaultProps/)
+    expect(clean(r.code)).toEqual([])
+    // (a default with no place in the pattern: none moves, and it is said)
+    const kept = convert(`const defaultProps = { title: 't' }\nconst B = ({ a }) => <b>{a}</b>\nB.defaultProps = defaultProps\nexport default B`, { file: 'a.jsx', to: 'qx' })
+    expect(kept.todos.join()).toContain('B.defaultProps')
+  })
+  it('a fragment around one expression is the expression; a comment among the roots is a comment; a note is one line', () => {
+    const one = convert(`export const Gate = ({ ok, children, fallback }) => { return <>{ok ? children : fallback}</> }`, { file: 'a.jsx', to: 'qx' })
+    expect(one.code).toContain('return (ok ? children : fallback)')
+    expect(clean(one.code)).toEqual([])
+    const roots = convert(`import React from 'react'\nexport function Card() {\n  return (\n    <React.Fragment>\n      {/* the head */}\n      <h2>a</h2>\n      {/* the body */}\n      <p>b</p>\n    </React.Fragment>\n  )\n}`, { file: 'a.jsx', to: 'qx' })
+    expect(clean(roots.code)).toEqual([])
+    expect(roots.code).toContain('/* the head */')
+    const nav = convert(`import { NavLink } from 'react-router-dom'\nexport const Nav = () => (\n  <NavLink\n    to="/a"\n    className={({ isActive }) => (isActive ? 'on' : 'off')}\n  >\n    a\n  </NavLink>\n)`, { file: 'a.jsx', to: 'qx' })
+    expect(nav.todos.length).toBeGreaterThan(0)
+    expect(clean(nav.code)).toEqual([])
+  })
+  it('an object given to one of the app’s own hooks is `() => ({ … })`', () => {
+    const files = project({
+      'useSave.js': `import { useState } from 'react'\nexport function useSave(options) { const [busy, setBusy] = useState(false); return { busy, save: () => { setBusy(true); options.onDone() } } }`,
+      'Form.jsx': `import { useSave } from './useSave'\nexport default function Form({ id }) {\n  const s = useSave({\n    id,\n    onDone: () => console.log(id),\n  })\n  return <button onClick={s.save}>save</button>\n}`,
+    })
+    expect(files['Form.qx']).toMatch(/useSave\(\(\) => \(\{/)
+    expect(clean(files['Form.qx'])).toEqual([])
+  })
+})

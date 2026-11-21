@@ -54,7 +54,12 @@ describe.each(['tsx', 'qx'] as const)('qatjs migrate --to %s', (to) => {
     expect(checkout).toContain("// TODO:qat styled Button: ${(p) => (p.disabled ? '#999' : p.theme.primary)} reads the theme")
     expect(checkout).toContain('// TODO:qat original styled template:\n// styled.button`')
     expect(read(to, 'src/App' + ext)).toContain('// TODO:qat NavLink: an <a href> now; for the active class use the router’s route signal (class:active={…}) (original: <NavLink to="/cart">)')
-    expect(read(to, 'src/components/Input' + ext)).toContain('// TODO:qat forwardRef: ')
+  })
+  it('a forwardRef that only hands its ref on: the element is what the component exposes, once it is there (D350)', () => {
+    const input = read(to, 'src/components/Input' + ext)
+    expect(input).toContain('mount(() => expose(forwardedRef))')
+    expect(input).toContain('<input ref={forwardedRef}')
+    expect(input).not.toContain('TODO:qat')
   })
 })
 
