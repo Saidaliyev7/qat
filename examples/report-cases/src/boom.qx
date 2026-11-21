@@ -8,7 +8,11 @@ export default function Boom() {
   mount(() => {
     if (location.hash === '#mount') fail()
   })
-  return <button class="boom" on:click={() => (count++, explode())}>explode</button>
+  return (
+    <button class="boom" on:click={() => (count++, explode())}>
+      explode
+    </button>
+  )
 }
 const fail = () => {
   throw new TypeError('mount failed', { cause: new Error('the cause') })

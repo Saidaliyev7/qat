@@ -18,15 +18,29 @@ export default function Doc({ data }: { data: Page }) {
         {/* qat-ignore QX-HTML — the HTML is this site's own Markdown, rendered at build (markdown-it, raw HTML off) */}
         <article class="prose" innerHTML={data.html} />
         <nav class="pager" aria-label={t('pager.label', 'Previous and next page')}>
-          {if (prev)}<a href={`/${prev.slug}`} rel="prev"><span>{t('pager.prev', 'Previous')}</span><strong>{prev.title}</strong></a>{/if}
-          {if (next)}<a class="next" href={`/${next.slug}`} rel="next"><span>{t('pager.next', 'Next')}</span><strong>{next.title}</strong></a>{/if}
+          {if (prev)}
+            <a href={`/${prev.slug}`} rel="prev">
+              <span>{t('pager.prev', 'Previous')}</span>
+              <strong>{prev.title}</strong>
+            </a>
+          {/if}
+          {if (next)}
+            <a class="next" href={`/${next.slug}`} rel="next">
+              <span>{t('pager.next', 'Next')}</span>
+              <strong>{next.title}</strong>
+            </a>
+          {/if}
         </nav>
       </div>
       {if (data.toc.length)}
         <aside class="toc" aria-labelledby="toc-title">
           <h2 id="toc-title">{t('toc.title', 'On this page')}</h2>
           <ul>
-            {for (const h of data.toc)}<li class:sub={h.level === 3}><a href={`#${h.id}`}>{h.title}</a></li>{/for}
+            {for (const h of data.toc)}
+              <li class:sub={h.level === 3}>
+                <a href={`#${h.id}`}>{h.title}</a>
+              </li>
+            {/for}
           </ul>
         </aside>
       {/if}

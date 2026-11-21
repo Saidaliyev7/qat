@@ -9,9 +9,26 @@ import { applications } from '../applications.js'
 
 export default function Apply() {
   let f = form({
-    name: { required: true, minLength: 2, message: { valueMissing: 'Enter your full name', tooShort: 'Your name needs at least 2 letters' } },
-    email: { type: 'email', required: true, message: { valueMissing: 'Enter your email address', typeMismatch: 'Enter an email address like name@example.org' } },
-    age: { type: 'number', min: 18, max: 120, required: true, message: { valueMissing: 'Enter your age', rangeUnderflow: 'You must be 18 or over to apply' } },
+    name: {
+      required: true,
+      minLength: 2,
+      message: { valueMissing: 'Enter your full name', tooShort: 'Your name needs at least 2 letters' },
+    },
+    email: {
+      type: 'email',
+      required: true,
+      message: {
+        valueMissing: 'Enter your email address',
+        typeMismatch: 'Enter an email address like name@example.org',
+      },
+    },
+    age: {
+      type: 'number',
+      min: 18,
+      max: 120,
+      required: true,
+      message: { valueMissing: 'Enter your age', rangeUnderflow: 'You must be 18 or over to apply' },
+    },
     permit: { required: true, message: 'Choose a permit' },
     reference: { pattern: '[A-Z]{2}[0-9]{4}', message: 'A reference is 2 capital letters and 4 digits, like AB1234' },
     consent: { type: 'checkbox', required: true, message: 'Confirm that the details are correct' },
@@ -21,15 +38,35 @@ export default function Apply() {
   }
   return (
     <main>
-      <Head><title>Apply for a permit</title></Head>
+      <Head>
+        <title>Apply for a permit</title>
+      </Head>
       <h1>Apply for a permit</h1>
       <form novalidate on:submit={f.submit(save)} class="apply">
-        <label>Full name <input ref={f.field('name')} autocomplete="name" /></label>
-        {if (f.errors.name)}<p class="error" data-for="name">{f.errors.name}</p>{/if}
-        <label>Email <input ref={f.field('email')} autocomplete="email" /></label>
-        {if (f.errors.email)}<p class="error" data-for="email">{f.errors.email}</p>{/if}
-        <label>Age <input ref={f.field('age')} /></label>
-        {if (f.errors.age)}<p class="error" data-for="age">{f.errors.age}</p>{/if}
+        <label>
+          Full name <input ref={f.field('name')} autocomplete="name" />
+        </label>
+        {if (f.errors.name)}
+          <p class="error" data-for="name">
+            {f.errors.name}
+          </p>
+        {/if}
+        <label>
+          Email <input ref={f.field('email')} autocomplete="email" />
+        </label>
+        {if (f.errors.email)}
+          <p class="error" data-for="email">
+            {f.errors.email}
+          </p>
+        {/if}
+        <label>
+          Age <input ref={f.field('age')} />
+        </label>
+        {if (f.errors.age)}
+          <p class="error" data-for="age">
+            {f.errors.age}
+          </p>
+        {/if}
         <label>
           Permit
           <select ref={f.field('permit')}>
@@ -38,11 +75,27 @@ export default function Apply() {
             <option value="market">Market stall</option>
           </select>
         </label>
-        {if (f.errors.permit)}<p class="error" data-for="permit">{f.errors.permit}</p>{/if}
-        <label>Previous reference (optional) <input ref={f.field('reference')} /></label>
-        {if (f.errors.reference)}<p class="error" data-for="reference">{f.errors.reference}</p>{/if}
-        <label class="check"><input ref={f.field('consent')} /> The details are correct</label>
-        {if (f.errors.consent)}<p class="error" data-for="consent">{f.errors.consent}</p>{/if}
+        {if (f.errors.permit)}
+          <p class="error" data-for="permit">
+            {f.errors.permit}
+          </p>
+        {/if}
+        <label>
+          Previous reference (optional) <input ref={f.field('reference')} />
+        </label>
+        {if (f.errors.reference)}
+          <p class="error" data-for="reference">
+            {f.errors.reference}
+          </p>
+        {/if}
+        <label class="check">
+          <input ref={f.field('consent')} /> The details are correct
+        </label>
+        {if (f.errors.consent)}
+          <p class="error" data-for="consent">
+            {f.errors.consent}
+          </p>
+        {/if}
         <button disabled={f.submitting}>Apply</button>
       </form>
     </main>
@@ -50,9 +103,26 @@ export default function Apply() {
 }
 
 <style>
-  .apply { display: grid; gap: 0.5rem; max-width: 28rem; }
-  .apply label { display: grid; gap: 0.25rem; }
-  .apply .check { display: flex; gap: 0.5rem; align-items: center; }
-  .apply button { min-height: 24px; justify-self: start; }
-  .error { color: #a00; margin: 0; }
+.apply {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+.apply label {
+  display: grid;
+  gap: 0.25rem;
+}
+.apply .check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.apply button {
+  min-height: 24px;
+  justify-self: start;
+}
+.error {
+  color: #a00;
+  margin: 0;
+}
 </style>

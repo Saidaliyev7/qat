@@ -4,7 +4,9 @@ import { Head } from '@qatjs/head'
 export default function Hub() {
   return (
     <main>
-      <Head><title>Hub — router cases</title></Head>
+      <Head>
+        <title>Hub — router cases</title>
+      </Head>
       <h1>Hub</h1>
       <nav>
         <a href="/fast/1">Speculated</a> <a href="/slow/1">Normal</a> <a href="/fast/2">Speculated, second</a>

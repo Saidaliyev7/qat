@@ -8,20 +8,43 @@ import '@vuepic/vue-datepicker/dist/main.css'
 export default function Booking() {
   let day = state<Date | null>(null)
   let closed = state(0)
-  let shown = derived(day ? `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}` : 'none')
+  let shown = derived(
+    day
+      ? `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+      : 'none',
+  )
   return (
     <main>
       <h1>Book a table</h1>
-      <DatePicker bind:modelValue={day} placeholder="Pick a day" timeConfig={{ enableTimePicker: false }} autoApply aria-label="Booking day" class="picker" on:closed={() => closed++} />
+      <DatePicker
+        bind:modelValue={day}
+        placeholder="Pick a day"
+        timeConfig={{ enableTimePicker: false }}
+        autoApply
+        aria-label="Booking day"
+        class="picker"
+        on:closed={() => closed++}
+      />
       <p class="chosen">Chosen: {shown}</p>
       <p class="closed">The picker closed {closed} times</p>
-      <button class="today" on:click={() => (day = new Date(2026, 9, 29))}>29 October</button>
+      <button class="today" on:click={() => (day = new Date(2026, 9, 29))}>
+        29 October
+      </button>
     </main>
   )
 }
 
 <style>
-  main { font-family: system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; }
-  .chosen, .closed { margin: 0.75rem 0; }
-  .today { margin-top: 0.5rem; }
+main {
+  font-family: system-ui, sans-serif;
+  max-width: 32rem;
+  margin: 2rem auto;
+}
+.chosen,
+.closed {
+  margin: 0.75rem 0;
+}
+.today {
+  margin-top: 0.5rem;
+}
 </style>

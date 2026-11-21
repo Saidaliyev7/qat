@@ -22,13 +22,25 @@ export interface NavItem {
   items?: NavItem[]
 }
 
-export function TopBar(props: { brand: QatNode; brandHref?: QatHref; nav?: NavItem[]; label?: string; children?: QatNode }) {
+export function TopBar(props: {
+  brand: QatNode
+  brandHref?: QatHref
+  nav?: NavItem[]
+  label?: string
+  children?: QatNode
+}) {
   return (
     <header class="ui-topbar">
-      <a class="ui-topbar-brand" href={props.brandHref ?? '/'}>{props.brand}</a>
+      <a class="ui-topbar-brand" href={props.brandHref ?? '/'}>
+        {props.brand}
+      </a>
       {if (props.nav)}
         <nav class="ui-topbar-nav" aria-label={props.label ?? say('main', 'Main')}>
-          {for (const it of props.nav)}<a href={it.href} aria-current={it.current ? 'page' : undefined}>{it.label}</a>{/for}
+          {for (const it of props.nav)}
+            <a href={it.href} aria-current={it.current ? 'page' : undefined}>
+              {it.label}
+            </a>
+          {/for}
         </nav>
       {/if}
       <span class="ui-topbar-space"></span>
@@ -39,7 +51,13 @@ export function TopBar(props: { brand: QatNode; brandHref?: QatHref; nav?: NavIt
 
 const square = () => <span class="ui-side-icon ui-side-square" aria-hidden="true"></span>
 
-export function Sidebar(props: { label: string; groups: { label?: string; items: NavItem[] }[]; collapsed?: boolean; collapsible?: boolean; footer?: QatNode }) {
+export function Sidebar(props: {
+  label: string
+  groups: { label?: string; items: NavItem[] }[]
+  collapsed?: boolean
+  collapsible?: boolean
+  footer?: QatNode
+}) {
   let emit = emits<{ 'update:collapsed': boolean }>()
   let narrow = state(!!props.collapsed)
   watch(props.collapsed, (v) => (narrow = !!v))
@@ -47,23 +65,41 @@ export function Sidebar(props: { label: string; groups: { label?: string; items:
     <nav class="ui-sidebar" class:ui-narrow={narrow} aria-label={props.label}>
       {for (const g of props.groups)}
         <div class="ui-side-group">
-          {if (g.label && !narrow)}<span class="ui-side-heading">{g.label}</span>{/if}
+          {if (g.label && !narrow)}
+            <span class="ui-side-heading">{g.label}</span>
+          {/if}
           {for (const it of g.items)}
             {if (narrow)}
               <Tooltip text={it.label}>
                 <a class="ui-side-item" href={it.href} aria-current={it.current ? 'page' : undefined}>
-                  {it.icon ? <span class="ui-side-icon" aria-hidden="true">{it.icon}</span> : square()}
+                  {it.icon ? (
+                    <span class="ui-side-icon" aria-hidden="true">
+                      {it.icon}
+                    </span>
+                  ) : (
+                    square()
+                  )}
                   <span class="ui-sr-only">{it.label}</span>
                 </a>
               </Tooltip>
             {else}
               <a class="ui-side-item" href={it.href} aria-current={it.current ? 'page' : undefined}>
-                {it.icon ? <span class="ui-side-icon" aria-hidden="true">{it.icon}</span> : square()}
+                {it.icon ? (
+                  <span class="ui-side-icon" aria-hidden="true">
+                    {it.icon}
+                  </span>
+                ) : (
+                  square()
+                )}
                 <span class="ui-side-label">{it.label}</span>
-                {if (it.count !== undefined)}<span class="ui-side-count">{it.count}</span>{/if}
+                {if (it.count !== undefined)}
+                  <span class="ui-side-count">{it.count}</span>
+                {/if}
               </a>
               {for (const sub of it.items ?? [])}
-                <a class="ui-side-item ui-side-sub" href={sub.href} aria-current={sub.current ? 'page' : undefined}>{sub.label}</a>
+                <a class="ui-side-item ui-side-sub" href={sub.href} aria-current={sub.current ? 'page' : undefined}>
+                  {sub.label}
+                </a>
               {/for}
             {/if}
           {/for}
@@ -72,8 +108,24 @@ export function Sidebar(props: { label: string; groups: { label?: string; items:
       <div class="ui-side-foot">
         {if (props.footer && !narrow)}{props.footer}{/if}
         {if (props.collapsible)}
-          <button type="button" class="ui-side-toggle" aria-label={narrow ? say('expandNav', 'Expand navigation') : say('collapseNav', 'Collapse navigation')} aria-expanded={narrow ? 'false' : 'true'} on:click={() => ((narrow = !narrow), emit('update:collapsed', narrow))}>
-            <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg>
+          <button
+            type="button"
+            class="ui-side-toggle"
+            aria-label={narrow ? say('expandNav', 'Expand navigation') : say('collapseNav', 'Collapse navigation')}
+            aria-expanded={narrow ? 'false' : 'true'}
+            on:click={() => ((narrow = !narrow), emit('update:collapsed', narrow))}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 5l-5 5 5 5"></path>
+            </svg>
           </button>
         {/if}
       </div>

@@ -3,7 +3,15 @@ import Tabs from '../ui/tabs/tabs.qx'
 export default function Example() {
   let tab = state('details')
   return (
-    <Tabs label="Order" items={[{ id: 'details', label: 'Details' }, { id: 'history', label: 'History', count: 3 }, { id: 'notes', label: 'Notes' }]} bind:value={tab}>
+    <Tabs
+      label="Order"
+      items={[
+        { id: 'details', label: 'Details' },
+        { id: 'history', label: 'History', count: 3 },
+        { id: 'notes', label: 'Notes' },
+      ]}
+      bind:value={tab}
+    >
       {(id) => <p i18n-ignore>The {id} of order 10482.</p>}
     </Tabs>
   )

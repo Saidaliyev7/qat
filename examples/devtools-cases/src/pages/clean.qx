@@ -19,5 +19,7 @@ export default function Clean() {
 }
 
 <style>
-  .ticks { font-variant-numeric: tabular-nums; }
+.ticks {
+  font-variant-numeric: tabular-nums;
+}
 </style>

@@ -4,8 +4,12 @@ export default function Long() {
   globalThis.__longMounts = (globalThis.__longMounts ?? 0) + 1
   return (
     <main>
-      <Head><title>Long — router cases</title></Head>
-      <a class="skip" href="#second">Skip to the second section</a>
+      <Head>
+        <title>Long — router cases</title>
+      </Head>
+      <a class="skip" href="#second">
+        Skip to the second section
+      </a>
       <h1>Long</h1>
       <p class="tall">The first section.</p>
       <section id="second" tabindex="-1">
@@ -18,7 +22,14 @@ export default function Long() {
 }
 
 <style>
-  .tall { height: 150vh; }
-  .skip { position: absolute; left: -999px; }
-  .skip:focus { left: 0; }
+.tall {
+  height: 150vh;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 0;
+}
 </style>

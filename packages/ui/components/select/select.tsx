@@ -9,7 +9,6 @@ import '../_core/core.css'
 import '../input/input.css'
 import './select.css'
 
-
 interface FieldProps {
   label?: QatNode
   help?: QatNode
@@ -21,10 +20,15 @@ interface FieldProps {
 }
 
 /** one choice from a list; the trigger is a button (select-only combobox) */
-export function Select(props: FieldProps & { options: SelectOption[]; value?: string } & Events<{ 'update:value': string }>) {
+export function Select(
+  props: FieldProps & { options: SelectOption[]; value?: string } & Events<{ 'update:value': string }>,
+) {
   const emit = emits<{ 'update:value': string }>()
   const chosen = state(props.value)
-  watch(() => props.value, (v) => chosen.set(v))
+  watch(
+    () => props.value,
+    (v) => chosen.set(v),
+  )
   const open = state(false)
   const active = state(-1)
   let trigger!: HTMLButtonElement
@@ -43,11 +47,22 @@ export function Select(props: FieldProps & { options: SelectOption[]; value?: st
     emit('update:value', chosen()!)
   }
   const key = (e: KeyboardEvent) => {
-    if (!open()) return (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), show())
-    if (e.key === 'Enter' || e.key === ' ') return e.preventDefault(), active() >= 0 && !skip(active()) && pick(active())
+    if (!open())
+      return (
+        (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') &&
+        (e.preventDefault(), show())
+      )
+    if (e.key === 'Enter' || e.key === ' ')
+      return (e.preventDefault(), active() >= 0 && !skip(active()) && pick(active()))
     if (e.key === 'Tab') return open.set(false)
-    const next = step(e.key, active(), props.options.length, skip) ?? find(e.key, props.options.map((o) => o.label), active())
-    if (next !== null) e.preventDefault(), active.set(next)
+    const next =
+      step(e.key, active(), props.options.length, skip) ??
+      find(
+        e.key,
+        props.options.map((o) => o.label),
+        active(),
+      )
+    if (next !== null) (e.preventDefault(), active.set(next))
   }
   return (
     <Field {...props} id={id}>
@@ -68,11 +83,33 @@ export function Select(props: FieldProps & { options: SelectOption[]; value?: st
         on:keydown={key}
         on:escape={(e) => open() && (e.stopPropagation(), open.set(false))}
       >
-        <span class="ui-select-value" class:ui-placeholder={!picked()}>{picked()?.label ?? props.placeholder ?? ''}</span>
-        <svg class="ui-select-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>
+        <span class="ui-select-value" class:ui-placeholder={!picked()}>
+          {picked()?.label ?? props.placeholder ?? ''}
+        </span>
+        <svg
+          class="ui-select-chevron"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 8l5 5 5-5"></path>
+        </svg>
       </button>
       <If when={open()}>
-        <Listbox id={id + '-list'} anchor={trigger} options={props.options} active={active()} chosen={(o) => o.value === chosen()} pick={pick} hover={(i) => active.set(i)} close={() => open.set(false)} />
+        <Listbox
+          id={id + '-list'}
+          anchor={trigger}
+          options={props.options}
+          active={active()}
+          chosen={(o) => o.value === chosen()}
+          pick={pick}
+          hover={(i) => active.set(i)}
+          close={() => open.set(false)}
+        />
       </If>
     </Field>
   )

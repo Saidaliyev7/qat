@@ -12,7 +12,16 @@ export function Rating({ value = 0, max = 5 }: RatingProps) {
   return (
     <div class="rating" role="radiogroup" aria-label="Rating">
       {for (const s of stars)}
-        <button key={s} class="star" class:on={s <= Number(value)} role="radio" aria-checked={String(s === Number(value))} on:click={() => emit('rate', s)}>★</button>
+        <button
+          key={s}
+          class="star"
+          class:on={s <= Number(value)}
+          role="radio"
+          aria-checked={String(s === Number(value))}
+          on:click={() => emit('rate', s)}
+        >
+          ★
+        </button>
       {/for}
     </div>
   )
@@ -21,6 +30,14 @@ export function Rating({ value = 0, max = 5 }: RatingProps) {
 define('qat-rating', Rating)
 
 <style>
-.star { color: #999; background: none; border: 0; font-size: 1.25rem; cursor: pointer; }
-.star.on { color: #c80; }
+.star {
+  color: #999;
+  background: none;
+  border: 0;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+.star.on {
+  color: #c80;
+}
 </style>

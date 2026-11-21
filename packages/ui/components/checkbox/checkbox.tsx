@@ -4,10 +4,23 @@ import { uid } from '../_core/core.ts'
 import '../_core/core.css'
 import './checkbox.css'
 
-export function Checkbox(props: { checked?: boolean; indeterminate?: boolean; label: QatNode; description?: QatNode; disabled?: boolean; name?: string; value?: string } & Events<{ 'update:checked': boolean }>) {
+export function Checkbox(
+  props: {
+    checked?: boolean
+    indeterminate?: boolean
+    label: QatNode
+    description?: QatNode
+    disabled?: boolean
+    name?: string
+    value?: string
+  } & Events<{ 'update:checked': boolean }>,
+) {
   const emit = emits<{ 'update:checked': boolean }>()
   const on = state(!!props.checked)
-  watch(() => props.checked, (v) => on.set(!!v))
+  watch(
+    () => props.checked,
+    (v) => on.set(!!v),
+  )
   let input!: HTMLInputElement
   effect(() => (input.indeterminate = !!props.indeterminate))
   return (
@@ -26,12 +39,33 @@ export function Checkbox(props: { checked?: boolean; indeterminate?: boolean; la
         }}
       />
       <span class="ui-check-box" aria-hidden="true">
-        <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg>
-        <svg class="ui-check-bar" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h8"></path></svg>
+        <svg
+          class="ui-check-mark"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 8.5l3 3 7-7"></path>
+        </svg>
+        <svg
+          class="ui-check-bar"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        >
+          <path d="M4 8h8"></path>
+        </svg>
       </span>
       <span class="ui-check-text">
         <span>{props.label}</span>
-        <If when={props.description}><span class="ui-check-desc">{props.description}</span></If>
+        <If when={props.description}>
+          <span class="ui-check-desc">{props.description}</span>
+        </If>
       </span>
     </label>
   )
@@ -44,10 +78,22 @@ export interface RadioOption {
   disabled?: boolean
 }
 
-export function RadioGroup(props: { options: RadioOption[]; value?: string; label: QatNode; variant?: 'list' | 'card'; disabled?: boolean; name?: string } & Events<{ 'update:value': string }>) {
+export function RadioGroup(
+  props: {
+    options: RadioOption[]
+    value?: string
+    label: QatNode
+    variant?: 'list' | 'card'
+    disabled?: boolean
+    name?: string
+  } & Events<{ 'update:value': string }>,
+) {
   const emit = emits<{ 'update:value': string }>()
   const chosen = state(props.value)
-  watch(() => props.value, (v) => chosen.set(v))
+  watch(
+    () => props.value,
+    (v) => chosen.set(v),
+  )
   const name = `${props.name ?? uid('radio')}` // (a template literal: a string, not a signal)
   return (
     <fieldset class={`ui-radio-group ui-radio-${props.variant ?? 'list'}`} disabled={props.disabled}>
@@ -70,7 +116,9 @@ export function RadioGroup(props: { options: RadioOption[]; value?: string; labe
             <span class="ui-radio-dot" aria-hidden="true"></span>
             <span class="ui-check-text">
               <span class="ui-radio-label">{o().label}</span>
-              <If when={o().description}><span class="ui-check-desc">{o().description}</span></If>
+              <If when={o().description}>
+                <span class="ui-check-desc">{o().description}</span>
+              </If>
             </span>
           </label>
         )}

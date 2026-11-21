@@ -110,7 +110,7 @@ test('(b) server-rendered, the shell’s markup changed: kept, with the reason; 
   await page.goto(server.url + '/')
   await page.evaluate(() => (globalThis.__mark = 1))
   // (the shell's own markup: what the server rendered this page with, and its next pages need)
-  edit(dir, 'src/layouts/shell.qx', '<main class="page"><qat-outlet /></main>', '<main class="page" data-deploy="2"><qat-outlet /></main>')
+  edit(dir, 'src/layouts/shell.qx', '<main class="page">', '<main class="page" data-deploy="2">')
   const second = build(dir)
   await redeploy(dir)
   await back(page)

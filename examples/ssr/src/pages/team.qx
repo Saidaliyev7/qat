@@ -4,7 +4,9 @@ export default function Team({ data }: { data: { id: number; title: string; size
     <section class="team">
       <h1>{data.title}</h1>
       <p class="size">{data.size} people</p>
-      <button class="cheer" on:click={() => cheers++}>cheers {cheers}</button>
+      <button class="cheer" on:click={() => cheers++}>
+        cheers {cheers}
+      </button>
     </section>
   )
 }

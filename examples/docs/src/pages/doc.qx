@@ -17,8 +17,14 @@ export default function Doc({ data }) {
       {/if}
     </Head>
     {if (data.minor && !data.current)}
-      <p class="archived" role="note">{t('archived.note', { minor: data.minor })} <a href={data.slug === 'README' ? '/docs' : `/${data.slug}`}>{t('archived.current')}</a></p>
+      <p class="archived" role="note">
+        {t('archived.note', { minor: data.minor })}{' '}
+        <a href={data.slug === 'README' ? '/docs' : `/${data.slug}`}>{t('archived.current')}</a>
+      </p>
     {/if}
-    <article class="prose" innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.html} />
+    <article
+      class="prose"
+      innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.html}
+    />
   )
 }

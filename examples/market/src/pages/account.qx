@@ -14,7 +14,9 @@ export default function Account() {
     navigate('/')
   }
   return (
-    <Head><title>Your account · Market</title></Head>
+    <Head>
+      <title>Your account · Market</title>
+    </Head>
     <main class="wrap">
       <div class="row who">
         <Avatar name={session.user?.name ?? ''} size={40} />
@@ -22,17 +24,35 @@ export default function Account() {
           <h1 id="name">{session.user?.name}</h1>
           <p class="muted">{session.user?.email}</p>
         </div>
-        <span class="push"><Button on:click={out}>Sign out</Button></span>
+        <span class="push">
+          <Button on:click={out}>Sign out</Button>
+        </span>
       </div>
       <ul class="facts">
-        <li class="panel"><a href="/orders"><strong id="orders">{session.orders.length}</strong> orders</a></li>
-        <li class="panel"><strong id="spent">{money(spent)}</strong> spent</li>
-        <li class="panel"><a href="/wishlist"><strong>{wishlist.ids.length}</strong> saved</a></li>
+        <li class="panel">
+          <a href="/orders">
+            <strong id="orders">{session.orders.length}</strong> orders
+          </a>
+        </li>
+        <li class="panel">
+          <strong id="spent">{money(spent)}</strong> spent
+        </li>
+        <li class="panel">
+          <a href="/wishlist">
+            <strong>{wishlist.ids.length}</strong> saved
+          </a>
+        </li>
       </ul>
       {if (session.address)}
         <section class="panel" aria-labelledby="addr">
           <h2 id="addr">Last address</h2>
-          <address>{session.address?.name}<br />{session.address?.line}, {session.address?.city}<br />{session.address?.phone}</address>
+          <address>
+            {session.address?.name}
+            <br />
+            {session.address?.line}, {session.address?.city}
+            <br />
+            {session.address?.phone}
+          </address>
         </section>
       {/if}
     </main>
@@ -40,10 +60,28 @@ export default function Account() {
 }
 
 <style>
-.who { margin-bottom: var(--space-24); }
-.who p { margin: 0; }
-.facts { list-style: none; margin: 0 0 var(--space-24); padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-16); }
-.facts strong { font-size: 24px; display: block; }
-.facts a { text-decoration: none; }
-address { font-style: normal; }
+.who {
+  margin-bottom: var(--space-24);
+}
+.who p {
+  margin: 0;
+}
+.facts {
+  list-style: none;
+  margin: 0 0 var(--space-24);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-16);
+}
+.facts strong {
+  font-size: 24px;
+  display: block;
+}
+.facts a {
+  text-decoration: none;
+}
+address {
+  font-style: normal;
+}
 </style>

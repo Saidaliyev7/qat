@@ -19,11 +19,17 @@ export default function Heavy({ data }: { data: { kind: string; id: string; rows
   unmount(() => trace('cleanup ' + name))
   return (
     <main>
-      <Head><title>{'Heavy ' + name + ' — router cases'}</title></Head>
+      <Head>
+        <title>{'Heavy ' + name + ' — router cases'}</title>
+      </Head>
       <h1>Heavy {name}</h1>
       <a href="/hub">Hub</a>
       <ul>
-        {for (const i of rows)}<li key={i} class:picked={picked === i}><span>row {i}</span> <button on:click={() => (picked = i)}>pick</button></li>{/for}
+        {for (const i of rows)}
+          <li key={i} class:picked={picked === i}>
+            <span>row {i}</span> <button on:click={() => (picked = i)}>pick</button>
+          </li>
+        {/for}
       </ul>
     </main>
   )

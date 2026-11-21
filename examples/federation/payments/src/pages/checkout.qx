@@ -11,13 +11,19 @@ export default function Checkout() {
     <section class="checkout">
       <h1>Checkout</h1>
       <p class="payer">Paying as {user()}</p>
-      <p class="env"><span class="api">{shell.PUBLIC_API_URL}</span> <span class="key">{import.meta.env.PUBLIC_PAYMENTS_KEY}</span></p>
-      <p class="tip"><button on:click={() => tips++}>Add tip</button> <span class="tips">{tips}</span></p>
+      <p class="env">
+        <span class="api">{shell.PUBLIC_API_URL}</span> <span class="key">{import.meta.env.PUBLIC_PAYMENTS_KEY}</span>
+      </p>
+      <p class="tip">
+        <button on:click={() => tips++}>Add tip</button> <span class="tips">{tips}</span>
+      </p>
       <a href="/pay/7">See receipt 7</a>
     </section>
   )
 }
 
 <style>
-.payer { font-weight: 700; }
+.payer {
+  font-weight: 700;
+}
 </style>

@@ -7,7 +7,9 @@ export default function Reports() {
     <section>
       <h1>{t('reports.title')}</h1>
       <ul>
-        {for (const r of rows)}<li>{r}</li>{/for}
+        {for (const r of rows)}
+          <li>{r}</li>
+        {/for}
       </ul>
     </section>
   )

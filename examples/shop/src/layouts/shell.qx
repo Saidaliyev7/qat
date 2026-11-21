@@ -11,15 +11,27 @@ export default function Shell() {
         <title i18n-ignore>Qat Shop</title>
         <meta name="description" content={t('shell.description')} />
       </Head>
-      {if (routes.pending())}<div class="progress" data-testid="pending" />{/if}
+      {if (routes.pending())}
+        <div class="progress" data-testid="pending" />
+      {/if}
       <header class="bar">
-        <a class="brand" href={to.home()} i18n-ignore>Qat Shop</a>
+        <a class="brand" href={to.home()} i18n-ignore>
+          Qat Shop
+        </a>
         <nav>
           <a href={to.products.list()}>{t('nav.products')}</a>
-          <a class="cart-link" href={to.cart()}>{t('nav.cart', { count: cart.count })}</a>
+          <a class="cart-link" href={to.cart()}>
+            {t('nav.cart', { count: cart.count })}
+          </a>
           <a href={to.contact()}>{t('nav.contact')}</a>
           {/* (each language by its own name) */}
-          <select name="lang" aria-label={t('nav.language')} value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore>
+          <select
+            name="lang"
+            aria-label={t('nav.language')}
+            value={locale()}
+            on:change={(e) => setLocale(e.currentTarget.value)}
+            i18n-ignore
+          >
             <option value="en">English</option>
             <option value="az">Azərbaycanca</option>
           </select>

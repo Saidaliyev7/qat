@@ -33,7 +33,11 @@ export default function Button(props: {
       on:click|capture={(e) => props.loading && (e.preventDefault(), e.stopPropagation())}
       on:*={props}
     >
-      {if (props.loading)}<span class="ui-spinner" aria-hidden="true"></span>{else}{props.icon}{/if}
+      {if (props.loading)}
+        <span class="ui-spinner" aria-hidden="true"></span>
+      {else}
+        {props.icon}
+      {/if}
       {props.children}
       {props.iconEnd}
     </button>

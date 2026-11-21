@@ -5,6 +5,9 @@ export default function Example() {
   let verified = state('')
   return (
     <OtpField label="Code from the SMS" bind:value={code} on:complete={(c) => (verified = c)} />
-    <p i18n-ignore>Code {code || 'empty'}{verified ? `, verified ${verified}` : ''}</p>
+    <p i18n-ignore>
+      Code {code || 'empty'}
+      {verified ? `, verified ${verified}` : ''}
+    </p>
   )
 }

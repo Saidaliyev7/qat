@@ -12,7 +12,11 @@ export default function Stream() {
   return (
     <main>
       <h1>Stream</h1>
-      {if (quote.loading)}<p class="skeleton">Loading the quote…</p>{else}<blockquote>{quote.data?.text}</blockquote>{/if}
+      {if (quote.loading)}
+        <p class="skeleton">Loading the quote…</p>
+      {else}
+        <blockquote>{quote.data?.text}</blockquote>
+      {/if}
     </main>
   )
 }

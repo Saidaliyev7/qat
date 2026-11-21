@@ -177,7 +177,7 @@ describe('incremental compress', () => {
   // decision, and skips reading unchanged sources: what it writes must be a clean build's bytes)
   it.each([
     ['a leaf component', 'src/components/review-count.qx', 'class="badge"', 'class="badge count"'],
-    ['a shared component (the shell, on every route)', 'src/layouts/shell.qx', 'Qat Shop</a>', 'Qat Store</a>'],
+    ['a shared component (the shell, on every route)', 'src/layouts/shell.qx', 'Qat Shop\n        </a>', 'Qat Store\n        </a>'],
     ['a store', 'src/stores/cart.js', 'n + i.qty * i.price', 'n + i.price * i.qty'],
   ])('one edit to %s: the incremental output is byte-identical to a clean build', async (_, file, from, to) => {
     // (a source changed in the last 2 s is read again whatever its stat: the files are older than

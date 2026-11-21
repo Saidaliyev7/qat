@@ -15,7 +15,14 @@ export default function Example() {
         { key: 'id', label: 'Order', mono: true },
         { key: 'name', label: 'Customer' },
         { key: 'status', label: 'Status' },
-        { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, cell: (o) => o.total.toFixed(2) + ' ₼' },
+        {
+          key: 'total',
+          label: 'Total',
+          align: 'end',
+          mono: true,
+          sortable: true,
+          cell: (o) => o.total.toFixed(2) + ' ₼',
+        },
       ]}
       rows={orders}
       rowKey={(o) => o.id}

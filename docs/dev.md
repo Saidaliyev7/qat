@@ -581,6 +581,9 @@ export default function Reviews({ reviews, onPost }) {
 Block heads are formatted on one line; a short block around text stays inline
 (`item{if (n !== 1)}s{/if}`). Details: [`packages/prettier-plugin/README.md`](../packages/prettier-plugin/README.md).
 
+This repository's own components — the examples, qat/ui, the templates — are written by it:
+`pnpm format` (`pnpm format:check` says which are not), no semicolons, single quotes, 120 columns.
+
 ## Linting: ESLint
 
 `@qatjs/eslint-plugin` reports `qatjs check`'s compiler diagnostics in ESLint: one rule, `qat/check`,

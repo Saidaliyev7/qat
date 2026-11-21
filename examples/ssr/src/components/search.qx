@@ -4,7 +4,9 @@ export default function Search() {
   mount(() => performance.mark('qat:search'))
   return (
     <form id="search" role="search" on:submit|prevent={() => {}}>
-      <label>Search <input name="q" bind:value={q} /></label>
+      <label>
+        Search <input name="q" bind:value={q} />
+      </label>
       <output class="echo">{q}</output>
     </form>
   )

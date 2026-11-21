@@ -1,7 +1,12 @@
 import DataGrid from '../ui/grid/grid.qx'
 
 const statuses = ['Delivered', 'On the way', 'Failed', 'New']
-const orders = Array.from({ length: 1000 }, (_, i) => ({ id: String(10482 - i), name: `Customer ${i + 1}`, status: statuses[i % 4], total: ((i * 37) % 400) + 0.5 }))
+const orders = Array.from({ length: 1000 }, (_, i) => ({
+  id: String(10482 - i),
+  name: `Customer ${i + 1}`,
+  status: statuses[i % 4],
+  total: ((i * 37) % 400) + 0.5,
+}))
 
 export default function Example() {
   let picked = state<string[]>([])
@@ -13,7 +18,15 @@ export default function Example() {
         { key: 'id', label: 'Order', mono: true, width: 110 },
         { key: 'name', label: 'Customer', sortable: true, width: 220 },
         { key: 'status', label: 'Status', width: 140 },
-        { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, cell: (o) => o.total.toFixed(2) + ' ₼' },
+        {
+          key: 'total',
+          label: 'Total',
+          align: 'end',
+          mono: true,
+          sortable: true,
+          width: 120,
+          cell: (o) => o.total.toFixed(2) + ' ₼',
+        },
       ]}
       rows={orders}
       rowKey={(o) => o.id}
@@ -22,6 +35,8 @@ export default function Example() {
       bind:selected={picked}
       on:activate={(k) => (opened = k)}
     />
-    <p i18n-ignore>{picked.length} selected, opened {opened || 'none'}</p>
+    <p i18n-ignore>
+      {picked.length} selected, opened {opened || 'none'}
+    </p>
   )
 }

@@ -14,23 +14,41 @@ import { toast } from '../ui/toast/toast.qx'
 export default function Products({ data }: { data: Product[] }) {
   const q = query('q', '')
   let shown = derived(data.filter((p) => p.name.toLowerCase().includes(q().trim().toLowerCase())))
-  const add = (p: Product) => (cart.add(p), toast({ title: t('cart.added', '{name} is in your cart', { name: p.name }), kind: 'success' }))
+  const add = (p: Product) => (
+    cart.add(p),
+    toast({ title: t('cart.added', '{name} is in your cart', { name: p.name }), kind: 'success' })
+  )
   return (
     <Head>
       <title>{t('title.products', 'Products · __APP_NAME__')}</title>
     </Head>
     <h1>{t('products.heading', 'Products')}</h1>
-    <div class="search"><SearchField label={t('products.search', 'Search products')} value={q} on:update:value={(v) => q.set(v)} /></div>
+    <div class="search">
+      <SearchField label={t('products.search', 'Search products')} value={q} on:update:value={(v) => q.set(v)} />
+    </div>
     {if (shown.length)}
       <ul class="grid">
         {for (const p of shown)}
           <li key={p.id}>
-            <Card title={p.name} description={p.blurb} href={to.product({ id: p.id })} footer={(<span class="price">{money(p.price)}</span> <Button size="sm" on:click={() => add(p)}>{t('products.add', 'Add to cart')}</Button>)} />
+            <Card
+              title={p.name}
+              description={p.blurb}
+              href={to.product({ id: p.id })}
+              footer={(
+                <span class="price">{money(p.price)}</span>
+                <Button size="sm" on:click={() => add(p)}>
+                  {t('products.add', 'Add to cart')}
+                </Button>
+              )}
+            />
           </li>
         {/for}
       </ul>
     {else}
-      <EmptyState title={t('products.none', 'Nothing matches')} action={<Button on:click={() => q.set('')}>{t('products.clear', 'Clear the search')}</Button>} />
+      <EmptyState
+        title={t('products.none', 'Nothing matches')}
+        action={<Button on:click={() => q.set('')}>{t('products.clear', 'Clear the search')}</Button>}
+      />
     {/if}
   )
 }

@@ -16,17 +16,37 @@ export interface BoundForm {
 const FORM = Symbol('qat/ui form')
 
 /** the <form>: `of` is the form() its fields bind to, `submit` runs with the values once every field is valid */
-export function Form(props: { of: BoundForm; submit?: (values: any) => unknown; label?: string; class?: string; children?: QatNode }) {
+export function Form(props: {
+  of: BoundForm
+  submit?: (values: any) => unknown
+  label?: string
+  class?: string
+  children?: QatNode
+}) {
   provide(FORM, props.of)
   return (
-    <form class={props.class ? `ui-form ${props.class}` : 'ui-form'} novalidate aria-label={props.label} on:submit={(e) => props.of.submit(props.submit)(e)}>
+    <form
+      class={props.class ? `ui-form ${props.class}` : 'ui-form'}
+      novalidate
+      aria-label={props.label}
+      on:submit={(e) => props.of.submit(props.submit)(e)}
+    >
       {props.children}
     </form>
   )
 }
 
 /** a field of the form around it (or of `of`): label, control, help or error, the required marker */
-export function Field(props: { name: string; label: QatNode; help?: QatNode; of?: BoundForm; placeholder?: string; autocomplete?: string; size?: 'sm' | 'md' | 'lg'; children?: QatNode }) {
+export function Field(props: {
+  name: string
+  label: QatNode
+  help?: QatNode
+  of?: BoundForm
+  placeholder?: string
+  autocomplete?: string
+  size?: 'sm' | 'md' | 'lg'
+  children?: QatNode
+}) {
   const f: BoundForm = props.of ?? inject<BoundForm>(FORM)
   const id = `${uid('field')}` // (a template literal: a string, not a signal)
   const required = state(false)
@@ -51,11 +71,20 @@ export function Field(props: { name: string; label: QatNode; help?: QatNode; of?
         when={props.children}
         fallback={
           <span class="ui-control">
-            <input ref={(el) => bind(el)} id={id} class="ui-input" placeholder={props.placeholder} autocomplete={props.autocomplete as AutoFill | undefined} aria-describedby={described()} />
+            <input
+              ref={(el) => bind(el)}
+              id={id}
+              class="ui-input"
+              placeholder={props.placeholder}
+              autocomplete={props.autocomplete as AutoFill | undefined}
+              aria-describedby={described()}
+            />
           </span>
         }
       >
-        <span ref={box} class="ui-control ui-field-given">{props.children}</span>
+        <span ref={box} class="ui-control ui-field-given">
+          {props.children}
+        </span>
       </If>
     </Frame>
   )

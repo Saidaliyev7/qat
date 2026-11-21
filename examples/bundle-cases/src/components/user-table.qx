@@ -10,7 +10,9 @@ export default function UserTable({ users }) {
         {for (const u of users)}
           <tr key={u.id} transition:fade>
             <td>{u.name}</td>
-            <td><button on:click={() => store.remove(u.id)}>×</button></td>
+            <td>
+              <button on:click={() => store.remove(u.id)}>×</button>
+            </td>
           </tr>
         {/for}
       </tbody>
@@ -19,5 +21,7 @@ export default function UserTable({ users }) {
 }
 
 <style>
-  .user-table { border-collapse: collapse; }
+.user-table {
+  border-collapse: collapse;
+}
 </style>

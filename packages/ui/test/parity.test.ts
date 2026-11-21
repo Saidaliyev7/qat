@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { compile } from '../../compiler/src/index'
 
 const dir = join(process.cwd(), 'packages/ui/components')
-const format = (code: string) => transformSync(code, { format: 'esm', loader: 'js' }).code
+// (without its whitespace: esbuild's printer keeps an object literal on the lines it was written on, and
+// the two surfaces are formatted each in its own width — the tokens are what is compared, D346)
+const format = (code: string) => transformSync(code, { format: 'esm', loader: 'js', minifyWhitespace: true }).code
 const errors = (r: ReturnType<typeof compile>) => r.diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`)
 const pairs = readdirSync(dir, { withFileTypes: true })
   .filter((d) => d.isDirectory() && !d.name.startsWith('_'))

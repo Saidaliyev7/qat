@@ -5,8 +5,25 @@ export default function Example() {
   let undone = state(0)
   return (
     <div class="example-row">
-      <Button i18n-ignore on:click={() => toast({ title: 'Order saved', body: 'The customer got an SMS.', kind: 'success', action: { label: 'Undo', run: () => undone++ } })}>Show a toast</Button>
-      <Button i18n-ignore on:click={() => toast({ title: 'Couldn’t refund', body: 'The provider timed out.', kind: 'error' })}>Show an error</Button>
+      <Button
+        i18n-ignore
+        on:click={() =>
+          toast({
+            title: 'Order saved',
+            body: 'The customer got an SMS.',
+            kind: 'success',
+            action: { label: 'Undo', run: () => undone++ },
+          })
+        }
+      >
+        Show a toast
+      </Button>
+      <Button
+        i18n-ignore
+        on:click={() => toast({ title: 'Couldn’t refund', body: 'The provider timed out.', kind: 'error' })}
+      >
+        Show an error
+      </Button>
     </div>
     <p i18n-ignore>Undone {undone} times</p>
     <Toaster />

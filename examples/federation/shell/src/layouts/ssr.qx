@@ -12,7 +12,9 @@ export default function Ssr() {
       <header>
         <a href="/ssr">Shop</a> <a href="/ssr/pay">Pay</a> <a href="/ssr/account">Account</a>
         <span class="who">Signed in as {user}</span>
-        <button class="switch" on:click={() => (user = user === 'Ada' ? 'Grace' : 'Ada')}>Switch user</button>
+        <button class="switch" on:click={() => (user = user === 'Ada' ? 'Grace' : 'Ada')}>
+          Switch user
+        </button>
       </header>
       <main>
         <qat-outlet />
@@ -23,8 +25,18 @@ export default function Ssr() {
 }
 
 <style>
-header { display: flex; gap: 1rem; align-items: center; }
-.shell { font-family: system-ui, sans-serif; }
-.who { margin-left: auto; }
-.switch { font: inherit; }
+header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+.shell {
+  font-family: system-ui, sans-serif;
+}
+.who {
+  margin-left: auto;
+}
+.switch {
+  font: inherit;
+}
 </style>

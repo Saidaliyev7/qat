@@ -3,5 +3,11 @@ import Card from './card.qx'
 export default function Feed({ n }: { n: number }) {
   let ids = derived(Array.from({ length: n }, (_, i) => i + 1))
   mount(() => performance.mark('qat:feed'))
-  return <section class="feed">{for (const id of ids)}<Card id={id} />{/for}</section>
+  return (
+    <section class="feed">
+      {for (const id of ids)}
+        <Card id={id} />
+      {/for}
+    </section>
+  )
 }

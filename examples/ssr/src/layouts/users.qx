@@ -4,12 +4,22 @@ export default function Users({ data }: { data: { id: number; name: string }[] }
   return (
     <div class="users">
       <nav class="people">
-        {for (const u of data)}<a key={u.id} href={`/users/${u.id}`}>{u.name}</a>{/for}
+        {for (const u of data)}
+          <a key={u.id} href={`/users/${u.id}`}>
+            {u.name}
+          </a>
+        {/for}
         <a href="/teams/7">Team 7</a>
-        <a class="broken" href="/users/broken">A broken page</a>
+        <a class="broken" href="/users/broken">
+          A broken page
+        </a>
       </nav>
-      <button class="wide" on:click={() => (wide = !wide)}>{wide ? 'narrow' : 'wide'}</button>
-      <section class="outlet" class:wide={wide}><qat-outlet /></section>
+      <button class="wide" on:click={() => (wide = !wide)}>
+        {wide ? 'narrow' : 'wide'}
+      </button>
+      <section class="outlet" class:wide={wide}>
+        <qat-outlet />
+      </section>
     </div>
   )
 }

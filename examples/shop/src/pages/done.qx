@@ -5,7 +5,9 @@ export default function Done() {
   const order = JSON.parse(sessionStorage.getItem('order') ?? 'null')
   return (
     <section class="done">
-      <Head><title>{t('title.done')}</title></Head>
+      <Head>
+        <title>{t('title.done')}</title>
+      </Head>
       <h1>{t('done.heading')}</h1>
       <p class="order">{t('done.order', { id: order?.id, email: order?.email })}</p>
     </section>

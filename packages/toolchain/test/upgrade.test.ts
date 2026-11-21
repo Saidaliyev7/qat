@@ -93,6 +93,7 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
       "src/ui/date/days.ts [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/input/input.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/input/input.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
+      "src/ui/listbox/listbox.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/select/select.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/select/select.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/toggle/toggle.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
@@ -134,7 +135,7 @@ describe('qat upgrade: the parts', () => {
     const run = qat(['upgrade', '.', '--dry', '--json'], dir)
     expect(run.status).toBe(0)
     const r = JSON.parse(run.stdout)
-    expect([validate(r), r.dry, r.changed.length]).toEqual([[], true, 21])
+    expect([validate(r), r.dry, r.changed.length]).toEqual([[], true, 22])
     expect(snapshot(dir)).toEqual(before)
     expect(qat(['upgrade', '.', '--dry'], dir).stdout.split('\n')[0]).toBe(`qatjs upgrade 0.9.0-rc.1 → ${HEAD} (dry run: nothing written): 0.9/check-json-envelope, 0.9/ui-copies, 0.9/ui-calendar-combobox-moved, 0.9/scoped-packages, 0.9/beside-values`)
   })

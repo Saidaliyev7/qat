@@ -27,22 +27,49 @@ export const weeks = (s: string, first: number) => {
 }
 
 /** the header's choices: the months of `s`'s year, the years around it (or between min and max) */
-const months = (s: string, locale: string) => Array.from({ length: 12 }, (_, m) => ({ value: String(m), label: cap(format(`${s.slice(0, 4)}-${pad(m + 1)}-01`, locale, 'mo'), locale) }))
+const months = (s: string, locale: string) =>
+  Array.from({ length: 12 }, (_, m) => ({
+    value: String(m),
+    label: cap(format(`${s.slice(0, 4)}-${pad(m + 1)}-01`, locale, 'mo'), locale),
+  }))
 const years = (s: string, min?: string, max?: string) => {
   const a = min ? +min.slice(0, 4) : +s.slice(0, 4) - 10
-  return Array.from({ length: (max ? +max.slice(0, 4) : +s.slice(0, 4) + 10) - a + 1 }, (_, i) => ({ value: String(a + i), label: String(a + i) }))
+  return Array.from({ length: (max ? +max.slice(0, 4) : +s.slice(0, 4) + 10) - a + 1 }, (_, i) => ({
+    value: String(a + i),
+    label: String(a + i),
+  }))
 }
 
 /** a month to choose a day — or, with `range`, two — from; `bind:value`, or `bind:start` and `bind:end` */
-export function Calendar(props: { value?: string; start?: string; end?: string; range?: boolean; min?: string; max?: string; locale?: string; autofocus?: boolean } & Events<{ 'update:value': string; 'update:start': string; 'update:end': string; pick: string }>) {
+export function Calendar(
+  props: {
+    value?: string
+    start?: string
+    end?: string
+    range?: boolean
+    min?: string
+    max?: string
+    locale?: string
+    autofocus?: boolean
+  } & Events<{ 'update:value': string; 'update:start': string; 'update:end': string; pick: string }>,
+) {
   const emit = emits<{ 'update:value': string; 'update:start': string; 'update:end': string; pick: string }>()
   const locale = `${lang(props.locale)}` // (template literals: strings, not signals)
   const id = `${uid('calendar')}` // (a template literal: a string, not a signal)
   const a = state(props.range ? props.start : props.value)
   const b = state(props.end)
-  watch(() => props.value, (v) => !props.range && a.set(v))
-  watch(() => props.start, (v) => a.set(v))
-  watch(() => props.end, (v) => b.set(v))
+  watch(
+    () => props.value,
+    (v) => !props.range && a.set(v),
+  )
+  watch(
+    () => props.start,
+    (v) => a.set(v),
+  )
+  watch(
+    () => props.end,
+    (v) => b.set(v),
+  )
   const hover = state('')
   const at = state(a() ?? today())
   let grid!: HTMLTableElement
@@ -57,9 +84,9 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
   const pick = (s: string) => {
     if (off(s)) return
     at.set(s)
-    if (!props.range) return a.set(s), emit('update:value', s), emit('pick', s)
+    if (!props.range) return (a.set(s), emit('update:value', s), emit('pick', s))
     // (a range: the first pick starts it, the second ends it — before the start, they swap)
-    if (!a() || b()) return a.set(s), b.set(undefined), emit('update:start', s)
+    if (!a() || b()) return (a.set(s), b.set(undefined), emit('update:start', s))
     const lo = s < a()! ? s : a()!
     b.set(s < a()! ? a() : s)
     a.set(lo)
@@ -71,34 +98,96 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
     const k = e.key
     const wd = (day(at()).getDay() - firstDay(locale) + 7) % 7
     const to =
-      k === 'ArrowLeft' ? add(at(), -1) : k === 'ArrowRight' ? add(at(), 1) : k === 'ArrowUp' ? add(at(), -7) : k === 'ArrowDown' ? add(at(), 7)
-      : k === 'PageUp' ? add(at(), 0, e.shiftKey ? -12 : -1) : k === 'PageDown' ? add(at(), 0, e.shiftKey ? 12 : 1)
-      : k === 'Home' ? add(at(), -wd) : k === 'End' ? add(at(), 6 - wd) : null
-    if (to) return e.preventDefault(), go(to)
-    if (k === 'Enter' || k === ' ') e.preventDefault(), pick(at())
+      k === 'ArrowLeft'
+        ? add(at(), -1)
+        : k === 'ArrowRight'
+          ? add(at(), 1)
+          : k === 'ArrowUp'
+            ? add(at(), -7)
+            : k === 'ArrowDown'
+              ? add(at(), 7)
+              : k === 'PageUp'
+                ? add(at(), 0, e.shiftKey ? -12 : -1)
+                : k === 'PageDown'
+                  ? add(at(), 0, e.shiftKey ? 12 : 1)
+                  : k === 'Home'
+                    ? add(at(), -wd)
+                    : k === 'End'
+                      ? add(at(), 6 - wd)
+                      : null
+    if (to) return (e.preventDefault(), go(to))
+    if (k === 'Enter' || k === ' ') (e.preventDefault(), pick(at()))
   }
   mount(() => props.autofocus && go(at()))
   return (
     <div class="ui-calendar">
       <div class="ui-cal-head">
-        <button type="button" class="ui-cal-nav" aria-label={say('prevMonth', 'Previous month')} on:click={() => at.set(add(at(), 0, -1))}>
-          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg>
+        <button
+          type="button"
+          class="ui-cal-nav"
+          aria-label={say('prevMonth', 'Previous month')}
+          on:click={() => at.set(add(at(), 0, -1))}
+        >
+          <svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 5l-5 5 5 5"></path>
+          </svg>
         </button>
         {/* (the month and the year to choose, for a pointer and touch; the grid is named by the hidden title) */}
         <span class="ui-cal-title">
-          <Select label={say('month', 'Month')} size="sm" value={String(+at().slice(5, 7) - 1)} options={months(at(), locale)} {...{ 'on:update:value': (m: string) => at.set(add(at(), 0, +m - +at().slice(5, 7) + 1)) }} />
-          <Select label={say('year', 'Year')} size="sm" value={at().slice(0, 4)} options={years(at(), props.min, props.max)} {...{ 'on:update:value': (y: string) => at.set(add(at(), 0, (+y - +at().slice(0, 4)) * 12)) }} />
-          <span id={id} class="ui-sr-only" aria-live="polite">{cap(format(at(), locale, 'm'), locale)}</span>
+          <Select
+            label={say('month', 'Month')}
+            size="sm"
+            value={String(+at().slice(5, 7) - 1)}
+            options={months(at(), locale)}
+            {...{ 'on:update:value': (m: string) => at.set(add(at(), 0, +m - +at().slice(5, 7) + 1)) }}
+          />
+          <Select
+            label={say('year', 'Year')}
+            size="sm"
+            value={at().slice(0, 4)}
+            options={years(at(), props.min, props.max)}
+            {...{ 'on:update:value': (y: string) => at.set(add(at(), 0, (+y - +at().slice(0, 4)) * 12)) }}
+          />
+          <span id={id} class="ui-sr-only" aria-live="polite">
+            {cap(format(at(), locale, 'm'), locale)}
+          </span>
         </span>
-        <button type="button" class="ui-cal-nav" aria-label={say('nextMonth', 'Next month')} on:click={() => at.set(add(at(), 0, 1))}>
-          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
+        <button
+          type="button"
+          class="ui-cal-nav"
+          aria-label={say('nextMonth', 'Next month')}
+          on:click={() => at.set(add(at(), 0, 1))}
+        >
+          <svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M8 5l5 5-5 5"></path>
+          </svg>
         </button>
       </div>
       <table ref={grid} role="grid" class="ui-cal-grid" aria-labelledby={id} on:keydown={key}>
         <thead>
           <tr>
             <For each={shown()[0]}>
-              {(s) => <th scope="col" abbr={format(s, locale, 'wl')}>{format(s, locale, 'ws')}</th>}
+              {(s) => (
+                <th scope="col" abbr={format(s, locale, 'wl')}>
+                  {format(s, locale, 'ws')}
+                </th>
+              )}
             </For>
           </tr>
         </thead>
@@ -119,7 +208,14 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
                         aria-disabled={off(s) ? 'true' : undefined}
                         class:ui-other={s.slice(0, 7) !== at().slice(0, 7)}
                         class:ui-chosen={s === a() || s === b()}
-                        class:ui-between={!!a() && ((!!b() && s > a()! && s < b()!) || (props.range && !b() && !!hover() && ((s > a()! && s <= hover()) || (s < a()! && s >= hover()))))}
+                        class:ui-between={
+                          !!a() &&
+                          ((!!b() && s > a()! && s < b()!) ||
+                            (props.range &&
+                              !b() &&
+                              !!hover() &&
+                              ((s > a()! && s <= hover()) || (s < a()! && s >= hover()))))
+                        }
                         on:click={() => pick(s)}
                         on:pointerenter={() => props.range && hover.set(s)}
                       >

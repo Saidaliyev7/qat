@@ -5,7 +5,16 @@ import { Field } from '../input/input.tsx'
 import '../input/input.css'
 import './otp.css'
 
-export default function OtpField(props: { label: string; length?: number; value?: string; help?: QatNode; error?: QatNode; disabled?: boolean } & Events<{ 'update:value': string; complete: string }>) {
+export default function OtpField(
+  props: {
+    label: string
+    length?: number
+    value?: string
+    help?: QatNode
+    error?: QatNode
+    disabled?: boolean
+  } & Events<{ 'update:value': string; complete: string }>,
+) {
   const emit = emits<{ 'update:value': string; complete: string }>()
   const n = `${props.length ?? 6}` // (a template literal: a string, not a signal)
   const digits = shallow<string[]>(Array.from({ length: +n }, (_, i) => props.value?.[i] ?? ''))
@@ -20,7 +29,10 @@ export default function OtpField(props: { label: string; length?: number; value?
   }
   // (what was typed or pasted into cell i: its digits, from i on)
   const typed = (i: number, text: string, el: HTMLInputElement) => {
-    const d = text.replace(/\D/g, '').slice(0, +n - i).split('')
+    const d = text
+      .replace(/\D/g, '')
+      .slice(0, +n - i)
+      .split('')
     el.value = digits()[i]
     if (!d.length) return
     const next = [...digits()]
@@ -29,7 +41,8 @@ export default function OtpField(props: { label: string; length?: number; value?
     focus(i + d.length)
   }
   const key = (e: KeyboardEvent, i: number) => {
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return e.preventDefault(), focus(i + (e.key === 'ArrowLeft' ? -1 : 1))
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+      return (e.preventDefault(), focus(i + (e.key === 'ArrowLeft' ? -1 : 1)))
     if (e.key !== 'Backspace') return
     e.preventDefault()
     const at = digits()[i] ? i : i - 1

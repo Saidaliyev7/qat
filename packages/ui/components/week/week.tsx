@@ -23,7 +23,18 @@ export const at = (d: string, m: number) => `${d}T${pad(Math.floor(m / 60))}:${p
 /** px per hour */
 const HOUR = 48
 
-export default function WeekView(props: { label: string; start: string; days?: number; hours?: [number, number]; events: WeekEvent[]; now?: string; locale?: string; height?: number } & Events<{ open: string; create: { start: string; end: string } }>) {
+export default function WeekView(
+  props: {
+    label: string
+    start: string
+    days?: number
+    hours?: [number, number]
+    events: WeekEvent[]
+    now?: string
+    locale?: string
+    height?: number
+  } & Events<{ open: string; create: { start: string; end: string } }>,
+) {
   const emit = emits<{ open: string; create: { start: string; end: string } }>()
   const locale = `${pageLang(props.locale)}` // (a template literal: a string, not a signal)
   const dates = derived(() => Array.from({ length: props.days ?? 7 }, (_, i) => add(props.start, i)))
@@ -48,7 +59,13 @@ export default function WeekView(props: { label: string; start: string; days?: n
     <section class="ui-week" aria-label={props.label}>
       <div class="ui-week-head" style:grid-template-columns={`48px repeat(${dates().length}, minmax(0, 1fr))`}>
         <span></span>
-        <For each={dates()}>{(d) => <span class="ui-week-day" class:ui-today={d === now().slice(0, 10)}>{format(d, locale, 'ws')} {+d.slice(8)}</span>}</For>
+        <For each={dates()}>
+          {(d) => (
+            <span class="ui-week-day" class:ui-today={d === now().slice(0, 10)}>
+              {format(d, locale, 'ws')} {+d.slice(8)}
+            </span>
+          )}
+        </For>
       </div>
       <div class="ui-week-allday" style:grid-template-columns={`48px repeat(${dates().length}, minmax(0, 1fr))`}>
         <span class="ui-week-hour">{say('allDay', 'All day')}</span>
@@ -56,21 +73,53 @@ export default function WeekView(props: { label: string; start: string; days?: n
           {(d) => (
             <ul class="ui-week-list" aria-label={say('allDayOn', '{date}, all day', { date: format(d, locale, 'f') })}>
               <For each={props.events.filter((x) => x.allDay && x.start.slice(0, 10) === d)}>
-                {(e) => <li><button type="button" class={`ui-week-event ui-tone-${e.tone ?? 'accent'}`} on:click={() => emit('open', e.id)}>{e.title}</button></li>}
+                {(e) => (
+                  <li>
+                    <button
+                      type="button"
+                      class={`ui-week-event ui-tone-${e.tone ?? 'accent'}`}
+                      on:click={() => emit('open', e.id)}
+                    >
+                      {e.title}
+                    </button>
+                  </li>
+                )}
               </For>
             </ul>
           )}
         </For>
       </div>
       <div class="ui-week-scroll" style:height={(props.height ?? 384) + 'px'}>
-        <div class="ui-week-grid" style:grid-template-columns={`48px repeat(${dates().length}, minmax(0, 1fr))`} style:height={y(to()) + 'px'}>
+        <div
+          class="ui-week-grid"
+          style:grid-template-columns={`48px repeat(${dates().length}, minmax(0, 1fr))`}
+          style:height={y(to()) + 'px'}
+        >
           <div class="ui-week-hours" aria-hidden="true">
-            <For each={Array.from({ length: (to() - from()) / 60 }, (_, i) => from() / 60 + i)}>{(h) => <span class="ui-week-hour" style:top={(h - from() / 60) * HOUR + 'px'}>{pad(h)}:00</span>}</For>
+            <For each={Array.from({ length: (to() - from()) / 60 }, (_, i) => from() / 60 + i)}>
+              {(h) => (
+                <span class="ui-week-hour" style:top={(h - from() / 60) * HOUR + 'px'}>
+                  {pad(h)}:00
+                </span>
+              )}
+            </For>
           </div>
           <For each={dates()}>
             {(d) => (
-              <div class="ui-week-col" on:drag={withModifiers((dd: { phase: string; dy: number; event: PointerEvent }, el: HTMLDivElement) => drawn(dd, d, el), ['threshold:4'])}>
-                <button type="button" class="ui-week-new" on:click={() => emit('create', { start: at(d, from() + 60), end: at(d, from() + 120) })}>{say('newEventOn', 'New event on {date}', { date: format(d, locale, 'f') })}</button>
+              <div
+                class="ui-week-col"
+                on:drag={withModifiers(
+                  (dd: { phase: string; dy: number; event: PointerEvent }, el: HTMLDivElement) => drawn(dd, d, el),
+                  ['threshold:4'],
+                )}
+              >
+                <button
+                  type="button"
+                  class="ui-week-new"
+                  on:click={() => emit('create', { start: at(d, from() + 60), end: at(d, from() + 120) })}
+                >
+                  {say('newEventOn', 'New event on {date}', { date: format(d, locale, 'f') })}
+                </button>
                 <ul class="ui-week-list" aria-label={format(d, locale, 'f')}>
                   <For each={props.events.filter((x) => !x.allDay && x.start.slice(0, 10) === d)}>
                     {(e) => (
@@ -91,7 +140,14 @@ export default function WeekView(props: { label: string; start: string; days?: n
                   </For>
                 </ul>
                 <If when={draft()?.d === d}>
-                  <span class="ui-week-draft" aria-hidden="true" style:top={y(Math.min(draft()!.a, draft()!.b)) + 'px'} style:height={Math.max(12, Math.abs(y(draft()!.b) - y(draft()!.a))) + 'px'}>{say('newEvent', 'New event')}</span>
+                  <span
+                    class="ui-week-draft"
+                    aria-hidden="true"
+                    style:top={y(Math.min(draft()!.a, draft()!.b)) + 'px'}
+                    style:height={Math.max(12, Math.abs(y(draft()!.b) - y(draft()!.a))) + 'px'}
+                  >
+                    {say('newEvent', 'New event')}
+                  </span>
                 </If>
               </div>
             )}

@@ -12,6 +12,10 @@ export default function SsrHome() {
 }
 
 <style>
-.home { padding: 1rem 0; }
-.stars { color: #555; }
+.home {
+  padding: 1rem 0;
+}
+.stars {
+  color: #555;
+}
 </style>

@@ -28,7 +28,9 @@ export default function Tooltip(props: { text: string; children: QatNode; delay?
       on:escape={(e) => open() && (e.stopPropagation(), hide())}
     >
       {props.children}
-      <span ref={tip} id={id} role="tooltip" class="ui-tooltip" popover="manual" data-open={open() ? '' : undefined}>{props.text}</span>
+      <span ref={tip} id={id} role="tooltip" class="ui-tooltip" popover="manual" data-open={open() ? '' : undefined}>
+        {props.text}
+      </span>
     </span>
   )
 }

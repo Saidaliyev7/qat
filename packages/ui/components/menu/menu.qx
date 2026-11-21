@@ -13,7 +13,15 @@ import '../button/button.css'
 import './menu.css'
 
 export type MenuEntry =
-  | { label: string; onSelect?: () => void; shortcut?: string; danger?: boolean; disabled?: boolean; checked?: boolean; items?: MenuEntry[] }
+  | {
+      label: string
+      onSelect?: () => void
+      shortcut?: string
+      danger?: boolean
+      disabled?: boolean
+      checked?: boolean
+      items?: MenuEntry[]
+    }
   | { group: string }
   | 'separator'
 type Item = Exclude<MenuEntry, 'separator' | { group: string }>
@@ -21,7 +29,14 @@ type Item = Exclude<MenuEntry, 'separator' | { group: string }>
 const isItem = (e: MenuEntry): e is Item => e !== 'separator' && !('group' in e)
 
 /** the list: one level of a menu (a submenu is another), floating next to its anchor */
-function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number; y: number }; side?: 'below' | 'right'; label?: string; close: (back: boolean) => void }) {
+function MenuList(props: {
+  items: MenuEntry[]
+  anchor: Element
+  at?: { x: number; y: number }
+  side?: 'below' | 'right'
+  label?: string
+  close: (back: boolean) => void
+}) {
   let list
   let sub = shallow<{ i: number; el: HTMLElement } | null>(null)
   const find = typeahead()
@@ -48,21 +63,38 @@ function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number
     k.stopPropagation()
     const all = rows()
     const at = all.indexOf(document.activeElement as HTMLElement)
-    const next = step(k.key, at, all.length, (i) => all[i].getAttribute('aria-disabled') === 'true') ?? find(k.key, all.map((r) => r.textContent ?? ''), at)
-    if (next !== null) return k.preventDefault(), focus(next)
+    const next =
+      step(k.key, at, all.length, (i) => all[i].getAttribute('aria-disabled') === 'true') ??
+      find(
+        k.key,
+        all.map((r) => r.textContent ?? ''),
+        at,
+      )
+    if (next !== null) return (k.preventDefault(), focus(next))
     // (read once: an items prop written as a literal is a fresh array at each read)
     const items = props.items
     const entry = items.filter(isItem)[at]
-    if (entry && (k.key === 'Enter' || k.key === ' ' || (k.key === 'ArrowRight' && entry.items))) return k.preventDefault(), pick(entry, items.indexOf(entry), all[at])
-    if (k.key === 'ArrowLeft' && props.side === 'right') k.preventDefault(), props.close(false)
+    if (entry && (k.key === 'Enter' || k.key === ' ' || (k.key === 'ArrowRight' && entry.items)))
+      return (k.preventDefault(), pick(entry, items.indexOf(entry), all[at]))
+    if (k.key === 'ArrowLeft' && props.side === 'right') (k.preventDefault(), props.close(false))
   }
   return (
-    <ul ref={list} role="menu" aria-label={props.label} class="ui-menu" on:outside={(e) => (props.at || !props.anchor.contains(e.target as Node)) && props.close(false)} on:escape|stop={() => props.close(true)} on:keydown={key}>
+    <ul
+      ref={list}
+      role="menu"
+      aria-label={props.label}
+      class="ui-menu"
+      on:outside={(e) => (props.at || !props.anchor.contains(e.target as Node)) && props.close(false)}
+      on:escape|stop={() => props.close(true)}
+      on:keydown={key}
+    >
       {for (const [i, e] of entries(props.items))}
         {if (e === 'separator')}
           <li role="separator" class="ui-menu-separator"></li>
         {else if (!isItem(e))}
-          <li role="presentation" class="ui-menu-group">{e.group}</li>
+          <li role="presentation" class="ui-menu-group">
+            {e.group}
+          </li>
         {else}
           <li
             role={e.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
@@ -81,13 +113,37 @@ function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number
           >
             {if (e.checked !== undefined)}
               <span class="ui-menu-check" aria-hidden="true">
-                {if (e.checked)}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg>{/if}
+                {if (e.checked)}
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M3 8.5l3 3 7-7"></path>
+                  </svg>
+                {/if}
               </span>
             {/if}
             <span class="ui-menu-label">{e.label}</span>
-            {if (e.shortcut)}<kbd class="ui-menu-kbd">{e.shortcut}</kbd>{/if}
+            {if (e.shortcut)}
+              <kbd class="ui-menu-kbd">{e.shortcut}</kbd>
+            {/if}
             {if (e.items)}
-              <svg class="ui-menu-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
+              <svg
+                class="ui-menu-chevron"
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M8 5l5 5-5 5"></path>
+              </svg>
               {if (sub?.i === i)}
                 <MenuList
                   items={e.items}
@@ -111,7 +167,14 @@ function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number
 }
 
 /** a menu button: the trigger reads like a secondary button with a chevron; ↓/↑ on it open the menu */
-export function Menu(props: { label: QatNode; items: MenuEntry[]; disabled?: boolean; size?: 'sm' | 'md' | 'lg'; /** the trigger's accessible name, when `label` is an icon */ ariaLabel?: string; /** no chevron (an icon trigger) */ plain?: boolean }) {
+export function Menu(props: {
+  label: QatNode
+  items: MenuEntry[]
+  disabled?: boolean
+  size?: 'sm' | 'md' | 'lg'
+  /** the trigger's accessible name, when `label` is an icon */ ariaLabel?: string
+  /** no chevron (an icon trigger) */ plain?: boolean
+}) {
   let open = state(false)
   let trigger
   const id = `${uid('menu')}` // (a template literal: a string, not a signal)
@@ -132,7 +195,19 @@ export function Menu(props: { label: QatNode; items: MenuEntry[]; disabled?: boo
         on:keydown={(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.preventDefault(), show())}
       >
         {props.label}
-        {if (!props.plain)}<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>{/if}
+        {if (!props.plain)}
+          <svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 8l5 5 5-5"></path>
+          </svg>
+        {/if}
       </button>
       {if (open)}
         <MenuList

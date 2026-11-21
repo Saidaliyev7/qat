@@ -9,6 +9,8 @@ export default function Example() {
       <Calendar locale="en" min="2026-10-05" bind:value={day} />
       <Calendar range locale="en" bind:start={from} bind:end={to} />
     </div>
-    <p i18n-ignore>Day {day ?? 'none'}; from {from ?? 'any'} to {to ?? 'any'}</p>
+    <p i18n-ignore>
+      Day {day ?? 'none'}; from {from ?? 'any'} to {to ?? 'any'}
+    </p>
   )
 }

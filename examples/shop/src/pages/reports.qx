@@ -5,7 +5,9 @@ import { Head } from '@qatjs/head'
 export default function Reports() {
   return (
     <section>
-      <Head><title>{t('title.reports')}</title></Head>
+      <Head>
+        <title>{t('title.reports')}</title>
+      </Head>
       <h1>{t('reports.heading')}</h1>
       <p>{t('reports.week', { count: 0 })}</p>
     </section>

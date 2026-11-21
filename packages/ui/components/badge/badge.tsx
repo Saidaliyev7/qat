@@ -2,6 +2,14 @@
 import type { QatNode } from '@qatjs/core'
 import './badge.css'
 
-export default function Badge(props: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; dot?: boolean; children?: QatNode }) {
-  return <span class={`ui-badge ui-tone-${props.tone ?? 'neutral'}`} class:ui-badge-dot={props.dot}>{props.children}</span>
+export default function Badge(props: {
+  tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral'
+  dot?: boolean
+  children?: QatNode
+}) {
+  return (
+    <span class={`ui-badge ui-tone-${props.tone ?? 'neutral'}`} class:ui-badge-dot={props.dot}>
+      {props.children}
+    </span>
+  )
 }

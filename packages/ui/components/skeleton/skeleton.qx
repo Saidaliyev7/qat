@@ -12,12 +12,16 @@ const WIDTHS = [60, 90, 75]
 export default function Skeleton(props: { lines?: number; avatar?: boolean; button?: boolean; label?: string }) {
   return (
     <div class="ui-skel" role="status" aria-label={props.label ?? say('loading', 'Loading')}>
-      {if (props.avatar)}<span class="ui-skel-shape ui-skel-avatar" aria-hidden="true"></span>{/if}
+      {if (props.avatar)}
+        <span class="ui-skel-shape ui-skel-avatar" aria-hidden="true"></span>
+      {/if}
       <span class="ui-skel-lines" aria-hidden="true">
         {for (const i of Array.from({ length: props.lines ?? 3 }, (_, i) => i))}
           <span class="ui-skel-shape ui-skel-line" style:width={WIDTHS[i % 3] + '%'}></span>
         {/for}
-        {if (props.button)}<span class="ui-skel-shape ui-skel-button"></span>{/if}
+        {if (props.button)}
+          <span class="ui-skel-shape ui-skel-button"></span>
+        {/if}
       </span>
     </div>
   )

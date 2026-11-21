@@ -19,18 +19,38 @@ interface FieldProps {
 }
 
 /** a searchable choice — one (`value`) or several (`multiple`, `values`, shown as chips) */
-export function Combobox(props: FieldProps & { options: SelectOption[]; value?: string; values?: string[]; multiple?: boolean; maxChips?: number; loading?: boolean; creatable?: boolean; empty?: string } & Events<{ 'update:value': string; 'update:values': string[]; create: string }>) {
+export function Combobox(
+  props: FieldProps & {
+    options: SelectOption[]
+    value?: string
+    values?: string[]
+    multiple?: boolean
+    maxChips?: number
+    loading?: boolean
+    creatable?: boolean
+    empty?: string
+  } & Events<{ 'update:value': string; 'update:values': string[]; create: string }>,
+) {
   const emit = emits<{ 'update:value': string; 'update:values': string[]; create: string }>()
   const chosen = state(props.value)
-  watch(() => props.value, (v) => chosen.set(v))
+  watch(
+    () => props.value,
+    (v) => chosen.set(v),
+  )
   const many = shallow<string[]>(props.values ?? [])
-  watch(() => props.values, (v) => many.set(v ?? []))
+  watch(
+    () => props.values,
+    (v) => many.set(v ?? []),
+  )
   const labelOf = (v: string | undefined) => props.options.find((o) => o.value === v)?.label ?? v ?? ''
   const query = state(props.multiple ? '' : labelOf(props.value))
   // (the field shows the chosen one's label. When that changes under it — the options arrived after
   // the value, the value was set from outside or taken away — the field follows, unless the user
   // has typed something else: it showed the id, and searched the options for it)
-  watch(() => labelOf(chosen()), (now, before) => !props.multiple && query() === before && query.set(now))
+  watch(
+    () => labelOf(chosen()),
+    (now, before) => !props.multiple && query() === before && query.set(now),
+  )
   const open = state(false)
   const active = state(-1)
   let input!: HTMLInputElement
@@ -38,12 +58,17 @@ export function Combobox(props: FieldProps & { options: SelectOption[]; value?: 
   const id = `${uid('combobox')}` // (a template literal: a string, not a signal)
   // (a single choice shows its label in the input: all options until the text changes)
   const typed = derived(() => (props.multiple || query() !== labelOf(chosen()) ? query().trim() : ''))
-  const shown = derived(() => (typed() ? props.options.filter((o) => o.label.toLowerCase().includes(typed().toLowerCase())) : props.options))
-  const create = derived(() => (props.creatable && typed() && !shown().some((o) => o.label.toLowerCase() === typed().toLowerCase()) ? typed() : ''))
+  const shown = derived(() =>
+    typed() ? props.options.filter((o) => o.label.toLowerCase().includes(typed().toLowerCase())) : props.options,
+  )
+  const create = derived(() =>
+    props.creatable && typed() && !shown().some((o) => o.label.toLowerCase() === typed().toLowerCase()) ? typed() : '',
+  )
   const rows = () => shown().length + (create() ? 1 : 0)
   const skip = (i: number) => !!shown()[i]?.disabled
   const pick = (i: number) => {
-    if (i === shown().length) return emit('create', create()), query.set(props.multiple ? '' : create()), open.set(false)
+    if (i === shown().length)
+      return (emit('create', create()), query.set(props.multiple ? '' : create()), open.set(false))
     const o = shown()[i]
     // (the row is gone: the options changed between the pointer and the click)
     if (!o) return
@@ -67,30 +92,54 @@ export function Combobox(props: FieldProps & { options: SelectOption[]; value?: 
     if (e.key === 'Backspace' && props.multiple && !query() && many().length) return remove(many()[many().length - 1])
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
-      if (!open()) return open.set(true), active.set(step(e.key === 'ArrowUp' ? 'End' : 'Home', 0, rows(), skip) ?? -1)
+      if (!open())
+        return (open.set(true), active.set(step(e.key === 'ArrowUp' ? 'End' : 'Home', 0, rows(), skip) ?? -1))
       const next = step(e.key, active(), rows(), skip)
       if (next !== null) active.set(next)
       return
     }
-    if (e.key === 'Enter' && open() && active() >= 0 && active() < rows() && !skip(active())) return e.preventDefault(), pick(active())
+    if (e.key === 'Enter' && open() && active() >= 0 && active() < rows() && !skip(active()))
+      return (e.preventDefault(), pick(active()))
     if (e.key === 'Tab') open.set(false)
   }
   return (
     <Field {...props} id={id}>
       {/* qat-ignore QX-A11Y-CLICK — the click only focuses the input inside, which has the keys */}
-      <span ref={control} class="ui-control ui-combobox" class:ui-multiple={props.multiple} on:click={() => input.focus()}>
+      <span
+        ref={control}
+        class="ui-control ui-combobox"
+        class:ui-multiple={props.multiple}
+        on:click={() => input.focus()}
+      >
         <If when={props.multiple}>
           <For each={many().slice(0, props.maxChips ?? 2)} key={(v) => v}>
             {(v) => (
               <span class="ui-chip">
                 {labelOf(v())}
-                <button type="button" class="ui-chip-remove" aria-label={say('removeItem', 'Remove {name}', { name: labelOf(v()) })} disabled={props.disabled} on:click={withModifiers(() => remove(v()), ['stop'])}>
-                  <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l8 8M14 6l-8 8"></path></svg>
+                <button
+                  type="button"
+                  class="ui-chip-remove"
+                  aria-label={say('removeItem', 'Remove {name}', { name: labelOf(v()) })}
+                  disabled={props.disabled}
+                  on:click={withModifiers(() => remove(v()), ['stop'])}
+                >
+                  <svg
+                    viewBox="0 0 20 20"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  >
+                    <path d="M6 6l8 8M14 6l-8 8"></path>
+                  </svg>
                 </button>
               </span>
             )}
           </For>
-          <If when={many().length > (props.maxChips ?? 2)}><span class="ui-chip-more">+{many().length - (props.maxChips ?? 2)}</span></If>
+          <If when={many().length > (props.maxChips ?? 2)}>
+            <span class="ui-chip-more">+{many().length - (props.maxChips ?? 2)}</span>
+          </If>
         </If>
         <input
           ref={input}
@@ -116,8 +165,21 @@ export function Combobox(props: FieldProps & { options: SelectOption[]; value?: 
           on:keydown={key}
           on:escape={(e) => open() && (e.stopPropagation(), open.set(false))}
         />
-        <If when={props.loading}><span class="ui-spinner" aria-hidden="true"></span></If>
-        <svg class="ui-select-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>
+        <If when={props.loading}>
+          <span class="ui-spinner" aria-hidden="true"></span>
+        </If>
+        <svg
+          class="ui-select-chevron"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 8l5 5 5-5"></path>
+        </svg>
       </span>
       <If when={open()}>
         <Listbox

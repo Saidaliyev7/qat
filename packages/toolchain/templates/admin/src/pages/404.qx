@@ -9,7 +9,9 @@ export default function NotFound() {
     </Head>
     <main id="main" class="missing">
       <h1>{t('missing.heading', 'Page not found')}</h1>
-      <p><a href="/orders">{t('missing.back', 'Back to the orders')}</a></p>
+      <p>
+        <a href="/orders">{t('missing.back', 'Back to the orders')}</a>
+      </p>
     </main>
   )
 }

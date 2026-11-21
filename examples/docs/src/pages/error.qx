@@ -9,8 +9,12 @@ export default function LoadError({ error, retry }) {
     </Head>
     <section class="not-found" lang={locale()}>
       <h1>{t('error.title')}</h1>
-      <p><code>{String(error?.message ?? error)}</code></p>
-      <button class="button" type="button" on:click={retry}>{t('error.retry')}</button>
+      <p>
+        <code>{String(error?.message ?? error)}</code>
+      </p>
+      <button class="button" type="button" on:click={retry}>
+        {t('error.retry')}
+      </button>
     </section>
   )
 }

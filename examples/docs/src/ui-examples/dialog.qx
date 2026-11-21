@@ -8,19 +8,36 @@ export default function Example() {
   let answer = state('')
   return (
     <div class="example-row">
-      <Button i18n-ignore on:click={() => (editing = true)}>Edit delivery window</Button>
-      <Button i18n-ignore variant="danger" on:click={() => (asking = true)}>Cancel order</Button>
+      <Button i18n-ignore on:click={() => (editing = true)}>
+        Edit delivery window
+      </Button>
+      <Button i18n-ignore variant="danger" on:click={() => (asking = true)}>
+        Cancel order
+      </Button>
     </div>
     <p i18n-ignore>Answer: {answer || 'none'}</p>
     <Dialog title="Edit delivery window" bind:open={editing}>
       <p i18n-ignore>The customer will get an SMS with the new window.</p>
       <TextField label="Window" value="Tomorrow, 10:00 – 12:00" />
       <div slot="actions">
-        <Button i18n-ignore on:click={() => (editing = false)}>Cancel</Button>
-        <Button i18n-ignore variant="primary" on:click={() => ((editing = false), (answer = 'saved'))}>Save window</Button>
+        <Button i18n-ignore on:click={() => (editing = false)}>
+          Cancel
+        </Button>
+        <Button i18n-ignore variant="primary" on:click={() => ((editing = false), (answer = 'saved'))}>
+          Save window
+        </Button>
       </div>
     </Dialog>
-    <Confirm i18n-ignore title="Cancel order 10482?" confirm="Cancel order" cancel="Keep order" danger bind:open={asking} on:confirm={() => (answer = 'cancelled')} on:cancel={() => (answer = 'kept')}>
+    <Confirm
+      i18n-ignore
+      title="Cancel order 10482?"
+      confirm="Cancel order"
+      cancel="Keep order"
+      danger
+      bind:open={asking}
+      on:confirm={() => (answer = 'cancelled')}
+      on:cancel={() => (answer = 'kept')}
+    >
       The customer is refunded 84.00 ₼ within three days. This cannot be undone.
     </Confirm>
   )

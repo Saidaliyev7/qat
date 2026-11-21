@@ -9,6 +9,8 @@ export default function NotFound() {
       <meta name="robots" content="noindex" />
     </Head>
     <h1>{t('missing.heading', 'Page not found')}</h1>
-    <p><a href={to.home()}>{t('missing.back', 'Back to the front page')}</a></p>
+    <p>
+      <a href={to.home()}>{t('missing.back', 'Back to the front page')}</a>
+    </p>
   )
 }

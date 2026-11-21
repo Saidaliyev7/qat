@@ -3,18 +3,20 @@ import { If, withModifiers, type Events, type QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import './button.css'
 
-export default function Button(props: {
-  variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'danger-tertiary'
-  size?: 'sm' | 'md' | 'lg'
-  type?: 'button' | 'submit' | 'reset'
-  loading?: boolean
-  disabled?: boolean
-  /** the accessible name, for an icon-only button */
-  label?: string
-  icon?: QatNode
-  iconEnd?: QatNode
-  children?: QatNode
-} & Events<{ click: MouseEvent }>) {
+export default function Button(
+  props: {
+    variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'danger-tertiary'
+    size?: 'sm' | 'md' | 'lg'
+    type?: 'button' | 'submit' | 'reset'
+    loading?: boolean
+    disabled?: boolean
+    /** the accessible name, for an icon-only button */
+    label?: string
+    icon?: QatNode
+    iconEnd?: QatNode
+    children?: QatNode
+  } & Events<{ click: MouseEvent }>,
+) {
   return (
     <button
       type={props.type ?? 'button'}

@@ -19,8 +19,17 @@ export default function Timeline(props: { items: TimelineItem[]; label?: string 
             <span class={`ui-timeline-dot ui-tone-${it.tone ?? 'neutral'}`} aria-hidden="true"></span>
             <span class="ui-timeline-text">
               <span>{it.title}</span>
-              <If when={it.datetime} fallback={<If when={it.time}><span class="ui-timeline-time">{it.time}</span></If>}>
-                <time class="ui-timeline-time" datetime={it.datetime}>{it.time}</time>
+              <If
+                when={it.datetime}
+                fallback={
+                  <If when={it.time}>
+                    <span class="ui-timeline-time">{it.time}</span>
+                  </If>
+                }
+              >
+                <time class="ui-timeline-time" datetime={it.datetime}>
+                  {it.time}
+                </time>
               </If>
             </span>
           </li>

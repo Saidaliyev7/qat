@@ -16,5 +16,7 @@ export default function Leak() {
 }
 
 <style>
-  .ticks { font-variant-numeric: tabular-nums; }
+.ticks {
+  font-variant-numeric: tabular-nums;
+}
 </style>

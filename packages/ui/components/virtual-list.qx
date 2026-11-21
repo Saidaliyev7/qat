@@ -12,7 +12,15 @@
 import type { QatNode } from '@qatjs/core'
 import { virtual } from './virtual/virtual.ts'
 
-export default function VirtualList<T>({ items, itemHeight, height = 400, overscan = 5, label, measure, children }: {
+export default function VirtualList<T>({
+  items,
+  itemHeight,
+  height = 400,
+  overscan = 5,
+  label,
+  measure,
+  children,
+}: {
   items: T[]
   itemHeight: number
   height?: number
@@ -27,10 +35,23 @@ export default function VirtualList<T>({ items, itemHeight, height = 400, oversc
   let scroller
   mount(() => v.attach(scroller))
   return (
-    <div ref={scroller} class="virtual-list" role="list" aria-label={label} tabindex="0" style={{ height: height + 'px', overflowY: 'auto', position: 'relative' }}>
+    <div
+      ref={scroller}
+      class="virtual-list"
+      role="list"
+      aria-label={label}
+      tabindex="0"
+      style={{ height: height + 'px', overflowY: 'auto', position: 'relative' }}
+    >
       <div role="none" style:height={v.total + 'px'} style:position="relative">
         {for (const [i, item] of entries(v))}
-          <div class="virtual-list-row" role="listitem" aria-setsize={items.length} aria-posinset={i + 1} style:height={measure ? undefined : itemHeight + 'px'}>
+          <div
+            class="virtual-list-row"
+            role="listitem"
+            aria-setsize={items.length}
+            aria-posinset={i + 1}
+            style:height={measure ? undefined : itemHeight + 'px'}
+          >
             {children(item, i)}
           </div>
         {/for}

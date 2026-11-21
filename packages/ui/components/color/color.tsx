@@ -13,10 +13,24 @@ export const hex = (text: string) => {
   return /^[0-9a-f]{6}$/i.test(full) ? '#' + full.toUpperCase() : null
 }
 
-export default function ColorField(props: { label: QatNode; value?: string; swatches?: string[]; help?: QatNode; error?: QatNode; disabled?: boolean; invalidText?: string; pickLabel?: string } & Events<{ 'update:value': string }>) {
+export default function ColorField(
+  props: {
+    label: QatNode
+    value?: string
+    swatches?: string[]
+    help?: QatNode
+    error?: QatNode
+    disabled?: boolean
+    invalidText?: string
+    pickLabel?: string
+  } & Events<{ 'update:value': string }>,
+) {
   const emit = emits<{ 'update:value': string }>()
   const value = state(hex(props.value ?? '') ?? '#000000')
-  watch(() => props.value, (v) => value.set(hex(v ?? '') ?? value()))
+  watch(
+    () => props.value,
+    (v) => value.set(hex(v ?? '') ?? value()),
+  )
   const text = state(value())
   const bad = state(false)
   const id = `${uid('color')}` // (a template literal: a string, not a signal)
@@ -28,10 +42,23 @@ export default function ColorField(props: { label: QatNode; value?: string; swat
     emit('update:value', v)
   }
   return (
-    <Field label={props.label} help={props.help} error={bad() ? (props.invalidText ?? say('colourFormat', 'Enter a colour as #RRGGBB')) : props.error} disabled={props.disabled} id={id}>
+    <Field
+      label={props.label}
+      help={props.help}
+      error={bad() ? (props.invalidText ?? say('colourFormat', 'Enter a colour as #RRGGBB')) : props.error}
+      disabled={props.disabled}
+      id={id}
+    >
       <span class="ui-control ui-color">
         <label class="ui-color-swatch" style:background={value()}>
-          <input type="color" class="ui-sr-only" aria-label={props.pickLabel ?? say('chooseColour', 'Choose a colour')} value={value().toLowerCase()} disabled={props.disabled} on:input={(e, el, v: string) => set(hex(v))} />
+          <input
+            type="color"
+            class="ui-sr-only"
+            aria-label={props.pickLabel ?? say('chooseColour', 'Choose a colour')}
+            value={value().toLowerCase()}
+            disabled={props.disabled}
+            on:input={(e, el, v: string) => set(hex(v))}
+          />
         </label>
         <input
           id={id}
@@ -48,7 +75,17 @@ export default function ColorField(props: { label: QatNode; value?: string; swat
       <If when={props.swatches}>
         <span class="ui-swatches" role="group" aria-label={say('presets', 'Presets')}>
           <For each={props.swatches!}>
-            {(s) => <button type="button" class="ui-swatch" style:background={s} aria-label={s} aria-pressed={hex(s) === value() ? 'true' : 'false'} disabled={props.disabled} on:click={() => set(hex(s))}></button>}
+            {(s) => (
+              <button
+                type="button"
+                class="ui-swatch"
+                style:background={s}
+                aria-label={s}
+                aria-pressed={hex(s) === value() ? 'true' : 'false'}
+                disabled={props.disabled}
+                on:click={() => set(hex(s))}
+              ></button>
+            )}
           </For>
         </span>
       </If>

@@ -1,5 +1,13 @@
 /** A counter that starts at `count` and moves by `step`. */
-export default function Counter({ count = 0, step = 1, label = 'Count' }: { count?: number; step?: number; label?: string }) {
+export default function Counter({
+  count = 0,
+  step = 1,
+  label = 'Count',
+}: {
+  count?: number
+  step?: number
+  label?: string
+}) {
   let emit = emits<{ change: [value: number] }>()
   let n = state(count)
   // a new `count` from outside (a property or the attribute) resets it
@@ -11,9 +19,13 @@ export default function Counter({ count = 0, step = 1, label = 'Count' }: { coun
   return (
     <div class="counter">
       <span class="label">{label}</span>
-      <button class="minus" on:click={() => move(-Number(step))}>−</button>
+      <button class="minus" on:click={() => move(-Number(step))}>
+        −
+      </button>
       <output class="value">{n}</output>
-      <button class="plus" on:click={() => move(Number(step))}>+</button>
+      <button class="plus" on:click={() => move(Number(step))}>
+        +
+      </button>
     </div>
   )
 }
@@ -21,6 +33,14 @@ export default function Counter({ count = 0, step = 1, label = 'Count' }: { coun
 define('qat-counter', Counter)
 
 <style>
-.counter { display: inline-flex; gap: 0.5rem; align-items: center; }
-.value { min-width: 2ch; text-align: center; font-weight: 600; }
+.counter {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.value {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 600;
+}
 </style>

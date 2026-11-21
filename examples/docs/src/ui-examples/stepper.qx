@@ -4,7 +4,15 @@ import Stepper from '../ui/stepper/stepper.qx'
 export default function Example() {
   let step = state(1)
   return (
-    <Stepper label="Checkout" steps={['Recipient', 'Delivery', 'Payment']} current={step} navigable on:step={(i) => (step = i)} />
-    <Button i18n-ignore on:click={() => (step = Math.min(2, step + 1))}>Next step</Button>
+    <Stepper
+      label="Checkout"
+      steps={['Recipient', 'Delivery', 'Payment']}
+      current={step}
+      navigable
+      on:step={(i) => (step = i)}
+    />
+    <Button i18n-ignore on:click={() => (step = Math.min(2, step + 1))}>
+      Next step
+    </Button>
   )
 }

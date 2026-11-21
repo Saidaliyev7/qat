@@ -11,7 +11,8 @@ export default function Orders() {
     { id: '10481', name: 'Rəşad Əliyev', total: 212.5 },
   ])
   let picked = state('')
-  const add = () => (orders = [...orders, { id: String(10483 + orders.length - 2), name: 'Nigar Hüseynova', total: 19.9 }])
+  const add = () =>
+    (orders = [...orders, { id: String(10483 + orders.length - 2), name: 'Nigar Hüseynova', total: 19.9 }])
   return (
     <main>
       <h1>Orders</h1>
@@ -19,13 +20,24 @@ export default function Orders() {
         <p class="count">{orders.length} orders</p>
       </OrdersTable>
       <p class="picked">Picked: {picked || 'none'}</p>
-      <button class="add" on:click={add}>Add an order</button>
+      <button class="add" on:click={add}>
+        Add an order
+      </button>
     </main>
   )
 }
 
 <style>
-  main { font-family: system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; }
-  .count, .picked { margin: 0.75rem 0; }
-  .add { margin-top: 0.5rem; }
+main {
+  font-family: system-ui, sans-serif;
+  max-width: 48rem;
+  margin: 2rem auto;
+}
+.count,
+.picked {
+  margin: 0.75rem 0;
+}
+.add {
+  margin-top: 0.5rem;
+}
 </style>

@@ -11,7 +11,9 @@ export default function Catalog({ data }: { data: { id: string; name: string }[]
       <aside>
         <h3>{t('catalog.categories')}</h3>
         <ul class="categories">
-          {for (const c of data)}<li>{c.name}</li>{/for}
+          {for (const c of data)}
+            <li>{c.name}</li>
+          {/for}
         </ul>
       </aside>
       <section class="content">
@@ -22,6 +24,13 @@ export default function Catalog({ data }: { data: { id: string; name: string }[]
 }
 
 <style>
-.catalog { display: grid; grid-template-columns: 10rem 1fr; gap: var(--gap); }
-.categories { list-style: none; padding: 0; }
+.catalog {
+  display: grid;
+  grid-template-columns: 10rem 1fr;
+  gap: var(--gap);
+}
+.categories {
+  list-style: none;
+  padding: 0;
+}
 </style>

@@ -5,10 +5,22 @@ import '../_core/core.css'
 import '../button/button.css'
 import './popover.css'
 
-export default function Popover(props: { label: string; trigger?: QatNode; title?: QatNode; open?: boolean; size?: 'sm' | 'md'; children?: QatNode } & Events<{ 'update:open': boolean }>) {
+export default function Popover(
+  props: {
+    label: string
+    trigger?: QatNode
+    title?: QatNode
+    open?: boolean
+    size?: 'sm' | 'md'
+    children?: QatNode
+  } & Events<{ 'update:open': boolean }>,
+) {
   const emit = emits<{ 'update:open': boolean }>()
   const open = state(!!props.open)
-  watch(() => props.open, (v) => open.set(!!v))
+  watch(
+    () => props.open,
+    (v) => open.set(!!v),
+  )
   let button!: HTMLButtonElement
   let panel!: HTMLDivElement
   const id = `${uid('popover')}` // (a template literal: a string, not a signal)
@@ -21,11 +33,18 @@ export default function Popover(props: { label: string; trigger?: QatNode; title
   // (open: float it by the trigger and move the focus in; closing runs float's cleanup, which hides it)
   effect(() => {
     panel.hidden = !open()
-    if (open()) float(panel, button, { gap: 8 }), ((panel.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])') as HTMLElement | null) ?? panel).focus()
+    if (open())
+      (float(panel, button, { gap: 8 }),
+        (
+          (panel.querySelector(
+            'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+          ) as HTMLElement | null) ?? panel
+        ).focus())
   })
   // (a press outside closes it: listened for in mount — the panel is rendered closed, on a server too)
   mount(() => {
-    const away = (e: PointerEvent) => open() && !panel.contains(e.target as Node) && !button.contains(e.target as Node) && set(false)
+    const away = (e: PointerEvent) =>
+      open() && !panel.contains(e.target as Node) && !button.contains(e.target as Node) && set(false)
     document.addEventListener('pointerdown', away, true)
     return () => document.removeEventListener('pointerdown', away, true)
   })
@@ -52,9 +71,15 @@ export default function Popover(props: { label: string; trigger?: QatNode; title
         class="ui-popover"
         hidden
         on:escape={withModifiers(() => set(false, true), ['stop'])}
-        on:focusout={(e) => e.relatedTarget && !panel.contains(e.relatedTarget as Node) && e.relatedTarget !== button && set(false)}
+        on:focusout={(e) =>
+          e.relatedTarget && !panel.contains(e.relatedTarget as Node) && e.relatedTarget !== button && set(false)
+        }
       >
-        <If when={props.title}><p id={id + '-t'} class="ui-popover-title">{props.title}</p></If>
+        <If when={props.title}>
+          <p id={id + '-t'} class="ui-popover-title">
+            {props.title}
+          </p>
+        </If>
         {props.children}
       </div>
     </span>

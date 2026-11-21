@@ -29,10 +29,16 @@ export default function DocLayout({ data }: { data: Heading[] }) {
         <qat-outlet />
         <nav class="pager" aria-label={t('pager')} lang={locale()}>
           {if (prev)}
-            <a href={hrefOf(prev.slug)} rel="prev"><span>{t('prev')}</span><strong>{pageName(prev.slug, prev.title)}</strong></a>
+            <a href={hrefOf(prev.slug)} rel="prev">
+              <span>{t('prev')}</span>
+              <strong>{pageName(prev.slug, prev.title)}</strong>
+            </a>
           {/if}
           {if (next)}
-            <a class="next" href={hrefOf(next.slug)} rel="next"><span>{t('next')}</span><strong>{pageName(next.slug, next.title)}</strong></a>
+            <a class="next" href={hrefOf(next.slug)} rel="next">
+              <span>{t('next')}</span>
+              <strong>{pageName(next.slug, next.title)}</strong>
+            </a>
           {/if}
         </nav>
       </div>
@@ -41,12 +47,18 @@ export default function DocLayout({ data }: { data: Heading[] }) {
           <h2 id="toc-title">{t('toc')}</h2>
           <ul>
             {for (const h of data)}
-              <li class:sub={h.level === 3}><a href={`#${h.id}`}>{h.text}</a></li>
+              <li class:sub={h.level === 3}>
+                <a href={`#${h.id}`}>{h.text}</a>
+              </li>
             {/for}
           </ul>
           <p class="toc-links">
-            <a href={`${REPO}/edit/main/docs/${current.slug}.md`} rel="noopener">{t('editPage')}</a>
-            <a href={`${REPO}/issues/new?title=${encodeURIComponent('docs: ' + current.slug)}`} rel="noopener">{t('reportProblem')}</a>
+            <a href={`${REPO}/edit/main/docs/${current.slug}.md`} rel="noopener">
+              {t('editPage')}
+            </a>
+            <a href={`${REPO}/issues/new?title=${encodeURIComponent('docs: ' + current.slug)}`} rel="noopener">
+              {t('reportProblem')}
+            </a>
           </p>
         </aside>
       {/if}

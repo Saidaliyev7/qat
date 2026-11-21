@@ -27,7 +27,8 @@ export interface Column<T> {
 }
 export type Sort = { key: string; dir: 'asc' | 'desc' } | null
 
-const compare = (a: unknown, b: unknown) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a ?? '').localeCompare(String(b ?? '')))
+const compare = (a: unknown, b: unknown) =>
+  typeof a === 'number' && typeof b === 'number' ? a - b : String(a ?? '').localeCompare(String(b ?? ''))
 
 export default function Table<T extends Record<string, any>>(props: {
   label: string
@@ -54,7 +55,9 @@ export default function Table<T extends Record<string, any>>(props: {
   let order = shallow<Sort>(props.sort ?? null)
   watch(props.sort, (v) => (order = v ?? null))
   let shown = derived(
-    !order || props.manualSort ? props.rows : [...props.rows].sort((a, b) => compare(a[order!.key], b[order!.key]) * (order!.dir === 'asc' ? 1 : -1)),
+    !order || props.manualSort
+      ? props.rows
+      : [...props.rows].sort((a, b) => compare(a[order!.key], b[order!.key]) * (order!.dir === 'asc' ? 1 : -1)),
   )
   let all = derived(shown.length > 0 && shown.every((r) => picked.includes(props.rowKey(r))))
   let some = derived(!all && shown.some((r) => picked.includes(props.rowKey(r))))
@@ -74,59 +77,128 @@ export default function Table<T extends Record<string, any>>(props: {
     emit('update:sort', order)
   }
   return (
-    <div ref={scroller} class={`ui-table-wrap ui-density-${props.density ?? 'comfortable'}`} class:ui-table-virtual={!!props.height} style:height={props.height ? props.height + 'px' : undefined}>
-      <table class="ui-table" aria-busy={props.loading ? 'true' : undefined} aria-rowcount={props.height ? shown.length + 1 : undefined}>
+    <div
+      ref={scroller}
+      class={`ui-table-wrap ui-density-${props.density ?? 'comfortable'}`}
+      class:ui-table-virtual={!!props.height}
+      style:height={props.height ? props.height + 'px' : undefined}
+    >
+      <table
+        class="ui-table"
+        aria-busy={props.loading ? 'true' : undefined}
+        aria-rowcount={props.height ? shown.length + 1 : undefined}
+      >
         <caption class="ui-sr-only">{props.label}</caption>
         <thead>
           <tr>
             {if (props.selectable)}
               <th scope="col" class="ui-col-check">
-                <input ref={head} type="checkbox" class="ui-table-check" aria-label={say('selectAll', 'Select all rows')} checked={all} on:change={(e, el, v) => pick(v ? shown.map(props.rowKey) : [])} />
+                <input
+                  ref={head}
+                  type="checkbox"
+                  class="ui-table-check"
+                  aria-label={say('selectAll', 'Select all rows')}
+                  checked={all}
+                  on:change={(e, el, v) => pick(v ? shown.map(props.rowKey) : [])}
+                />
               </th>
             {/if}
             {for (const c of props.columns)}
-              <th scope="col" class:ui-num={c.align === 'end'} style={{ width: c.width }} aria-sort={c.sortable ? (order?.key === c.key ? (order.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}>
+              <th
+                scope="col"
+                class:ui-num={c.align === 'end'}
+                style={{ width: c.width }}
+                aria-sort={
+                  c.sortable
+                    ? order?.key === c.key
+                      ? order.dir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                    : undefined
+                }
+              >
                 {if (c.sortable)}
                   <button type="button" class="ui-sort" on:click={() => sortBy(c.key)}>
                     {c.label}
-                    <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class:ui-sort-desc={order?.key === c.key && order.dir === 'desc'} class:ui-sort-off={order?.key !== c.key}><path d="M6 12l4-4 4 4"></path></svg>
+                    <svg
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class:ui-sort-desc={order?.key === c.key && order.dir === 'desc'}
+                      class:ui-sort-off={order?.key !== c.key}
+                    >
+                      <path d="M6 12l4-4 4 4"></path>
+                    </svg>
                   </button>
                 {else}
                   {c.label}
                 {/if}
               </th>
             {/for}
-            {if (props.actions)}<th scope="col" class="ui-col-actions"><span class="ui-sr-only">{props.actionsLabel ?? say('actions', 'Actions')}</span></th>{/if}
+            {if (props.actions)}
+              <th scope="col" class="ui-col-actions">
+                <span class="ui-sr-only">{props.actionsLabel ?? say('actions', 'Actions')}</span>
+              </th>
+            {/if}
           </tr>
         </thead>
         <tbody style:height={props.height && shown.length ? v.total + 'px' : undefined}>
           {if (props.loading)}
             {for (const n of [0, 1, 2])}
               <tr key={n} class="ui-skeleton-row">
-                <td colspan={span()}><span class="ui-skeleton"></span></td>
+                <td colspan={span()}>
+                  <span class="ui-skeleton"></span>
+                </td>
               </tr>
             {/for}
           {else if (props.error)}
-            <tr><td colspan={span()} class="ui-table-state">{props.error}</td></tr>
+            <tr>
+              <td colspan={span()} class="ui-table-state">
+                {props.error}
+              </td>
+            </tr>
           {else if (!shown.length)}
-            <tr><td colspan={span()} class="ui-table-state">{props.empty ?? say('nothingYet', 'Nothing here yet')}</td></tr>
+            <tr>
+              <td colspan={span()} class="ui-table-state">
+                {props.empty ?? say('nothingYet', 'Nothing here yet')}
+              </td>
+            </tr>
           {else if (props.height)}
             {for (const [i, row] of entries(v))}
               {/* qat-ignore QX-A11Y-CLICK — a row click is the mouse's shortcut; the keys use the row's checkbox */}
               <tr
                 aria-rowindex={i + 2}
                 data-selected={picked.includes(props.rowKey(row)) ? '' : undefined}
-                on:click={(e) => props.selectable && !(e.target as Element).closest('a, button, input, select, textarea') && toggle(props.rowKey(row))}
+                on:click={(e) =>
+                  props.selectable &&
+                  !(e.target as Element).closest('a, button, input, select, textarea') &&
+                  toggle(props.rowKey(row))
+                }
               >
                 {if (props.selectable)}
                   <td class="ui-col-check">
-                    <input type="checkbox" class="ui-table-check" aria-label={`Select ${String(row[props.columns[0]?.key] ?? props.rowKey(row))}`} checked={picked.includes(props.rowKey(row))} on:change={() => toggle(props.rowKey(row))} />
+                    <input
+                      type="checkbox"
+                      class="ui-table-check"
+                      aria-label={`Select ${String(row[props.columns[0]?.key] ?? props.rowKey(row))}`}
+                      checked={picked.includes(props.rowKey(row))}
+                      on:change={() => toggle(props.rowKey(row))}
+                    />
                   </td>
                 {/if}
                 {for (const c of props.columns)}
-                  <td class:ui-num={c.align === 'end'} class:ui-mono={c.mono} data-label={c.label}>{c.cell ? c.cell(row) : String(row[c.key] ?? '')}</td>
+                  <td class:ui-num={c.align === 'end'} class:ui-mono={c.mono} data-label={c.label}>
+                    {c.cell ? c.cell(row) : String(row[c.key] ?? '')}
+                  </td>
                 {/for}
-                {if (props.actions)}<td class="ui-row-actions">{props.actions(row)}</td>{/if}
+                {if (props.actions)}
+                  <td class="ui-row-actions">{props.actions(row)}</td>
+                {/if}
               </tr>
             {/for}
           {else}
@@ -135,23 +207,41 @@ export default function Table<T extends Record<string, any>>(props: {
               <tr
                 key={props.rowKey(row)}
                 data-selected={picked.includes(props.rowKey(row)) ? '' : undefined}
-                on:click={(e) => props.selectable && !(e.target as Element).closest('a, button, input, select, textarea') && toggle(props.rowKey(row))}
+                on:click={(e) =>
+                  props.selectable &&
+                  !(e.target as Element).closest('a, button, input, select, textarea') &&
+                  toggle(props.rowKey(row))
+                }
               >
                 {if (props.selectable)}
                   <td class="ui-col-check">
-                    <input type="checkbox" class="ui-table-check" aria-label={`Select ${String(row[props.columns[0]?.key] ?? props.rowKey(row))}`} checked={picked.includes(props.rowKey(row))} on:change={() => toggle(props.rowKey(row))} />
+                    <input
+                      type="checkbox"
+                      class="ui-table-check"
+                      aria-label={`Select ${String(row[props.columns[0]?.key] ?? props.rowKey(row))}`}
+                      checked={picked.includes(props.rowKey(row))}
+                      on:change={() => toggle(props.rowKey(row))}
+                    />
                   </td>
                 {/if}
                 {for (const c of props.columns)}
-                  <td class:ui-num={c.align === 'end'} class:ui-mono={c.mono} data-label={c.label}>{c.cell ? c.cell(row) : String(row[c.key] ?? '')}</td>
+                  <td class:ui-num={c.align === 'end'} class:ui-mono={c.mono} data-label={c.label}>
+                    {c.cell ? c.cell(row) : String(row[c.key] ?? '')}
+                  </td>
                 {/for}
-                {if (props.actions)}<td class="ui-row-actions">{props.actions(row)}</td>{/if}
+                {if (props.actions)}
+                  <td class="ui-row-actions">{props.actions(row)}</td>
+                {/if}
               </tr>
             {/for}
           {/if}
         </tbody>
       </table>
-      {if (props.selectable && picked.length)}<p class="ui-table-foot" role="status">{say('selected', '{n} selected', { n: picked.length })}</p>{/if}
+      {if (props.selectable && picked.length)}
+        <p class="ui-table-foot" role="status">
+          {say('selected', '{n} selected', { n: picked.length })}
+        </p>
+      {/if}
     </div>
   )
 }

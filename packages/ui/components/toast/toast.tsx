@@ -66,11 +66,32 @@ function One(props: { t: Item }) {
             when={props.t.kind === 'success'}
             fallback={
               <If when={props.t.kind === 'error'}>
-                <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"></circle><path d="M7.5 7.5l5 5M12.5 7.5l-5 5"></path></svg>
+                <svg
+                  viewBox="0 0 20 20"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                >
+                  <circle cx="10" cy="10" r="7"></circle>
+                  <path d="M7.5 7.5l5 5M12.5 7.5l-5 5"></path>
+                </svg>
               </If>
             }
           >
-            <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"></circle><path d="M6.5 10.5l2.5 2.5 4.5-5"></path></svg>
+            <svg
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="10" cy="10" r="7"></circle>
+              <path d="M6.5 10.5l2.5 2.5 4.5-5"></path>
+            </svg>
           </If>
         }
       >
@@ -78,15 +99,30 @@ function One(props: { t: Item }) {
       </If>
       <span class="ui-toast-text">
         <span class="ui-toast-title">{props.t.title}</span>
-        <If when={props.t.body}><span class="ui-toast-body">{props.t.body}</span></If>
+        <If when={props.t.body}>
+          <span class="ui-toast-body">{props.t.body}</span>
+        </If>
       </span>
       <If when={props.t.action}>
-        <button type="button" class="ui-toast-action" on:click={() => (props.t.action?.run(), go())}>{props.t.action?.label}</button>
+        <button type="button" class="ui-toast-action" on:click={() => (props.t.action?.run(), go())}>
+          {props.t.action?.label}
+        </button>
       </If>
       <button type="button" class="ui-toast-dismiss" aria-label={say('dismiss', 'Dismiss')} on:click={go}>
-        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg>
+        <svg
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        >
+          <path d="M5 5l10 10M15 5L5 15"></path>
+        </svg>
       </button>
-      <If when={props.t.kind !== 'pending'}><span class="ui-toast-progress" aria-hidden="true"></span></If>
+      <If when={props.t.kind !== 'pending'}>
+        <span class="ui-toast-progress" aria-hidden="true"></span>
+      </If>
     </div>
   )
 }

@@ -4,7 +4,16 @@ export default function Example() {
   let region = state<string | undefined>(undefined)
   return (
     <div class="example-grid">
-      <Select label="Region" placeholder="Choose a region" options={[{ value: 'bak', label: 'Baku' }, { value: 'gan', label: 'Ganja' }, { value: 'sum', label: 'Sumgait' }]} bind:value={region} />
+      <Select
+        label="Region"
+        placeholder="Choose a region"
+        options={[
+          { value: 'bak', label: 'Baku' },
+          { value: 'gan', label: 'Ganja' },
+          { value: 'sum', label: 'Sumgait' },
+        ]}
+        bind:value={region}
+      />
     </div>
     <p i18n-ignore>Region: {region ?? 'none'}</p>
   )

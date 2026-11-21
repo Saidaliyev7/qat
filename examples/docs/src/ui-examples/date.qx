@@ -11,6 +11,9 @@ export default function Example() {
       <DateRangePicker label="Placed" locale="en" bind:start={from} bind:end={to} />
       <TimePicker label="Window starts" step={15} bind:value={time} />
     </div>
-    <p i18n-ignore>Day {day ?? 'none'} at {time ?? 'no time'}; placed {from ?? 'any'} to {to ?? 'any'}; delivered <RelativeTime date="2026-10-23T11:12" locale="en" now={Date.parse('2026-10-23T14:12')} /></p>
+    <p i18n-ignore>
+      Day {day ?? 'none'} at {time ?? 'no time'}; placed {from ?? 'any'} to {to ?? 'any'}; delivered{' '}
+      <RelativeTime date="2026-10-23T11:12" locale="en" now={Date.parse('2026-10-23T14:12')} />
+    </p>
   )
 }

@@ -13,18 +13,37 @@ export default function Shell() {
   mount(() => (role = sessionStorage.getItem('role') ?? 'viewer'))
   // (each item made once, its label a getter: a message file arriving — one per chunk, after the
   // page resumes — changes the label's text in place, never the rows; the list changes with the role)
-  const item = (label: () => string, href: QatHref): NavItem => ({ get label() { return label() }, href })
+  const item = (label: () => string, href: QatHref): NavItem => ({
+    get label() {
+      return label()
+    },
+    href,
+  })
   const nav = {
     dashboard: item(() => t('nav.dashboard', 'Dashboard'), '/'),
     orders: item(() => t('nav.orders', 'Orders'), '/orders'),
     log: item(() => t('nav.log', 'Log'), '/log'),
     // (the vault: its own app, on its own origin — Phase 14 C)
-    notes: item(() => t('nav.notes', 'Notes'), (import.meta.env.PUBLIC_NOTES_URL ?? 'http://localhost:4320/') as QatHref),
+    notes: item(
+      () => t('nav.notes', 'Notes'),
+      (import.meta.env.PUBLIC_NOTES_URL ?? 'http://localhost:4320/') as QatHref,
+    ),
     vue: item(() => t('nav.vue', 'Vue widgets'), '/widgets'),
     pay: item(() => t('nav.pay', 'Payments'), '/pay'),
   }
   // (what the role reaches)
-  let groups = derived([{ items: [nav.dashboard, ...(can('orders.read') ? [nav.orders] : []), ...(can('log.read') ? [nav.log] : []), nav.notes, nav.vue, nav.pay] }])
+  let groups = derived([
+    {
+      items: [
+        nav.dashboard,
+        ...(can('orders.read') ? [nav.orders] : []),
+        ...(can('log.read') ? [nav.log] : []),
+        nav.notes,
+        nav.vue,
+        nav.pay,
+      ],
+    },
+  ])
   const pick = (r: string) => {
     sessionStorage.setItem('role', r)
     role = r
@@ -32,21 +51,55 @@ export default function Shell() {
   return (
     <div class="app">
       <TopBar brand="Kassa Everything">
-        <label class="pick">{t('role.label', 'Role')} <select name="role" value={role} on:change={(e) => pick(e.currentTarget.value)} i18n-ignore><option value="viewer">viewer</option><option value="clerk">clerk</option><option value="admin">admin</option></select></label>
-        <label class="pick">{t('lang.label', 'Language')} <select name="lang" value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore><option value="en">English</option><option value="az">Azərbaycanca</option></select></label>
+        <label class="pick">
+          {t('role.label', 'Role')}{' '}
+          <select name="role" value={role} on:change={(e) => pick(e.currentTarget.value)} i18n-ignore>
+            <option value="viewer">viewer</option>
+            <option value="clerk">clerk</option>
+            <option value="admin">admin</option>
+          </select>
+        </label>
+        <label class="pick">
+          {t('lang.label', 'Language')}{' '}
+          <select name="lang" value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore>
+            <option value="en">English</option>
+            <option value="az">Azərbaycanca</option>
+          </select>
+        </label>
       </TopBar>
       <div class="body">
-        <div class="side"><Sidebar label="Main" groups={groups} /></div>
-        <main class="page"><qat-outlet /></main>
+        <div class="side">
+          <Sidebar label="Main" groups={groups} />
+        </div>
+        <main class="page">
+          <qat-outlet />
+        </main>
       </div>
     </div>
   )
 }
 
 <style>
-.app { min-height: 100vh; }
-.body { display: grid; grid-template-columns: 240px 1fr; }
-.page { padding: 24px 32px; }
-.pick { margin-left: 16px; font-size: 14px; }
-@media (max-width: 720px) { .body { grid-template-columns: 1fr; } .side { display: none; } }
+.app {
+  min-height: 100vh;
+}
+.body {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+}
+.page {
+  padding: 24px 32px;
+}
+.pick {
+  margin-left: 16px;
+  font-size: 14px;
+}
+@media (max-width: 720px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    display: none;
+  }
+}
 </style>

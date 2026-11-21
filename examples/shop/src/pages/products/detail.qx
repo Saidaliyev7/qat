@@ -17,7 +17,13 @@ export default function Detail({ data }: { data: { product: Product; category?: 
   let reviews = load(() => api.reviews(p.id), { key: ['reviews', p.id] })
   // (12 B2: the stock count, live — the server pushes it when the warehouse's count changes; a build
   // served without the shop's server/live.js shows none)
-  let stock = load(({ signal }) => fetch('/__qat/live?k=' + encodeURIComponent(JSON.stringify(['stock', p.id])), { signal }).then((r) => (r.ok ? r.json() : null)), { live: true, key: ['stock', p.id] })
+  let stock = load(
+    ({ signal }) =>
+      fetch('/__qat/live?k=' + encodeURIComponent(JSON.stringify(['stock', p.id])), { signal }).then((r) =>
+        r.ok ? r.json() : null,
+      ),
+    { live: true, key: ['stock', p.id] },
+  )
   const post = () => {
     const said = text
     text = ''
@@ -32,23 +38,41 @@ export default function Detail({ data }: { data: { product: Product; category?: 
       <h1>{p.name}</h1>
       <p class="category">{data.category?.name}</p>
       <p class="price">${p.price}</p>
-      {if (typeof stock.data === 'number')}<p class="stock">{t('product.stock', { count: stock.data })}</p>{/if}
-      <label>{t('product.quantity')} <input class="qty" type="number" min="1" bind:value={qty} /></label>
-      <button class="add" on:click={() => cart.add(p, qty)}>{t('product.add')}</button>
-      {if (can('products.edit'))}<button class="btn" type="button" data-action="edit">{t('product.edit')}</button>{/if}
+      {if (typeof stock.data === 'number')}
+        <p class="stock">{t('product.stock', { count: stock.data })}</p>
+      {/if}
+      <label>
+        {t('product.quantity')} <input class="qty" type="number" min="1" bind:value={qty} />
+      </label>
+      <button class="add" on:click={() => cart.add(p, qty)}>
+        {t('product.add')}
+      </button>
+      {if (can('products.edit'))}
+        <button class="btn" type="button" data-action="edit">
+          {t('product.edit')}
+        </button>
+      {/if}
       <Tabs bind:value={tab} label="Product">
         <Tabs.List>
           <Tabs.Tab id="about">{t('product.about')}</Tabs.Tab>
           <Tabs.Tab id="reviews">{t('product.reviews')}</Tabs.Tab>
         </Tabs.List>
-        <Tabs.Panel id="about"><p class="blurb">{p.blurb}</p></Tabs.Panel>
+        <Tabs.Panel id="about">
+          <p class="blurb">{p.blurb}</p>
+        </Tabs.Panel>
         <Tabs.Panel id="reviews">
           {if (reviews.loading)}
             <p>{t('product.loadingReviews')}</p>
           {else}
-            <ul class="reviews">{for (const r of reviews.data ?? [])}<li>{r.text}</li>{/for}</ul>
+            <ul class="reviews">
+              {for (const r of reviews.data ?? [])}
+                <li>{r.text}</li>
+              {/for}
+            </ul>
           {/if}
-          {if (reviews.error)}<p class="error">{t('product.reviewFailed')}</p>{/if}
+          {if (reviews.error)}
+            <p class="error">{t('product.reviewFailed')}</p>
+          {/if}
           <form class="review" on:submit|prevent={post}>
             <input class="review-text" bind:value={text} placeholder="Write a review" aria-label="Your review" />
             <button>{t('product.post')}</button>
@@ -61,7 +85,14 @@ export default function Detail({ data }: { data: { product: Product; category?: 
 }
 
 <style>
-.detail h1 { margin-bottom: 0; }
-.stock { color: #1a6b33; font-size: 0.9em; }
-.category { color: var(--muted); }
+.detail h1 {
+  margin-bottom: 0;
+}
+.stock {
+  color: #1a6b33;
+  font-size: 0.9em;
+}
+.category {
+  color: var(--muted);
+}
 </style>

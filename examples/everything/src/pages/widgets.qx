@@ -21,6 +21,11 @@ export default function Widgets() {
 }
 
 <style>
-.widgets h1 { margin-top: 0; }
-.vue-stars, .ng-picked { color: var(--text-2); }
+.widgets h1 {
+  margin-top: 0;
+}
+.vue-stars,
+.ng-picked {
+  color: var(--text-2);
+}
 </style>

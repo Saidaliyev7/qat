@@ -10,15 +10,27 @@ export default function Wishlist() {
   const { wishlist } = useStores()
   let saved = load(({ signal }) => api.byIds(wishlist.ids, signal))
   return (
-    <Head><title>{`Wishlist (${wishlist.ids.length}) · Market`}</title></Head>
+    <Head>
+      <title>{`Wishlist (${wishlist.ids.length}) · Market`}</title>
+    </Head>
     <main class="wrap">
       <h1>Your wishlist</h1>
       {if (wishlist.ids.length === 0)}
-        <EmptyState title="Nothing saved yet" action={<a href="/catalog">Browse the catalog</a>}>Press the heart on a product to keep it here.</EmptyState>
+        <EmptyState title="Nothing saved yet" action={<a href="/catalog">Browse the catalog</a>}>
+          Press the heart on a product to keep it here.
+        </EmptyState>
       {else if (saved.loading && !saved.data)}
-        <div class="grid">{for (const i of [1, 2, 3, 4])}<Skeleton key={i} lines={3} />{/for}</div>
+        <div class="grid">
+          {for (const i of [1, 2, 3, 4])}
+            <Skeleton key={i} lines={3} />
+          {/for}
+        </div>
       {else}
-        <div class="grid" id="saved">{for (const p of saved.data ?? [])}<ProductCard key={p.id} product={p} />{/for}</div>
+        <div class="grid" id="saved">
+          {for (const p of saved.data ?? [])}
+            <ProductCard key={p.id} product={p} />
+          {/for}
+        </div>
       {/if}
     </main>
   )

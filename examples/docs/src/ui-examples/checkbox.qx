@@ -10,8 +10,18 @@ export default function Example() {
         <Checkbox label="Some rows" indeterminate />
         <Checkbox label="Compact rows" description="36 px instead of 44" />
       </div>
-      <RadioGroup label="Delivery" bind:value={delivery} options={[{ value: 'std', label: 'Standard, 2–3 days' }, { value: 'exp', label: 'Express, tomorrow' }, { value: 'pick', label: 'Pickup, unavailable', disabled: true }]} />
+      <RadioGroup
+        label="Delivery"
+        bind:value={delivery}
+        options={[
+          { value: 'std', label: 'Standard, 2–3 days' },
+          { value: 'exp', label: 'Express, tomorrow' },
+          { value: 'pick', label: 'Pickup, unavailable', disabled: true },
+        ]}
+      />
     </div>
-    <p i18n-ignore>Archived {archived ? 'shown' : 'hidden'}, delivery {delivery}</p>
+    <p i18n-ignore>
+      Archived {archived ? 'shown' : 'hidden'}, delivery {delivery}
+    </p>
   )
 }

@@ -33,14 +33,33 @@ export default function Checkout() {
   let placing = state(false)
   const known = session.address()
   let address = form({
-    name: { required: true, minLength: 2, value: known?.name ?? session.user()?.name ?? '', message: 'Enter the name of who receives it' },
-    phone: { type: 'tel', required: true, pattern: '[+0-9 \\(\\)\\-]{7,}', value: known?.phone ?? '', message: { valueMissing: 'Enter a phone number', patternMismatch: 'Digits, spaces and + only, seven or more' } },
+    name: {
+      required: true,
+      minLength: 2,
+      value: known?.name ?? session.user()?.name ?? '',
+      message: 'Enter the name of who receives it',
+    },
+    phone: {
+      type: 'tel',
+      required: true,
+      pattern: '[+0-9 \\(\\)\\-]{7,}',
+      value: known?.phone ?? '',
+      message: { valueMissing: 'Enter a phone number', patternMismatch: 'Digits, spaces and + only, seven or more' },
+    },
     line: { required: true, value: known?.line ?? '', message: 'Enter the street and the building' },
     city: { required: true, value: known?.city ?? 'Baku', message: 'Enter the city' },
   })
   let card = form({
-    number: { required: true, pattern: '[0-9 ]{16,19}', message: { valueMissing: 'Enter the card number', patternMismatch: 'Sixteen digits' } },
-    expires: { required: true, pattern: '(0[1-9]|1[0-2])/[0-9]{2}', message: { valueMissing: 'Enter the expiry', patternMismatch: 'As MM/YY' } },
+    number: {
+      required: true,
+      pattern: '[0-9 ]{16,19}',
+      message: { valueMissing: 'Enter the card number', patternMismatch: 'Sixteen digits' },
+    },
+    expires: {
+      required: true,
+      pattern: '(0[1-9]|1[0-2])/[0-9]{2}',
+      message: { valueMissing: 'Enter the expiry', patternMismatch: 'As MM/YY' },
+    },
     note: { maxLength: 120 },
   })
   let delivery = derived(deliveryOf(method, cart.subtotal, cart.coupon))
@@ -57,7 +76,10 @@ export default function Checkout() {
         discount: cart.discount,
         delivery,
         total,
-        address: method === 'pickup' ? { name: a.name, phone: a.phone, line: 'Nizami 12 (pickup)', city: 'Baku' } : { name: a.name, phone: a.phone, line: a.line, city: a.city },
+        address:
+          method === 'pickup'
+            ? { name: a.name, phone: a.phone, line: 'Nizami 12 (pickup)', city: 'Baku' }
+            : { name: a.name, phone: a.phone, line: a.line, city: a.city },
         method,
       })
       session.placed(order)
@@ -76,19 +98,28 @@ export default function Checkout() {
   }
 
   return (
-    <Head><title>Checkout · Market</title></Head>
+    <Head>
+      <title>Checkout · Market</title>
+    </Head>
     <main class="wrap">
       <Breadcrumb items={[{ label: 'Market', href: '/' }, { label: 'Cart', href: '/cart' }, { label: 'Checkout' }]} />
       <h1>Checkout</h1>
       {if (cart.lines.length === 0)}
-        <EmptyState title="There is nothing to check out" action={<a href="/catalog">Browse the catalog</a>}>Your cart is empty.</EmptyState>
+        <EmptyState title="There is nothing to check out" action={<a href="/catalog">Browse the catalog</a>}>
+          Your cart is empty.
+        </EmptyState>
       {else}
         <Stepper label="Checkout" steps={STEPS} current={step} navigable on:step={(i) => i < step && (step = i)} />
         <div class="cols">
           <section class="panel step" aria-label={STEPS[step]}>
             {switch (step)}
               {case 0}
-                <RadioGroup label="How do you want it?" value={method} options={METHODS} on:update:value={(v) => (method = v)} />
+                <RadioGroup
+                  label="How do you want it?"
+                  value={method}
+                  options={METHODS}
+                  on:update:value={(v) => (method = v)}
+                />
                 <Form of={address} submit={() => (step = 1)} label="Address" class="fields">
                   <Field name="name" label="Full name" autocomplete="name" />
                   <Field name="phone" label="Phone" autocomplete="tel" />
@@ -96,41 +127,111 @@ export default function Checkout() {
                     <Field name="line" label="Street and building" autocomplete="street-address" />
                     <Field name="city" label="City" autocomplete="address-level2" />
                   {/if}
-                  <Button type="submit" variant="primary">Continue</Button>
+                  <Button type="submit" variant="primary">
+                    Continue
+                  </Button>
                 </Form>
               {case 1}
-                <RadioGroup label="Payment" value={pay} options={[{ value: 'card', label: 'Card' }, { value: 'cash', label: 'Cash on delivery' }]} on:update:value={(v) => (pay = v)} />
+                <RadioGroup
+                  label="Payment"
+                  value={pay}
+                  options={[
+                    { value: 'card', label: 'Card' },
+                    { value: 'cash', label: 'Cash on delivery' },
+                  ]}
+                  on:update:value={(v) => (pay = v)}
+                />
                 <Form of={card} submit={() => (step = 2)} label="Payment" class="fields">
                   {if (pay === 'card')}
-                    <Field name="number" label="Card number" autocomplete="cc-number" placeholder="4242 4242 4242 4242" />
+                    <Field
+                      name="number"
+                      label="Card number"
+                      autocomplete="cc-number"
+                      placeholder="4242 4242 4242 4242"
+                    />
                     <Field name="expires" label="Expires" autocomplete="cc-exp" placeholder="MM/YY" />
                   {/if}
                   <Field name="note" label="A note for the courier" help="Optional" />
-                  <Checkbox label="Gift wrap" description="2.00 ₼" checked={gift} on:update:checked={(v) => (gift = v)} />
-                  <span class="row"><Button variant="tertiary" on:click={() => (step = 0)}>Back</Button><Button type="submit" variant="primary">Continue</Button></span>
+                  <Checkbox
+                    label="Gift wrap"
+                    description="2.00 ₼"
+                    checked={gift}
+                    on:update:checked={(v) => (gift = v)}
+                  />
+                  <span class="row">
+                    <Button variant="tertiary" on:click={() => (step = 0)}>
+                      Back
+                    </Button>
+                    <Button type="submit" variant="primary">
+                      Continue
+                    </Button>
+                  </span>
                 </Form>
               {default}
-                {if (problem)}<p class="alert" role="alert" id="problem">{problem}</p>{/if}
+                {if (problem)}
+                  <p class="alert" role="alert" id="problem">
+                    {problem}
+                  </p>
+                {/if}
                 <dl class="review">
-                  <dt>For</dt><dd>{`${address.values.name}, ${address.values.phone}`}</dd>
-                  <dt>To</dt><dd>{method === 'pickup' ? 'Collected from Nizami 12' : `${address.values.line}, ${address.values.city}`}</dd>
-                  <dt>Delivery</dt><dd>{METHODS.find((m) => m.value === method)?.label}</dd>
-                  <dt>Payment</dt><dd>{pay === 'card' ? `Card ending ${String(card.values.number).replace(/\s/g, '').slice(-4)}` : 'Cash on delivery'}</dd>
+                  <dt>For</dt>
+                  <dd>{`${address.values.name}, ${address.values.phone}`}</dd>
+                  <dt>To</dt>
+                  <dd>
+                    {method === 'pickup'
+                      ? 'Collected from Nizami 12'
+                      : `${address.values.line}, ${address.values.city}`}
+                  </dd>
+                  <dt>Delivery</dt>
+                  <dd>{METHODS.find((m) => m.value === method)?.label}</dd>
+                  <dt>Payment</dt>
+                  <dd>
+                    {pay === 'card'
+                      ? `Card ending ${String(card.values.number).replace(/\s/g, '').slice(-4)}`
+                      : 'Cash on delivery'}
+                  </dd>
                 </dl>
-                <span class="row"><Button variant="tertiary" on:click={() => (step = 1)}>Back</Button><Button variant="primary" loading={placing} on:click={place}>{`Place the order · ${money(total)}`}</Button></span>
+                <span class="row">
+                  <Button variant="tertiary" on:click={() => (step = 1)}>
+                    Back
+                  </Button>
+                  <Button
+                    variant="primary"
+                    loading={placing}
+                    on:click={place}
+                  >{`Place the order · ${money(total)}`}</Button>
+                </span>
             {/switch}
           </section>
           <aside class="panel" aria-label="Your order">
             <h2>Your order</h2>
             <ul class="mini">
-              {for (const l of cart.lines)}<li key={`${l.id}|${l.color}|${l.size}`}><span>{`${l.qty} × ${l.title}`}</span><span class="price">{money(l.qty * l.price)}</span></li>{/for}
+              {for (const l of cart.lines)}
+                <li key={`${l.id}|${l.color}|${l.size}`}>
+                  <span>{`${l.qty} × ${l.title}`}</span>
+                  <span class="price">{money(l.qty * l.price)}</span>
+                </li>
+              {/for}
             </ul>
             <dl class="sums">
-              <dt>Subtotal</dt><dd class="price">{money(cart.subtotal)}</dd>
-              {if (cart.discount > 0)}<dt>Discount</dt><dd class="price">{`−${money(cart.discount)}`}</dd>{/if}
-              <dt>Delivery</dt><dd class="price" id="delivery">{delivery ? money(delivery) : 'Free'}</dd>
-              {if (gift)}<dt>Gift wrap</dt><dd class="price">{money(2)}</dd>{/if}
-              <dt class="total">Total</dt><dd class="price total" id="total">{money(total)}</dd>
+              <dt>Subtotal</dt>
+              <dd class="price">{money(cart.subtotal)}</dd>
+              {if (cart.discount > 0)}
+                <dt>Discount</dt>
+                <dd class="price">{`−${money(cart.discount)}`}</dd>
+              {/if}
+              <dt>Delivery</dt>
+              <dd class="price" id="delivery">
+                {delivery ? money(delivery) : 'Free'}
+              </dd>
+              {if (gift)}
+                <dt>Gift wrap</dt>
+                <dd class="price">{money(2)}</dd>
+              {/if}
+              <dt class="total">Total</dt>
+              <dd class="price total" id="total">
+                {money(total)}
+              </dd>
             </dl>
           </aside>
         </div>
@@ -140,16 +241,63 @@ export default function Checkout() {
 }
 
 <style>
-.cols { display: grid; grid-template-columns: 1fr 340px; gap: var(--space-24); align-items: start; margin-top: var(--space-24); }
-.step { display: grid; gap: var(--space-24); }
-:global(.fields) { display: grid; gap: var(--space-16); }
-.review { display: grid; grid-template-columns: auto 1fr; gap: var(--space-8) var(--space-16); margin: 0; }
-.review dt { color: var(--text-2); }
-.review dd { margin: 0; }
-.mini { list-style: none; margin: 0 0 var(--space-16); padding: 0; display: grid; gap: var(--space-8); }
-.mini li { display: flex; justify-content: space-between; gap: var(--space-12); }
-.sums { display: grid; grid-template-columns: 1fr auto; gap: var(--space-8); margin: 0; }
-.sums dd { margin: 0; text-align: right; }
-.total { font-size: 18px; border-top: 1px solid var(--line); padding-top: var(--space-8); }
-@media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: var(--space-24);
+  align-items: start;
+  margin-top: var(--space-24);
+}
+.step {
+  display: grid;
+  gap: var(--space-24);
+}
+:global(.fields) {
+  display: grid;
+  gap: var(--space-16);
+}
+.review {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-8) var(--space-16);
+  margin: 0;
+}
+.review dt {
+  color: var(--text-2);
+}
+.review dd {
+  margin: 0;
+}
+.mini {
+  list-style: none;
+  margin: 0 0 var(--space-16);
+  padding: 0;
+  display: grid;
+  gap: var(--space-8);
+}
+.mini li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.sums {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-8);
+  margin: 0;
+}
+.sums dd {
+  margin: 0;
+  text-align: right;
+}
+.total {
+  font-size: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-8);
+}
+@media (max-width: 800px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}
 </style>

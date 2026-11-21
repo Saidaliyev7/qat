@@ -18,7 +18,7 @@ describe('qat/ui words', () => {
     expect(readFileSync(join(here, 'intl/en.js'), 'utf8')).toBe(source(words()))
   })
   it('each .tsx twin says the same keys as its .qx', () => {
-    const keys = (f: string) => [...readFileSync(f, 'utf8').matchAll(/\bsay\('(\w+)'/g)].map((m) => m[1]).sort()
+    const keys = (f: string) => [...readFileSync(f, 'utf8').matchAll(/\bsay\(\s*'(\w+)'/g)].map((m) => m[1]).sort()
     const dir = join(here, 'components')
     for (const c of readdirSync(dir).filter((d) => !d.includes('.') && !d.startsWith('_')))
       for (const f of readdirSync(join(dir, c)).filter((f) => f.endsWith('.qx'))) expect(keys(join(dir, c, f.replace(/\.qx$/, '.tsx'))), f).toEqual(keys(join(dir, c, f)))

@@ -41,7 +41,8 @@ export default function Home({ data }: { data: typeof Landing }) {
     clearTimeout(timer)
     timer = setTimeout(() => (lit = false), 700)
     // the update's way through the graph: tip → total → one text node (none with reduced motion)
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) signal?.animate([{ strokeDashoffset: 18 }, { strokeDashoffset: -100 }], { duration: 560, easing: 'ease-out' })
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      signal?.animate([{ strokeDashoffset: 18 }, { strokeDashoffset: -100 }], { duration: 560, easing: 'ease-out' })
   }
   const copy = () => {
     navigator.clipboard?.writeText('npm create qatjs')
@@ -52,7 +53,10 @@ export default function Home({ data }: { data: typeof Landing }) {
   return (
     <Head>
       <title i18n-ignore>Qat — React, finished</title>
-      <meta name="description" content="Qat: the JSX you know, without hooks, re-renders, dependency arrays or memo. A component runs once; updates go straight to the DOM." />
+      <meta
+        name="description"
+        content="Qat: the JSX you know, without hooks, re-renders, dependency arrays or memo. A component runs once; updates go straight to the DOM."
+      />
     </Head>
     <div class="home" lang={locale()}>
       <section class="hero band">
@@ -60,17 +64,30 @@ export default function Home({ data }: { data: typeof Landing }) {
           <h1>{t('landing.title')}</h1>
           <p class="hero-lead">{t('landing.lead')}</p>
           <div class="hero-actions">
-            <button type="button" class="create" on:click={copy}><span i18n-ignore>npm create qatjs</span><span class="create-copy">{copied ? t('landing.copied') : t('landing.copy')}</span></button>
-            <a class="ghost" href="/docs">{t('landing.readDocs')}</a>
+            <button type="button" class="create" on:click={copy}>
+              <span i18n-ignore>npm create qatjs</span>
+              <span class="create-copy">{copied ? t('landing.copied') : t('landing.copy')}</span>
+            </button>
+            <a class="ghost" href="/docs">
+              {t('landing.readDocs')}
+            </a>
           </div>
         </div>
         <div class="hero-demo" class:lit={lit}>
           <div class="demo-pane">
-            <p class="demo-head"><span>{t('landing.billRendered')}</span><span class="num" i18n-ignore>tip = {tip}</span></p>
+            <p class="demo-head">
+              <span>{t('landing.billRendered')}</span>
+              <span class="num" i18n-ignore>
+                tip = {tip}
+              </span>
+            </p>
             <Bill amount={84} on:tip={tipped} />
           </div>
           <div class="demo-pane">
-            <p class="demo-head"><span>{t('landing.knows')}</span><span class="num">{t('landing.graphSize')}</span></p>
+            <p class="demo-head">
+              <span>{t('landing.knows')}</span>
+              <span class="num">{t('landing.graphSize')}</span>
+            </p>
             <div class="graph">
               <svg viewBox="0 0 480 170" role="img" aria-label={t('landing.graphLabel')}>
                 <g class="edges">
@@ -84,10 +101,18 @@ export default function Home({ data }: { data: typeof Landing }) {
                 <circle class="n-derived" cx="240" cy="80" r="6" />
                 <rect class="n-effect" x="434" y="74" width="12" height="12" rx="2" />
               </svg>
-              <span class="g-label g-tip"><code class="q-state">tip</code> {t('landing.isState')}</span>
-              <span class="g-label g-amount"><code>amount</code> {t('landing.isProp')}</span>
-              <span class="g-label g-total"><code class="q-derived">total</code> {t('landing.isDerived')}</span>
-              <span class="g-label g-text"><span class="q-effect">{t('landing.oneText')}</span> {t('landing.written')}</span>
+              <span class="g-label g-tip">
+                <code class="q-state">tip</code> {t('landing.isState')}
+              </span>
+              <span class="g-label g-amount">
+                <code>amount</code> {t('landing.isProp')}
+              </span>
+              <span class="g-label g-total">
+                <code class="q-derived">total</code> {t('landing.isDerived')}
+              </span>
+              <span class="g-label g-text">
+                <span class="q-effect">{t('landing.oneText')}</span> {t('landing.written')}
+              </span>
             </div>
             <p class="demo-foot">{tip ? t('landing.changed') : t('landing.tryIt')}</p>
           </div>
@@ -118,8 +143,16 @@ export default function Home({ data }: { data: typeof Landing }) {
           <p>{t('landing.onceText')}</p>
         </div>
         <div class="band-body">
-          <Segmented label={t('landing.target')} options={MODES.map((m) => ({ value: m, label: MODE[m]()[0] }))} bind:value={mode} />
-          <div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.bill.html}></div>
+          <Segmented
+            label={t('landing.target')}
+            options={MODES.map((m) => ({ value: m, label: MODE[m]()[0] }))}
+            bind:value={mode}
+          />
+          <div
+            innerHTML={
+              /* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.bill.html
+            }
+          ></div>
           <ul class="ships">
             {for (const m of MODES)}
               <li class:on={mode === m}>
@@ -138,7 +171,11 @@ export default function Home({ data }: { data: typeof Landing }) {
           <h2>{t('landing.findsTitle')}</h2>
         </div>
         <div class="band-body">
-          <div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.check.html}></div>
+          <div
+            innerHTML={
+              /* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.check.html
+            }
+          ></div>
           <p class="band-text">{t('landing.findsText')}</p>
         </div>
       </section>
@@ -149,38 +186,87 @@ export default function Home({ data }: { data: typeof Landing }) {
           <p>{t('landing.speaksText')}</p>
         </div>
         <div class="pair">
-          <div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.account.qx}></div>
-          <div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.account.tsx}></div>
+          <div
+            innerHTML={
+              /* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.account.qx
+            }
+          ></div>
+          <div
+            innerHTML={
+              /* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.account.tsx
+            }
+          ></div>
         </div>
-        <p class="band-note">{data.account.same ? t('landing.same', { bytes: bytes(data.account.gzip) }) : t('landing.notSame', { qx: bytes(data.account.gzip), tsx: bytes(data.account.tsxGzip) })}</p>
+        <p class="band-note">
+          {data.account.same
+            ? t('landing.same', { bytes: bytes(data.account.gzip) })
+            : t('landing.notSame', { qx: bytes(data.account.gzip), tsx: bytes(data.account.tsxGzip) })}
+        </p>
       </section>
 
       <section class="band">
         <div class="band-head">
           <h2>{t('landing.reactTitle')}</h2>
-          <p><code i18n-ignore>npx qatjs migrate ./src</code> {t('landing.reactText', { percent: data.migrate.percent, converted: data.migrate.converted, constructs: data.migrate.constructs })}</p>
+          <p>
+            <code i18n-ignore>npx qatjs migrate ./src</code>{' '}
+            {t('landing.reactText', {
+              percent: data.migrate.percent,
+              converted: data.migrate.converted,
+              constructs: data.migrate.constructs,
+            })}
+          </p>
         </div>
         <div class="pair">
-          <div><p class="pair-label">{t('landing.before')}</p><div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.react.before}></div></div>
-          <div><p class="pair-label">{t('landing.after')}</p><div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.react.after}></div></div>
+          <div>
+            <p class="pair-label">{t('landing.before')}</p>
+            <div
+              innerHTML={
+                /* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.react.before
+              }
+            ></div>
+          </div>
+          <div>
+            <p class="pair-label">{t('landing.after')}</p>
+            <div
+              innerHTML={
+                /* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.react.after
+              }
+            ></div>
+          </div>
         </div>
       </section>
 
       <section class="band">
         <h2 class="band-head">{t('landing.longTitle')}</h2>
         <div class="long">
-          <div><h3>{t('landing.long.budgets')}</h3><p>{t('landing.long.budgetsText')}</p></div>
-          <div><h3>{t('landing.long.servers')}</h3><p>{t('landing.long.serversText')}</p></div>
-          <div><h3>{t('landing.long.own')}</h3><p>{t('landing.long.ownText')}</p></div>
+          <div>
+            <h3>{t('landing.long.budgets')}</h3>
+            <p>{t('landing.long.budgetsText')}</p>
+          </div>
+          <div>
+            <h3>{t('landing.long.servers')}</h3>
+            <p>{t('landing.long.serversText')}</p>
+          </div>
+          <div>
+            <h3>{t('landing.long.own')}</h3>
+            <p>{t('landing.long.ownText')}</p>
+          </div>
         </div>
       </section>
 
       <footer class="home-foot">
-        <span class="mit"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" /></svg>{t('landing.mit')}</span>
+        <span class="mit">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" />
+          </svg>
+          {t('landing.mit')}
+        </span>
         <nav aria-label={t('landing.footerNav')}>
           <a href="/docs">{t('nav.docs')}</a>
           <a href="/play">{t('nav.play')}</a>
-          <a i18n-ignore href={GITHUB} rel="noopener">GitHub</a>
+          <a i18n-ignore href={GITHUB} rel="noopener">
+            GitHub
+          </a>
           <a href="/benchmark">{t('nav.benchmark')}</a>
           <a href="/ui">{t('nav.ui')}</a>
         </nav>

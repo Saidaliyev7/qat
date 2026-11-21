@@ -12,7 +12,17 @@ import '../_core/core.css'
 import '../input/input.css'
 import './chips.css'
 
-export default function ChipsInput(props: { label: QatNode; values?: string[]; placeholder?: string; help?: QatNode; error?: QatNode; max?: number; validate?: (v: string) => true | string; disabled?: boolean; removeLabel?: (v: string) => string }) {
+export default function ChipsInput(props: {
+  label: QatNode
+  values?: string[]
+  placeholder?: string
+  help?: QatNode
+  error?: QatNode
+  max?: number
+  validate?: (v: string) => true | string
+  disabled?: boolean
+  removeLabel?: (v: string) => string
+}) {
   let emit = emits<{ 'update:values': string[] }>()
   let chips = shallow<string[]>(props.values ?? [])
   watch(props.values, (v) => (chips = v ?? []))
@@ -30,7 +40,10 @@ export default function ChipsInput(props: { label: QatNode; values?: string[]; p
   const take = (typed: string) => {
     const out = [...chips]
     why = ''
-    for (const v of typed.split(/[,\n]/).map((x) => x.trim()).filter(Boolean)) {
+    for (const v of typed
+      .split(/[,\n]/)
+      .map((x) => x.trim())
+      .filter(Boolean)) {
       const ok = props.validate ? props.validate(v) : true
       if (ok !== true) why = ok
       else if (props.max && out.length >= props.max) why = say('atMost', 'At most {n}', { n: props.max })
@@ -42,12 +55,15 @@ export default function ChipsInput(props: { label: QatNode; values?: string[]; p
     if (out.length !== chips.length) set(out, `${out.slice(chips.length).join(', ')} added`)
   }
   const remove = (v: string) => {
-    set(chips.filter((c) => c !== v), `${v} removed`)
+    set(
+      chips.filter((c) => c !== v),
+      `${v} removed`,
+    )
     input.focus()
   }
   const key = (e: KeyboardEvent) => {
-    if ((e.key === 'Enter' || e.key === ',') && text.trim()) return e.preventDefault(), take(text)
-    if (e.key === 'Backspace' && !text && chips.length) e.preventDefault(), remove(chips[chips.length - 1])
+    if ((e.key === 'Enter' || e.key === ',') && text.trim()) return (e.preventDefault(), take(text))
+    if (e.key === 'Backspace' && !text && chips.length) (e.preventDefault(), remove(chips[chips.length - 1]))
   }
   return (
     <Field label={props.label} help={props.help} error={why || props.error} disabled={props.disabled} id={id}>
@@ -56,8 +72,23 @@ export default function ChipsInput(props: { label: QatNode; values?: string[]; p
         {for (const c of chips)}
           <span key={c} class="ui-chips-item">
             {c}
-            <button type="button" class="ui-chips-remove" aria-label={props.removeLabel?.(c) ?? say('removeItem', 'Remove {name}', { name: c })} disabled={props.disabled} on:click|stop={() => remove(c)}>
-              <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l8 8M14 6l-8 8"></path></svg>
+            <button
+              type="button"
+              class="ui-chips-remove"
+              aria-label={props.removeLabel?.(c) ?? say('removeItem', 'Remove {name}', { name: c })}
+              disabled={props.disabled}
+              on:click|stop={() => remove(c)}
+            >
+              <svg
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              >
+                <path d="M6 6l8 8M14 6l-8 8"></path>
+              </svg>
             </button>
           </span>
         {/for}
@@ -76,7 +107,9 @@ export default function ChipsInput(props: { label: QatNode; values?: string[]; p
           on:blur={() => text.trim() && take(text)}
         />
       </span>
-      <span class="ui-sr-only" role="status">{said}</span>
+      <span class="ui-sr-only" role="status">
+        {said}
+      </span>
     </Field>
   )
 }

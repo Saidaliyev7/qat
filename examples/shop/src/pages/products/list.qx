@@ -22,7 +22,11 @@ export default function List() {
   // a grid of both axes (virtual's two-axis variant): rows of `cols` products, and the columns
   let grid = derived(view.mode === 'grid')
   let cols = derived(grid ? [0, 1] : [0])
-  let rows = derived(Array.from({ length: Math.ceil(shown.length / cols.length) }, (_, i) => shown.slice(i * cols.length, (i + 1) * cols.length)))
+  let rows = derived(
+    Array.from({ length: Math.ceil(shown.length / cols.length) }, (_, i) =>
+      shown.slice(i * cols.length, (i + 1) * cols.length),
+    ),
+  )
   const r = virtual(rows, { size: () => (grid ? 72 : 40), view: 480 })
   const c = virtual(cols, { size: () => (grid ? 260 : 520), axis: 'x', view: 520 })
   let scroller
@@ -31,21 +35,44 @@ export default function List() {
   effect(() => r.last >= rows.length - 2 && catalog.hasNext() && catalog.next().catch(() => {}))
   return (
     <section>
-      <Head><title>{t('title.products')}</title></Head>
+      <Head>
+        <title>{t('title.products')}</title>
+      </Head>
       <h1>{t('products.heading')}</h1>
       <div class="toolbar">
-        <input class="search" type="search" placeholder="Search" aria-label="Search products" value={q} on:input={(e) => q.set(e.currentTarget.value)} />
-        <button class="toggle" on:click={() => view.toggle()}>{view.mode}</button>
+        <input
+          class="search"
+          type="search"
+          placeholder="Search"
+          aria-label="Search products"
+          value={q}
+          on:input={(e) => q.set(e.currentTarget.value)}
+        />
+        <button class="toggle" on:click={() => view.toggle()}>
+          {view.mode}
+        </button>
       </div>
       <div ref={scroller} class="window">
-        <div class={'products ' + view.mode} role="list" aria-label={t('products.heading')} style:height={r.total + 'px'} style:width={c.total + 'px'}>
+        <div
+          class={'products ' + view.mode}
+          role="list"
+          aria-label={t('products.heading')}
+          style:height={r.total + 'px'}
+          style:width={c.total + 'px'}
+        >
           {for (const [i, row] of entries(r))}
             <div class="row" role="none">
               {for (const [j, col] of entries(c))}
                 <div class="cell" role="none">
                   {if (row[col])}
-                    <div class="product" role="listitem" aria-posinset={i * cols.length + j + 1} aria-setsize={shown.length}>
-                      <a href={to.products.detail({ id: row[col].id })}>{row[col].name}</a> <span class="price">${row[col].price}</span> <ReviewCount id={row[col].id} />
+                    <div
+                      class="product"
+                      role="listitem"
+                      aria-posinset={i * cols.length + j + 1}
+                      aria-setsize={shown.length}
+                    >
+                      <a href={to.products.detail({ id: row[col].id })}>{row[col].name}</a>{' '}
+                      <span class="price">${row[col].price}</span> <ReviewCount id={row[col].id} />
                     </div>
                   {/if}
                 </div>
@@ -54,20 +81,56 @@ export default function List() {
           {/for}
         </div>
       </div>
-      {if (catalog.loading)}<p class="loading" role="status">{t('products.loading')}</p>{/if}
-      <p class="more"><a href={to.products.detail({ id: 'slow' })}>{t('products.slow')}</a> · <a href={to.products.detail({ id: 'broken' })}>{t('products.broken')}</a></p>
+      {if (catalog.loading)}
+        <p class="loading" role="status">
+          {t('products.loading')}
+        </p>
+      {/if}
+      <p class="more">
+        <a href={to.products.detail({ id: 'slow' })}>{t('products.slow')}</a> ·{' '}
+        <a href={to.products.detail({ id: 'broken' })}>{t('products.broken')}</a>
+      </p>
     </section>
   )
 }
 
 <style>
-.toolbar { display: flex; gap: var(--gap); }
-.window { max-height: 480px; max-width: 100%; overflow: auto; }
-.products { position: relative; }
-.row { height: 40px; }
-.cell { height: 100%; }
-.product { display: flex; align-items: center; gap: 0.5rem; box-sizing: border-box; height: 100%; padding: 0 0.5rem; }
-.loading { color: var(--muted); }
-.grid .row { height: 72px; }
-.grid .product { height: calc(100% - 8px); margin: 4px; border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.toolbar {
+  display: flex;
+  gap: var(--gap);
+}
+.window {
+  max-height: 480px;
+  max-width: 100%;
+  overflow: auto;
+}
+.products {
+  position: relative;
+}
+.row {
+  height: 40px;
+}
+.cell {
+  height: 100%;
+}
+.product {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 0.5rem;
+}
+.loading {
+  color: var(--muted);
+}
+.grid .row {
+  height: 72px;
+}
+.grid .product {
+  height: calc(100% - 8px);
+  margin: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
 </style>

@@ -16,7 +16,8 @@ export { add, day, extra, format, iso } from './days.ts'
 
 const lang = pageLang
 /** "today" in `locale`, as the relative-time word */
-const todayWord = (locale: string) => extra(locale)?.today ?? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day')
+const todayWord = (locale: string) =>
+  extra(locale)?.today ?? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day')
 /** the date typed in the locale's numeric order (23.10.2026, 10/23/2026), or null */
 export const parse = (text: string, locale: string) => {
   // (the order of day, month and year: where each stands in the locale's own 23.10.2026)
@@ -30,7 +31,19 @@ export const parse = (text: string, locale: string) => {
 
 // ---------------------------------------------------------------- the pickers
 
-const calendarIcon = () => <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4.5" width="14" height="12" rx="2"></rect><path d="M3 8.5h14M7 3v3M13 3v3"></path></svg>
+const calendarIcon = () => (
+  <svg
+    viewBox="0 0 20 20"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+  >
+    <rect x="3" y="4.5" width="14" height="12" rx="2"></rect>
+    <path d="M3 8.5h14M7 3v3M13 3v3"></path>
+  </svg>
+)
 
 /** the popup of a picker: a dialog by its anchor, focus held inside, Esc and outside close it */
 function Popup(props: { anchor: Element; label: string; close: (back: boolean) => void; children?: QatNode }) {
@@ -42,7 +55,11 @@ function Popup(props: { anchor: Element; label: string; close: (back: boolean) =
       role="dialog"
       aria-label={props.label}
       class="ui-date-popup"
-      on:outside={(e) => !props.anchor.contains(e.target as Node) && !(e.target as Element).closest('[role=listbox]') && props.close(false)}
+      on:outside={(e) =>
+        !props.anchor.contains(e.target as Node) &&
+        !(e.target as Element).closest('[role=listbox]') &&
+        props.close(false)
+      }
       on:escape={withModifiers(() => props.close(true), ['stop'])}
       on:keydown={(e, me) => trapTab(e, me)}
     >
@@ -61,11 +78,18 @@ interface FieldProps {
 }
 
 /** one date: typed in the locale's numeric format, or chosen from the calendar; `bind:value` */
-export function DatePicker(props: FieldProps & { value?: string; min?: string; max?: string; locale?: string; invalidText?: string } & Events<{ 'update:value': string | undefined }>) {
+export function DatePicker(
+  props: FieldProps & { value?: string; min?: string; max?: string; locale?: string; invalidText?: string } & Events<{
+      'update:value': string | undefined
+    }>,
+) {
   const emit = emits<{ 'update:value': string | undefined }>()
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
   const value = state(props.value)
-  watch(() => props.value, (v) => value.set(v))
+  watch(
+    () => props.value,
+    (v) => value.set(v),
+  )
   const text = state(props.value ? format(props.value, locale, 'n') : '')
   const bad = state(false)
   const open = state(false)
@@ -87,7 +111,11 @@ export function DatePicker(props: FieldProps & { value?: string; min?: string; m
     bad.set(true)
   }
   return (
-    <Field {...props} error={bad() ? (props.invalidText ?? say('dateFormat', 'Enter a date as {hint}', { hint })) : props.error} id={id}>
+    <Field
+      {...props}
+      error={bad() ? (props.invalidText ?? say('dateFormat', 'Enter a date as {hint}', { hint })) : props.error}
+      id={id}
+    >
       <span ref={control} class="ui-control ui-date" class:ui-open={open()}>
         <input
           ref={input}
@@ -104,16 +132,37 @@ export function DatePicker(props: FieldProps & { value?: string; min?: string; m
           on:change={(e, el, v: string) => typed(v)}
           on:keydown={(e) => e.key === 'ArrowDown' && e.altKey && (e.preventDefault(), open.set(true))}
         />
-        <button type="button" class="ui-date-toggle" aria-label={say('chooseDate', 'Choose date')} aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
+        <button
+          type="button"
+          class="ui-date-toggle"
+          aria-label={say('chooseDate', 'Choose date')}
+          aria-haspopup="dialog"
+          aria-expanded={open() ? 'true' : 'false'}
+          disabled={props.disabled}
+          on:click={() => open.set(!open())}
+        >
           {calendarIcon()}
         </button>
       </span>
       <If when={open()}>
-        <Popup anchor={control} label={say('chooseDate', 'Choose date')} close={(back) => (open.set(false), back && input.focus())}>
-          <Calendar value={value()} min={props.min} max={props.max} locale={locale} autofocus on:pick={(s) => (set(s), open.set(false), input.focus())} />
+        <Popup
+          anchor={control}
+          label={say('chooseDate', 'Choose date')}
+          close={(back) => (open.set(false), back && input.focus())}
+        >
+          <Calendar
+            value={value()}
+            min={props.min}
+            max={props.max}
+            locale={locale}
+            autofocus
+            on:pick={(s) => (set(s), open.set(false), input.focus())}
+          />
           <div class="ui-cal-foot">
             <span>{value() ? format(value()!, locale, 'l') : ''}</span>
-            <button type="button" class="ui-cal-today" on:click={() => (set(today()), open.set(false), input.focus())}>{cap(todayWord(locale), locale)}</button>
+            <button type="button" class="ui-cal-today" on:click={() => (set(today()), open.set(false), input.focus())}>
+              {cap(todayWord(locale), locale)}
+            </button>
           </div>
         </Popup>
       </If>
@@ -128,26 +177,63 @@ export interface RangePreset {
 }
 
 /** a range in short dates: "Oct 1 – 23", "1–23 okt" */
-const span = (a: string, b: string, locale: string) => (extra(locale) ? `${format(a, locale, 's')} – ${format(b, locale, 's')}` : new Intl.DateTimeFormat(locale, OPTS.s).formatRange(day(a), day(b)))
+const span = (a: string, b: string, locale: string) =>
+  extra(locale)
+    ? `${format(a, locale, 's')} – ${format(b, locale, 's')}`
+    : new Intl.DateTimeFormat(locale, OPTS.s).formatRange(day(a), day(b))
 
 /** the presets the design shows: today, the last seven days, this month */
 export const PRESETS: RangePreset[] = [
-  { get label() { return say('today', 'Today') }, range: (t) => [t, t] },
-  { get label() { return say('last7', 'Last 7 days') }, range: (t) => [add(t, -6), t] },
-  { get label() { return say('thisMonth', 'This month') }, range: (t) => [t.slice(0, 8) + '01', add(t.slice(0, 8) + '01', -1, 1)] },
+  {
+    get label() {
+      return say('today', 'Today')
+    },
+    range: (t) => [t, t],
+  },
+  {
+    get label() {
+      return say('last7', 'Last 7 days')
+    },
+    range: (t) => [add(t, -6), t],
+  },
+  {
+    get label() {
+      return say('thisMonth', 'This month')
+    },
+    range: (t) => [t.slice(0, 8) + '01', add(t.slice(0, 8) + '01', -1, 1)],
+  },
 ]
 
 /** two dates: a button showing the range, a popup with presets and the calendar; `bind:start`, `bind:end` */
-export function DateRangePicker(props: { label: string; start?: string; end?: string; presets?: RangePreset[]; min?: string; max?: string; locale?: string; placeholder?: string } & Events<{ 'update:start': string; 'update:end': string }>) {
+export function DateRangePicker(
+  props: {
+    label: string
+    start?: string
+    end?: string
+    presets?: RangePreset[]
+    min?: string
+    max?: string
+    locale?: string
+    placeholder?: string
+  } & Events<{ 'update:start': string; 'update:end': string }>,
+) {
   const emit = emits<{ 'update:start': string; 'update:end': string }>()
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
   const a = state(props.start)
   const b = state(props.end)
-  watch(() => props.start, (v) => a.set(v))
-  watch(() => props.end, (v) => b.set(v))
+  watch(
+    () => props.start,
+    (v) => a.set(v),
+  )
+  watch(
+    () => props.end,
+    (v) => b.set(v),
+  )
   const open = state(false)
   let button!: HTMLButtonElement
-  const text = derived(() => (a() && b() ? span(a()!, b()!, locale) : (props.placeholder ?? say('anyDate', 'Any date'))))
+  const text = derived(() =>
+    a() && b() ? span(a()!, b()!, locale) : (props.placeholder ?? say('anyDate', 'Any date')),
+  )
   const set = (s: string, e: string) => {
     a.set(s)
     b.set(e)
@@ -156,7 +242,15 @@ export function DateRangePicker(props: { label: string; start?: string; end?: st
   }
   return (
     <span class="ui-date-range">
-      <button ref={button} type="button" class="ui-control ui-date-trigger" aria-label={`${props.label}: ${text()}`} aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} on:click={() => open.set(!open())}>
+      <button
+        ref={button}
+        type="button"
+        class="ui-control ui-date-trigger"
+        aria-label={`${props.label}: ${text()}`}
+        aria-haspopup="dialog"
+        aria-expanded={open() ? 'true' : 'false'}
+        on:click={() => open.set(!open())}
+      >
         {calendarIcon()}
         {text()}
       </button>
@@ -165,12 +259,37 @@ export function DateRangePicker(props: { label: string; start?: string; end?: st
           <div class="ui-range-body">
             <div class="ui-range-presets" role="group" aria-label={say('presets', 'Presets')}>
               <For each={props.presets ?? PRESETS}>
-                {(p) => <button type="button" class="ui-range-preset" aria-pressed={a() === p.range(today())[0] && b() === p.range(today())[1] ? 'true' : 'false'} on:click={() => (set(...p.range(today())), open.set(false), button.focus())}>{p.label}</button>}
+                {(p) => (
+                  <button
+                    type="button"
+                    class="ui-range-preset"
+                    aria-pressed={a() === p.range(today())[0] && b() === p.range(today())[1] ? 'true' : 'false'}
+                    on:click={() => (set(...p.range(today())), open.set(false), button.focus())}
+                  >
+                    {p.label}
+                  </button>
+                )}
               </For>
             </div>
             <div class="ui-range-cal">
-              <Calendar range bind:start={a} bind:end={b} min={props.min} max={props.max} locale={locale} autofocus on:pick={() => (set(a()!, b()!), open.set(false), button.focus())} />
-              <p class="ui-cal-foot" aria-live="polite">{a() && b() ? say('rangeDays', '{range}, {n} days', { range: span(a()!, b()!, locale), n: Math.round((+day(b()!) - +day(a()!)) / 864e5) + 1 }) : say('pickRange', 'Choose the first day, then the last')}</p>
+              <Calendar
+                range
+                bind:start={a}
+                bind:end={b}
+                min={props.min}
+                max={props.max}
+                locale={locale}
+                autofocus
+                on:pick={() => (set(a()!, b()!), open.set(false), button.focus())}
+              />
+              <p class="ui-cal-foot" aria-live="polite">
+                {a() && b()
+                  ? say('rangeDays', '{range}, {n} days', {
+                      range: span(a()!, b()!, locale),
+                      n: Math.round((+day(b()!) - +day(a()!)) / 864e5) + 1,
+                    })
+                  : say('pickRange', 'Choose the first day, then the last')}
+              </p>
             </div>
           </div>
         </Popup>
@@ -183,10 +302,17 @@ export function DateRangePicker(props: { label: string; start?: string; end?: st
 const steps = (n: number, step: number) => Array.from({ length: Math.ceil(n / step) }, (_, i) => pad(i * step))
 
 /** a time of day, 24 h: typed (14:30) or chosen from hour and minute columns; `bind:value` */
-export function TimePicker(props: FieldProps & { value?: string; step?: number; invalidText?: string } & Events<{ 'update:value': string | undefined }>) {
+export function TimePicker(
+  props: FieldProps & { value?: string; step?: number; invalidText?: string } & Events<{
+      'update:value': string | undefined
+    }>,
+) {
   const emit = emits<{ 'update:value': string | undefined }>()
   const value = state(props.value)
-  watch(() => props.value, (v) => value.set(v))
+  watch(
+    () => props.value,
+    (v) => value.set(v),
+  )
   const text = state(props.value ?? '')
   const bad = state(false)
   const open = state(false)
@@ -211,16 +337,30 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
     const [h, m] = (value() ?? '00:00').split(':')
     const at = list.indexOf(col ? m : h)
     const k = e.key
-    if (k === 'ArrowLeft' || k === 'ArrowRight') return e.preventDefault(), cols.querySelectorAll<HTMLElement>('[aria-selected="true"]')[col ? 0 : 1]?.focus()
-    if (k === 'Enter') return e.preventDefault(), open.set(false), input.focus()
-    const i = k === 'ArrowDown' ? Math.min(at + 1, list.length - 1) : k === 'ArrowUp' ? Math.max(at - 1, 0) : k === 'Home' ? 0 : k === 'End' ? list.length - 1 : -1
+    if (k === 'ArrowLeft' || k === 'ArrowRight')
+      return (e.preventDefault(), cols.querySelectorAll<HTMLElement>('[aria-selected="true"]')[col ? 0 : 1]?.focus())
+    if (k === 'Enter') return (e.preventDefault(), open.set(false), input.focus())
+    const i =
+      k === 'ArrowDown'
+        ? Math.min(at + 1, list.length - 1)
+        : k === 'ArrowUp'
+          ? Math.max(at - 1, 0)
+          : k === 'Home'
+            ? 0
+            : k === 'End'
+              ? list.length - 1
+              : -1
     if (i < 0) return
     e.preventDefault()
     set(col ? `${h}:${list[i]}` : `${list[i]}:${m}`)
     ;(cols.querySelectorAll('[role=listbox]')[col].children[i] as HTMLElement | undefined)?.focus()
   }
   return (
-    <Field {...props} error={bad() ? (props.invalidText ?? say('timeFormat', 'Enter a time as hh:mm')) : props.error} id={id}>
+    <Field
+      {...props}
+      error={bad() ? (props.invalidText ?? say('timeFormat', 'Enter a time as hh:mm')) : props.error}
+      id={id}
+    >
       <span ref={control} class="ui-control ui-date" class:ui-open={open()}>
         <input
           ref={input}
@@ -236,16 +376,43 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
           disabled={props.disabled}
           on:change={(e, el, v: string) => typed(v)}
         />
-        <button type="button" class="ui-date-toggle" aria-label={say('chooseTime', 'Choose time')} aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
-          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"></circle><path d="M10 6v4l3 2"></path></svg>
+        <button
+          type="button"
+          class="ui-date-toggle"
+          aria-label={say('chooseTime', 'Choose time')}
+          aria-haspopup="dialog"
+          aria-expanded={open() ? 'true' : 'false'}
+          disabled={props.disabled}
+          on:click={() => open.set(!open())}
+        >
+          <svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          >
+            <circle cx="10" cy="10" r="7"></circle>
+            <path d="M10 6v4l3 2"></path>
+          </svg>
         </button>
       </span>
       <If when={open()}>
-        <Popup anchor={control} label={say('chooseTime', 'Choose time')} close={(back) => (open.set(false), back && input.focus())}>
+        <Popup
+          anchor={control}
+          label={say('chooseTime', 'Choose time')}
+          close={(back) => (open.set(false), back && input.focus())}
+        >
           <div ref={cols} class="ui-time-cols">
             <For each={[steps(24, 1), steps(60, props.step ?? 15)]}>
               {(list, col) => (
-                <div role="listbox" aria-label={col() ? say('minutes', 'Minutes') : say('hours', 'Hours')} class="ui-time-col" on:keydown={(e) => key(e, list, col() ? 1 : 0)}>
+                <div
+                  role="listbox"
+                  aria-label={col() ? say('minutes', 'Minutes') : say('hours', 'Hours')}
+                  class="ui-time-col"
+                  on:keydown={(e) => key(e, list, col() ? 1 : 0)}
+                >
                   <For each={list}>
                     {(v) => (
                       <div
@@ -253,7 +420,13 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
                         class="ui-time-cell"
                         aria-selected={(value() ?? '00:00').split(':')[col()] === v ? 'true' : 'false'}
                         tabindex={(value() ?? '00:00').split(':')[col()] === v ? '0' : '-1'}
-                        on:click={() => set(col() ? `${(value() ?? '00:00').slice(0, 2)}:${v}` : `${v}:${(value() ?? '00:00').slice(3)}`)}
+                        on:click={() =>
+                          set(
+                            col()
+                              ? `${(value() ?? '00:00').slice(0, 2)}:${v}`
+                              : `${v}:${(value() ?? '00:00').slice(3)}`,
+                          )
+                        }
                       >
                         {v}
                       </div>
@@ -269,7 +442,14 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
   )
 }
 
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536e6], ['month', 2592e6], ['week', 6048e5], ['day', 864e5], ['hour', 36e5], ['minute', 6e4]]
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 31536e6],
+  ['month', 2592e6],
+  ['week', 6048e5],
+  ['day', 864e5],
+  ['hour', 36e5],
+  ['minute', 6e4],
+]
 
 /** `date` from `now` in words: "3 hours ago", "in 2 days", "yesterday" */
 export const ago = (date: string, locale: string, now: number) => {
@@ -283,7 +463,15 @@ export const ago = (date: string, locale: string, now: number) => {
 export function RelativeTime(props: { date: string; locale?: string; now?: number }) {
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
   return (
-    <time class="ui-relative" datetime={props.date} title={extra(locale) ? `${format(props.date.slice(0, 10), locale, 'l')}, ${props.date.slice(11, 16)}` : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(props.date))}>
+    <time
+      class="ui-relative"
+      datetime={props.date}
+      title={
+        extra(locale)
+          ? `${format(props.date.slice(0, 10), locale, 'l')}, ${props.date.slice(11, 16)}`
+          : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(props.date))
+      }
+    >
       {ago(props.date, locale, props.now ?? Date.now())}
     </time>
   )

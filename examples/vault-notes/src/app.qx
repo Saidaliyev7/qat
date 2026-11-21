@@ -19,27 +19,61 @@ export default function App() {
       <VaultUnlock vault={vault}>
         <form class="new" on:submit|prevent={add}>
           <textarea name="text" aria-label="New note" rows={3} bind:value={text}></textarea>
-          <Button variant="primary" type="submit">Add note</Button>
+          <Button variant="primary" type="submit">
+            Add note
+          </Button>
         </form>
         <ul class="notes">
           {for (const n of notes.items)}
             <li key={n.id}>
               <span class="text">{n.text}</span>
-              <button class="remove" aria-label={'Delete ' + n.text} on:click={() => notes.remove(n.id)}>×</button>
+              <button class="remove" aria-label={'Delete ' + n.text} on:click={() => notes.remove(n.id)}>
+                ×
+              </button>
             </li>
           {/for}
         </ul>
-        <Button variant="tertiary" on:click={() => vault.lock()}>Lock</Button>
+        <Button variant="tertiary" on:click={() => vault.lock()}>
+          Lock
+        </Button>
       </VaultUnlock>
     </main>
   )
 }
 
 <style>
-main { max-width: 560px; margin: 32px auto; padding: 0 16px; font-family: system-ui, sans-serif; }
-.new { display: grid; gap: 8px; margin-bottom: 16px; }
-.notes { padding: 0; list-style: none; display: grid; gap: 8px; }
-.notes li { display: flex; gap: 8px; justify-content: space-between; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; }
-.text { white-space: pre-wrap; }
-.remove { border: 0; background: none; cursor: pointer; font-size: 18px; }
+main {
+  max-width: 560px;
+  margin: 32px auto;
+  padding: 0 16px;
+  font-family: system-ui, sans-serif;
+}
+.new {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.notes {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.notes li {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+.text {
+  white-space: pre-wrap;
+}
+.remove {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 18px;
+}
 </style>

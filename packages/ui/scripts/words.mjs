@@ -8,7 +8,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const here = join(import.meta.dirname, '..')
-const SAY = /\bsay\('(\w+)', (?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g
+// (across lines too: the formatter breaks a long call after its parenthesis)
+const SAY = /\bsay\(\s*'(\w+)',\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g
 
 /** each key's English, from the .qx components (a key said twice must say the same) */
 export function words() {

@@ -27,16 +27,29 @@ import { setStatus } from '../api.js'
 import { Compare, type Scenario, scenario, scoped } from '@qatjs/core/scenario'
 
 const STATUSES: Status[] = ['New', 'On the way', 'Delivered', 'Failed']
-const TONES = { New: 'info', 'On the way': 'warning', Delivered: 'success', Failed: 'danger', Cancelled: undefined } as const
+const TONES = {
+  New: 'info',
+  'On the way': 'warning',
+  Delivered: 'success',
+  Failed: 'danger',
+  Cancelled: undefined,
+} as const
 const money = (n: number) => `${n.toFixed(2)} ₼`
 /** '2026-10-23T09:41' → '23 Oct, 09:41' (the same on the server and in the browser: no locale data) */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const placed = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}, ${iso.slice(11, 16)}`
+const placed = (iso: string) =>
+  `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}, ${iso.slice(11, 16)}`
 
 export default function Orders({ data }: { data: Order[] }) {
   let orders = state(data)
   // (12 B2: the backend's statuses, live — another session's change is pushed, and shown in place)
-  let backend = load(({ signal }) => fetch('/__qat/live?k=' + encodeURIComponent('["status"]'), { signal }).then((r) => (r.ok ? r.json() : null)) as Promise<Record<string, Status> | null>, { live: true, key: ['status'] })
+  let backend = load(
+    ({ signal }) =>
+      fetch('/__qat/live?k=' + encodeURIComponent('["status"]'), { signal }).then((r) =>
+        r.ok ? r.json() : null,
+      ) as Promise<Record<string, Status> | null>,
+    { live: true, key: ['status'] },
+  )
   watch(backend.data, (now) => {
     for (const o of orders) if (now?.[o.id] && now[o.id] !== o.status) o.status = now[o.id]
   })
@@ -45,7 +58,10 @@ export default function Orders({ data }: { data: Order[] }) {
   let picked = state<string[]>([])
   let open = state('')
   let asking = state('')
-  let note = form({ note: { required: true, maxLength: 500, message: 'Write the note first' }, notify: { type: 'checkbox', value: true } })
+  let note = form({
+    note: { required: true, maxLength: 500, message: 'Write the note first' },
+    notify: { type: 'checkbox', value: true },
+  })
   let menu = state(false)
   let dark = state(false)
 
@@ -53,14 +69,23 @@ export default function Orders({ data }: { data: Order[] }) {
   let trial = state<Scenario | null>(null)
   let problem = state('')
   let seen = derived(trial ? trial.of(orders, 'orders') : orders)
-  let shown = derived(seen.filter((o) => (!status() || o.status === status()) && (!q().trim() || `${o.id} ${o.name} ${o.phone}`.toLowerCase().includes(q().trim().toLowerCase()))))
+  let shown = derived(
+    seen.filter(
+      (o) =>
+        (!status() || o.status === status()) &&
+        (!q().trim() || `${o.id} ${o.name} ${o.phone}`.toLowerCase().includes(q().trim().toLowerCase())),
+    ),
+  )
   let current = derived(seen.find((o) => o.id === open))
   let doomed = derived(orders.find((o) => o.id === asking))
   let filtered = derived(!!q().trim() || !!status())
   // the rules `qatjs check --explore` holds the page to (9c B6)
   invariant(!asking || !!doomed, 'the confirm names an order that exists')
   invariant(!open || !!current, 'the side sheet shows an order that exists')
-  invariant(!doomed || (doomed.status !== 'Cancelled' && doomed.status !== 'Delivered'), 'only an open order can be cancelled')
+  invariant(
+    !doomed || (doomed.status !== 'Cancelled' && doomed.status !== 'Delivered'),
+    'only an open order can be cancelled',
+  )
 
   const clear = () => (q.set(''), status.set(''))
   const onTheWay = (list: Order[]) => list.filter((o) => o.status === 'On the way').length
@@ -70,7 +95,12 @@ export default function Orders({ data }: { data: Order[] }) {
     s.of(orders, 'orders')
     for (const id of picked) {
       const o = orders.find((x) => x.id === id)
-      if (o && o.status !== 'Cancelled' && o.status !== 'Delivered') s.mutate(o, (d) => (d.status = 'On the way'), () => setStatus(o.id, 'On the way'))
+      if (o && o.status !== 'Cancelled' && o.status !== 'Delivered')
+        s.mutate(
+          o,
+          (d) => (d.status = 'On the way'),
+          () => setStatus(o.id, 'On the way'),
+        )
     }
     problem = ''
     trial = s
@@ -81,11 +111,19 @@ export default function Orders({ data }: { data: Order[] }) {
       toast({ title: `${r.done} orders moved to the courier.`, kind: 'success' })
       trial = null
       picked = []
-    } else problem = r.code ? `Changed meanwhile: ${r.fields!.join(', ')}` : `Stopped at step ${r.failed!.step + 1} of ${r.done + r.left!}: ${String(r.failed!.error)}`
+    } else
+      problem = r.code
+        ? `Changed meanwhile: ${r.fields!.join(', ')}`
+        : `Stopped at step ${r.failed!.step + 1} of ${r.done + r.left!}: ${String(r.failed!.error)}`
   }
   const discardTrial = () => (trial!.discard(), (trial = null))
   /** the order's status shown changed at once, the backend asked; refused: put back, and said */
-  const change = (o: Order, to: Status) => optimistic(o, (d) => (d.status = to), () => setStatus(o.id, to))
+  const change = (o: Order, to: Status) =>
+    optimistic(
+      o,
+      (d) => (d.status = to),
+      () => setStatus(o.id, to),
+    )
   const cancel = (id: string) => {
     const o = orders.find((x) => x.id === id)
     if (!o) return
@@ -93,7 +131,12 @@ export default function Orders({ data }: { data: Order[] }) {
     asking = ''
     open = ''
     change(o, 'Cancelled').then(
-      () => toast({ title: `Order ${id} cancelled. Refund started.`, kind: 'success', action: { label: 'Undo', run: () => change(o, before) } }),
+      () =>
+        toast({
+          title: `Order ${id} cancelled. Refund started.`,
+          kind: 'success',
+          action: { label: 'Undo', run: () => change(o, before) },
+        }),
       () => toast({ title: `Order ${id} could not be cancelled.`, kind: 'error' }),
     )
   }
@@ -106,7 +149,12 @@ export default function Orders({ data }: { data: Order[] }) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     localStorage.setItem('kassa:theme', dark ? 'dark' : 'light')
   }
-  mount(() => (dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)))
+  mount(
+    () =>
+      (dark =
+        document.documentElement.dataset.theme === 'dark' ||
+        (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)),
+  )
 
   // (built once: the count is a getter, read where it is shown — a nav made anew on each change of
   // the orders would remake every item of the sidebar, a resumed page's too)
@@ -127,20 +175,44 @@ export default function Orders({ data }: { data: Order[] }) {
         { label: 'Reports', href: '#reports' },
       ],
     },
-    { label: 'Settings', items: [{ label: 'Team', href: '#team' }, { label: 'Couriers', href: '#couriers' }] },
+    {
+      label: 'Settings',
+      items: [
+        { label: 'Team', href: '#team' },
+        { label: 'Couriers', href: '#couriers' },
+      ],
+    },
   ]
 
   return (
     <Head>
       <title>{filtered ? `Orders (${shown.length}) · Kassa` : 'Orders · Kassa'}</title>
     </Head>
-    <TopBar brand={<span class="brand"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" /></svg>Kassa</span>} brandHref="/orders">
-      <Button size="sm" variant="secondary" on:click={theme}>{dark ? 'Light' : 'Dark'}</Button>
+    <TopBar
+      brand={
+        <span class="brand">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" />
+          </svg>
+          Kassa
+        </span>
+      }
+      brandHref="/orders"
+    >
+      <Button size="sm" variant="secondary" on:click={theme}>
+        {dark ? 'Light' : 'Dark'}
+      </Button>
       <Avatar name="Leyla Məmmədova" />
-      <span class="phone-only"><Button size="sm" on:click={() => (menu = true)}>Menu</Button></span>
+      <span class="phone-only">
+        <Button size="sm" on:click={() => (menu = true)}>
+          Menu
+        </Button>
+      </span>
     </TopBar>
     <div class="frame">
-      <div class="desktop-only side"><Sidebar label="Main" groups={groups} /></div>
+      <div class="desktop-only side">
+        <Sidebar label="Main" groups={groups} />
+      </div>
       <main id="main">
         <Breadcrumb items={[{ label: 'Kassa', href: '/orders' }, { label: 'Orders' }]} />
         <div class="head">
@@ -155,34 +227,71 @@ export default function Orders({ data }: { data: Order[] }) {
         </div>
 
         <div class="filters">
-          <div class="search"><SearchField label="Search orders" placeholder="Name, number or phone" value={q} on:update:value={(v) => q.set(v)} /></div>
-          <div class="status">
-            <Select label="Status" placeholder="Any status" value={status() || 'any'} options={[{ value: 'any', label: 'Any status' }, ...STATUSES.map((s) => ({ value: s, label: s }))]} on:update:value={(v) => status.set(v === 'any' ? '' : v)} />
+          <div class="search">
+            <SearchField
+              label="Search orders"
+              placeholder="Name, number or phone"
+              value={q}
+              on:update:value={(v) => q.set(v)}
+            />
           </div>
-          {if (filtered)}<Button variant="tertiary" on:click={clear}>Clear</Button>{/if}
+          <div class="status">
+            <Select
+              label="Status"
+              placeholder="Any status"
+              value={status() || 'any'}
+              options={[{ value: 'any', label: 'Any status' }, ...STATUSES.map((s) => ({ value: s, label: s }))]}
+              on:update:value={(v) => status.set(v === 'any' ? '' : v)}
+            />
+          </div>
+          {if (filtered)}
+            <Button variant="tertiary" on:click={clear}>
+              Clear
+            </Button>
+          {/if}
         </div>
 
         {if (picked.length)}
           <div class="selection" role="region" aria-label="Selection">
             <strong>{`${picked.length} selected`}</strong>
-            <Button size="sm" on:click={tryMove}>Try: move to courier</Button>
+            <Button size="sm" on:click={tryMove}>
+              Try: move to courier
+            </Button>
             <Button size="sm">Print labels</Button>
             <Button size="sm">Assign courier</Button>
-            <span class="push"><Button size="sm" variant="tertiary" on:click={() => (picked = [])}>Deselect</Button></span>
+            <span class="push">
+              <Button size="sm" variant="tertiary" on:click={() => (picked = [])}>
+                Deselect
+              </Button>
+            </span>
           </div>
         {/if}
 
         {if (trial)}
           <div class="trial" role="region" aria-label="Scenario">
             <strong>{`Trying: ${trial.name}`}</strong>
-            <Compare scope={trial}>{(side) => <span class="kpi">{`${side === 'main' ? 'Now' : 'With it'}: ${onTheWay(scoped(orders))} on the way`}</span>}</Compare>
+            <Compare scope={trial}>
+              {(side) => (
+                <span class="kpi">{`${side === 'main' ? 'Now' : 'With it'}: ${onTheWay(scoped(orders))} on the way`}</span>
+              )}
+            </Compare>
             <ul class="changes">
-              {for (const c of trial.diff())}<li key={c.path}>{`${c.path}: ${c.before} → ${c.after}`}</li>{/for}
+              {for (const c of trial.diff())}
+                <li key={c.path}>{`${c.path}: ${c.before} → ${c.after}`}</li>
+              {/for}
             </ul>
-            {if (problem)}<p class="problem" role="alert">{problem}</p>{/if}
+            {if (problem)}
+              <p class="problem" role="alert">
+                {problem}
+              </p>
+            {/if}
             <div class="trial-actions">
-              <Button size="sm" variant="primary" on:click={commitTrial}>Commit</Button>
-              <Button size="sm" variant="tertiary" on:click={discardTrial}>Discard</Button>
+              <Button size="sm" variant="primary" on:click={commitTrial}>
+                Commit
+              </Button>
+              <Button size="sm" variant="tertiary" on:click={discardTrial}>
+                Discard
+              </Button>
             </div>
           </div>
         {/if}
@@ -190,8 +299,26 @@ export default function Orders({ data }: { data: Order[] }) {
         <Table
           label="Orders"
           columns={[
-            { key: 'id', label: 'Order', mono: true, cell: (o) => <button type="button" class="open" on:click|stop={() => (open = o.id)}>{o.id}</button> },
-            { key: 'name', label: 'Customer', cell: (o) => <span class="who"><Avatar name={o.name} size={24} />{o.name}</span> },
+            {
+              key: 'id',
+              label: 'Order',
+              mono: true,
+              cell: (o) => (
+                <button type="button" class="open" on:click|stop={() => (open = o.id)}>
+                  {o.id}
+                </button>
+              ),
+            },
+            {
+              key: 'name',
+              label: 'Customer',
+              cell: (o) => (
+                <span class="who">
+                  <Avatar name={o.name} size={24} />
+                  {o.name}
+                </span>
+              ),
+            },
             { key: 'placed', label: 'Placed', cell: (o) => placed(o.placed) },
             { key: 'status', label: 'Status', cell: (o) => <Badge tone={TONES[o.status]}>{o.status}</Badge> },
             { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, cell: (o) => money(o.total) },
@@ -202,14 +329,55 @@ export default function Orders({ data }: { data: Order[] }) {
           bind:selected={picked}
           actionsLabel="Actions"
           actions={(o) => (
-            <Button size="sm" variant="tertiary" label={`Open order ${o.id}`} on:click={() => (open = o.id)} icon={<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6" /></svg>} />
+            <Button
+              size="sm"
+              variant="tertiary"
+              label={`Open order ${o.id}`}
+              on:click={() => (open = o.id)}
+              icon={
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 4l6 6-6 6" />
+                </svg>
+              }
+            />
             {if (o.status !== 'Cancelled' && o.status !== 'Delivered')}
-              <Button size="sm" variant="tertiary" label={`Cancel order ${o.id}`} on:click={() => (asking = o.id)} icon={<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>} />
+              <Button
+                size="sm"
+                variant="tertiary"
+                label={`Cancel order ${o.id}`}
+                on:click={() => (asking = o.id)}
+                icon={
+                  <svg
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 5l10 10M15 5L5 15" />
+                  </svg>
+                }
+              />
             {/if}
           )}
-          empty={<EmptyState title="No orders match" action={<Button on:click={clear}>Clear filters</Button>}>Try fewer filters or a wider date range.</EmptyState>}
+          empty={
+            <EmptyState title="No orders match" action={<Button on:click={clear}>Clear filters</Button>}>
+              Try fewer filters or a wider date range.
+            </EmptyState>
+          }
         />
-        <p class="foot" role="status">{shown.length ? `1–${shown.length} of ${shown.length}${filtered ? ' matching' : ''}` : 'No orders shown'}</p>
+        <p class="foot" role="status">
+          {shown.length ? `1–${shown.length} of ${shown.length}${filtered ? ' matching' : ''}` : 'No orders shown'}
+        </p>
       </main>
     </div>
 
@@ -217,7 +385,12 @@ export default function Orders({ data }: { data: Order[] }) {
       <Sidebar label="Main" groups={groups} />
     </Dialog>
 
-    <Dialog title={current ? `Order ${current.id}` : ''} variant="side" open={!!current} on:update:open={(v) => !v && ((open = ''), note.reset())}>
+    <Dialog
+      title={current ? `Order ${current.id}` : ''}
+      variant="side"
+      open={!!current}
+      on:update:open={(v) => !v && ((open = ''), note.reset())}
+    >
       {if (current)}
         <p class="sub">{current.name}</p>
         <DescriptionList
@@ -235,28 +408,56 @@ export default function Orders({ data }: { data: Order[] }) {
           label="History"
           items={
             current.status === 'Cancelled'
-              ? [{ title: 'Cancelled, refund started', time: 'now' }, { title: 'Placed', time: current.placed.slice(11), datetime: current.placed }]
+              ? [
+                  { title: 'Cancelled, refund started', time: 'now' },
+                  { title: 'Placed', time: current.placed.slice(11), datetime: current.placed },
+                ]
               : current.status === 'Delivered'
-                ? [{ title: 'Delivered', time: '11:12', tone: 'success' }, { title: `Handed to ${current.courier}`, time: '09:58' }, { title: 'Placed', time: current.placed.slice(11), datetime: current.placed }]
-                : [{ title: `Handed to ${current.courier}`, time: '09:58' }, { title: 'Placed', time: current.placed.slice(11), datetime: current.placed }]
+                ? [
+                    { title: 'Delivered', time: '11:12', tone: 'success' },
+                    { title: `Handed to ${current.courier}`, time: '09:58' },
+                    { title: 'Placed', time: current.placed.slice(11), datetime: current.placed },
+                  ]
+                : [
+                    { title: `Handed to ${current.courier}`, time: '09:58' },
+                    { title: 'Placed', time: current.placed.slice(11), datetime: current.placed },
+                  ]
           }
         />
         <h3>Add a note</h3>
         <Form of={note} submit={save} label="Add a note">
-          <Field name="note" label="Visible to the team, not the customer"><textarea rows={3} placeholder="What happened?"></textarea></Field>
+          <Field name="note" label="Visible to the team, not the customer">
+            <textarea rows={3} placeholder="What happened?"></textarea>
+          </Field>
           <Field name="notify" label="Notify the courier" />
-          <Button variant="primary" type="submit" disabled={!note.values.note.trim()}>Save note</Button>
+          <Button variant="primary" type="submit" disabled={!note.values.note.trim()}>
+            Save note
+          </Button>
         </Form>
       {/if}
       <div slot="actions" class="sheet-actions">
-        {if (current && current.status !== 'Cancelled' && current.status !== 'Delivered')}<Button variant="danger-tertiary" on:click={() => (asking = open)}>Cancel order</Button>{/if}
+        {if (current && current.status !== 'Cancelled' && current.status !== 'Delivered')}
+          <Button variant="danger-tertiary" on:click={() => (asking = open)}>
+            Cancel order
+          </Button>
+        {/if}
         <span class="push"></span>
         <Button on:click={() => (open = '')}>Close</Button>
       </div>
     </Dialog>
 
-    <Confirm title={doomed ? `Cancel order ${doomed.id}?` : ''} confirm="Cancel order" cancel="Keep order" danger open={!!doomed} on:cancel={() => (asking = '')} on:confirm={() => cancel(asking)}>
-      {doomed ? `${doomed.name} is refunded ${money(doomed.total)} within three days and gets an SMS. This cannot be undone.` : ''}
+    <Confirm
+      title={doomed ? `Cancel order ${doomed.id}?` : ''}
+      confirm="Cancel order"
+      cancel="Keep order"
+      danger
+      open={!!doomed}
+      on:cancel={() => (asking = '')}
+      on:confirm={() => cancel(asking)}
+    >
+      {doomed
+        ? `${doomed.name} is refunded ${money(doomed.total)} within three days and gets an SMS. This cannot be undone.`
+        : ''}
     </Confirm>
     <Toaster />
   )

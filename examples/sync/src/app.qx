@@ -16,8 +16,16 @@ export default function App() {
   return (
     <main>
       <h1>Shared todos</h1>
-      <p class="status" data-status={r.status()}>{r.status()}{r.pending() ? ` · ${r.pending()} to send` : ''}</p>
-      <p class="others">{Object.values(r.others() as Record<string, { name: string }>).map((o) => o.name).sort().join(', ') || 'Only you'}</p>
+      <p class="status" data-status={r.status()}>
+        {r.status()}
+        {r.pending() ? ` · ${r.pending()} to send` : ''}
+      </p>
+      <p class="others">
+        {Object.values(r.others() as Record<string, { name: string }>)
+          .map((o) => o.name)
+          .sort()
+          .join(', ') || 'Only you'}
+      </p>
       <form on:submit|prevent={add}>
         <input name="text" aria-label="New todo" bind:value={text} />
         <button>Add</button>
@@ -25,8 +33,12 @@ export default function App() {
       <ul>
         {for (const t of todos)}
           <li key={t}>
-            <label class:done={t.done}><input type="checkbox" checked={t.done} on:change={(e) => (t.done = e.currentTarget.checked)} /> {t.text}</label>
-            <button class="remove" aria-label={'Remove ' + t.text} on:click={() => todos.splice(todos.indexOf(t), 1)}>×</button>
+            <label class:done={t.done}>
+              <input type="checkbox" checked={t.done} on:change={(e) => (t.done = e.currentTarget.checked)} /> {t.text}
+            </label>
+            <button class="remove" aria-label={'Remove ' + t.text} on:click={() => todos.splice(todos.indexOf(t), 1)}>
+              ×
+            </button>
           </li>
         {/for}
       </ul>
@@ -35,7 +47,15 @@ export default function App() {
 }
 
 <style>
-.done { text-decoration: line-through; }
-.status, .others { color: #555; font-size: 0.9em; }
-.remove { margin-left: 0.5em; }
+.done {
+  text-decoration: line-through;
+}
+.status,
+.others {
+  color: #555;
+  font-size: 0.9em;
+}
+.remove {
+  margin-left: 0.5em;
+}
 </style>

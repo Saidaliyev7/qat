@@ -9,13 +9,27 @@ export default function Example() {
         items={[
           { group: 'Order 10482' },
           { label: 'Edit', shortcut: 'E', onSelect: () => (picked = 'edit') },
-          { label: 'Move to', items: [{ label: 'Archive', onSelect: () => (picked = 'archive') }, { label: 'Trash', onSelect: () => (picked = 'trash') }] },
+          {
+            label: 'Move to',
+            items: [
+              { label: 'Archive', onSelect: () => (picked = 'archive') },
+              { label: 'Trash', onSelect: () => (picked = 'trash') },
+            ],
+          },
           'separator',
           { label: 'Cancel order', danger: true, onSelect: () => (picked = 'cancel') },
         ]}
       />
-      <ContextMenu label="Row actions" items={[{ label: 'Open', onSelect: () => (picked = 'open') }, { label: 'Copy number', onSelect: () => (picked = 'copy') }]}>
-        <p i18n-ignore class="example-target" tabindex="0">Right-click (or Shift+F10) here</p>
+      <ContextMenu
+        label="Row actions"
+        items={[
+          { label: 'Open', onSelect: () => (picked = 'open') },
+          { label: 'Copy number', onSelect: () => (picked = 'copy') },
+        ]}
+      >
+        <p i18n-ignore class="example-target" tabindex="0">
+          Right-click (or Shift+F10) here
+        </p>
       </ContextMenu>
     </div>
     <p i18n-ignore>Picked: {picked || 'nothing'}</p>

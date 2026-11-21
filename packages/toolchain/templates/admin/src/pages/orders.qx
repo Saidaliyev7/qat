@@ -25,10 +25,24 @@ import EmptyState from '../ui/empty/empty.qx'
 import type { Order, Status } from '../data.js'
 
 const STATUSES: Status[] = ['New', 'On the way', 'Delivered', 'Failed']
-const TONES = { New: 'info', 'On the way': 'warning', Delivered: 'success', Failed: 'danger', Cancelled: undefined } as const
+const TONES = {
+  New: 'info',
+  'On the way': 'warning',
+  Delivered: 'success',
+  Failed: 'danger',
+  Cancelled: undefined,
+} as const
 /** each status as the reader's language says it */
 const statusText = (s: Status) =>
-  s === 'New' ? t('status.new', 'New') : s === 'On the way' ? t('status.onTheWay', 'On the way') : s === 'Delivered' ? t('status.delivered', 'Delivered') : s === 'Failed' ? t('status.failed', 'Failed') : t('status.cancelled', 'Cancelled')
+  s === 'New'
+    ? t('status.new', 'New')
+    : s === 'On the way'
+      ? t('status.onTheWay', 'On the way')
+      : s === 'Delivered'
+        ? t('status.delivered', 'Delivered')
+        : s === 'Failed'
+          ? t('status.failed', 'Failed')
+          : t('status.cancelled', 'Cancelled')
 const money = (n: number) => `$${n.toFixed(2)}`
 /** '2026-10-23T09:41' → '2026-10-23 09:41' (the same on the server and in the browser) */
 const placed = (iso: string) => iso.replace('T', ' ')
@@ -45,7 +59,13 @@ export default function Orders({ data }: { data: Order[] }) {
   let menu = state(false)
   let dark = state(false)
 
-  let shown = derived(orders.filter((o) => (!status() || o.status === status()) && (!q().trim() || `${o.id} ${o.name} ${o.phone}`.toLowerCase().includes(q().trim().toLowerCase()))))
+  let shown = derived(
+    orders.filter(
+      (o) =>
+        (!status() || o.status === status()) &&
+        (!q().trim() || `${o.id} ${o.name} ${o.phone}`.toLowerCase().includes(q().trim().toLowerCase())),
+    ),
+  )
   let current = derived(orders.find((o) => o.id === open))
   let doomed = derived(orders.find((o) => o.id === asking))
   let filtered = derived(!!q().trim() || !!status())
@@ -58,7 +78,11 @@ export default function Orders({ data }: { data: Order[] }) {
     o.status = 'Cancelled'
     asking = ''
     open = ''
-    toast({ title: t('toast.cancelled', 'Order {id} cancelled. Refund started.', { id }), kind: 'success', action: { label: t('toast.undo', 'Undo'), run: () => (o.status = before) } })
+    toast({
+      title: t('toast.cancelled', 'Order {id} cancelled. Refund started.', { id }),
+      kind: 'success',
+      action: { label: t('toast.undo', 'Undo'), run: () => (o.status = before) },
+    })
   }
   const save = () => {
     toast({ title: t('toast.noted', 'Note added to order {id}.', { id: open }), kind: 'success' })
@@ -69,7 +93,12 @@ export default function Orders({ data }: { data: Order[] }) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     localStorage.setItem('__app_name__:theme', dark ? 'dark' : 'light')
   }
-  mount(() => (dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)))
+  mount(
+    () =>
+      (dark =
+        document.documentElement.dataset.theme === 'dark' ||
+        (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)),
+  )
 
   const nav = (): { label?: string; items: NavItem[] }[] => [
     {
@@ -93,26 +122,61 @@ export default function Orders({ data }: { data: Order[] }) {
 
   return (
     <Head>
-      <title>{filtered ? t('title.filtered', 'Orders ({count}) · __APP_NAME__', { count: shown.length }) : t('title.orders', 'Orders · __APP_NAME__')}</title>
+      <title>
+        {filtered
+          ? t('title.filtered', 'Orders ({count}) · __APP_NAME__', { count: shown.length })
+          : t('title.orders', 'Orders · __APP_NAME__')}
+      </title>
     </Head>
-    <TopBar brand={<span class="brand" i18n-ignore><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.5" /></svg>__APP_NAME__</span>} brandHref="/orders">
+    <TopBar
+      brand={
+        <span class="brand" i18n-ignore>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.5" />
+          </svg>
+          __APP_NAME__
+        </span>
+      }
+      brandHref="/orders"
+    >
       {/* (each language by its own name) */}
-      <select class="lang" name="lang" aria-label={t('nav.language', 'Language')} value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore>
+      <select
+        class="lang"
+        name="lang"
+        aria-label={t('nav.language', 'Language')}
+        value={locale()}
+        on:change={(e) => setLocale(e.currentTarget.value)}
+        i18n-ignore
+      >
         <option value="en">English</option>
         <option value="az">Azərbaycanca</option>
       </select>
-      <Button size="sm" variant="secondary" on:click={theme}>{dark ? t('theme.light', 'Light') : t('theme.dark', 'Dark')}</Button>
+      <Button size="sm" variant="secondary" on:click={theme}>
+        {dark ? t('theme.light', 'Light') : t('theme.dark', 'Dark')}
+      </Button>
       <Avatar name="Ada Lovelace" />
-      <span class="phone-only"><Button size="sm" on:click={() => (menu = true)}>{t('nav.menu', 'Menu')}</Button></span>
+      <span class="phone-only">
+        <Button size="sm" on:click={() => (menu = true)}>
+          {t('nav.menu', 'Menu')}
+        </Button>
+      </span>
     </TopBar>
     <div class="frame">
-      <div class="desktop-only side"><Sidebar label={t('nav.main', 'Main')} groups={nav()} /></div>
+      <div class="desktop-only side">
+        <Sidebar label={t('nav.main', 'Main')} groups={nav()} />
+      </div>
       <main id="main">
         <Breadcrumb items={[{ label: '__APP_NAME__', href: '/orders' }, { label: t('nav.orders', 'Orders') }]} />
         <div class="head">
           <div>
             <h1>{t('orders.heading', 'Orders')}</h1>
-            <p class="summary">{t('orders.summary', '{count, plural, one {# order} other {# orders}} this month, {moving} on the way', { count: orders.length, moving: orders.filter((o) => o.status === 'On the way').length })}</p>
+            <p class="summary">
+              {t(
+                'orders.summary',
+                '{count, plural, one {# order} other {# orders}} this month, {moving} on the way',
+                { count: orders.length, moving: orders.filter((o) => o.status === 'On the way').length },
+              )}
+            </p>
           </div>
           <div class="actions">
             <Button>{t('orders.export', 'Export')}</Button>
@@ -121,29 +185,82 @@ export default function Orders({ data }: { data: Order[] }) {
         </div>
 
         <div class="filters">
-          <div class="search"><SearchField label={t('filters.search', 'Search orders')} placeholder={t('filters.searchHint', 'Name, number or phone')} value={q} on:update:value={(v) => q.set(v)} /></div>
-          <div class="status">
-            <Select label={t('filters.status', 'Status')} placeholder={t('filters.anyStatus', 'Any status')} value={status() || 'any'} options={[{ value: 'any', label: t('filters.anyStatus', 'Any status') }, ...STATUSES.map((s) => ({ value: s, label: statusText(s) }))]} on:update:value={(v) => status.set(v === 'any' ? '' : v)} />
+          <div class="search">
+            <SearchField
+              label={t('filters.search', 'Search orders')}
+              placeholder={t('filters.searchHint', 'Name, number or phone')}
+              value={q}
+              on:update:value={(v) => q.set(v)}
+            />
           </div>
-          {if (filtered)}<Button variant="tertiary" on:click={clear}>{t('filters.clear', 'Clear')}</Button>{/if}
+          <div class="status">
+            <Select
+              label={t('filters.status', 'Status')}
+              placeholder={t('filters.anyStatus', 'Any status')}
+              value={status() || 'any'}
+              options={[
+                { value: 'any', label: t('filters.anyStatus', 'Any status') },
+                ...STATUSES.map((s) => ({ value: s, label: statusText(s) })),
+              ]}
+              on:update:value={(v) => status.set(v === 'any' ? '' : v)}
+            />
+          </div>
+          {if (filtered)}
+            <Button variant="tertiary" on:click={clear}>
+              {t('filters.clear', 'Clear')}
+            </Button>
+          {/if}
         </div>
 
         {if (picked.length)}
           <div class="selection" role="region" aria-label={t('selection.label', 'Selection')}>
             <strong>{t('selection.count', '{count} selected', { count: picked.length })}</strong>
             <Button size="sm">{t('selection.print', 'Print labels')}</Button>
-            <span class="push"><Button size="sm" variant="tertiary" on:click={() => (picked = [])}>{t('selection.none', 'Deselect')}</Button></span>
+            <span class="push">
+              <Button size="sm" variant="tertiary" on:click={() => (picked = [])}>
+                {t('selection.none', 'Deselect')}
+              </Button>
+            </span>
           </div>
         {/if}
 
         <Table
           label={t('nav.orders', 'Orders')}
           columns={[
-            { key: 'id', label: t('column.order', 'Order'), mono: true, cell: (o) => <button type="button" class="open" on:click|stop={() => (open = o.id)}>{o.id}</button> },
-            { key: 'name', label: t('column.customer', 'Customer'), cell: (o) => <span class="who"><Avatar name={o.name} size={24} />{o.name}</span> },
+            {
+              key: 'id',
+              label: t('column.order', 'Order'),
+              mono: true,
+              cell: (o) => (
+                <button type="button" class="open" on:click|stop={() => (open = o.id)}>
+                  {o.id}
+                </button>
+              ),
+            },
+            {
+              key: 'name',
+              label: t('column.customer', 'Customer'),
+              cell: (o) => (
+                <span class="who">
+                  <Avatar name={o.name} size={24} />
+                  {o.name}
+                </span>
+              ),
+            },
             { key: 'placed', label: t('column.placed', 'Placed'), cell: (o) => placed(o.placed) },
-            { key: 'status', label: t('column.status', 'Status'), cell: (o) => <Badge tone={TONES[o.status]}>{statusText(o.status)}</Badge> },
-            { key: 'total', label: t('column.total', 'Total'), align: 'end', mono: true, sortable: true, cell: (o) => money(o.total) },
+            {
+              key: 'status',
+              label: t('column.status', 'Status'),
+              cell: (o) => <Badge tone={TONES[o.status]}>{statusText(o.status)}</Badge>,
+            },
+            {
+              key: 'total',
+              label: t('column.total', 'Total'),
+              align: 'end',
+              mono: true,
+              sortable: true,
+              cell: (o) => money(o.total),
+            },
           ]}
           rows={shown}
           rowKey={(o) => o.id}
@@ -151,14 +268,60 @@ export default function Orders({ data }: { data: Order[] }) {
           bind:selected={picked}
           actionsLabel={t('column.actions', 'Actions')}
           actions={(o) => (
-            <Button size="sm" variant="tertiary" label={t('orders.open', 'Open order {id}', { id: o.id })} on:click={() => (open = o.id)} icon={<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6" /></svg>} />
+            <Button
+              size="sm"
+              variant="tertiary"
+              label={t('orders.open', 'Open order {id}', { id: o.id })}
+              on:click={() => (open = o.id)}
+              icon={
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 4l6 6-6 6" />
+                </svg>
+              }
+            />
             {if (o.status !== 'Cancelled' && o.status !== 'Delivered')}
-              <Button size="sm" variant="tertiary" label={t('orders.cancel', 'Cancel order {id}', { id: o.id })} on:click={() => (asking = o.id)} icon={<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>} />
+              <Button
+                size="sm"
+                variant="tertiary"
+                label={t('orders.cancel', 'Cancel order {id}', { id: o.id })}
+                on:click={() => (asking = o.id)}
+                icon={
+                  <svg
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 5l10 10M15 5L5 15" />
+                  </svg>
+                }
+              />
             {/if}
           )}
-          empty={<EmptyState title={t('empty.title', 'No orders match')} action={<Button on:click={clear}>{t('empty.clear', 'Clear filters')}</Button>}>{t('empty.body', 'Try fewer filters.')}</EmptyState>}
+          empty={
+            <EmptyState
+              title={t('empty.title', 'No orders match')}
+              action={<Button on:click={clear}>{t('empty.clear', 'Clear filters')}</Button>}
+            >
+              {t('empty.body', 'Try fewer filters.')}
+            </EmptyState>
+          }
         />
-        <p class="foot" role="status">{shown.length ? t('orders.shown', '{count, plural, one {# order} other {# orders}} shown', { count: shown.length }) : t('orders.none', 'No orders shown')}</p>
+        <p class="foot" role="status">
+          {shown.length
+            ? t('orders.shown', '{count, plural, one {# order} other {# orders}} shown', { count: shown.length })
+            : t('orders.none', 'No orders shown')}
+        </p>
       </main>
     </div>
 
@@ -166,12 +329,20 @@ export default function Orders({ data }: { data: Order[] }) {
       <Sidebar label={t('nav.main', 'Main')} groups={nav()} />
     </Dialog>
 
-    <Dialog title={current ? t('sheet.title', 'Order {id}', { id: current.id }) : ''} variant="side" open={!!current} on:update:open={(v) => !v && ((open = ''), (note = ''))}>
+    <Dialog
+      title={current ? t('sheet.title', 'Order {id}', { id: current.id }) : ''}
+      variant="side"
+      open={!!current}
+      on:update:open={(v) => !v && ((open = ''), (note = ''))}
+    >
       {if (current)}
         <p class="sub">{current.name}</p>
         <DescriptionList
           items={[
-            { term: t('column.status', 'Status'), detail: <Badge tone={TONES[current.status]}>{statusText(current.status)}</Badge> },
+            {
+              term: t('column.status', 'Status'),
+              detail: <Badge tone={TONES[current.status]}>{statusText(current.status)}</Badge>,
+            },
             { term: t('column.placed', 'Placed'), detail: placed(current.placed) },
             { term: t('sheet.courier', 'Courier'), detail: current.courier },
             { term: t('sheet.address', 'Address'), detail: current.address },
@@ -184,24 +355,54 @@ export default function Orders({ data }: { data: Order[] }) {
           label={t('sheet.history', 'History')}
           items={
             current.status === 'Cancelled'
-              ? [{ title: t('history.cancelled', 'Cancelled, refund started'), time: t('history.now', 'now') }, { title: t('history.placed', 'Placed'), time: current.placed.slice(11), datetime: current.placed }]
-              : [{ title: t('history.handed', 'Handed to {courier}', { courier: current.courier }), time: '09:58' }, { title: t('history.placed', 'Placed'), time: current.placed.slice(11), datetime: current.placed }]
+              ? [
+                  { title: t('history.cancelled', 'Cancelled, refund started'), time: t('history.now', 'now') },
+                  { title: t('history.placed', 'Placed'), time: current.placed.slice(11), datetime: current.placed },
+                ]
+              : [
+                  { title: t('history.handed', 'Handed to {courier}', { courier: current.courier }), time: '09:58' },
+                  { title: t('history.placed', 'Placed'), time: current.placed.slice(11), datetime: current.placed },
+                ]
           }
         />
         <h3>{t('sheet.note', 'Add a note')}</h3>
-        <TextArea label={t('sheet.noteLabel', 'Visible to the team, not the customer')} placeholder={t('sheet.noteHint', 'What happened?')} value={note} on:update:value={(v) => (note = v)} />
+        <TextArea
+          label={t('sheet.noteLabel', 'Visible to the team, not the customer')}
+          placeholder={t('sheet.noteHint', 'What happened?')}
+          value={note}
+          on:update:value={(v) => (note = v)}
+        />
         <Toggle label={t('sheet.notify', 'Notify the courier')} bind:checked={notify} />
       {/if}
       <div slot="actions" class="sheet-actions">
-        {if (current && current.status !== 'Cancelled' && current.status !== 'Delivered')}<Button variant="danger-tertiary" on:click={() => (asking = open)}>{t('sheet.cancel', 'Cancel order')}</Button>{/if}
+        {if (current && current.status !== 'Cancelled' && current.status !== 'Delivered')}
+          <Button variant="danger-tertiary" on:click={() => (asking = open)}>
+            {t('sheet.cancel', 'Cancel order')}
+          </Button>
+        {/if}
         <span class="push"></span>
         <Button on:click={() => (open = '')}>{t('sheet.close', 'Close')}</Button>
-        <Button variant="primary" disabled={!note.trim()} on:click={save}>{t('sheet.save', 'Save note')}</Button>
+        <Button variant="primary" disabled={!note.trim()} on:click={save}>
+          {t('sheet.save', 'Save note')}
+        </Button>
       </div>
     </Dialog>
 
-    <Confirm title={doomed ? t('confirm.title', 'Cancel order {id}?', { id: doomed.id }) : ''} confirm={t('sheet.cancel', 'Cancel order')} cancel={t('confirm.keep', 'Keep order')} danger open={!!doomed} on:cancel={() => (asking = '')} on:confirm={() => cancel(asking)}>
-      {doomed ? t('confirm.body', '{name} is refunded {total}. This cannot be undone.', { name: doomed.name, total: money(doomed.total) }) : ''}
+    <Confirm
+      title={doomed ? t('confirm.title', 'Cancel order {id}?', { id: doomed.id }) : ''}
+      confirm={t('sheet.cancel', 'Cancel order')}
+      cancel={t('confirm.keep', 'Keep order')}
+      danger
+      open={!!doomed}
+      on:cancel={() => (asking = '')}
+      on:confirm={() => cancel(asking)}
+    >
+      {doomed
+        ? t('confirm.body', '{name} is refunded {total}. This cannot be undone.', {
+            name: doomed.name,
+            total: money(doomed.total),
+          })
+        : ''}
     </Confirm>
     <Toaster />
   )

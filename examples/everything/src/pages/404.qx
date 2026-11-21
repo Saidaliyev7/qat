@@ -1,5 +1,10 @@
 import { t } from '@qatjs/core/i18n'
 
 export default function NotFound() {
-  return <section><h1>{t('notFound', 'Nothing here')}</h1><a href="/">{t('nav.dashboard', 'Dashboard')}</a></section>
+  return (
+    <section>
+      <h1>{t('notFound', 'Nothing here')}</h1>
+      <a href="/">{t('nav.dashboard', 'Dashboard')}</a>
+    </section>
+  )
 }

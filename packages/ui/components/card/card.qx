@@ -7,22 +7,40 @@
 import type { QatHref, QatNode } from '@qatjs/core'
 import './card.css'
 
-export default function Card(props: { title?: QatNode; description?: QatNode; media?: QatNode; footer?: QatNode; href?: QatHref; selected?: boolean; children?: QatNode }) {
+export default function Card(props: {
+  title?: QatNode
+  description?: QatNode
+  media?: QatNode
+  footer?: QatNode
+  href?: QatHref
+  selected?: boolean
+  children?: QatNode
+}) {
   return (
     <article class="ui-card" class:ui-card-link={!!props.href} class:ui-selected={props.selected}>
-      {if (props.media)}<div class="ui-card-media">{props.media}</div>{/if}
+      {if (props.media)}
+        <div class="ui-card-media">{props.media}</div>
+      {/if}
       {if (props.title || props.description)}
         <div class="ui-card-head">
           {if (props.href)}
-            <a class="ui-card-title" href={props.href}>{props.title}</a>
+            <a class="ui-card-title" href={props.href}>
+              {props.title}
+            </a>
           {else if (props.title)}
             <span class="ui-card-title">{props.title}</span>
           {/if}
-          {if (props.description)}<span class="ui-card-desc">{props.description}</span>{/if}
+          {if (props.description)}
+            <span class="ui-card-desc">{props.description}</span>
+          {/if}
         </div>
       {/if}
-      {if (props.children)}<div class="ui-card-body">{props.children}</div>{/if}
-      {if (props.footer)}<div class="ui-card-foot">{props.footer}</div>{/if}
+      {if (props.children)}
+        <div class="ui-card-body">{props.children}</div>
+      {/if}
+      {if (props.footer)}
+        <div class="ui-card-foot">{props.footer}</div>
+      {/if}
     </article>
   )
 }

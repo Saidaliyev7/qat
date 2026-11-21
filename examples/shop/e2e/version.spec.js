@@ -232,7 +232,7 @@ test.describe('server-rendered', () => {
     const first = build(dir)
     server = await serve(dir)
     await checkout(page, server.url)
-    edit(dir, 'src/layouts/shell.qx', '<a class="brand" href={to.home()} i18n-ignore>Qat Shop</a>', '<a class="brand" href={to.home()} i18n-ignore>Qat Shop ·</a>')
+    edit(dir, 'src/layouts/shell.qx', 'Qat Shop\n        </a>', 'Qat Shop ·\n        </a>')
     const second = build(dir)
     await redeploy(dir)
     await back(page)

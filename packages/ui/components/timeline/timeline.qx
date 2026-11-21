@@ -23,7 +23,9 @@ export default function Timeline(props: { items: TimelineItem[]; label?: string 
           <span class="ui-timeline-text">
             <span>{it.title}</span>
             {if (it.datetime)}
-              <time class="ui-timeline-time" datetime={it.datetime}>{it.time}</time>
+              <time class="ui-timeline-time" datetime={it.datetime}>
+                {it.time}
+              </time>
             {else if (it.time)}
               <span class="ui-timeline-time">{it.time}</span>
             {/if}

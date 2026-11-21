@@ -10,7 +10,11 @@ export default function Done() {
       <title>{t('title.done', 'Thank you · __APP_NAME__')}</title>
     </Head>
     <h1>{t('done.heading', 'Thank you')}</h1>
-    {if (order)}<p>{t('done.order', 'Order {id} is on its way; we wrote to {email}.', { id: order.id, email: order.email })}</p>{/if}
-    <p><a href={to.products()}>{t('done.more', 'Keep shopping')}</a></p>
+    {if (order)}
+      <p>{t('done.order', 'Order {id} is on its way; we wrote to {email}.', { id: order.id, email: order.email })}</p>
+    {/if}
+    <p>
+      <a href={to.products()}>{t('done.more', 'Keep shopping')}</a>
+    </p>
   )
 }

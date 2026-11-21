@@ -5,7 +5,14 @@ const answers: Record<string, string> = {
   address: 'Until the order is handed to the courier.',
 }
 const files = [
-  { id: 'src', label: 'src', children: [{ id: 'cart', label: 'Cart.qx' }, { id: 'total', label: 'Total.qx' }] },
+  {
+    id: 'src',
+    label: 'src',
+    children: [
+      { id: 'cart', label: 'Cart.qx' },
+      { id: 'total', label: 'Total.qx' },
+    ],
+  },
   { id: 'readme', label: 'README.md' },
 ]
 
@@ -14,7 +21,13 @@ export default function Example() {
   let opened = state(['src'])
   return (
     <div class="example-grid">
-      <Accordion items={[{ id: 'time', title: 'How long does delivery take?' }, { id: 'address', title: 'Can I change the address?' }]} open={['time']}>
+      <Accordion
+        items={[
+          { id: 'time', title: 'How long does delivery take?' },
+          { id: 'address', title: 'Can I change the address?' },
+        ]}
+        open={['time']}
+      >
         {(id) => <p>{answers[id]}</p>}
       </Accordion>
       <div>

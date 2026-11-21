@@ -12,10 +12,21 @@ export interface TabItem {
   disabled?: boolean
 }
 
-export default function Tabs(props: { items: TabItem[]; value?: string; label: string; variant?: 'underline' | 'enclosed'; children?: (id: string) => QatNode } & Events<{ 'update:value': string }>) {
+export default function Tabs(
+  props: {
+    items: TabItem[]
+    value?: string
+    label: string
+    variant?: 'underline' | 'enclosed'
+    children?: (id: string) => QatNode
+  } & Events<{ 'update:value': string }>,
+) {
   const emit = emits<{ 'update:value': string }>()
   const current = state(props.value ?? props.items.find((t) => !t.disabled)?.id)
-  watch(() => props.value, (v) => current.set(v))
+  watch(
+    () => props.value,
+    (v) => current.set(v),
+  )
   const fit = state(props.items.length)
   let list!: HTMLDivElement
   const id = `${uid('tabs')}` // (a template literal: a string, not a signal)
@@ -28,7 +39,7 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
   const key = (e: KeyboardEvent) => {
     const at = props.items.findIndex((t) => t.id === current())
     const next = step(e.key, at, Math.min(fit(), props.items.length), (i) => !!props.items[i].disabled, 'x')
-    if (next !== null) e.preventDefault(), choose(next, true)
+    if (next !== null) (e.preventDefault(), choose(next, true))
   }
   // (what fits: every tab shown, measured, the rest moved to the menu)
   mount(() => {
@@ -65,7 +76,9 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
               on:click={() => choose(i(), false)}
             >
               {t.label}
-              <If when={t.count !== undefined}><span class="ui-tab-count">{t.count}</span></If>
+              <If when={t.count !== undefined}>
+                <span class="ui-tab-count">{t.count}</span>
+              </If>
             </button>
           )}
         </For>
@@ -75,7 +88,13 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
               ariaLabel={say('moreTabs', 'More tabs')}
               plain
               size="md"
-              label={<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="5" cy="10" r="1.25"></circle><circle cx="10" cy="10" r="1.25"></circle><circle cx="15" cy="10" r="1.25"></circle></svg>}
+              label={
+                <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
+                  <circle cx="5" cy="10" r="1.25"></circle>
+                  <circle cx="10" cy="10" r="1.25"></circle>
+                  <circle cx="15" cy="10" r="1.25"></circle>
+                </svg>
+              }
               items={props.items.slice(fit()).map((t, k) => ({
                 label: t.label,
                 disabled: t.disabled,

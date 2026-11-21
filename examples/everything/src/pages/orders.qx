@@ -25,10 +25,16 @@ export default function Orders() {
   const tryMove = () => {
     const s = scenario({ name: 'Move to courier' })
     s.of(orders, 'orders')
-    for (const o of orders) if (o.status === 'New') s.mutate(o, (d) => (d.status = 'On the way'), () => Promise.resolve())
+    for (const o of orders)
+      if (o.status === 'New')
+        s.mutate(
+          o,
+          (d) => (d.status = 'On the way'),
+          () => Promise.resolve(),
+        )
     trial = s
   }
-  const commit = async () => ((await trial!.commit()), (trial = null))
+  const commit = async () => (await trial!.commit(), (trial = null))
   const send = () => {
     if (!text.trim()) return
     comments.push({ text: text.trim() })
@@ -39,9 +45,17 @@ export default function Orders() {
       <h1>{t('orders.title', 'Orders')}</h1>
       {if (can('orders.move'))}
         {if (trial)}
-          <Compare scope={trial}>{(side) => <span class="kpi">{`${side === 'main' ? 'Now' : 'With it'}: ${onTheWay(scoped(orders))} on the way`}</span>}</Compare>
-          <Button variant="primary" on:click={commit}>{t('orders.commit', 'Commit')}</Button>
-          <Button variant="tertiary" on:click={() => (trial!.discard(), (trial = null))}>{t('orders.discard', 'Discard')}</Button>
+          <Compare scope={trial}>
+            {(side) => (
+              <span class="kpi">{`${side === 'main' ? 'Now' : 'With it'}: ${onTheWay(scoped(orders))} on the way`}</span>
+            )}
+          </Compare>
+          <Button variant="primary" on:click={commit}>
+            {t('orders.commit', 'Commit')}
+          </Button>
+          <Button variant="tertiary" on:click={() => (trial!.discard(), (trial = null))}>
+            {t('orders.discard', 'Discard')}
+          </Button>
         {else}
           <Button on:click={tryMove}>{t('orders.try', 'Try moving the new ones to a courier')}</Button>
         {/if}
@@ -57,8 +71,14 @@ export default function Orders() {
           { key: 'status', label: 'Status' },
         ]}
       />
-      <h2>{t('orders.comments', 'Comments')} · {open}</h2>
-      <ul class="comments">{for (const c of comments)}<li>{c.text}</li>{/for}</ul>
+      <h2>
+        {t('orders.comments', 'Comments')} · {open}
+      </h2>
+      <ul class="comments">
+        {for (const c of comments)}
+          <li>{c.text}</li>
+        {/for}
+      </ul>
       {if (can('orders.comment'))}
         <form class="comment" on:submit|prevent={send}>
           <input name="comment" aria-label={t('orders.comment', 'Add a comment')} bind:value={text} />
@@ -70,8 +90,18 @@ export default function Orders() {
 }
 
 <style>
-.orders h1 { margin-top: 0; }
-.kpi { font-weight: 600; margin-right: 12px; }
-.comments { padding-left: 1.2em; }
-.comment { display: flex; gap: 8px; }
+.orders h1 {
+  margin-top: 0;
+}
+.kpi {
+  font-weight: 600;
+  margin-right: 12px;
+}
+.comments {
+  padding-left: 1.2em;
+}
+.comment {
+  display: flex;
+  gap: 8px;
+}
 </style>

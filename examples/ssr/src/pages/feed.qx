@@ -4,10 +4,12 @@ import Search from '../components/search.qx'
 import Feed from '../components/feed.qx'
 
 export default function FeedPage({ data }: { data: { n: number } }) {
-  performance.mark("qat:page")
+  performance.mark('qat:page')
   return (
     <main>
-      <Head><title>Feed · {data.n} cards</title></Head>
+      <Head>
+        <title>Feed · {data.n} cards</title>
+      </Head>
       <h1>Feed</h1>
       <Search />
       <Feed n={data.n} />

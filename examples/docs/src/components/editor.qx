@@ -21,7 +21,9 @@ export default function Editor({ value, label, id, readonly = false, rows = 18 }
 
   return (
     <div class="editor">
-      <pre class="gutter" aria-hidden="true" ref={gutter}>{numbers}</pre>
+      <pre class="gutter" aria-hidden="true" ref={gutter}>
+        {numbers}
+      </pre>
       <textarea
         ref={area}
         id={id}

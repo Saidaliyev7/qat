@@ -16,7 +16,13 @@ export default function Bridged() {
       <h1>Vue and Angular remotes</h1>
       <vuewidgets-stars value={stars} max={5} label={user} on:rate={(e) => (stars = e.detail)} />
       <p class="vue-stars">Vue: {stars} of 5</p>
-      <vuedates-picker modelValue={day} placeholder="Pick a day" timeConfig={{ enableTimePicker: false }} autoApply={true} on:update:modelValue={(e) => (day = e.detail)} />
+      <vuedates-picker
+        modelValue={day}
+        placeholder="Pick a day"
+        timeConfig={{ enableTimePicker: false }}
+        autoApply={true}
+        on:update:modelValue={(e) => (day = e.detail)}
+      />
       <p class="vue-day">{day ? new Date(day).toDateString() : 'No day picked'}</p>
       <ngorders-table rows={rows} picked={picked} on:select={(e) => (picked = e.detail.id)} />
       <p class="ng-picked">Picked: {picked || 'none'}</p>
@@ -25,5 +31,7 @@ export default function Bridged() {
 }
 
 <style>
-.bridged { padding: 1rem 0; }
+.bridged {
+  padding: 1rem 0;
+}
 </style>

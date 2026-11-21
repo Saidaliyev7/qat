@@ -10,8 +10,18 @@ export default function User({ data }: { data: { id: number; name: string; email
       <p class="email">Mail: {data.email}</p>
       <p class="joined">Joined in {data.joined}</p>
       <p class="about">Every value on this page comes from the server; the markup around them stays.</p>
-      <button class="like" on:click={() => likes++}>likes {likes}</button>
-      {if (notes.loading)}<p class="skeleton">Loading notes…</p>{else}<ul class="notes">{for (const n of notes.data ?? [])}<li key={n.id}>{n.title}</li>{/for}</ul>{/if}
+      <button class="like" on:click={() => likes++}>
+        likes {likes}
+      </button>
+      {if (notes.loading)}
+        <p class="skeleton">Loading notes…</p>
+      {else}
+        <ul class="notes">
+          {for (const n of notes.data ?? [])}
+            <li key={n.id}>{n.title}</li>
+          {/for}
+        </ul>
+      {/if}
     </article>
   )
 }

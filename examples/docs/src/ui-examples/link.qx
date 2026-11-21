@@ -3,8 +3,12 @@ import Link from '../ui/link/link.qx'
 export default function Example() {
   return (
     <p class="example-row">
-      <Link i18n-ignore href="/docs">Read the docs</Link>
-      <Link i18n-ignore href="https://github.com/Saidaliyev7/qat" external>GitHub</Link>
+      <Link i18n-ignore href="/docs">
+        Read the docs
+      </Link>
+      <Link i18n-ignore href="https://github.com/Saidaliyev7/qat" external>
+        GitHub
+      </Link>
     </p>
   )
 }

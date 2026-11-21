@@ -15,11 +15,21 @@ export default function Toggle(props: { checked?: boolean; label: QatNode; disab
   const id = `${uid('toggle')}` // (a template literal: the compiler then knows a string is not a signal)
   return (
     <label class="ui-toggle" class:ui-disabled={props.disabled}>
-      <span id={id} class="ui-toggle-label">{props.label}</span>
-      <button type="button" role="switch" class="ui-toggle-track" aria-labelledby={id} aria-checked={on ? 'true' : 'false'} disabled={props.disabled} on:click={() => {
-        on = !on
-        emit('update:checked', on)
-      }}>
+      <span id={id} class="ui-toggle-label">
+        {props.label}
+      </span>
+      <button
+        type="button"
+        role="switch"
+        class="ui-toggle-track"
+        aria-labelledby={id}
+        aria-checked={on ? 'true' : 'false'}
+        disabled={props.disabled}
+        on:click={() => {
+          on = !on
+          emit('update:checked', on)
+        }}
+      >
         <span class="ui-toggle-thumb"></span>
       </button>
     </label>

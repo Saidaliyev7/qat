@@ -27,7 +27,13 @@ export const moved = <T,>(list: T[], from: number, to: number) => {
   return out
 }
 
-export function List(props: { label: string; items: ListItem[]; reorderable?: boolean; actions?: (item: ListItem) => QatNode; grabLabel?: (item: ListItem) => string }) {
+export function List(props: {
+  label: string
+  items: ListItem[]
+  reorderable?: boolean
+  actions?: (item: ListItem) => QatNode
+  grabLabel?: (item: ListItem) => string
+}) {
   let emit = emits<{ 'update:items': ListItem[]; reorder: [number, number] }>()
   let order = shallow<ListItem[]>(props.items)
   watch(props.items, (v) => (order = v))
@@ -45,12 +51,13 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
     emit('update:items', order)
     emit('reorder', from, to)
   }
-  const tell = (it: ListItem, i: number, what: string) => (said = say('position', '{name}, {what} {n} of {count}', { name: name(it), what, n: i + 1, count: order.length }))
+  const tell = (it: ListItem, i: number, what: string) =>
+    (said = say('position', '{name}, {what} {n} of {count}', { name: name(it), what, n: i + 1, count: order.length }))
   const key = (e: KeyboardEvent, i: number) => {
     const it = order[i]
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault()
-      if (held < 0) return (held = i), (start = i), tell(it, i, say('pickedUp', 'picked up, position'))
+      if (held < 0) return ((held = i), (start = i), tell(it, i, say('pickedUp', 'picked up, position')))
       held = -1
       return tell(it, i, say('dropped', 'dropped, position'))
     }
@@ -73,7 +80,9 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
   const dragged = (d: { phase: string; event: PointerEvent }, i: number) => {
     if (d.phase === 'start') return (drag = i)
     const rows: Element[] = [...list.querySelectorAll('.ui-list-row')]
-    const gap = rows.filter((r) => r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2 < d.event.clientY).length
+    const gap = rows.filter(
+      (r) => r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2 < d.event.clientY,
+    ).length
     if (d.phase === 'move') return (over = gap)
     commit(drag, gap > drag ? gap - 1 : gap)
     drag = -1
@@ -87,23 +96,52 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
             key={it.id}
             class="ui-list-row"
             data-dragging={drag === i || held === i ? '' : undefined}
-            data-drop={drag < 0 || i === drag ? undefined : over === i && i !== drag + 1 ? 'before' : over === i + 1 && i === order.length - 1 ? 'after' : undefined}
+            data-drop={
+              drag < 0 || i === drag
+                ? undefined
+                : over === i && i !== drag + 1
+                  ? 'before'
+                  : over === i + 1 && i === order.length - 1
+                    ? 'after'
+                    : undefined
+            }
           >
             {if (props.reorderable)}
-              <button type="button" class="ui-grip" aria-label={`Reorder ${name(it)}`} aria-pressed={held === i ? 'true' : 'false'} on:keydown={(e) => key(e, i)} on:blur={() => (held = -1)} on:drag|threshold:4={(d) => dragged(d, i)}>
-                <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="5" r="1.25"></circle><circle cx="12.5" cy="5" r="1.25"></circle><circle cx="7.5" cy="10" r="1.25"></circle><circle cx="12.5" cy="10" r="1.25"></circle><circle cx="7.5" cy="15" r="1.25"></circle><circle cx="12.5" cy="15" r="1.25"></circle></svg>
+              <button
+                type="button"
+                class="ui-grip"
+                aria-label={`Reorder ${name(it)}`}
+                aria-pressed={held === i ? 'true' : 'false'}
+                on:keydown={(e) => key(e, i)}
+                on:blur={() => (held = -1)}
+                on:drag|threshold:4={(d) => dragged(d, i)}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
+                  <circle cx="7.5" cy="5" r="1.25"></circle>
+                  <circle cx="12.5" cy="5" r="1.25"></circle>
+                  <circle cx="7.5" cy="10" r="1.25"></circle>
+                  <circle cx="12.5" cy="10" r="1.25"></circle>
+                  <circle cx="7.5" cy="15" r="1.25"></circle>
+                  <circle cx="12.5" cy="15" r="1.25"></circle>
+                </svg>
               </button>
             {/if}
             <span class="ui-list-text">
               <span>{it.title}</span>
-              {if (it.description)}<span class="ui-list-desc">{it.description}</span>{/if}
+              {if (it.description)}
+                <span class="ui-list-desc">{it.description}</span>
+              {/if}
             </span>
-            {if (it.meta)}<span class="ui-list-meta">{it.meta}</span>{/if}
+            {if (it.meta)}
+              <span class="ui-list-meta">{it.meta}</span>
+            {/if}
             {if (props.actions)}{props.actions(it)}{/if}
           </li>
         {/for}
       </ul>
-      <span class="ui-sr-only" role="status">{said}</span>
+      <span class="ui-sr-only" role="status">
+        {said}
+      </span>
     </div>
   )
 }

@@ -5,7 +5,9 @@ export default function ProductError({ error, retry }: { error: Error; retry: ()
     <section class="product-error">
       <h1>{t('error.product')}</h1>
       <p class="error">{error.message}</p>
-      <button class="retry" on:click={retry}>{t('error.retry')}</button>
+      <button class="retry" on:click={retry}>
+        {t('error.retry')}
+      </button>
     </section>
   )
 }

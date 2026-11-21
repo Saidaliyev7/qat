@@ -66,7 +66,21 @@ const couriers = [
   { value: 'ups', label: 'UPS', group: 'International' },
 ]
 const files = [
-  { id: 'src', label: 'src', children: [{ id: 'components', label: 'components', children: [{ id: 'cart', label: 'Cart.qx' }, { id: 'total', label: 'Total.qx' }] }, { id: 'routes', label: 'routes', children: [{ id: 'home', label: 'home.qx' }] }] },
+  {
+    id: 'src',
+    label: 'src',
+    children: [
+      {
+        id: 'components',
+        label: 'components',
+        children: [
+          { id: 'cart', label: 'Cart.qx' },
+          { id: 'total', label: 'Total.qx' },
+        ],
+      },
+      { id: 'routes', label: 'routes', children: [{ id: 'home', label: 'home.qx' }] },
+    ],
+  },
   { id: 'config', label: 'qat.config.js' },
 ]
 const answers: Record<string, string> = {
@@ -75,12 +89,31 @@ const answers: Record<string, string> = {
   damaged: 'Photograph it and reply to the delivery SMS. We send a replacement the same day.',
 }
 const statuses = ['Delivered', 'On the way', 'Failed', 'New']
-const many = Array.from({ length: 1000 }, (_, i) => ({ id: String(10482 - i), name: `Customer ${i + 1}`, status: statuses[i % 4], total: ((i * 37) % 400) + 0.5 }))
+const many = Array.from({ length: 1000 }, (_, i) => ({
+  id: String(10482 - i),
+  name: `Customer ${i + 1}`,
+  status: statuses[i % 4],
+  total: ((i * 37) % 400) + 0.5,
+}))
 // (the data grid options' frames: 60 orders, a few more fields)
 const first60 = many.slice(0, 60)
-const orders60 = first60.map((o, i) => ({ ...o, placed: Date.UTC(2026, 9, 1 + (i % 28)), city: ['Bakı', 'Gəncə', 'Sumqayıt'][i % 3] }))
-const pending: Loadable<{ name: string }> = { loading: () => true, data: () => undefined, error: () => undefined, reload: () => {} }
-const failed: Loadable<{ name: string }> = { loading: () => false, data: () => undefined, error: () => new Error('api.user(42) answered 503 after 2 tries.'), reload: () => {} }
+const orders60 = first60.map((o, i) => ({
+  ...o,
+  placed: Date.UTC(2026, 9, 1 + (i % 28)),
+  city: ['Bakı', 'Gəncə', 'Sumqayıt'][i % 3],
+}))
+const pending: Loadable<{ name: string }> = {
+  loading: () => true,
+  data: () => undefined,
+  error: () => undefined,
+  reload: () => {},
+}
+const failed: Loadable<{ name: string }> = {
+  loading: () => false,
+  data: () => undefined,
+  error: () => new Error('api.user(42) answered 503 after 2 tries.'),
+  reload: () => {},
+}
 const week: WeekEvent[] = [
   { id: 'brief', title: 'Courier briefing', start: '2026-10-22T09:00', end: '2026-10-22T10:30', tone: 'neutral' },
   { id: 'call', title: 'Supplier call', start: '2026-10-23T10:00', end: '2026-10-23T11:00' },
@@ -88,7 +121,14 @@ const week: WeekEvent[] = [
 ]
 const noOrders: { id: string }[] = []
 // (stand-ins of @qatjs/vault's vault, one per state: the gallery opens nothing)
-const vaultIn = (status: ReturnType<VaultLike['status']>, prf = true, weak = false): VaultLike => ({ status: () => status, weak: () => weak, passkeys: async () => prf, create: async () => [], unlock: async () => {}, recover: async () => {} })
+const vaultIn = (status: ReturnType<VaultLike['status']>, prf = true, weak = false): VaultLike => ({
+  status: () => status,
+  weak: () => weak,
+  passkeys: async () => prf,
+  create: async () => [],
+  unlock: async () => {},
+  recover: async () => {},
+})
 const recovery = 'legal winner thank year wave sausage worth useful legal winner thank yellow'.split(' ')
 const orders = [
   { id: '10482', name: 'Leyla Məmmədova', status: 'Delivered', total: 84 },
@@ -103,7 +143,12 @@ export default function Gallery() {
   let email = state('')
   let delivery = form({
     name: { required: true, minLength: 2, message: 'Enter the name on the door' },
-    phone: { type: 'tel', required: true, pattern: '\\+?[0-9 ]{9,}', message: { valueMissing: 'Enter a phone number', patternMismatch: 'A phone number has nine digits or more' } },
+    phone: {
+      type: 'tel',
+      required: true,
+      pattern: '\\+?[0-9 ]{9,}',
+      message: { valueMissing: 'Enter a phone number', patternMismatch: 'A phone number has nine digits or more' },
+    },
     note: { maxLength: 200 },
     leave: { type: 'checkbox' },
   })
@@ -143,7 +188,12 @@ export default function Gallery() {
   let uploads = state([{ id: 'u1', name: 'invoice-10482.pdf', size: 188416, progress: 70 }])
   let narrow = state(false)
   let reloads = state(0)
-  let ready: Loadable<{ name: string; since: number }> = { loading: () => reloads % 2 === 1, data: () => ({ name: 'Leyla Məmmədova', since: 2021 }), error: () => undefined, reload: () => reloads++ }
+  let ready: Loadable<{ name: string; since: number }> = {
+    loading: () => reloads % 2 === 1,
+    data: () => ({ name: 'Leyla Məmmədova', since: 2021 }),
+    error: () => undefined,
+    reload: () => reloads++,
+  }
   let inspectorTab = state('Signals')
   let node = state('d1')
   let made = state('')
@@ -163,41 +213,90 @@ export default function Gallery() {
           <Button variant="danger-tertiary">Remove</Button>
           <Button size="sm">Small</Button>
           <Button size="lg">Large</Button>
-          <Button label="More actions" icon={<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="10" r="1.25"></circle><circle cx="10" cy="10" r="1.25"></circle><circle cx="15" cy="10" r="1.25"></circle></svg>} />
-          <Button variant="primary" loading>Saving</Button>
+          <Button
+            label="More actions"
+            icon={
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <circle cx="5" cy="10" r="1.25"></circle>
+                <circle cx="10" cy="10" r="1.25"></circle>
+                <circle cx="15" cy="10" r="1.25"></circle>
+              </svg>
+            }
+          />
+          <Button variant="primary" loading>
+            Saving
+          </Button>
           <Button disabled>Disabled</Button>
         </div>
       </section>
 
       <section id="link" aria-labelledby="link-h">
         <h2 id="link-h">Link</h2>
-        <p class="row"><Link href="#docs">Read the docs</Link> <Link href="https://github.com/Saidaliyev7/qat" external>GitHub</Link></p>
+        <p class="row">
+          <Link href="#docs">Read the docs</Link>{' '}
+          <Link href="https://github.com/Saidaliyev7/qat" external>
+            GitHub
+          </Link>
+        </p>
       </section>
 
       <section id="segmented" aria-labelledby="segmented-h">
         <h2 id="segmented-h">Segmented and toggle</h2>
         <div class="grid">
-          <Segmented label="Target" options={[{ value: 'static', label: 'Static' }, { value: 'server', label: 'Server' }, { value: 'client', label: 'Client' }]} bind:value={target} />
+          <Segmented
+            label="Target"
+            options={[
+              { value: 'static', label: 'Static' },
+              { value: 'server', label: 'Server' },
+              { value: 'client', label: 'Client' },
+            ]}
+            bind:value={target}
+          />
           <div>
             <Toggle label="Email me on failures" bind:checked={mails} />
             <Toggle label="Two-factor sign-in" checked disabled />
           </div>
         </div>
-        <p>Target: {target}, emails {mails ? 'on' : 'off'}</p>
+        <p>
+          Target: {target}, emails {mails ? 'on' : 'off'}
+        </p>
       </section>
 
       <section id="fields" aria-labelledby="fields-h">
         <h2 id="fields-h">Inputs</h2>
         <div class="grid">
-          <TextField label="Email" type="email" required help="We only use it for the receipt." placeholder="name@example.az" bind:value={email} />
-          <TextField label="Email" error="That address has no @. Enter one like name@example.az." value="leyla.example.az" />
-          <TextField label="Order reference" value="AZ-10482" clearable maxLength={12} help="Letters, digits and a dash." />
+          <TextField
+            label="Email"
+            type="email"
+            required
+            help="We only use it for the receipt."
+            placeholder="name@example.az"
+            bind:value={email}
+          />
+          <TextField
+            label="Email"
+            error="That address has no @. Enter one like name@example.az."
+            value="leyla.example.az"
+          />
+          <TextField
+            label="Order reference"
+            value="AZ-10482"
+            clearable
+            maxLength={12}
+            help="Letters, digits and a dash."
+          />
           <TextField label="Price" size="sm" prefix="₼" suffix="per kg" value="84.00" />
           <TextField label="Customer number" readonly value="00921" help="Assigned when the account was created." />
           <TextField label="Organisation" disabled value="Central Bank" />
           <TextArea label="Note to the courier" maxLength={200} value="Qapı zəngi işləmir, zəhmət olmasa zəng edin." />
           <NumberField label="Weight" unit="kg" step={0.1} value={2.4} />
-          <PasswordField label="New password" value="correcthorse" strength={2} strengthText="Fair. Add a number or a symbol." autocomplete="new-password" />
+          <PasswordField
+            label="New password"
+            value="correcthorse"
+            strength={2}
+            strengthText="Fair. Add a number or a symbol."
+            autocomplete="new-password"
+          />
           <SearchField label="Search orders" placeholder="Search orders" hint="⌘K" />
         </div>
       </section>
@@ -207,11 +306,17 @@ export default function Gallery() {
         <Form of={delivery} submit={(v) => (sent = `Saved for ${v.name}`)} label="Delivery details">
           <Field name="name" label="Name" autocomplete="name" />
           <Field name="phone" label="Phone" help="The courier calls before arriving." autocomplete="tel" />
-          <Field name="note" label="Note to the courier"><textarea rows={3}></textarea></Field>
+          <Field name="note" label="Note to the courier">
+            <textarea rows={3}></textarea>
+          </Field>
           <Field name="leave" label="Leave it at the door" />
-          <Button type="submit" variant="primary">Save</Button>
+          <Button type="submit" variant="primary">
+            Save
+          </Button>
         </Form>
-        {if (sent)}<p role="status">{sent}</p>{/if}
+        {if (sent)}
+          <p role="status">{sent}</p>
+        {/if}
       </section>
 
       <section id="checks" aria-labelledby="checks-h">
@@ -223,20 +328,58 @@ export default function Gallery() {
             <Checkbox label="Compact rows" description="36 px instead of 44" />
             <Checkbox label="Disabled" disabled />
           </div>
-          <RadioGroup label="Delivery" value="std" options={[{ value: 'std', label: 'Standard, 2–3 days' }, { value: 'exp', label: 'Express, tomorrow' }, { value: 'pick', label: 'Pickup, unavailable', disabled: true }]} />
-          <RadioGroup label="Plan" variant="card" value="card" options={[{ value: 'card', label: 'Card', description: 'The whole card is the control.' }, { value: 'cash', label: 'Cash on delivery' }]} />
+          <RadioGroup
+            label="Delivery"
+            value="std"
+            options={[
+              { value: 'std', label: 'Standard, 2–3 days' },
+              { value: 'exp', label: 'Express, tomorrow' },
+              { value: 'pick', label: 'Pickup, unavailable', disabled: true },
+            ]}
+          />
+          <RadioGroup
+            label="Plan"
+            variant="card"
+            value="card"
+            options={[
+              { value: 'card', label: 'Card', description: 'The whole card is the control.' },
+              { value: 'cash', label: 'Cash on delivery' },
+            ]}
+          />
         </div>
       </section>
 
       <section id="select" aria-labelledby="select-h">
         <h2 id="select-h">Select and combobox</h2>
         <div class="grid">
-          <Select label="Region" placeholder="Choose a region" options={[{ value: 'bak', label: 'Baku' }, { value: 'gan', label: 'Ganja' }, { value: 'sum', label: 'Sumgait' }]} bind:value={region} />
-          <Select label="Payment method" placeholder="Choose one" error="Choose how the customer pays before saving." options={[{ value: 'card', label: 'Card' }]} />
-          <Combobox label="Courier" options={couriers} creatable bind:value={courier} on:create={(name) => toast({ title: `Created ${name}`, kind: 'success' })} />
+          <Select
+            label="Region"
+            placeholder="Choose a region"
+            options={[
+              { value: 'bak', label: 'Baku' },
+              { value: 'gan', label: 'Ganja' },
+              { value: 'sum', label: 'Sumgait' },
+            ]}
+            bind:value={region}
+          />
+          <Select
+            label="Payment method"
+            placeholder="Choose one"
+            error="Choose how the customer pays before saving."
+            options={[{ value: 'card', label: 'Card' }]}
+          />
+          <Combobox
+            label="Courier"
+            options={couriers}
+            creatable
+            bind:value={courier}
+            on:create={(name) => toast({ title: `Created ${name}`, kind: 'success' })}
+          />
           <Combobox label="Tags" multiple options={couriers} bind:values={tags} />
         </div>
-        <p>Region: {region ?? 'none'}, courier: {courier ?? 'none'}, tags: {tags.join(', ')}</p>
+        <p>
+          Region: {region ?? 'none'}, courier: {courier ?? 'none'}, tags: {tags.join(', ')}
+        </p>
       </section>
 
       <section id="menu" aria-labelledby="menu-h">
@@ -248,15 +391,29 @@ export default function Gallery() {
               { group: 'Order 10482' },
               { label: 'Edit', shortcut: 'E', onSelect: () => (menuPick = 'edit') },
               { label: 'Duplicate', shortcut: 'D', onSelect: () => (menuPick = 'duplicate') },
-              { label: 'Move to', items: [{ label: 'Archive', onSelect: () => (menuPick = 'archive') }, { label: 'Trash', onSelect: () => (menuPick = 'trash') }] },
+              {
+                label: 'Move to',
+                items: [
+                  { label: 'Archive', onSelect: () => (menuPick = 'archive') },
+                  { label: 'Trash', onSelect: () => (menuPick = 'trash') },
+                ],
+              },
               'separator',
               { label: 'Show archived', checked: true, onSelect: () => (menuPick = 'archived') },
               'separator',
               { label: 'Cancel order', danger: true, onSelect: () => (menuPick = 'cancel') },
             ]}
           />
-          <ContextMenu label="Row actions" items={[{ label: 'Open', onSelect: () => (menuPick = 'open') }, { label: 'Copy number', onSelect: () => (menuPick = 'copy') }]}>
-            <p class="context-target" tabindex="0">Right-click (or Shift+F10) here</p>
+          <ContextMenu
+            label="Row actions"
+            items={[
+              { label: 'Open', onSelect: () => (menuPick = 'open') },
+              { label: 'Copy number', onSelect: () => (menuPick = 'copy') },
+            ]}
+          >
+            <p class="context-target" tabindex="0">
+              Right-click (or Shift+F10) here
+            </p>
           </ContextMenu>
         </div>
         <p>Picked: {menuPick || 'nothing'}</p>
@@ -266,7 +423,9 @@ export default function Gallery() {
         <h2 id="dialog-h">Dialog and confirm</h2>
         <div class="row">
           <Button on:click={() => (editing = true)}>Edit delivery window</Button>
-          <Button variant="danger" on:click={() => (asking = true)}>Cancel order</Button>
+          <Button variant="danger" on:click={() => (asking = true)}>
+            Cancel order
+          </Button>
         </div>
         <p>Answer: {answered || 'none'}</p>
         <Dialog title="Edit delivery window" bind:open={editing}>
@@ -274,10 +433,20 @@ export default function Gallery() {
           <TextField label="Window" value="Tomorrow, 10:00 – 12:00" />
           <div slot="actions">
             <Button on:click={() => (editing = false)}>Cancel</Button>
-            <Button variant="primary" on:click={() => ((editing = false), (answered = 'saved'))}>Save window</Button>
+            <Button variant="primary" on:click={() => ((editing = false), (answered = 'saved'))}>
+              Save window
+            </Button>
           </div>
         </Dialog>
-        <Confirm title="Cancel order 10482?" confirm="Cancel order" cancel="Keep order" danger bind:open={asking} on:confirm={() => (answered = 'cancelled')} on:cancel={() => (answered = 'kept')}>
+        <Confirm
+          title="Cancel order 10482?"
+          confirm="Cancel order"
+          cancel="Keep order"
+          danger
+          bind:open={asking}
+          on:confirm={() => (answered = 'cancelled')}
+          on:cancel={() => (answered = 'kept')}
+        >
           The customer is refunded 84.00 ₼ within three days. This cannot be undone.
         </Confirm>
       </section>
@@ -286,19 +455,57 @@ export default function Gallery() {
         <h2 id="tooltip-h">Tooltip and toast</h2>
         <div class="row">
           <Tooltip text="Copy order number">
-            <Button label="Copy order number" icon={<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"></rect><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path></svg>} />
+            <Button
+              label="Copy order number"
+              icon={
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+                  <path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"></path>
+                </svg>
+              }
+            />
           </Tooltip>
-          <Button on:click={() => toast({ title: 'Order saved', body: 'The customer got an SMS.', kind: 'success', action: { label: 'Undo', run: () => (answered = 'undone') } })}>Show a toast</Button>
-          <Button on:click={() => toast({ title: "Couldn't refund", body: 'The provider timed out.', kind: 'error' })}>Show an error</Button>
+          <Button
+            on:click={() =>
+              toast({
+                title: 'Order saved',
+                body: 'The customer got an SMS.',
+                kind: 'success',
+                action: { label: 'Undo', run: () => (answered = 'undone') },
+              })
+            }
+          >
+            Show a toast
+          </Button>
+          <Button on:click={() => toast({ title: "Couldn't refund", body: 'The provider timed out.', kind: 'error' })}>
+            Show an error
+          </Button>
         </div>
       </section>
 
       <section id="tabs" aria-labelledby="tabs-h">
         <h2 id="tabs-h">Tabs</h2>
-        <Tabs label="Order" items={[{ id: 'details', label: 'Details' }, { id: 'history', label: 'History', count: 3 }, { id: 'notes', label: 'Notes' }]} bind:value={tab}>
+        <Tabs
+          label="Order"
+          items={[
+            { id: 'details', label: 'Details' },
+            { id: 'history', label: 'History', count: 3 },
+            { id: 'notes', label: 'Notes' },
+          ]}
+          bind:value={tab}
+        >
           {(id) => <p>The {id} of order 10482.</p>}
         </Tabs>
-        <Tabs label="View" variant="enclosed" items={[{ id: 'list', label: 'List' }, { id: 'board', label: 'Board' }]}>{(id) => <p>{id} view</p>}</Tabs>
+        <Tabs
+          label="View"
+          variant="enclosed"
+          items={[
+            { id: 'list', label: 'List' },
+            { id: 'board', label: 'Board' },
+          ]}
+        >
+          {(id) => <p>{id} view</p>}
+        </Tabs>
       </section>
 
       <section id="table" aria-labelledby="table-h">
@@ -309,16 +516,46 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true },
             { key: 'name', label: 'Customer' },
             { key: 'status', label: 'Status' },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, cell: (o) => o.total.toFixed(2) + ' ₼' },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              cell: (o) => o.total.toFixed(2) + ' ₼',
+            },
           ]}
           rows={orders}
           rowKey={(o) => o.id}
           selectable
           bind:selected={selected}
-          actions={(o) => <Button size="sm" variant="tertiary" label={`Edit order ${o.id}`} icon={<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z"></path></svg>} />}
+          actions={(o) => (
+            <Button
+              size="sm"
+              variant="tertiary"
+              label={`Edit order ${o.id}`}
+              icon={
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M4 16l1-4 8-8 3 3-8 8z"></path>
+                </svg>
+              }
+            />
+          )}
         />
-        <Table label="Orders, loading" columns={[{ key: 'id', label: 'Order' }]} rows={noOrders} rowKey={(o) => o.id} loading />
-        <Table label="Orders, none" columns={[{ key: 'id', label: 'Order' }]} rows={noOrders} rowKey={(o) => o.id} empty="No orders match" />
+        <Table
+          label="Orders, loading"
+          columns={[{ key: 'id', label: 'Order' }]}
+          rows={noOrders}
+          rowKey={(o) => o.id}
+          loading
+        />
+        <Table
+          label="Orders, none"
+          columns={[{ key: 'id', label: 'Order' }]}
+          rows={noOrders}
+          rowKey={(o) => o.id}
+          empty="No orders match"
+        />
       </section>
 
       <section id="status" aria-labelledby="status-h">
@@ -330,18 +567,35 @@ export default function Gallery() {
             <Badge tone="danger">Failed</Badge>
             <Badge tone="info">New</Badge>
             <Badge>Draft</Badge>
-            <Badge tone="success" dot>Online</Badge>
+            <Badge tone="success" dot>
+              Online
+            </Badge>
           </div>
           <div class="row">
             <Avatar name="Leyla Məmmədova" size={24} />
             <Avatar name="Rəşad Əliyev" />
             <Avatar name="Nigar Hüseynova" size={40} status="online" />
-            <AvatarGroup names={['Leyla Məmmədova', 'Rəşad Əliyev', 'Nigar Hüseynova', 'Orxan Qasımov', 'Aysel Rzayeva', 'Elçin Nəbiyev']} max={2} label="The team" />
+            <AvatarGroup
+              names={[
+                'Leyla Məmmədova',
+                'Rəşad Əliyev',
+                'Nigar Hüseynova',
+                'Orxan Qasımov',
+                'Aysel Rzayeva',
+                'Elçin Nəbiyev',
+              ]}
+              max={2}
+              label="The team"
+            />
           </div>
           <div>
             <Progress label="Upload" value={62} />
             <Progress label="Exporting orders" />
-            <p class="row"><ProgressCircle label="Sync" value={40} size={16} /><ProgressCircle label="Sync" value={75} /><ProgressCircle label="Loading" size={40} /></p>
+            <p class="row">
+              <ProgressCircle label="Sync" value={40} size={16} />
+              <ProgressCircle label="Sync" value={75} />
+              <ProgressCircle label="Loading" size={40} />
+            </p>
           </div>
           <Skeleton avatar button />
         </div>
@@ -350,28 +604,84 @@ export default function Gallery() {
       <section id="cards" aria-labelledby="cards-h">
         <h2 id="cards-h">Card, KPI, description list, timeline, empty state</h2>
         <div class="grid">
-          <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh, packed this month." media={<span>media, product photo</span>} footer={(<span class="mono">7.90 ₼</span> <Button>Add to order</Button>)} />
+          <Card
+            title="Saffron tea, 50 g"
+            description="Harvested in Bilgəh, packed this month."
+            media={<span>media, product photo</span>}
+            footer={(
+              <span class="mono">7.90 ₼</span>
+              <Button>Add to order</Button>
+            )}
+          />
           <Card title="Express delivery" description="Tomorrow before 12:00" href="#delivery" selected />
           <div class="ui-kpi-grid">
-            <Kpi label="Orders today" value="184" delta={12} deltaText="12 % on yesterday" spark={[120, 132, 128, 150, 141, 163, 184]} />
-            <Kpi label="Late deliveries" value="7" delta={3} deltaText="3 more than yesterday" good="down" spark={[4, 3, 5, 4, 6, 4, 7]} />
+            <Kpi
+              label="Orders today"
+              value="184"
+              delta={12}
+              deltaText="12 % on yesterday"
+              spark={[120, 132, 128, 150, 141, 163, 184]}
+            />
+            <Kpi
+              label="Late deliveries"
+              value="7"
+              delta={3}
+              deltaText="3 more than yesterday"
+              good="down"
+              spark={[4, 3, 5, 4, 6, 4, 7]}
+            />
           </div>
-          <DescriptionList items={[{ term: 'Order', detail: '10482', mono: true }, { term: 'Placed', detail: '23 Oct 2026, 09:41' }, { term: 'Courier', detail: 'Azərpoçt' }, { term: 'Total', detail: '84.00 ₼', mono: true }]} />
-          <Timeline label="History" items={[{ title: 'Delivered', time: '11:12', datetime: '2026-10-23T11:12', tone: 'success' }, { title: 'Handed to Azərpoçt', time: '09:58' }, { title: 'Placed', time: '09:41' }]} />
-          <div class="framed"><EmptyState title="No orders match" action={<Button>Clear filters</Button>}>Try fewer filters or a wider date range.</EmptyState></div>
+          <DescriptionList
+            items={[
+              { term: 'Order', detail: '10482', mono: true },
+              { term: 'Placed', detail: '23 Oct 2026, 09:41' },
+              { term: 'Courier', detail: 'Azərpoçt' },
+              { term: 'Total', detail: '84.00 ₼', mono: true },
+            ]}
+          />
+          <Timeline
+            label="History"
+            items={[
+              { title: 'Delivered', time: '11:12', datetime: '2026-10-23T11:12', tone: 'success' },
+              { title: 'Handed to Azərpoçt', time: '09:58' },
+              { title: 'Placed', time: '09:41' },
+            ]}
+          />
+          <div class="framed">
+            <EmptyState title="No orders match" action={<Button>Clear filters</Button>}>
+              Try fewer filters or a wider date range.
+            </EmptyState>
+          </div>
         </div>
       </section>
 
       <section id="list" aria-labelledby="list-h">
         <h2 id="list-h">List, drag to reorder</h2>
-        <List label="Delivery steps" items={steps} reorderable bind:items={steps} actions={() => <Button size="sm" variant="tertiary">Edit</Button>} />
+        <List
+          label="Delivery steps"
+          items={steps}
+          reorderable
+          bind:items={steps}
+          actions={() => (
+            <Button size="sm" variant="tertiary">
+              Edit
+            </Button>
+          )}
+        />
         <p>Order: {steps.map((x) => x.id).join(', ')}</p>
       </section>
 
       <section id="disclosure" aria-labelledby="disclosure-h">
         <h2 id="disclosure-h">Accordion, tree, disclosure</h2>
         <div class="grid">
-          <Accordion items={[{ id: 'time', title: 'How long does delivery take?' }, { id: 'address', title: 'Can I change the address?' }, { id: 'damaged', title: 'What if the item is damaged?' }]} open={['time']}>
+          <Accordion
+            items={[
+              { id: 'time', title: 'How long does delivery take?' },
+              { id: 'address', title: 'Can I change the address?' },
+              { id: 'damaged', title: 'What if the item is damaged?' },
+            ]}
+            open={['time']}
+          >
             {(id) => <p>{answers[id]}</p>}
           </Accordion>
           <div>
@@ -387,8 +697,16 @@ export default function Gallery() {
 
       <section id="stepper" aria-labelledby="stepper-h">
         <h2 id="stepper-h">Stepper</h2>
-        <Stepper label="Checkout" steps={['Recipient', 'Delivery', 'Payment']} current={step} navigable on:step={(i) => (step = i)} />
-        <div class="row"><Button on:click={() => (step = Math.min(2, step + 1))}>Next step</Button></div>
+        <Stepper
+          label="Checkout"
+          steps={['Recipient', 'Delivery', 'Payment']}
+          current={step}
+          navigable
+          on:step={(i) => (step = i)}
+        />
+        <div class="row">
+          <Button on:click={() => (step = Math.min(2, step + 1))}>Next step</Button>
+        </div>
       </section>
 
       <section id="popover" aria-labelledby="popover-h">
@@ -397,41 +715,81 @@ export default function Gallery() {
           <Checkbox label="New" checked />
           <Checkbox label="On the way" checked />
           <Checkbox label="Delivered" />
-          <div class="row"><Button size="sm" variant="tertiary">Clear</Button><Button size="sm" variant="primary">Apply</Button></div>
+          <div class="row">
+            <Button size="sm" variant="tertiary">
+              Clear
+            </Button>
+            <Button size="sm" variant="primary">
+              Apply
+            </Button>
+          </div>
         </Popover>
       </section>
 
       <section id="banner" aria-labelledby="banner-h">
         <h2 id="banner-h">Banner and callout</h2>
-        <Banner tone="warning" dismissible action={<Button size="sm" variant="tertiary">Change courier</Button>}>Azərpoçt is not collecting today. Orders placed now ship tomorrow.</Banner>
-        <Banner tone="info" action={<Link href="#changes">What changed</Link>}>Kassa 4.1 is available with a codemod for the new load() signature.</Banner>
-        <Banner tone="danger">Payments are down since 09:12. Orders are saved and will charge when the provider recovers.</Banner>
-        <Callout>Derived values are lazy. Nothing is computed until something reads it, so a derived value nobody reads costs nothing.</Callout>
+        <Banner
+          tone="warning"
+          dismissible
+          action={
+            <Button size="sm" variant="tertiary">
+              Change courier
+            </Button>
+          }
+        >
+          Azərpoçt is not collecting today. Orders placed now ship tomorrow.
+        </Banner>
+        <Banner tone="info" action={<Link href="#changes">What changed</Link>}>
+          Kassa 4.1 is available with a codemod for the new load() signature.
+        </Banner>
+        <Banner tone="danger">
+          Payments are down since 09:12. Orders are saved and will charge when the provider recovers.
+        </Banner>
+        <Callout>
+          Derived values are lazy. Nothing is computed until something reads it, so a derived value nobody reads costs
+          nothing.
+        </Callout>
       </section>
 
       <section id="dates" aria-labelledby="dates-h">
         <h2 id="dates-h">Date and time</h2>
         <div class="grid">
-          <div lang="az"><DatePicker label="Çatdırılma tarixi" locale="az" min="2026-10-05" bind:value={day} /></div>
+          <div lang="az">
+            <DatePicker label="Çatdırılma tarixi" locale="az" min="2026-10-05" bind:value={day} />
+          </div>
           <div>
             <DateRangePicker label="Placed" locale="en" bind:start={from} bind:end={to} />
-            <p>From {from ?? 'any'} to {to ?? 'any'}</p>
+            <p>
+              From {from ?? 'any'} to {to ?? 'any'}
+            </p>
           </div>
           <TimePicker label="Window starts" step={15} bind:value={time} />
-          <p>Delivered <RelativeTime date="2026-10-23T11:12" locale="en" now={Date.parse('2026-10-23T14:12')} />; day {day ?? 'none'}, at {time ?? 'no time'}</p>
+          <p>
+            Delivered <RelativeTime date="2026-10-23T11:12" locale="en" now={Date.parse('2026-10-23T14:12')} />; day{' '}
+            {day ?? 'none'}, at {time ?? 'no time'}
+          </p>
         </div>
       </section>
 
       <section id="palette" aria-labelledby="palette-h">
         <h2 id="palette-h">Command palette</h2>
-        <div class="row"><Button on:click={() => (palette = true)}>Open the palette</Button><span class="hint">or press Ctrl+K</span></div>
+        <div class="row">
+          <Button on:click={() => (palette = true)}>Open the palette</Button>
+          <span class="hint">or press Ctrl+K</span>
+        </div>
         <p>Ran: {ran || 'nothing'}</p>
         <CommandPalette
           bind:open={palette}
           commands={[
             { id: 'orders', label: 'Open orders', group: 'Recent', hint: 'G O', run: () => (ran = 'orders') },
             { id: 'new', label: 'New order', group: 'Recent', hint: 'N', run: () => (ran = 'new') },
-            { id: 'numbering', label: 'Order numbering', group: 'Settings', keywords: 'invoice prefix', run: () => (ran = 'numbering') },
+            {
+              id: 'numbering',
+              label: 'Order numbering',
+              group: 'Settings',
+              keywords: 'invoice prefix',
+              run: () => (ran = 'numbering'),
+            },
             { id: 'team', label: 'Team', group: 'Settings', run: () => (ran = 'team') },
           ]}
         />
@@ -445,7 +803,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, cell: (o) => o.total.toFixed(2) + ' ₼' },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              cell: (o) => o.total.toFixed(2) + ' ₼',
+            },
           ]}
           rows={many}
           rowKey={(o) => o.id}
@@ -466,7 +832,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', sortable: true, width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              format: currency('AZN'),
+            },
           ]}
           rows={orders60}
           rowKey={(o) => o.id}
@@ -504,7 +878,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', sortable: true, width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              format: currency('AZN'),
+            },
           ]}
           rows={orders60}
           rowKey={(o) => o.id}
@@ -522,7 +904,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', sortable: true, width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              format: currency('AZN'),
+            },
           ]}
           rows={orders60}
           rowKey={(o) => o.id}
@@ -540,7 +930,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', sortable: true, width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              format: currency('AZN'),
+            },
           ]}
           rows={orders60}
           rowKey={(o) => o.id}
@@ -558,7 +956,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', sortable: true, width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              format: currency('AZN'),
+            },
           ]}
           rows={orders60}
           rowKey={(o) => o.id}
@@ -576,7 +982,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', sortable: true, width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              format: currency('AZN'),
+            },
           ]}
           rows={orders60}
           rowKey={(o) => o.id}
@@ -594,7 +1008,15 @@ export default function Gallery() {
             { key: 'id', label: 'Order', mono: true, width: 110 },
             { key: 'name', label: 'Customer', sortable: true, width: 220 },
             { key: 'status', label: 'Status', sortable: true, width: 140 },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              width: 120,
+              format: currency('AZN'),
+            },
           ]}
           rows={orders60}
           rowKey={(o) => o.id}
@@ -605,10 +1027,20 @@ export default function Gallery() {
 
       <section id="keys" aria-labelledby="keys-h">
         <h2 id="keys-h">Keyboard keys, pagination, breadcrumb</h2>
-        <p><Kbd keys="⌘+K" /> opens the palette; <Kbd keys="Esc" /> closes it</p>
+        <p>
+          <Kbd keys="⌘+K" /> opens the palette; <Kbd keys="Esc" /> closes it
+        </p>
         <Pagination pages={25} bind:page={page} />
         <p>Page {page}</p>
-        <Breadcrumb items={[{ label: 'Kassa', href: '#kassa' }, { label: 'Orders', href: '#orders' }, { label: '2026', href: '#2026' }, { label: 'October', href: '#october' }, { label: 'Order 10482' }]} />
+        <Breadcrumb
+          items={[
+            { label: 'Kassa', href: '#kassa' },
+            { label: 'Orders', href: '#orders' },
+            { label: '2026', href: '#2026' },
+            { label: 'October', href: '#october' },
+            { label: 'Order 10482' },
+          ]}
+        />
       </section>
 
       <section id="otp-color" aria-labelledby="otp-color-h">
@@ -616,13 +1048,25 @@ export default function Gallery() {
         <div class="grid">
           <div>
             <OtpField label="Code from the SMS" bind:value={code} on:complete={(c) => (verified = c)} />
-            <p>Code {code || 'empty'}{verified ? `, verified ${verified}` : ''}</p>
+            <p>
+              Code {code || 'empty'}
+              {verified ? `, verified ${verified}` : ''}
+            </p>
           </div>
           <div>
-            <ChipsInput label="Recipients" placeholder="Add a recipient" validate={(v) => /^[^@\s]+@[^@\s]+$/.test(v) || 'Not an email address'} bind:values={recipients} />
+            <ChipsInput
+              label="Recipients"
+              placeholder="Add a recipient"
+              validate={(v) => /^[^@\s]+@[^@\s]+$/.test(v) || 'Not an email address'}
+              bind:values={recipients}
+            />
             <p>To {recipients.join(', ') || 'nobody'}</p>
           </div>
-          <ColorField label="Label colour" swatches={['#0A66C2', '#0F6E49', '#B22E36', '#8A4F00']} bind:value={colour} />
+          <ColorField
+            label="Label colour"
+            swatches={['#0A66C2', '#0F6E49', '#B22E36', '#8A4F00']}
+            bind:value={colour}
+          />
         </div>
       </section>
 
@@ -633,7 +1077,9 @@ export default function Gallery() {
           <RangeSlider label="Price" min={0} max={500} step={10} ticks={6} bind:value={price} text={(v) => `${v} ₼`} />
           <Rating label="Delivery" half bind:value={stars} />
         </div>
-        <p>Volume {volume}, price {price[0]}–{price[1]}, rating {stars}</p>
+        <p>
+          Volume {volume}, price {price[0]}–{price[1]}, rating {stars}
+        </p>
       </section>
 
       <section id="upload" aria-labelledby="upload-h">
@@ -645,7 +1091,12 @@ export default function Gallery() {
           multiple
           hint="PDF or images up to 10 MB each"
           items={uploads}
-          on:add={(files) => (uploads = [...uploads, ...files.map((f, i) => ({ id: f.name + i, name: f.name, size: f.size, progress: 100 }))])}
+          on:add={(files) =>
+            (uploads = [
+              ...uploads,
+              ...files.map((f, i) => ({ id: f.name + i, name: f.name, size: f.size, progress: 100 })),
+            ])
+          }
           on:remove={(id) => (uploads = uploads.filter((u) => u.id !== id))}
         />
       </section>
@@ -653,7 +1104,16 @@ export default function Gallery() {
       <section id="shell" aria-labelledby="shell-h">
         <h2 id="shell-h">Top bar and sidebar</h2>
         <div class="framed">
-          <TopBar brand="Kassa" brandHref="#kassa" label="Sections" nav={[{ label: 'Orders', href: '#orders', current: true }, { label: 'Products', href: '#products' }, { label: 'Customers', href: '#customers' }]}>
+          <TopBar
+            brand="Kassa"
+            brandHref="#kassa"
+            label="Sections"
+            nav={[
+              { label: 'Orders', href: '#orders', current: true },
+              { label: 'Products', href: '#products' },
+              { label: 'Customers', href: '#customers' },
+            ]}
+          >
             <Avatar name="Leyla Məmmədova" />
           </TopBar>
           <div class="shell-body">
@@ -662,8 +1122,17 @@ export default function Gallery() {
               collapsible
               bind:collapsed={narrow}
               groups={[
-                { items: [{ label: 'Dashboard', href: '#dashboard' }, { label: 'Orders', href: '#orders', count: 12, current: true }, { label: 'Products', href: '#products' }] },
-                { label: 'Settings', items: [{ label: 'Team', href: '#team', items: [{ label: 'Roles', href: '#roles' }] }] },
+                {
+                  items: [
+                    { label: 'Dashboard', href: '#dashboard' },
+                    { label: 'Orders', href: '#orders', count: 12, current: true },
+                    { label: 'Products', href: '#products' },
+                  ],
+                },
+                {
+                  label: 'Settings',
+                  items: [{ label: 'Team', href: '#team', items: [{ label: 'Roles', href: '#roles' }] }],
+                },
               ]}
               footer={<span class="hint">Kassa 4.0.2</span>}
             />
@@ -675,11 +1144,32 @@ export default function Gallery() {
       <section id="framework" aria-labelledby="framework-h">
         <h2 id="framework-h">What the framework does</h2>
         <div class="grid">
-          <LoadState of={pending} name="user">{(u) => <p>{u.name}</p>}</LoadState>
-          <LoadState of={failed} name="user" errorTitle="Couldn't load the account">{(u) => <p>{u.name}</p>}</LoadState>
-          <LoadState of={ready} name="user">{(u) => <p>{u.name}, customer since {u.since}. <Button size="sm" on:click={() => reloads++}>Refresh</Button></p>}</LoadState>
-          <ErrorFallback error={new Error('cart() is null')} where="src/Checkout.qx:41" retry={() => (made = 'retried')}>The rest keeps working. Your cart is saved.</ErrorFallback>
-          <IslandMarker name="Cart" bytes={612}><p>Tandir bread × 2</p></IslandMarker>
+          <LoadState of={pending} name="user">
+            {(u) => <p>{u.name}</p>}
+          </LoadState>
+          <LoadState of={failed} name="user" errorTitle="Couldn't load the account">
+            {(u) => <p>{u.name}</p>}
+          </LoadState>
+          <LoadState of={ready} name="user">
+            {(u) => (
+              <p>
+                {u.name}, customer since {u.since}.{' '}
+                <Button size="sm" on:click={() => reloads++}>
+                  Refresh
+                </Button>
+              </p>
+            )}
+          </LoadState>
+          <ErrorFallback
+            error={new Error('cart() is null')}
+            where="src/Checkout.qx:41"
+            retry={() => (made = 'retried')}
+          >
+            The rest keeps working. Your cart is saved.
+          </ErrorFallback>
+          <IslandMarker name="Cart" bytes={612}>
+            <p>Tandir bread × 2</p>
+          </IslandMarker>
         </div>
         <Inspector
           tabs={['Signals', 'Resources', 'Writes']}
@@ -690,49 +1180,86 @@ export default function Gallery() {
             { id: 'c1', name: 'Bill', kind: 'component', detail: 'src/Bill.qx' },
             { id: 's1', name: 'tip', kind: 'state', value: '5', depth: 1 },
             { id: 'd1', name: 'total', kind: 'derived', detail: 'reads #s1', value: '88.2', depth: 1 },
-            { id: 'e1', name: 'text', kind: 'effect', detail: 'writes strong, reads #d1', value: '"88.20 ₼"', depth: 1 },
+            {
+              id: 'e1',
+              name: 'text',
+              kind: 'effect',
+              detail: 'writes strong, reads #d1',
+              value: '"88.20 ₼"',
+              depth: 1,
+            },
           ]}
         />
-        <p>Tab {inspectorTab}, node {node}{made ? `, ${made}` : ''}</p>
+        <p>
+          Tab {inspectorTab}, node {node}
+          {made ? `, ${made}` : ''}
+        </p>
       </section>
 
       <section id="vault" aria-labelledby="vault-h">
-        <h2 id="vault-h">Vault: opening, new (passkey), new (passphrase, weaker), locked, opened with a passphrase; the recovery code shown and typed</h2>
+        <h2 id="vault-h">
+          Vault: opening, new (passkey), new (passphrase, weaker), locked, opened with a passphrase; the recovery code
+          shown and typed
+        </h2>
         <VaultUnlock vault={vaultIn('opening')} />
         <VaultUnlock vault={vaultIn('new')} />
         <VaultUnlock vault={vaultIn('new', false)} />
         <VaultUnlock vault={vaultIn('locked')} />
-        <VaultUnlock vault={vaultIn('unlocked', false, true)}><p>Notes</p></VaultUnlock>
+        <VaultUnlock vault={vaultIn('unlocked', false, true)}>
+          <p>Notes</p>
+        </VaultUnlock>
         <RecoveryCode words={recovery} />
         <RecoveryCode />
       </section>
 
       <section id="week" aria-labelledby="week-h">
         <h2 id="week-h">Week view</h2>
-        <WeekView label="Deliveries" start="2026-10-22" days={3} hours={[8, 18]} events={week} now="2026-10-23T12:00" locale="en-GB" height={288} on:create={(e) => (made = `new ${e.start}–${e.end.slice(11)}`)} on:open={(id) => (made = `opened ${id}`)} />
+        <WeekView
+          label="Deliveries"
+          start="2026-10-22"
+          days={3}
+          hours={[8, 18]}
+          events={week}
+          now="2026-10-23T12:00"
+          locale="en-GB"
+          height={288}
+          on:create={(e) => (made = `new ${e.start}–${e.end.slice(11)}`)}
+          on:open={(id) => (made = `opened ${id}`)}
+        />
         <p>{made || 'Nothing yet'}</p>
       </section>
 
       <section id="virtual-list-text" aria-labelledby="virtual-list-text-h">
         <h2 id="virtual-list-text-h">VirtualList: 1,000 text rows</h2>
-        <VirtualList items={rows} itemHeight={32} height={192} label="Rows">{(row) => <span>{row.name}</span>}</VirtualList>
+        <VirtualList items={rows} itemHeight={32} height={192} label="Rows">
+          {(row) => <span>{row.name}</span>}
+        </VirtualList>
       </section>
 
       <section id="virtual-list-short" aria-labelledby="virtual-list-short-h">
         <h2 id="virtual-list-short-h">VirtualList: fewer rows than fit (no scrolling)</h2>
-        <VirtualList items={few} itemHeight={32} height={192} label="A few rows">{(row) => <span>{row.name}</span>}</VirtualList>
+        <VirtualList items={few} itemHeight={32} height={192} label="A few rows">
+          {(row) => <span>{row.name}</span>}
+        </VirtualList>
       </section>
 
       <section id="virtual-list-empty" aria-labelledby="virtual-list-empty-h">
         <h2 id="virtual-list-empty-h">VirtualList: empty</h2>
-        <VirtualList items={none} itemHeight={32} height={96} label="No rows">{(row) => <span>{row.name}</span>}</VirtualList>
+        <VirtualList items={none} itemHeight={32} height={96} label="No rows">
+          {(row) => <span>{row.name}</span>}
+        </VirtualList>
       </section>
 
       <section id="virtual-list-interactive" aria-labelledby="virtual-list-interactive-h">
         <h2 id="virtual-list-interactive-h">VirtualList: rows with controls (selected, disabled)</h2>
         <VirtualList items={rows} itemHeight={40} height={200} label="Rows to pick">
           {(row) => (
-            <button type="button" aria-pressed={picked === row.id ? 'true' : 'false'} disabled={row.id % 7 === 0} on:click={() => (picked = row.id)}>
+            <button
+              type="button"
+              aria-pressed={picked === row.id ? 'true' : 'false'}
+              disabled={row.id % 7 === 0}
+              on:click={() => (picked = row.id)}
+            >
               Pick {row.name}
             </button>
           )}

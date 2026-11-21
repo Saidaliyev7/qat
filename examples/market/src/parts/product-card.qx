@@ -7,44 +7,108 @@ import { toast } from '../ui/toast/toast.qx'
 import { money, tile, type Product } from '../lib/data.ts'
 import { useStores } from '../lib/stores.ts'
 
-export const initialsOf = (title: string) => title.split(' ').map((w) => w[0]).join('').slice(0, 2)
+export const initialsOf = (title: string) =>
+  title
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
 
 export default function ProductCard({ product }: { product: Product }) {
   const { cart, wishlist } = useStores()
   let saved = derived(wishlist.ids.includes(product.id))
   const add = () => {
     cart.add(product)
-    toast({ title: `${product.title} added to your cart`, kind: 'success', action: { label: 'View cart', run: () => (cart.open = true) } })
+    toast({
+      title: `${product.title} added to your cart`,
+      kind: 'success',
+      action: { label: 'View cart', run: () => (cart.open = true) },
+    })
   }
   return (
     <Card
       href={`/product/${product.id}`}
       title={product.title}
       description={product.brand}
-      media={<div class="tile" style:background={tile(product)} aria-hidden="true">{initialsOf(product.title)}</div>}
+      media={
+        <div class="tile" style:background={tile(product)} aria-hidden="true">
+          {initialsOf(product.title)}
+        </div>
+      }
       footer={
         <span class="foot">
-          <span class="price">{money(product.price)}{if (product.was)}<span class="was">{money(product.was)}</span>{/if}</span>
+          <span class="price">
+            {money(product.price)}
+            {if (product.was)}
+              <span class="was">{money(product.was)}</span>
+            {/if}
+          </span>
           <span class="acts">
-            <button type="button" class="heart" class:on={saved} aria-pressed={saved} aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`} on:click={() => wishlist.toggle(product)}>{saved ? '♥' : '♡'}</button>
-            <Button size="sm" variant="primary" disabled={product.stock === 0} on:click={add}>{product.stock === 0 ? 'Sold out' : 'Add'}</Button>
+            <button
+              type="button"
+              class="heart"
+              class:on={saved}
+              aria-pressed={saved}
+              aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+              on:click={() => wishlist.toggle(product)}
+            >
+              {saved ? '♥' : '♡'}
+            </button>
+            <Button size="sm" variant="primary" disabled={product.stock === 0} on:click={add}>
+              {product.stock === 0 ? 'Sold out' : 'Add'}
+            </Button>
           </span>
         </span>
       }
     >
       <p class="meta">
-        <span aria-label={`Rated ${product.rating} of 5`}>★ {product.rating.toFixed(1)}</span> <span class="muted">({product.reviews})</span>
-        {if (product.was)}<Badge tone="danger">Sale</Badge>{/if}
-        {if (product.stock > 0 && product.stock < 5)}<Badge tone="warning">{`Only ${product.stock} left`}</Badge>{/if}
+        <span aria-label={`Rated ${product.rating} of 5`}>★ {product.rating.toFixed(1)}</span>{' '}
+        <span class="muted">({product.reviews})</span>
+        {if (product.was)}
+          <Badge tone="danger">Sale</Badge>
+        {/if}
+        {if (product.stock > 0 && product.stock < 5)}
+          <Badge tone="warning">{`Only ${product.stock} left`}</Badge>
+        {/if}
       </p>
     </Card>
   )
 }
 
 <style>
-.foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); width: 100%; }
-.acts { display: flex; align-items: center; gap: var(--space-8); position: relative; z-index: 1; }
-.meta { margin: 0; display: flex; gap: var(--space-8); align-items: center; flex-wrap: wrap; font-size: 13px; }
-.heart { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--text-2); padding: 4px; border-radius: var(--radius-control); }
-.heart.on { color: var(--danger); }
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+}
+.acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  position: relative;
+  z-index: 1;
+}
+.meta {
+  margin: 0;
+  display: flex;
+  gap: var(--space-8);
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.heart {
+  border: 0;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-2);
+  padding: 4px;
+  border-radius: var(--radius-control);
+}
+.heart.on {
+  color: var(--danger);
+}
 </style>

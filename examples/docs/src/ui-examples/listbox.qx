@@ -5,7 +5,15 @@ import { Combobox } from '../ui/combobox/combobox.qx'
 export default function Example() {
   let courier = state<string | undefined>(undefined)
   return (
-    <Combobox label="Courier" options={[{ value: 'azp', label: 'Azərpoçt' }, { value: 'aze', label: 'AzərExpress' }, { value: 'dhl', label: 'DHL', disabled: true }]} bind:value={courier} />
+    <Combobox
+      label="Courier"
+      options={[
+        { value: 'azp', label: 'Azərpoçt' },
+        { value: 'aze', label: 'AzərExpress' },
+        { value: 'dhl', label: 'DHL', disabled: true },
+      ]}
+      bind:value={courier}
+    />
     <p i18n-ignore>Courier: {courier ?? 'none'}</p>
   )
 }

@@ -12,11 +12,16 @@ export const pageWindow = (page: number, pages: number, around = 1) => {
   return out
 }
 
-export default function Pagination(props: { pages: number; page?: number; label?: string; around?: number } & Events<{ 'update:page': number }>) {
+export default function Pagination(
+  props: { pages: number; page?: number; label?: string; around?: number } & Events<{ 'update:page': number }>,
+) {
   const emit = emits<{ 'update:page': number }>()
   const at = state(props.page ?? 1)
   let nav!: HTMLElement
-  watch(() => props.page, (v) => at.set(v ?? 1))
+  watch(
+    () => props.page,
+    (v) => at.set(v ?? 1),
+  )
   const go = (p: number) => {
     at.set(Math.max(1, Math.min(props.pages, p)))
     emit('update:page', at())
@@ -25,18 +30,65 @@ export default function Pagination(props: { pages: number; page?: number; label?
   }
   return (
     <nav ref={nav} class="ui-pagination" aria-label={props.label ?? say('pagination', 'Pagination')}>
-      <button type="button" class="ui-page ui-page-step" aria-label={say('prevPage', 'Previous page')} disabled={at() <= 1} on:click={() => go(at() - 1)}>
-        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg>
+      <button
+        type="button"
+        class="ui-page ui-page-step"
+        aria-label={say('prevPage', 'Previous page')}
+        disabled={at() <= 1}
+        on:click={() => go(at() - 1)}
+      >
+        <svg
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 5l-5 5 5 5"></path>
+        </svg>
       </button>
       <For each={pageWindow(at(), props.pages, props.around)}>
         {(p) => (
-          <If when={p} fallback={<span class="ui-page ui-page-gap" aria-hidden="true">…</span>}>
-            <button type="button" class="ui-page" aria-label={say('page', 'Page {n}', { n: p })} aria-current={p === at() ? 'page' : undefined} on:click={() => go(p)}>{p}</button>
+          <If
+            when={p}
+            fallback={
+              <span class="ui-page ui-page-gap" aria-hidden="true">
+                …
+              </span>
+            }
+          >
+            <button
+              type="button"
+              class="ui-page"
+              aria-label={say('page', 'Page {n}', { n: p })}
+              aria-current={p === at() ? 'page' : undefined}
+              on:click={() => go(p)}
+            >
+              {p}
+            </button>
           </If>
         )}
       </For>
-      <button type="button" class="ui-page ui-page-step" aria-label={say('nextPage', 'Next page')} disabled={at() >= props.pages} on:click={() => go(at() + 1)}>
-        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
+      <button
+        type="button"
+        class="ui-page ui-page-step"
+        aria-label={say('nextPage', 'Next page')}
+        disabled={at() >= props.pages}
+        on:click={() => go(at() + 1)}
+      >
+        <svg
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M8 5l5 5-5 5"></path>
+        </svg>
       </button>
     </nav>
   )

@@ -15,7 +15,7 @@ import { LANGS, prefs } from '../stores/prefs.js'
 import { COMPONENTS as ALL } from '../data/components.js'
 
 /** qat/ui's pages, written into this module at build (10b B2: the data module is not loaded) */
-const COMPONENTS = static(() => ALL)
+const COMPONENTS = _qstat(() => ALL)
 
 const TOOLS = [
   ['play', '/play'],
@@ -32,7 +32,10 @@ let fetched
 /** @type {typeof import('../search/score.js') | undefined} */
 let score
 const loadIndex = () =>
-  (fetched ??= Promise.all([import('../search/score.js'), fetch(indexURL).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))])
+  (fetched ??= Promise.all([
+    import('../search/score.js'),
+    fetch(indexURL).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+  ])
     .then(([m, data]) => ((score = m), m.prepare(data)))
     .catch((e) => ((fetched = undefined), Promise.reject(e))))
 
@@ -54,22 +57,43 @@ export default function Site() {
   watch(palette, (now) => {
     if (!now) return
     asked ??= import('../ui/command/command.qx').then((m) => (Palette = m.default))
-    loadIndex().then((p) => (index = p), () => (failed = true))
+    loadIndex().then(
+      (p) => (index = p),
+      () => (failed = true),
+    )
   })
 
   /** with no query, every page by group; with one, the index's best sections */
   const go = (href: string) => () => navigate(href)
   const everyPage = () => [
-    ...pages.map((p) => ({ id: p.slug, label: pageName(p.slug, p.title), group: t(`groups.${p.group}`), run: go(pageHref(p.slug)) })),
-    ...COMPONENTS.map((c) => ({ id: `ui-${c.slug}`, label: c.name, group: t('groups.ui'), keywords: c.tag, run: go(`/ui/${c.slug}`) })),
+    ...pages.map((p) => ({
+      id: p.slug,
+      label: pageName(p.slug, p.title),
+      group: t(`groups.${p.group}`),
+      run: go(pageHref(p.slug)),
+    })),
+    ...COMPONENTS.map((c) => ({
+      id: `ui-${c.slug}`,
+      label: c.name,
+      group: t('groups.ui'),
+      keywords: c.tag,
+      run: go(`/ui/${c.slug}`),
+    })),
     ...TOOLS.map(([key, href]) => ({ id: key, label: t(`nav.${key}`), group: t('groups.tools'), run: go(href) })),
   ]
   const find = (q: string) => {
     if (!q.trim()) return everyPage()
-    const named = COMPONENTS.filter((c) => `${c.name} ${c.tag}`.toLowerCase().includes(q.trim().toLowerCase())).map((c) => ({ id: `ui-${c.slug}`, label: c.name, group: t('groups.ui'), run: go(`/ui/${c.slug}`) }))
+    const named = COMPONENTS.filter((c) => `${c.name} ${c.tag}`.toLowerCase().includes(q.trim().toLowerCase())).map(
+      (c) => ({ id: `ui-${c.slug}`, label: c.name, group: t('groups.ui'), run: go(`/ui/${c.slug}`) }),
+    )
     const s = score
     const hits = index && s ? s.search(index, q) : []
-    const found = hits.map((r) => ({ id: `${r.slug}#${r.id}`, label: r.heading ? `${r.page} › ${r.heading}` : r.page, group: t('search.results'), run: go(s!.hrefOf(r)) }))
+    const found = hits.map((r) => ({
+      id: `${r.slug}#${r.id}`,
+      label: r.heading ? `${r.page} › ${r.heading}` : r.page,
+      group: t('search.results'),
+      run: go(s!.hrefOf(r)),
+    }))
     return [...found, ...named]
   }
 
@@ -77,8 +101,15 @@ export default function Site() {
     mac = /Mac|iPhone|iPad/.test(navigator.platform)
     // ⌘K or Ctrl+K opens and closes the search from anywhere; `/` opens it from anywhere but a field
     const slash = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') return e.preventDefault(), (palette = !palette)
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') return (e.preventDefault(), (palette = !palette))
+      if (
+        e.key !== '/' ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.target.closest?.('input, textarea, select, [contenteditable]')
+      )
+        return
       e.preventDefault()
       palette = true
     }
@@ -93,18 +124,32 @@ export default function Site() {
       removeEventListener('pointerover', first)
       removeEventListener('focusin', first)
       // (the hover that asked for the code is shown once it is here: the pointer is still over it)
-      import('../code.js').then((m) => ((stop = m.codeBlocks()), e.type === 'pointerover' && e.target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))))
+      import('../code.js').then(
+        (m) => (
+          (stop = m.codeBlocks()),
+          e.type === 'pointerover' && e.target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+        ),
+      )
     }
     addEventListener('pointerover', first)
     addEventListener('focusin', first)
-    return () => (removeEventListener('keydown', slash), removeEventListener('pointerover', first), removeEventListener('focusin', first), stop())
+    return () => (
+      removeEventListener('keydown', slash),
+      removeEventListener('pointerover', first),
+      removeEventListener('focusin', first),
+      stop()
+    )
   })
 
   return (
-    <a class="skip" href="#main" lang={locale()}>{t('skip')}</a>
+    <a class="skip" href="#main" lang={locale()}>
+      {t('skip')}
+    </a>
     <header class="top" lang={locale()}>
       <a class="brand" href="/" aria-label={t('home')}>
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" /></svg>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" />
+        </svg>
         <span i18n-ignore>qat</span>
       </a>
       {if (home)}
@@ -113,56 +158,117 @@ export default function Site() {
           <a href="/play">{t('nav.play')}</a>
           <a href="/benchmark">{t('nav.benchmark')}</a>
           <a href="/ui">{t('nav.ui')}</a>
-          <a i18n-ignore href={GITHUB} rel="noopener">GitHub</a>
+          <a i18n-ignore href={GITHUB} rel="noopener">
+            GitHub
+          </a>
         </nav>
       {else}
-        <button class="search-button" type="button" aria-haspopup="dialog" aria-keyshortcuts={mac ? 'Meta+K /' : 'Control+K /'} on:click={() => (palette = true)}>
+        <button
+          class="search-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-keyshortcuts={mac ? 'Meta+K /' : 'Control+K /'}
+          on:click={() => (palette = true)}
+        >
           <span>{t('search.open')}</span>
-          <span class="search-keys" aria-hidden="true"><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><kbd i18n-ignore>K</kbd></span>
+          <span class="search-keys" aria-hidden="true">
+            <kbd>{mac ? '⌘' : 'Ctrl'}</kbd>
+            <kbd i18n-ignore>K</kbd>
+          </span>
         </button>
       {/if}
       <span class="space"></span>
-      <button class="chip" type="button" data-theme-mode={prefs.theme} aria-label={t('theme.next', { mode: t(`theme.${prefs.theme}`) })} title={t(`theme.${prefs.theme}`)} on:click={() => prefs.nextTheme()}>
+      <button
+        class="chip"
+        type="button"
+        data-theme-mode={prefs.theme}
+        aria-label={t('theme.next', { mode: t(`theme.${prefs.theme}`) })}
+        title={t(`theme.${prefs.theme}`)}
+        on:click={() => prefs.nextTheme()}
+      >
         {if (prefs.theme === 'light')}
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5" />
+            <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+          </svg>
         {else if (prefs.theme === 'dark')}
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+          </svg>
         {else}
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z" /></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" />
+            <path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z" />
+          </svg>
         {/if}
       </button>
       <label class="lang">
         <span class="sr-only">{t('language.label')}</span>
         <select class="chip" bind:value={prefs.lang} title={t('language.label')}>
           {for (const l of LANGS)}
-            <option value={l} lang={l} selected={l === prefs.lang}>{t(`language.${l}`)}</option>
+            <option value={l} lang={l} selected={l === prefs.lang}>
+              {t(`language.${l}`)}
+            </option>
           {/for}
         </select>
       </label>
       {if (home)}
-        <a class="start" href="/docs">{t('nav.start')}</a>
+        <a class="start" href="/docs">
+          {t('nav.start')}
+        </a>
       {else}
-        <button class="chip menu-button" type="button" aria-expanded={String(open)} aria-controls="sidebar" on:click={() => (open = !open)}>{t('menu')}</button>
+        <button
+          class="chip menu-button"
+          type="button"
+          aria-expanded={String(open)}
+          aria-controls="sidebar"
+          on:click={() => (open = !open)}
+        >
+          {t('menu')}
+        </button>
       {/if}
     </header>
     {if (Palette)}
-      <Dynamic component={Palette} bind:open={palette} hotkey={false} filter={find} label={t('search.label')} placeholder={t('search.placeholder')} empty={failed ? t('search.failed') : index ? t('search.empty') : t('search.loading')} />
+      <Dynamic
+        component={Palette}
+        bind:open={palette}
+        hotkey={false}
+        filter={find}
+        label={t('search.label')}
+        placeholder={t('search.placeholder')}
+        empty={failed ? t('search.failed') : index ? t('search.empty') : t('search.loading')}
+      />
     {/if}
     <div class="frame" class:home={home}>
       {if (!home)}
         {/* qat-ignore QX-A11Y-CLICK — the sheet's backdrop, for a pointer: the keyboard has Close and Escape */}
-        {if (open)}<div class="scrim" aria-hidden="true" on:click={() => (open = false)}></div>{/if}
-        <nav id="sidebar" class="sidebar" class:open={open} aria-label={t('sidebar')} lang={locale()} on:keydown={(e) => e.key === 'Escape' && open && (open = false)}>
+        {if (open)}
+          <div class="scrim" aria-hidden="true" on:click={() => (open = false)}></div>
+        {/if}
+        <nav
+          id="sidebar"
+          class="sidebar"
+          class:open={open}
+          aria-label={t('sidebar')}
+          lang={locale()}
+          on:keydown={(e) => e.key === 'Escape' && open && (open = false)}
+        >
           <div class="sheet-head">
             <span>{t('sidebar')}</span>
-            <button ref={close} class="chip" type="button" on:click={() => (open = false)}>{t('closeMenu')}</button>
+            <button ref={close} class="chip" type="button" on:click={() => (open = false)}>
+              {t('closeMenu')}
+            </button>
           </div>
           {for (const g of groups)}
             <section>
               <h2>{t(`groups.${g}`)}</h2>
               <ul>
                 {for (const p of pages.filter((x) => x.group === g))}
-                  <li><a href={pageHref(p.slug)} aria-current={path === pageHref(p.slug) ? 'page' : undefined}>{pageName(p.slug, p.title)}</a></li>
+                  <li>
+                    <a href={pageHref(p.slug)} aria-current={path === pageHref(p.slug) ? 'page' : undefined}>
+                      {pageName(p.slug, p.title)}
+                    </a>
+                  </li>
                 {/for}
               </ul>
             </section>
@@ -170,11 +276,19 @@ export default function Site() {
           <section>
             <h2>{t('groups.ui')}</h2>
             <ul>
-              <li><a href="/ui" aria-current={path === '/ui' ? 'page' : undefined}>{t('nav.ui')}</a></li>
+              <li>
+                <a href="/ui" aria-current={path === '/ui' ? 'page' : undefined}>
+                  {t('nav.ui')}
+                </a>
+              </li>
               {/* (the set's pages under its index while one of them is open; elsewhere the index and the palette find them) */}
               {if (path.startsWith('/ui'))}
                 {for (const c of COMPONENTS)}
-                  <li><a href={`/ui/${c.slug}`} aria-current={path === `/ui/${c.slug}` ? 'page' : undefined}>{c.name}</a></li>
+                  <li>
+                    <a href={`/ui/${c.slug}`} aria-current={path === `/ui/${c.slug}` ? 'page' : undefined}>
+                      {c.name}
+                    </a>
+                  </li>
                 {/for}
               {/if}
             </ul>
@@ -183,7 +297,11 @@ export default function Site() {
             <h2>{t('groups.tools')}</h2>
             <ul>
               {for (const [key, href] of TOOLS)}
-                <li><a href={href} aria-current={path === href ? 'page' : undefined}>{t(`nav.${key}`)}</a></li>
+                <li>
+                  <a href={href} aria-current={path === href ? 'page' : undefined}>
+                    {t(`nav.${key}`)}
+                  </a>
+                </li>
               {/for}
             </ul>
           </section>
@@ -193,6 +311,10 @@ export default function Site() {
         <qat-outlet />
       </main>
     </div>
-    {if (!home)}<footer class="foot" lang={locale()}>{t('footer')}</footer>{/if}
+    {if (!home)}
+      <footer class="foot" lang={locale()}>
+        {t('footer')}
+      </footer>
+    {/if}
   )
 }

@@ -8,12 +8,22 @@ export default function Example() {
   }
   return (
     <div class="example-row">
-      <Button variant="primary" loading={saving} on:click={save}>{saving ? 'Saving' : 'Save order'}</Button>
+      <Button variant="primary" loading={saving} on:click={save}>
+        {saving ? 'Saving' : 'Save order'}
+      </Button>
       <Button i18n-ignore>Preview</Button>
-      <Button i18n-ignore variant="tertiary">Cancel</Button>
-      <Button i18n-ignore variant="danger">Cancel order</Button>
-      <Button i18n-ignore size="sm">Small</Button>
-      <Button i18n-ignore disabled>Disabled</Button>
+      <Button i18n-ignore variant="tertiary">
+        Cancel
+      </Button>
+      <Button i18n-ignore variant="danger">
+        Cancel order
+      </Button>
+      <Button i18n-ignore size="sm">
+        Small
+      </Button>
+      <Button i18n-ignore disabled>
+        Disabled
+      </Button>
     </div>
   )
 }

@@ -5,7 +5,9 @@ export default function Example() {
   let open = state(false)
   let ran = state('')
   return (
-    <Button i18n-ignore on:click={() => (open = true)}>Open the palette</Button>
+    <Button i18n-ignore on:click={() => (open = true)}>
+      Open the palette
+    </Button>
     <p i18n-ignore>Ran: {ran || 'nothing'}</p>
     <CommandPalette
       bind:open={open}
@@ -13,7 +15,13 @@ export default function Example() {
       commands={[
         { id: 'orders', label: 'Open orders', group: 'Recent', hint: 'G O', run: () => (ran = 'orders') },
         { id: 'new', label: 'New order', group: 'Recent', hint: 'N', run: () => (ran = 'new') },
-        { id: 'numbering', label: 'Order numbering', group: 'Settings', keywords: 'invoice prefix', run: () => (ran = 'numbering') },
+        {
+          id: 'numbering',
+          label: 'Order numbering',
+          group: 'Settings',
+          keywords: 'invoice prefix',
+          run: () => (ran = 'numbering'),
+        },
       ]}
     />
   )

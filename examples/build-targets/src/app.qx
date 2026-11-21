@@ -23,16 +23,22 @@ export default function App() {
       </section>
       <section id="notes">
         {for (const name of names)}
-          <button key={name} class="note" on:click={async () => (note = await notes[name]())}>{name}</button>
+          <button key={name} class="note" on:click={async () => (note = await notes[name]())}>
+            {name}
+          </button>
         {/for}
         <pre id="note">{note}</pre>
       </section>
       <section>
-        <button id="area" on:click={async () => (area = String((await shapes['./shapes/square.ts']()).area(3)))}>square of 3</button>
+        <button id="area" on:click={async () => (area = String((await shapes['./shapes/square.ts']()).area(3)))}>
+          square of 3
+        </button>
         <output id="area-out">{area}</output>
       </section>
       <section>
-        <button id="primes" on:click={async () => (found = (await primes(30)).join(' '))}>primes under 30</button>
+        <button id="primes" on:click={async () => (found = (await primes(30)).join(' '))}>
+          primes under 30
+        </button>
         <output id="found">{found}</output>
       </section>
     </main>

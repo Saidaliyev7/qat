@@ -12,7 +12,14 @@ import { Field, Form } from '../ui/form/form.qx'
 
 export default function Checkout() {
   let f = form({
-    email: { type: 'email', required: true, message: { valueMissing: t('checkout.emailMissing', 'Enter your email'), typeMismatch: t('checkout.emailWrong', 'That is not an email address') } },
+    email: {
+      type: 'email',
+      required: true,
+      message: {
+        valueMissing: t('checkout.emailMissing', 'Enter your email'),
+        typeMismatch: t('checkout.emailWrong', 'That is not an email address'),
+      },
+    },
     name: { required: true, minLength: 2, message: t('checkout.nameMissing', 'Enter your name') },
   })
   const place = async (values: { email: string; name: string }) => {
@@ -26,11 +33,18 @@ export default function Checkout() {
       <title>{t('title.checkout', 'Checkout · __APP_NAME__')}</title>
     </Head>
     <h1>{t('checkout.heading', 'Checkout')}</h1>
-    <p>{t('checkout.summary', '{count, plural, one {# item} other {# items}}, {total}', { count: cart.count, total: money(cart.total) })}</p>
+    <p>
+      {t('checkout.summary', '{count, plural, one {# item} other {# items}}, {total}', {
+        count: cart.count,
+        total: money(cart.total),
+      })}
+    </p>
     <Form of={f} submit={place} label={t('checkout.heading', 'Checkout')}>
       <Field name="email" label={t('checkout.email', 'Email')} autocomplete="email" />
       <Field name="name" label={t('checkout.name', 'Name')} autocomplete="name" />
-      <Button variant="primary" type="submit" loading={f.submitting} disabled={cart.count === 0}>{t('checkout.place', 'Place the order')}</Button>
+      <Button variant="primary" type="submit" loading={f.submitting} disabled={cart.count === 0}>
+        {t('checkout.place', 'Place the order')}
+      </Button>
     </Form>
   )
 }

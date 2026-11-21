@@ -9,39 +9,94 @@ import ProductCard from '../parts/product-card.qx'
 
 export default function Home() {
   const { session } = useStores()
-  let sale = load(({ signal }) => api.products({ sale: true, size: 4, sort: 'rating' }, signal), { key: ['home', 'sale'], stale: 60_000 })
-  let fresh = load(({ signal }) => api.products({ size: 4, sort: 'new' }, signal), { key: ['home', 'new'], stale: 60_000 })
+  let sale = load(({ signal }) => api.products({ sale: true, size: 4, sort: 'rating' }, signal), {
+    key: ['home', 'sale'],
+    stale: 60_000,
+  })
+  let fresh = load(({ signal }) => api.products({ size: 4, sort: 'new' }, signal), {
+    key: ['home', 'new'],
+    stale: 60_000,
+  })
   let recent = load(({ signal }) => api.byIds(session.recent.slice(0, 4), signal))
   return (
-    <Head><title>Market</title></Head>
+    <Head>
+      <title>Market</title>
+    </Head>
     <main class="wrap">
       <section class="hero">
         <h1>Things made to be used every day</h1>
         <p class="muted">240 products from eight small makers. Free delivery over 100 ₼.</p>
-        <p class="row"><a class="cta" href="/catalog">Browse the catalog</a><a href="/catalog?sale=1">See what is on sale</a></p>
+        <p class="row">
+          <a class="cta" href="/catalog">
+            Browse the catalog
+          </a>
+          <a href="/catalog?sale=1">See what is on sale</a>
+        </p>
       </section>
       <section aria-labelledby="cats">
         <h2 id="cats">Categories</h2>
         <ul class="cats">
-          {for (const c of CATEGORIES)}<li key={c.id}><a href={`/catalog?category=${c.id}`}>{c.label}</a></li>{/for}
+          {for (const c of CATEGORIES)}
+            <li key={c.id}>
+              <a href={`/catalog?category=${c.id}`}>{c.label}</a>
+            </li>
+          {/for}
         </ul>
       </section>
       <section aria-labelledby="sale">
         <h2 id="sale">On sale</h2>
-        {if (sale.loading)}<div class="grid">{for (const i of [1, 2, 3, 4])}<Skeleton key={i} lines={3} />{/for}</div>
-        {else if (sale.error)}<p class="alert" role="alert">{(sale.error as Error).message} <Button size="sm" on:click={() => sale.reload()}>Try again</Button></p>
-        {else}<div class="grid">{for (const p of sale.data?.items ?? [])}<ProductCard key={p.id} product={p} />{/for}</div>{/if}
+        {if (sale.loading)}
+          <div class="grid">
+            {for (const i of [1, 2, 3, 4])}
+              <Skeleton key={i} lines={3} />
+            {/for}
+          </div>
+        {else if (sale.error)}
+          <p class="alert" role="alert">
+            {(sale.error as Error).message}{' '}
+            <Button size="sm" on:click={() => sale.reload()}>
+              Try again
+            </Button>
+          </p>
+        {else}
+          <div class="grid">
+            {for (const p of sale.data?.items ?? [])}
+              <ProductCard key={p.id} product={p} />
+            {/for}
+          </div>
+        {/if}
       </section>
       <section aria-labelledby="new">
         <h2 id="new">Just in</h2>
-        {if (fresh.loading)}<div class="grid">{for (const i of [1, 2, 3, 4])}<Skeleton key={i} lines={3} />{/for}</div>
-        {else if (fresh.error)}<p class="alert" role="alert">{(fresh.error as Error).message} <Button size="sm" on:click={() => fresh.reload()}>Try again</Button></p>
-        {else}<div class="grid">{for (const p of fresh.data?.items ?? [])}<ProductCard key={p.id} product={p} />{/for}</div>{/if}
+        {if (fresh.loading)}
+          <div class="grid">
+            {for (const i of [1, 2, 3, 4])}
+              <Skeleton key={i} lines={3} />
+            {/for}
+          </div>
+        {else if (fresh.error)}
+          <p class="alert" role="alert">
+            {(fresh.error as Error).message}{' '}
+            <Button size="sm" on:click={() => fresh.reload()}>
+              Try again
+            </Button>
+          </p>
+        {else}
+          <div class="grid">
+            {for (const p of fresh.data?.items ?? [])}
+              <ProductCard key={p.id} product={p} />
+            {/for}
+          </div>
+        {/if}
       </section>
       {if (session.recent.length && recent.data?.length)}
         <section aria-labelledby="seen">
           <h2 id="seen">You looked at</h2>
-          <div class="grid">{for (const p of recent.data)}<ProductCard key={p.id} product={p} />{/for}</div>
+          <div class="grid">
+            {for (const p of recent.data)}
+              <ProductCard key={p.id} product={p} />
+            {/for}
+          </div>
         </section>
       {/if}
     </main>
@@ -49,10 +104,38 @@ export default function Home() {
 }
 
 <style>
-.hero { padding: var(--space-32) 0; }
-.cta { display: inline-block; padding: var(--space-8) var(--space-16); background: var(--accent); color: var(--on-accent); border-radius: var(--radius-control); text-decoration: none; font-weight: 500; }
-.cats { list-style: none; margin: 0 0 var(--space-32); padding: 0; display: flex; gap: var(--space-8); flex-wrap: wrap; }
-.cats a { display: block; padding: var(--space-8) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-pill); text-decoration: none; background: var(--surface); }
-.cats a:hover { border-color: var(--line-strong); }
-section { margin-bottom: var(--space-32); }
+.hero {
+  padding: var(--space-32) 0;
+}
+.cta {
+  display: inline-block;
+  padding: var(--space-8) var(--space-16);
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: var(--radius-control);
+  text-decoration: none;
+  font-weight: 500;
+}
+.cats {
+  list-style: none;
+  margin: 0 0 var(--space-32);
+  padding: 0;
+  display: flex;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+.cats a {
+  display: block;
+  padding: var(--space-8) var(--space-16);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  background: var(--surface);
+}
+.cats a:hover {
+  border-color: var(--line-strong);
+}
+section {
+  margin-bottom: var(--space-32);
+}
 </style>

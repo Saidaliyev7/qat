@@ -3,8 +3,21 @@ import Kpi from '../ui/kpi/kpi.qx'
 export default function Example() {
   return (
     <div class="ui-kpi-grid">
-      <Kpi label="Orders today" value="184" delta={12} deltaText="12 % on yesterday" spark={[120, 132, 128, 150, 141, 163, 184]} />
-      <Kpi label="Late deliveries" value="7" delta={3} deltaText="3 more than yesterday" good="down" spark={[4, 3, 5, 4, 6, 4, 7]} />
+      <Kpi
+        label="Orders today"
+        value="184"
+        delta={12}
+        deltaText="12 % on yesterday"
+        spark={[120, 132, 128, 150, 141, 163, 184]}
+      />
+      <Kpi
+        label="Late deliveries"
+        value="7"
+        delta={3}
+        deltaText="3 more than yesterday"
+        good="down"
+        spark={[4, 3, 5, 4, 6, 4, 7]}
+      />
     </div>
   )
 }

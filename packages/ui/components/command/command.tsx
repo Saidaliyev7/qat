@@ -26,7 +26,14 @@ export const matching = (list: Command[], q: string) => {
 }
 
 /** the open palette: modal on mount, focus given back on unmount */
-function Panel(props: { commands: Command[]; filter?: (query: string) => Command[]; label: string; placeholder: string; empty?: string; close: () => void }) {
+function Panel(props: {
+  commands: Command[]
+  filter?: (query: string) => Command[]
+  label: string
+  placeholder: string
+  empty?: string
+  close: () => void
+}) {
   let dialog!: HTMLDialogElement
   let panel!: HTMLDivElement
   let input!: HTMLInputElement
@@ -43,7 +50,7 @@ function Panel(props: { commands: Command[]; filter?: (query: string) => Command
     c.run()
   }
   const key = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') return e.preventDefault(), run(active())
+    if (e.key === 'Enter') return (e.preventDefault(), run(active()))
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
     const next = step(e.key, active(), shown().length, skip)
@@ -58,7 +65,17 @@ function Panel(props: { commands: Command[]; filter?: (query: string) => Command
     <dialog ref={dialog} class="ui-palette" aria-label={props.label} on:cancel={withModifiers(() => {}, ['prevent'])}>
       <div ref={panel} class="ui-palette-panel" on:escape={() => props.close()}>
         <div class="ui-palette-search">
-          <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"></circle><path d="M13.5 13.5L17 17"></path></svg>
+          <svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          >
+            <circle cx="9" cy="9" r="5.5"></circle>
+            <path d="M13.5 13.5L17 17"></path>
+          </svg>
           <input
             ref={input}
             class="ui-palette-input"
@@ -81,7 +98,13 @@ function Panel(props: { commands: Command[]; filter?: (query: string) => Command
           anchor={panel}
           inline
           label={props.label}
-          options={shown().map((c) => ({ value: c.id, label: c.label, group: c.group, hint: c.hint, disabled: c.disabled }))}
+          options={shown().map((c) => ({
+            value: c.id,
+            label: c.label,
+            group: c.group,
+            hint: c.hint,
+            disabled: c.disabled,
+          }))}
           active={active()}
           chosen={() => false}
           pick={run}
@@ -95,23 +118,47 @@ function Panel(props: { commands: Command[]; filter?: (query: string) => Command
   )
 }
 
-export default function CommandPalette(props: { commands?: Command[]; filter?: (query: string) => Command[]; open?: boolean; label?: string; placeholder?: string; empty?: string; hotkey?: boolean } & Events<{ 'update:open': boolean }>) {
+export default function CommandPalette(
+  props: {
+    commands?: Command[]
+    filter?: (query: string) => Command[]
+    open?: boolean
+    label?: string
+    placeholder?: string
+    empty?: string
+    hotkey?: boolean
+  } & Events<{ 'update:open': boolean }>,
+) {
   const emit = emits<{ 'update:open': boolean }>()
   const open = state(!!props.open)
-  watch(() => props.open, (v) => open.set(!!v))
+  watch(
+    () => props.open,
+    (v) => open.set(!!v),
+  )
   const set = (v: boolean) => {
     open.set(v)
     emit('update:open', v)
   }
   // (Ctrl+K or ⌘K, anywhere in the page; in mount: a server-rendered page has no window at setup)
   mount(() => {
-    const key = (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), set(!open()))
+    const key = (e: KeyboardEvent) =>
+      props.hotkey !== false &&
+      (e.ctrlKey || e.metaKey) &&
+      e.key.toLowerCase() === 'k' &&
+      (e.preventDefault(), set(!open()))
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
   })
   return (
     <If when={open()}>
-      <Panel commands={props.commands ?? []} filter={props.filter} label={props.label ?? say('palette', 'Command palette')} placeholder={props.placeholder ?? say('searchCommands', 'Search commands')} empty={props.empty} close={() => set(false)} />
+      <Panel
+        commands={props.commands ?? []}
+        filter={props.filter}
+        label={props.label ?? say('palette', 'Command palette')}
+        placeholder={props.placeholder ?? say('searchCommands', 'Search commands')}
+        empty={props.empty}
+        close={() => set(false)}
+      />
     </If>
   )
 }

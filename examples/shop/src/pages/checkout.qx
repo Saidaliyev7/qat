@@ -29,7 +29,9 @@ export default function Checkout() {
   const place = async (body) => {
     placing++
     try {
-      const order = await api.orders.create({ body: { ...body, items: cart.items.map((x) => ({ id: x.id, qty: x.qty })) } })
+      const order = await api.orders.create({
+        body: { ...body, items: cart.items.map((x) => ({ id: x.id, qty: x.qty })) },
+      })
       sessionStorage.setItem('order', JSON.stringify(order))
       cart.clear()
       draft.clear()
@@ -47,12 +49,16 @@ export default function Checkout() {
   invariant(!placed || cart.count() === 0, 'the cart is empty once the order is placed')
   return (
     <form class="checkout" novalidate on:submit={f.submit(place)}>
-      <Head><title>{t('title.checkout')}</title></Head>
+      <Head>
+        <title>{t('title.checkout')}</title>
+      </Head>
       <h1>{t('checkout.heading')}</h1>
       <Field of={f} name="email" label={t('checkout.email')} />
       <Field of={f} name="name" label={t('checkout.name')} />
       <Field of={f} name="zip" label={t('checkout.zip')} />
-      <button class="btn" type="submit" disabled={f.submitting}>{t('checkout.place')}</button>
+      <button class="btn" type="submit" disabled={f.submitting}>
+        {t('checkout.place')}
+      </button>
     </form>
   )
 }

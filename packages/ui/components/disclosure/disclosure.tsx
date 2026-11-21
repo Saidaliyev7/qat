@@ -4,13 +4,37 @@ import { step, typeahead, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './disclosure.css'
 
-const chevron = () => <svg class="ui-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>
+const chevron = () => (
+  <svg
+    class="ui-chevron"
+    viewBox="0 0 20 20"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M5 8l5 5 5-5"></path>
+  </svg>
+)
 
 /** sections that open and close: several at once, or one (`single`); `bind:open` (the open ids) */
-export function Accordion(props: { items: { id: string; title: QatNode }[]; open?: string[]; single?: boolean; level?: 2 | 3 | 4; children?: (id: string) => QatNode } & Events<{ 'update:open': string[] }>) {
+export function Accordion(
+  props: {
+    items: { id: string; title: QatNode }[]
+    open?: string[]
+    single?: boolean
+    level?: 2 | 3 | 4
+    children?: (id: string) => QatNode
+  } & Events<{ 'update:open': string[] }>,
+) {
   const emit = emits<{ 'update:open': string[] }>()
   const shown = shallow<string[]>(props.open ?? [])
-  watch(() => props.open, (v) => shown.set(v ?? []))
+  watch(
+    () => props.open,
+    (v) => shown.set(v ?? []),
+  )
   let root!: HTMLDivElement
   const id = `${uid('accordion')}` // (a template literal: a string, not a signal)
   const toggle = (k: string) => {
@@ -20,7 +44,7 @@ export function Accordion(props: { items: { id: string; title: QatNode }[]; open
   const key = (e: KeyboardEvent) => {
     const all: HTMLElement[] = [...root.querySelectorAll<HTMLElement>('.ui-accordion-button')]
     const next = step(e.key, all.indexOf(e.target as HTMLElement), all.length, () => false)
-    if (next !== null) e.preventDefault(), all[next].focus()
+    if (next !== null) (e.preventDefault(), all[next].focus())
   }
   return (
     <div ref={root} class="ui-accordion" on:keydown={key}>
@@ -28,13 +52,27 @@ export function Accordion(props: { items: { id: string; title: QatNode }[]; open
         {(it) => (
           <div class="ui-accordion-item">
             <div role="heading" aria-level={props.level ?? 3} class="ui-accordion-heading">
-              <button type="button" id={`${id}-${it.id}`} class="ui-accordion-button" aria-expanded={shown().includes(it.id) ? 'true' : 'false'} aria-controls={`${id}-${it.id}-panel`} on:click={() => toggle(it.id)}>
+              <button
+                type="button"
+                id={`${id}-${it.id}`}
+                class="ui-accordion-button"
+                aria-expanded={shown().includes(it.id) ? 'true' : 'false'}
+                aria-controls={`${id}-${it.id}-panel`}
+                on:click={() => toggle(it.id)}
+              >
                 <span>{it.title}</span>
                 {chevron()}
               </button>
             </div>
             <If when={shown().includes(it.id)}>
-              <div id={`${id}-${it.id}-panel`} role="region" aria-labelledby={`${id}-${it.id}`} class="ui-accordion-panel">{props.children?.(it.id)}</div>
+              <div
+                id={`${id}-${it.id}-panel`}
+                role="region"
+                aria-labelledby={`${id}-${it.id}`}
+                class="ui-accordion-panel"
+              >
+                {props.children?.(it.id)}
+              </div>
             </If>
           </div>
         )}
@@ -61,18 +99,35 @@ export function shownRows(list: TreeNode[], open: string[], level = 1, parent = 
 }
 
 /** a hierarchy: folders open and close, one item is selected; `bind:selected`, `bind:expanded` */
-export function Tree(props: { label: string; items: TreeNode[]; selected?: string; expanded?: string[] } & Events<{ 'update:selected': string; 'update:expanded': string[] }>) {
+export function Tree(
+  props: { label: string; items: TreeNode[]; selected?: string; expanded?: string[] } & Events<{
+    'update:selected': string
+    'update:expanded': string[]
+  }>,
+) {
   const emit = emits<{ 'update:selected': string; 'update:expanded': string[] }>()
   const chosen = state(props.selected)
-  watch(() => props.selected, (v) => chosen.set(v))
+  watch(
+    () => props.selected,
+    (v) => chosen.set(v),
+  )
   const open = shallow<string[]>(props.expanded ?? [])
-  watch(() => props.expanded, (v) => open.set(v ?? []))
+  watch(
+    () => props.expanded,
+    (v) => open.set(v ?? []),
+  )
   const active = state('')
   let tree!: HTMLUListElement
   const find = typeahead()
   const rows = derived(() => shownRows(props.items, open()))
   // (the one Tab stop: the active row, else the selected one, else the first)
-  const focusable = derived(() => (rows().some((r) => r.n.id === active()) ? active() : rows().some((r) => r.n.id === chosen()) ? chosen() : rows()[0]?.n.id))
+  const focusable = derived(() =>
+    rows().some((r) => r.n.id === active())
+      ? active()
+      : rows().some((r) => r.n.id === chosen())
+        ? chosen()
+        : rows()[0]?.n.id,
+  )
   const go = (k: string) => {
     active.set(k)
     tree.querySelector<HTMLElement>(`[data-id="${CSS.escape(k)}"]`)?.focus()
@@ -91,9 +146,16 @@ export function Tree(props: { label: string; items: TreeNode[]; selected?: strin
     const r = list[at]
     if (!r) return
     const isOpen = open().includes(r.n.id)
-    let next = step(e.key, at, list.length, () => false) ?? find(e.key, list.map((x) => x.n.label), at)
+    let next =
+      step(e.key, at, list.length, () => false) ??
+      find(
+        e.key,
+        list.map((x) => x.n.label),
+        at,
+      )
     if (e.key === 'ArrowRight' && r.n.children) next = isOpen ? at + 1 : (flip(r.n.id, true), null)
-    else if (e.key === 'ArrowLeft') next = r.n.children && isOpen ? (flip(r.n.id, false), null) : list.findIndex((x) => x.n.id === r.parent)
+    else if (e.key === 'ArrowLeft')
+      next = r.n.children && isOpen ? (flip(r.n.id, false), null) : list.findIndex((x) => x.n.id === r.parent)
     else if (e.key === 'Enter' || e.key === ' ') pick(r.n.id)
     else if (next === null) return
     e.preventDefault()
@@ -114,7 +176,11 @@ export function Tree(props: { label: string; items: TreeNode[]; selected?: strin
             aria-posinset={r().pos}
             aria-expanded={r().n.children ? (open().includes(r().n.id) ? 'true' : 'false') : undefined}
             aria-selected={chosen() === r().n.id ? 'true' : 'false'}
-            on:click={() => (active.set(r().n.id), pick(r().n.id), r().n.children && flip(r().n.id, !open().includes(r().n.id)))}
+            on:click={() => (
+              active.set(r().n.id),
+              pick(r().n.id),
+              r().n.children && flip(r().n.id, !open().includes(r().n.id))
+            )}
           >
             <If when={r().n.children}>{chevron()}</If>
             {r().n.label}
@@ -131,11 +197,19 @@ export function Disclosure(props: { more?: string; less?: string; open?: boolean
   const id = `${uid('more')}` // (a template literal: a string, not a signal)
   return (
     <div class="ui-disclosure">
-      <button type="button" class="ui-disclosure-button" aria-expanded={open() ? 'true' : 'false'} aria-controls={id} on:click={() => open.set(!open())}>
+      <button
+        type="button"
+        class="ui-disclosure-button"
+        aria-expanded={open() ? 'true' : 'false'}
+        aria-controls={id}
+        on:click={() => open.set(!open())}
+      >
         {open() ? (props.less ?? say('showLess', 'Show less')) : (props.more ?? say('showMore', 'Show more'))}
         {chevron()}
       </button>
-      <div id={id} class="ui-disclosure-body" hidden={!open()}>{props.children}</div>
+      <div id={id} class="ui-disclosure-body" hidden={!open()}>
+        {props.children}
+      </div>
     </div>
   )
 }

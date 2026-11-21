@@ -6,33 +6,66 @@ import { invariant } from '@qatjs/core/invariant'
 import { store } from '@qatjs/store'
 import { archived, sales } from '../data.js'
 
-const MENU = static(() => ['Plov', 'Dolma', 'Qutab', 'Dovğa', 'Kükü', 'Paxlava', 'Şəkərbura'])
+const MENU = _qstat(() => ['Plov', 'Dolma', 'Qutab', 'Dovğa', 'Kükü', 'Paxlava', 'Şəkərbura'])
 
 export default function Dashboard() {
   // (last year's orders: a cold store — what nothing reads for a minute goes to IndexedDB — one per page)
   const archive = store.scoped({ name: 'archive', state: { orders: archived() }, cold: true })
-  let status = load(({ signal }) => fetch('/__qat/live?k=' + encodeURIComponent(JSON.stringify(['status', '10482'])), { signal }).then((r) => (r.ok ? r.json() : 'New')), { live: true, key: ['status', '10482'] })
+  let status = load(
+    ({ signal }) =>
+      fetch('/__qat/live?k=' + encodeURIComponent(JSON.stringify(['status', '10482'])), { signal }).then((r) =>
+        r.ok ? r.json() : 'New',
+      ),
+    { live: true, key: ['status', '10482'] },
+  )
   let lines = state(sales())
-  let revenue = derived(lines.filter((l) => l.qty > 0).map((l) => l.price * l.qty).reduce((a, b) => a + b, 0), { incremental: true })
+  let revenue = derived(
+    lines
+      .filter((l) => l.qty > 0)
+      .map((l) => l.price * l.qty)
+      .reduce((a, b) => a + b, 0),
+    { incremental: true },
+  )
   invariant(revenue >= 0, 'the revenue is never below 0')
   const discount = () => (lines[0].price = Math.max(1, lines[0].price - 1))
   return (
     <section class="dashboard">
       <h1>{t('dashboard.title', 'Dashboard')}</h1>
-      <p class="status" aria-live="polite">{t('dashboard.status', 'Order {id}: {status}', { id: '10482', status: status.data ?? '…' })}</p>
-      <p class="revenue">{t('dashboard.report', 'Revenue this week')}: <b>{revenue}</b> <button type="button" class="discount" on:click={discount}>−1</button></p>
-      <p class="archive">{t('dashboard.archive', 'Archived orders')}: {archive.orders.length}</p>
+      <p class="status" aria-live="polite">
+        {t('dashboard.status', 'Order {id}: {status}', { id: '10482', status: status.data ?? '…' })}
+      </p>
+      <p class="revenue">
+        {t('dashboard.report', 'Revenue this week')}: <b>{revenue}</b>{' '}
+        <button type="button" class="discount" on:click={discount}>
+          −1
+        </button>
+      </p>
+      <p class="archive">
+        {t('dashboard.archive', 'Archived orders')}: {archive.orders.length}
+      </p>
       <ol class="menu" aria-label="Menu">
-        {for (const [i, dish] of entries(MENU))}<li key={i}>{dish}</li>{/for}
+        {for (const [i, dish] of entries(MENU))}
+          <li key={i}>{dish}</li>
+        {/for}
       </ol>
     </section>
   )
 }
 
 <style>
-.dashboard h1 { margin-top: 0; }
-.discount { margin-left: 8px; }
-.archive { color: var(--text-2); }
-.menu { columns: 2; }
-.revenue b { font-variant-numeric: tabular-nums; }
+.dashboard h1 {
+  margin-top: 0;
+}
+.discount {
+  margin-left: 8px;
+}
+.archive {
+  color: var(--text-2);
+}
+.menu {
+  columns: 2;
+}
+.revenue b {
+  font-variant-numeric: tabular-nums;
+}
 </style>

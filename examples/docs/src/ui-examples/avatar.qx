@@ -6,7 +6,11 @@ export default function Example() {
       <Avatar name="Leyla Məmmədova" size={24} />
       <Avatar name="Rəşad Əliyev" />
       <Avatar name="Nigar Hüseynova" size={40} status="online" />
-      <AvatarGroup names={['Leyla Məmmədova', 'Rəşad Əliyev', 'Nigar Hüseynova', 'Orxan Qasımov', 'Aysel Rzayeva']} max={2} label="The team" />
+      <AvatarGroup
+        names={['Leyla Məmmədova', 'Rəşad Əliyev', 'Nigar Hüseynova', 'Orxan Qasımov', 'Aysel Rzayeva']}
+        max={2}
+        label="The team"
+      />
     </p>
   )
 }

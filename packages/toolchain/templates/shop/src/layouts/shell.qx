@@ -9,17 +9,36 @@ import { Toaster } from '../ui/toast/toast.qx'
 
 export default function Shell() {
   return (
-    {if (routes.pending())}<div class="progress" role="progressbar" aria-label={t('nav.loading', 'Loading')}></div>{/if}
+    {if (routes.pending())}
+      <div class="progress" role="progressbar" aria-label={t('nav.loading', 'Loading')}></div>
+    {/if}
     <TopBar
-      brand={<span class="brand" i18n-ignore><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.5" /></svg>__APP_NAME__</span>}
+      brand={
+        <span class="brand" i18n-ignore>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.5" />
+          </svg>
+          __APP_NAME__
+        </span>
+      }
       brandHref={to.home()}
       nav={[{ label: t('nav.products', 'Products'), href: to.products() }]}
     >
       <a class="cart-link" href={to.cart()}>
-        {t('nav.cart', 'Cart')} {if (cart.count > 0)}<Badge tone="info">{cart.count}</Badge>{/if}
+        {t('nav.cart', 'Cart')}{' '}
+        {if (cart.count > 0)}
+          <Badge tone="info">{cart.count}</Badge>
+        {/if}
       </a>
       {/* (each language by its own name) */}
-      <select class="lang" name="lang" aria-label={t('nav.language', 'Language')} value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore>
+      <select
+        class="lang"
+        name="lang"
+        aria-label={t('nav.language', 'Language')}
+        value={locale()}
+        on:change={(e) => setLocale(e.currentTarget.value)}
+        i18n-ignore
+      >
         <option value="en">English</option>
         <option value="az">Azərbaycanca</option>
       </select>

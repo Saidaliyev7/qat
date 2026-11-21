@@ -13,7 +13,12 @@ export interface SegmentedOption {
   disabled?: boolean
 }
 
-export default function Segmented(props: { options: SegmentedOption[]; value?: string; label: string; disabled?: boolean }) {
+export default function Segmented(props: {
+  options: SegmentedOption[]
+  value?: string
+  label: string
+  disabled?: boolean
+}) {
   let emit = emits<{ 'update:value': string }>()
   let chosen = state(props.value ?? props.options[0]?.value)
   watch(props.value, (v) => (chosen = v ?? chosen))
@@ -27,10 +32,17 @@ export default function Segmented(props: { options: SegmentedOption[]; value?: s
     const at = props.options.findIndex((o) => o.value === chosen)
     const skip = (i: number) => !!props.options[i].disabled
     const next = step(e.key, at, props.options.length, skip, 'x') ?? step(e.key, at, props.options.length, skip, 'y')
-    if (next !== null && !props.disabled) e.preventDefault(), choose(next)
+    if (next !== null && !props.disabled) (e.preventDefault(), choose(next))
   }
   return (
-    <div ref={group} role="radiogroup" aria-label={props.label} aria-disabled={props.disabled ? 'true' : undefined} class="ui-segmented" on:keydown={move}>
+    <div
+      ref={group}
+      role="radiogroup"
+      aria-label={props.label}
+      aria-disabled={props.disabled ? 'true' : undefined}
+      class="ui-segmented"
+      on:keydown={move}
+    >
       {for (const o of props.options)}
         <button
           key={o.value}

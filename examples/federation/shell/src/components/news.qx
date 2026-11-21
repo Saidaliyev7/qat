@@ -10,5 +10,8 @@ export default function News() {
 }
 
 <style>
-.news { color: #555; font-size: 0.875rem; }
+.news {
+  color: #555;
+  font-size: 0.875rem;
+}
 </style>

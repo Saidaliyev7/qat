@@ -17,23 +17,50 @@ export default function Orders() {
   const status = query('status', '')
   let shown = derived(session.orders.filter((o) => !status() || o.status === status()))
   return (
-    <Head><title>{`Orders (${session.orders.length}) · Market`}</title></Head>
+    <Head>
+      <title>{`Orders (${session.orders.length}) · Market`}</title>
+    </Head>
     <main class="wrap">
       <div class="row">
         <h1>Your orders</h1>
-        <span class="push filter"><Select label="Status" size="sm" value={status() || 'any'} options={[{ value: 'any', label: 'Any status' }, ...Object.keys(TONES).map((s) => ({ value: s, label: s }))]} on:update:value={(v) => status.set(v === 'any' ? '' : v)} /></span>
+        <span class="push filter">
+          <Select
+            label="Status"
+            size="sm"
+            value={status() || 'any'}
+            options={[
+              { value: 'any', label: 'Any status' },
+              ...Object.keys(TONES).map((s) => ({ value: s, label: s })),
+            ]}
+            on:update:value={(v) => status.set(v === 'any' ? '' : v)}
+          />
+        </span>
       </div>
       {if (session.orders.length === 0)}
-        <EmptyState title="No orders yet" action={<a href="/catalog">Browse the catalog</a>}>What you order will be listed here.</EmptyState>
+        <EmptyState title="No orders yet" action={<a href="/catalog">Browse the catalog</a>}>
+          What you order will be listed here.
+        </EmptyState>
       {else}
         <Table
           label="Orders"
           columns={[
             { key: 'id', label: 'Order', mono: true, cell: (o: Order) => <a href={`/orders/${o.id}`}>{o.id}</a> },
             { key: 'placed', label: 'Placed', cell: (o: Order) => placed(o.placed) },
-            { key: 'items', label: 'Items', align: 'end', cell: (o: Order) => o.lines.reduce((n, l) => n + l.qty, 0) },
+            {
+              key: 'items',
+              label: 'Items',
+              align: 'end',
+              cell: (o: Order) => o.lines.reduce((n, l) => n + l.qty, 0),
+            },
             { key: 'status', label: 'Status', cell: (o: Order) => <Badge tone={TONES[o.status]}>{o.status}</Badge> },
-            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, cell: (o: Order) => money(o.total) },
+            {
+              key: 'total',
+              label: 'Total',
+              align: 'end',
+              mono: true,
+              sortable: true,
+              cell: (o: Order) => money(o.total),
+            },
           ]}
           rows={shown}
           rowKey={(o: Order) => o.id}
@@ -44,5 +71,7 @@ export default function Orders() {
 }
 
 <style>
-.filter { width: 200px; }
+.filter {
+  width: 200px;
+}
 </style>

@@ -6,7 +6,9 @@ export default function TagList({ tags = [] }: { tags?: string[] }) {
       {for (const t of tags)}
         <li key={t} class="tag">
           {t}
-          <button class="remove" aria-label={'Remove ' + t} on:click={() => emit('remove', t)}>×</button>
+          <button class="remove" aria-label={'Remove ' + t} on:click={() => emit('remove', t)}>
+            ×
+          </button>
         </li>
       {/for}
     </ul>

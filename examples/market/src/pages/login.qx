@@ -13,8 +13,17 @@ export default function Login() {
   const next = query('next', '/account')
   let problem = state('')
   let f = form({
-    email: { type: 'email', required: true, message: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email address' } },
-    password: { type: 'password', required: true, minLength: 6, message: { valueMissing: 'Enter your password', tooShort: 'At least 6 characters' } },
+    email: {
+      type: 'email',
+      required: true,
+      message: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email address' },
+    },
+    password: {
+      type: 'password',
+      required: true,
+      minLength: 6,
+      message: { valueMissing: 'Enter your password', tooShort: 'At least 6 characters' },
+    },
   })
   const signIn = async (v: { email: string; password: string }) => {
     problem = ''
@@ -29,21 +38,35 @@ export default function Login() {
     }
   }
   return (
-    <Head><title>Sign in · Market</title></Head>
+    <Head>
+      <title>Sign in · Market</title>
+    </Head>
     <main class="wrap narrow">
       <h1>Sign in</h1>
       <p class="muted">Any email, and a password of six characters or more. (“wrong1” is refused.)</p>
-      {if (problem)}<p class="alert" role="alert">{problem}</p>{/if}
+      {if (problem)}
+        <p class="alert" role="alert">
+          {problem}
+        </p>
+      {/if}
       <Form of={f} submit={signIn} label="Sign in" class="login">
         <Field name="email" label="Email" autocomplete="email" />
         <Field name="password" label="Password" autocomplete="current-password" />
-        <Button type="submit" variant="primary" loading={f.submitting}>Sign in</Button>
+        <Button type="submit" variant="primary" loading={f.submitting}>
+          Sign in
+        </Button>
       </Form>
     </main>
   )
 }
 
 <style>
-.narrow { max-width: 420px; }
-:global(.login) { display: grid; gap: var(--space-16); margin-top: var(--space-16); }
+.narrow {
+  max-width: 420px;
+}
+:global(.login) {
+  display: grid;
+  gap: var(--space-16);
+  margin-top: var(--space-16);
+}
 </style>

@@ -26,6 +26,10 @@ export default function Likes() {
 }
 
 <style>
-  .likes { margin-top: 1rem; }
-  .count { font-weight: 600; }
+.likes {
+  margin-top: 1rem;
+}
+.count {
+  font-weight: 600;
+}
 </style>

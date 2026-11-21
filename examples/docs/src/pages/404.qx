@@ -10,7 +10,9 @@ export default function NotFound() {
     <main class="not-found" id="main" lang={locale()}>
       <h1>{t('notFound.title')}</h1>
       <p>{t('notFound.body')}</p>
-      <a class="button" href="/">{t('notFound.back')}</a>
+      <a class="button" href="/">
+        {t('notFound.back')}
+      </a>
     </main>
   )
 }

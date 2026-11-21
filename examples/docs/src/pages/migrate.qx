@@ -10,7 +10,10 @@ import './play.css'
 
 const PICK = ['code', 'ext', 'constructs', 'todos']
 /** a file name for the converter: TypeScript syntax → App.tsx */
-const fileFor = (src) => (/\binterface\s+\w|\btype\s+\w+\s*=|:\s*(string|number|boolean|any|React\.\w+)\b|\bas\s+const\b/.test(src) ? 'App.tsx' : 'App.jsx')
+const fileFor = (src) =>
+  /\binterface\s+\w|\btype\s+\w+\s*=|:\s*(string|number|boolean|any|React\.\w+)\b|\bas\s+const\b/.test(src)
+    ? 'App.tsx'
+    : 'App.jsx'
 
 export default function Migrate() {
   const sample = samples.react
@@ -56,24 +59,45 @@ export default function Migrate() {
   return (
     <Head>
       <title i18n-ignore>Migrate playground · Qat</title>
-      <meta name="description" content="Paste a React component and see qatjs migrate's .tsx and .qx output and the audit of its imports, in your browser." />
+      <meta
+        name="description"
+        content="Paste a React component and see qatjs migrate's .tsx and .qx output and the audit of its imports, in your browser."
+      />
     </Head>
     <section class="play" aria-labelledby="migrate-title">
-      <h1 id="migrate-title" lang={locale()}>{t('migratePlay.title')}</h1>
-      <p class="lead" lang={locale()}>{t('migratePlay.intro')}</p>
+      <h1 id="migrate-title" lang={locale()}>
+        {t('migratePlay.title')}
+      </h1>
+      <p class="lead" lang={locale()}>
+        {t('migratePlay.intro')}
+      </p>
       <div class="pane">
         <div class="pane-bar">
-          <label for="migrate-source" lang={locale()}>{t('migratePlay.source')}</label>
+          <label for="migrate-source" lang={locale()}>
+            {t('migratePlay.source')}
+          </label>
           <span class="status" role="status" lang={locale()} data-status={status}>
-            {if (status === 'loading')}{t('migratePlay.loading')}
-            {else if (status === 'converted')}{t('migratePlay.converted', { ms: ms.toFixed(0) })}
-            {else if (status === 'failed')}{t('migratePlay.failed', { error })}
-            {else}{t('migratePlay.ready')}
+            {if (status === 'loading')}
+              {t('migratePlay.loading')}
+            {else if (status === 'converted')}
+              {t('migratePlay.converted', { ms: ms.toFixed(0) })}
+            {else if (status === 'failed')}
+              {t('migratePlay.failed', { error })}
+            {else}
+              {t('migratePlay.ready')}
             {/if}
           </span>
-          <button class="link-button" type="button" lang={locale()} on:click={() => (source = sample.source)}>{t('migratePlay.reset')}</button>
+          <button class="link-button" type="button" lang={locale()} on:click={() => (source = sample.source)}>
+            {t('migratePlay.reset')}
+          </button>
         </div>
-        <Editor id="migrate-source" label={t('migratePlay.source')} rows={14} bind:value={source} on:focus={() => engine.start()} />
+        <Editor
+          id="migrate-source"
+          label={t('migratePlay.source')}
+          rows={14}
+          bind:value={source}
+          on:focus={() => engine.start()}
+        />
       </div>
       {if (tsx)}
         <p class="coverage" lang={locale()}>
@@ -81,28 +105,54 @@ export default function Migrate() {
           {if (tsx.todos.length)} · {t('migratePlay.todos', { n: tsx.todos.length })}{/if}
         </p>
       {else}
-        <p class="coverage" lang={locale()}>{t('migratePlay.nothing')}</p>
+        <p class="coverage" lang={locale()}>
+          {t('migratePlay.nothing')}
+        </p>
       {/if}
       <div class="play-grid">
         <div class="pane">
-          <div class="pane-bar"><h2 id="out-tsx" lang={locale()}>{t('migratePlay.tsx')}</h2></div>
-          <pre class="output" tabindex="0" aria-labelledby="out-tsx" data-out="tsx"><code>{tsx?.code ?? ''}</code></pre>
+          <div class="pane-bar">
+            <h2 id="out-tsx" lang={locale()}>
+              {t('migratePlay.tsx')}
+            </h2>
+          </div>
+          <pre class="output" tabindex="0" aria-labelledby="out-tsx" data-out="tsx">
+            <code>{tsx?.code ?? ''}</code>
+          </pre>
         </div>
         <div class="pane">
-          <div class="pane-bar"><h2 id="out-qx" lang={locale()}>{t('migratePlay.qx')}</h2></div>
-          <pre class="output" tabindex="0" aria-labelledby="out-qx" data-out="qx"><code>{qx?.code ?? ''}</code></pre>
+          <div class="pane-bar">
+            <h2 id="out-qx" lang={locale()}>
+              {t('migratePlay.qx')}
+            </h2>
+          </div>
+          <pre class="output" tabindex="0" aria-labelledby="out-qx" data-out="qx">
+            <code>{qx?.code ?? ''}</code>
+          </pre>
         </div>
       </div>
-      <h2 id="audit" lang={locale()}>{t('migratePlay.audit')}</h2>
+      <h2 id="audit" lang={locale()}>
+        {t('migratePlay.audit')}
+      </h2>
       {if (audit.length)}
         <div class="table" tabindex="0">
           <table aria-labelledby="audit">
-            <thead lang={locale()}><tr><th scope="col">{t('migratePlay.package')}</th><th scope="col">{t('migratePlay.verdict')}</th><th scope="col">{t('migratePlay.detail')}</th></tr></thead>
+            <thead lang={locale()}>
+              <tr>
+                <th scope="col">{t('migratePlay.package')}</th>
+                <th scope="col">{t('migratePlay.verdict')}</th>
+                <th scope="col">{t('migratePlay.detail')}</th>
+              </tr>
+            </thead>
             <tbody>
               {for (const r of audit)}
                 <tr key={r.name}>
-                  <th scope="row"><code>{r.name}</code></th>
-                  <td><span class={'verdict v-' + r.verdict.replace(/\W+/g, '-')}>{r.verdict}</span></td>
+                  <th scope="row">
+                    <code>{r.name}</code>
+                  </th>
+                  <td>
+                    <span class={'verdict v-' + r.verdict.replace(/\W+/g, '-')}>{r.verdict}</span>
+                  </td>
                   <td>{r.detail}</td>
                 </tr>
               {/for}
@@ -110,7 +160,9 @@ export default function Migrate() {
           </table>
         </div>
       {else}
-        <p class="muted" lang={locale()}>{t('migratePlay.noImports')}</p>
+        <p class="muted" lang={locale()}>
+          {t('migratePlay.noImports')}
+        </p>
       {/if}
     </section>
   )

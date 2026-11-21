@@ -25,13 +25,22 @@ export default function Play() {
     const m = metrics()
     if (!engine.info.loaded) status = 'loading'
     try {
-      const { result, ms: took } = await engine.call('compile', [src, { filename: 'playground.qx' }], ['code', 'diagnostics'])
+      const { result, ms: took } = await engine.call(
+        'compile',
+        [src, { filename: 'playground.qx' }],
+        ['code', 'diagnostics'],
+      )
       code = result.code
       diagnostics = result.diagnostics
       ms = took
       status = 'compiled'
       m.firstCompile ??= performance.now() - m.firstEdit
-      Object.assign(m, { loaded: engine.info.loaded, ms: took, compiles: (m.compiles ?? 0) + 1, diagnostics: result.diagnostics.map((d) => d.code) })
+      Object.assign(m, {
+        loaded: engine.info.loaded,
+        ms: took,
+        compiles: (m.compiles ?? 0) + 1,
+        diagnostics: result.diagnostics.map((d) => d.code),
+      })
     } catch (e) {
       error = e instanceof Error ? e.message : String(e)
       status = 'failed'
@@ -42,38 +51,63 @@ export default function Play() {
     compile(now)
   })
   mount(() => {
-    if (linked) (metrics().firstEdit = performance.now()), compile(linked)
+    if (linked) ((metrics().firstEdit = performance.now()), compile(linked))
   })
   const fix = (f) => (source = applyFix(source, f))
 
   return (
     <Head>
       <title i18n-ignore>Playground · Qat</title>
-      <meta name="description" content="Write a .qx component and see the compiled output and the diagnostics, compiled in your browser." />
+      <meta
+        name="description"
+        content="Write a .qx component and see the compiled output and the diagnostics, compiled in your browser."
+      />
     </Head>
     <section class="play" aria-labelledby="play-title">
-      <h1 id="play-title" lang={locale()}>{t('play.title')}</h1>
-      <p class="lead" lang={locale()}>{t('play.intro')}</p>
+      <h1 id="play-title" lang={locale()}>
+        {t('play.title')}
+      </h1>
+      <p class="lead" lang={locale()}>
+        {t('play.intro')}
+      </p>
       <div class="play-grid">
         <div class="pane">
           <div class="pane-bar">
-            <label for="play-source" lang={locale()}>{t('play.source')}</label>
-            <button class="link-button" type="button" lang={locale()} on:click={() => (source = sample.source)}>{t('play.reset')}</button>
+            <label for="play-source" lang={locale()}>
+              {t('play.source')}
+            </label>
+            <button class="link-button" type="button" lang={locale()} on:click={() => (source = sample.source)}>
+              {t('play.reset')}
+            </button>
           </div>
-          <Editor id="play-source" label={t('play.source')} bind:value={source} ref={editor} on:focus={() => engine.start()} />
+          <Editor
+            id="play-source"
+            label={t('play.source')}
+            bind:value={source}
+            ref={editor}
+            on:focus={() => engine.start()}
+          />
         </div>
         <div class="pane">
           <div class="pane-bar">
-            <h2 id="play-output" lang={locale()}>{t('play.output')}</h2>
+            <h2 id="play-output" lang={locale()}>
+              {t('play.output')}
+            </h2>
             <span class="status" role="status" lang={locale()} data-status={status}>
-              {if (status === 'loading')}{t('play.loading')}
-              {else if (status === 'compiled')}{t('play.compiled', { ms: ms.toFixed(1) })}
-              {else if (status === 'failed')}{t('play.failed', { error })}
-              {else}{t('play.ready')}
+              {if (status === 'loading')}
+                {t('play.loading')}
+              {else if (status === 'compiled')}
+                {t('play.compiled', { ms: ms.toFixed(1) })}
+              {else if (status === 'failed')}
+                {t('play.failed', { error })}
+              {else}
+                {t('play.ready')}
               {/if}
             </span>
           </div>
-          <pre class="output" tabindex="0" aria-labelledby="play-output"><code>{code || t('play.noOutput')}</code></pre>
+          <pre class="output" tabindex="0" aria-labelledby="play-output">
+            <code>{code || t('play.noOutput')}</code>
+          </pre>
         </div>
       </div>
       <h2 lang={locale()}>{t('play.diagnostics')}</h2>
@@ -81,17 +115,23 @@ export default function Play() {
         <ul class="diagnostics">
           {for (const d of diagnostics)}
             <li class={'diagnostic ' + d.severity}>
-              <button class="loc" type="button" title={d.severity} on:click={() => editor.select(d.start, d.end)}>{d.line}:{d.col}</button>
+              <button class="loc" type="button" title={d.severity} on:click={() => editor.select(d.start, d.end)}>
+                {d.line}:{d.col}
+              </button>
               <code class="code">{d.code}</code>
               <span>{d.message}</span>
               {for (const f of [d.fix, ...(d.fixes ?? [])].filter(Boolean))}
-                <button class="fix" type="button" on:click={() => fix(f)}>{t('play.fix', { fix: f.message })}</button>
+                <button class="fix" type="button" on:click={() => fix(f)}>
+                  {t('play.fix', { fix: f.message })}
+                </button>
               {/for}
             </li>
           {/for}
         </ul>
       {else}
-        <p class="muted" lang={locale()}>{t('play.noDiagnostics')}</p>
+        <p class="muted" lang={locale()}>
+          {t('play.noDiagnostics')}
+        </p>
       {/if}
     </section>
   )
