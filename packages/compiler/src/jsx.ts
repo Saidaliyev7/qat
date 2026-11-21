@@ -119,7 +119,7 @@ function items(ctx: Ctx, children: Node[]): Item[] {
     } else if (c.type === 'JSXElement') out.push({ kind: isComponentName(tagOf(c)) ? 'component' : 'element', node: c })
     else if (BLOCKS.has(c.type)) out.push({ kind: 'block', node: c })
     else if (c.type === 'JSXFragment') ctx.error('QX-FRAGMENT', c)
-    else if (c.type === 'JSXSpreadChild') ctx.error('QX-SPREAD-ELEMENT', c)
+    else if (c.type === 'JSXSpreadChild') ctx.error('QX-PARSE', c, { message: 'A spread cannot stand as a child: write the values as children' })
   }
   // merge adjacent text
   const merged: Item[] = []
@@ -340,6 +340,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const rootTag = (tagOf(rootEl) as Node).name as string
     const svg = SVG_ONLY.has(rootTag)
     const rootT: TNode = { index: 0, children: [], ref: false, tag: rootTag, el: rootEl }
+    tables(rootEl)
     nesting(rootEl, {})
     const html = build(rootEl, rootT, rootTag === 'svg' || svg, queue)
     const tplName = ctx.uid('tpl')
@@ -445,6 +446,44 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   /** a custom element's attributes that stay attributes whatever their value (global HTML ones) */
   const CE_ATTRS = new Set(['id', 'class', 'slot', 'part', 'hidden', 'title', 'lang', 'dir', 'tabindex', 'role', 'is', 'style', 'key', 'exportparts', 'inert', 'popover', 'translate'])
 
+  /** does `n` put a `<tr>` where it stands: a row, or a block whose content is rows */
+  const rows = (n: Node): boolean =>
+    n.type === 'JSXElement'
+      ? tagOf(n).type === 'JSXIdentifier' && tagOf(n).name === 'tr'
+      : n.type === 'QxFor'
+        ? n.children.some(rows)
+        : n.type === 'QxIf'
+          ? n.branches.some((b: Node) => b.children.some(rows))
+          : n.type === 'QxSwitch'
+            ? n.cases.some((b: Node) => b.children.some(rows))
+            : false
+  /**
+   * A `<table>`'s rows stand in a `<tbody>` (D346): HTML puts one around a `<tr>` written directly
+   * in a `<table>`, so the compiler writes it — the template then is what the browser would make of
+   * it, on the server's page too, and the rows are where the compiled code reaches for them. (D344
+   * refused it; the markup is HTML's own, and everyone writes it.) Each run of rows — elements, and
+   * `{for}`/`{if}` blocks of them — between the table's own parts gets one.
+   */
+  function tables(el: Node) {
+    const name = tagOf(el)
+    for (const c of el.children as Node[]) if (c.type === 'JSXElement') tables(c)
+    if (name.type !== 'JSXIdentifier' || name.name !== 'table') return
+    const part = (c: Node) => c.type === 'JSXElement' && tagOf(c).type === 'JSXIdentifier' && /^(caption|colgroup|thead|tbody|tfoot)$/.test(tagOf(c).name)
+    const out: Node[] = []
+    let run: Node[] = []
+    const flush = () => {
+      if (run.some(rows)) {
+        const first = run.find((c) => c.type !== 'JSXText')!
+        const at = { start: first.start, end: first.start }
+        out.push({ type: 'JSXElement', start: first.start, end: run[run.length - 1].end, openingElement: { type: 'JSXOpeningElement', ...at, name: { type: 'JSXIdentifier', name: 'tbody', ...at }, attributes: [], selfClosing: false }, closingElement: null, children: run } as unknown as Node)
+      } else out.push(...run)
+      run = []
+    }
+    for (const c of el.children as Node[]) part(c) ? (flush(), out.push(c)) : run.push(c)
+    flush()
+    el.children = out
+  }
+
   /**
    * Markup the browser's parser would not keep as written (D344). A template is parsed as HTML: a
    * `<div>` in a `<p>` closes the `<p>`, an `<a>` in an `<a>` closes the outer one, a `<tr>` in a
@@ -479,7 +518,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       else if (c === 'form' && open.form) bad('form', phrase('Put the forms side by side, not one in the other'))
       else if (/^h[1-6]$/.test(c) && /^h[1-6]$/.test(tag)) bad(tag, phrase('Close the heading before the next one'))
       else if ((c === 'li' && tag === 'li') || (/^d[dt]$/.test(c) && /^d[dt]$/.test(tag)) || (c === 'option' && tag === 'option')) bad(tag, phrase('Close the <{tag}> before the next one, or put a list between them', { tag }))
-      else if (tag === 'table' && !/^(caption|colgroup|thead|tbody|tfoot|template|script|style)$/.test(c)) bad('table', c === 'tr' ? phrase('Put the rows in a <tbody> (or <thead>, <tfoot>)') : phrase('A table holds <caption>, <colgroup>, <thead>, <tbody> and <tfoot>'))
+      else if (tag === 'table' && !/^(caption|colgroup|thead|tbody|tfoot|template|script|style)$/.test(c)) bad('table', phrase('A table holds <caption>, <colgroup>, <thead>, <tbody> and <tfoot>'))
       else if (/^(thead|tbody|tfoot)$/.test(tag) && !/^(tr|template|script|style)$/.test(c)) bad(tag, phrase('It holds rows, <tr>'))
       else if (tag === 'tr' && !/^(td|th|template|script|style)$/.test(c)) bad('tr', phrase('A row holds cells, <td> and <th>'))
       else if (c === 'tr' && !/^(thead|tbody|tfoot)$/.test(tag)) bad(tag, phrase('A row stands in a <tbody>, <thead> or <tfoot>'))

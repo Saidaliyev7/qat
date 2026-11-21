@@ -155,7 +155,6 @@ export const AZ_PHRASES: Record<string, string> = {
   "Put the forms side by side, not one in the other": "Formaları yan-yana qoyun, bir-birinin içinə yox",
   "Close the heading before the next one": "Növbəti başlıqdan əvvəl bu başlığı bağlayın",
   "Close the <{tag}> before the next one, or put a list between them": "Növbətidən əvvəl <{tag}>-i bağlayın, ya da aralarına siyahı qoyun",
-  "Put the rows in a <tbody> (or <thead>, <tfoot>)": "Sətirləri <tbody>-yə qoyun (və ya <thead>, <tfoot>)",
   "A table holds <caption>, <colgroup>, <thead>, <tbody> and <tfoot>": "Cədvəldə <caption>, <colgroup>, <thead>, <tbody> və <tfoot> olur",
   "It holds rows, <tr>": "Onun içində sətirlər olur: <tr>",
   "A row holds cells, <td> and <th>": "Sətirdə xanalar olur: <td> və <th>",

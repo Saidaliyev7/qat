@@ -50,7 +50,6 @@ describe('QX-HTML-NESTING', () => {
     ['an <a> in an <a>', `return <a href="/a">x<b><a href="/b">y</a></b></a>`],
     ['a <button> in a <button>', `return <button>x<span><button>y</button></span></button>`],
     ['a <form> in a <form>', `return <form><div><form></form></div></form>`],
-    ['a <tr> directly in a <table>', `return <table><tr><td>x</td></tr></table>`],
     ['a <td> outside a row', `return <tbody><td>x</td></tbody>`],
     ['a <div> in a <tr>', `return <table><tbody><tr><div>x</div></tr></tbody></table>`],
     ['text in a <table>', `return <table>rows<tbody></tbody></table>`],
@@ -70,10 +69,10 @@ describe('QX-HTML-NESTING', () => {
   ])('not: %s', (_, body) => expect(codes(one(body))).not.toContain('QX-HTML-NESTING'))
 
   it('says what stands where, and how to write it; az has its own sentence', () => {
-    const d = qx(one(`return <table><tr><td>x</td></tr></table>`)).errors[0]
-    expect(d.message).toBe('<tr> stands inside <table>, where HTML does not allow it: the browser moves it out as it reads the markup, and what is bound there loses its place')
-    expect(render(d)).toContain('→ Put the rows in a <tbody> (or <thead>, <tfoot>)')
-    expect(render(d, 'az')).toContain('→ Sətirləri <tbody>-yə qoyun')
+    const d = qx(one(`return <p>a<div>b</div></p>`)).errors[0]
+    expect(d.message).toBe('<div> stands inside <p>, where HTML does not allow it: the browser moves it out as it reads the markup, and what is bound there loses its place')
+    expect(render(d)).toContain('→ Make the <p> a <div>, or the element inside it a <span>')
+    expect(render(d, 'az')).toContain('→ <p>-ni <div> edin')
   })
   it('what a component renders into a <p> is not markup of this template', async () => {
     const t = await app({ 'main.qx': `import Box from './box.qx'\nexport default function A() { return <p>a<Box /></p> }`, 'box.qx': `export default function Box() { return <div>b</div> }` })
@@ -261,6 +260,24 @@ describe('a function named use… is one a component’s setup calls (D345)', ()
   it('an import under a name that ends in $ stays (it was dropped, and the call threw)', () => {
     const { code } = qx(`import { signal as sig$ } from '@qatjs/core'\nexport default function A() { const s = sig$(1); return <p>{s()}</p> }`)
     expect(code).toContain('signal as sig$')
+  })
+})
+
+describe('a <table>’s rows stand in a <tbody>: the compiler writes it (D346)', () => {
+  it('rows written directly in a <table>, static and from a {for}, between its own parts', async () => {
+    const t = await app(one(`let rows = state([1, 2])
+      return <div><table><caption>c</caption><tr><th>h</th></tr>{for (const r of rows)}<tr key={r}><td>{r}</td></tr>{/for}<tfoot><tr><td>f</td></tr></tfoot></table><button on:click={() => rows.push(3)}>add</button></div>`))
+    expect(t.q('table').innerHTML.replace(/<!---->/g, '')).toBe('<caption>c</caption><tbody><tr><th>h</th></tr><tr><td>1</td></tr><tr><td>2</td></tr></tbody><tfoot><tr><td>f</td></tr></tfoot>')
+    t.q('button').click()
+    expect(t.all('tbody tr').length).toBe(4)
+  })
+  it('a table written whole is as written; a table of components is theirs to fill', () => {
+    expect(qx(one(`return <table><thead><tr><th>h</th></tr></thead><tbody><tr><td>x</td></tr></tbody></table>`)).code).toContain(`template('<table><thead><tr><th>h</th></tr></thead><tbody><tr><td>x</td></tr></tbody></table>')`)
+    expect(qx(`function Head() { return <thead><tr><th>h</th></tr></thead> }\nexport default function A() { return <table><Head /></table> }`).code).not.toContain('<tbody>')
+  })
+  it('the scoped style reaches the written <tbody> too', () => {
+    const { code } = qx(`export default function A() { return <table><tr><td>x</td></tr></table> }\n<style>\ntd { color: red }\n</style>`)
+    expect(code).toMatch(/<table q-\w+><tbody q-\w+><tr q-\w+>/)
   })
 })
 

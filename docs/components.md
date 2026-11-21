@@ -176,11 +176,11 @@ What comes along, measured on `examples/bridge-vue` and `examples/bridge-angular
 A component's static markup is one HTML template, parsed by the browser. Four things follow:
 
 - **HTML's nesting rules hold** (`QX-HTML-NESTING`, an error): a `<div>` in a `<p>`, an `<a>` in an
-  `<a>`, a `<button>` in a `<button>`, a `<tr>` directly in a `<table>` (write the `<tbody>`), a
-  cell outside a row. The browser would move such an element out as it reads the template, and
+  `<a>`, a `<button>` in a `<button>`, a cell outside a row. The browser would move such an element out as it reads the template, and
   the bindings below would not find their nodes. What a component or a block renders there is
   inserted as nodes, which nothing moves: `<p><Chart /></p>` is fine whatever `Chart` renders,
-  and so are rows from a `{for}` directly in a `<table>`.
+  and so are rows written directly in a `<table>`: the compiler writes the `<tbody>` HTML would
+  put around them.
 - **A state attribute's boolean is its word.** `aria-expanded={open}` writes `"true"` or `"false"`
   (and nothing for `null`/`undefined`), as do the other ARIA attributes that take one
   (`aria-pressed`, `aria-selected`, `aria-hidden`, `aria-disabled`, `aria-checked`, …) and
