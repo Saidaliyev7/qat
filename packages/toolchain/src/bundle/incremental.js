@@ -166,7 +166,7 @@ export function incremental(root, { read = true } = {}) {
       /** read the facts of `id`, whose code (after load and the transforms before this one) is `code` */
       // (`codeKey`: what identifies the code when the caller knows it — a compile result's key — so
       // the code need not be hashed again)
-      const record = (/** @type {string} */ id, /** @type {string} */ code, /** @type {string | undefined} */ codeKey = undefined) => {
+      const record = async (/** @type {string} */ id, /** @type {string} */ code, /** @type {string | undefined} */ codeKey = undefined) => {
         if (!wanted(id)) return
         const file = id.split('?')[0]
         const c = compiled.get(file)
@@ -178,7 +178,9 @@ export function incremental(root, { read = true } = {}) {
         let digest = Array.isArray(hit) ? hit[0] : ''
         if (!f) {
           const names = new Set()
-          const findings = cat ? scanModule(cat, code, { file: rel(file), lang, map: c?.map, names }) : []
+          // (the places are the source's: a compile from the cache brings its map when asked)
+          const map = c?.map ?? (cat && c?.mapLater ? await c.mapLater() : undefined)
+          const findings = cat ? scanModule(cat, code, { file: rel(file), lang, map, names }) : []
           const own = !file.includes('node_modules') && toURLPath(file).startsWith(toURLPath(root) + '/')
           f = {
             findings,
@@ -195,8 +197,8 @@ export function incremental(root, { read = true } = {}) {
       }
       return {
         name: 'qat:facts',
-        transform(/** @type {string} */ code, /** @type {string} */ id) {
-          record(id, code)
+        async transform(/** @type {string} */ code, /** @type {string} */ id) {
+          await record(id, code)
           return null
         },
         /**
@@ -207,7 +209,7 @@ export function incremental(root, { read = true } = {}) {
         loaded(/** @type {string} */ id, /** @type {any} */ result, /** @type {string | undefined} */ codeKey = undefined) {
           if (!wanted(id)) return
           const code = result == null ? (existsSync(id.split('?')[0]) ? readFileSync(id.split('?')[0], 'utf8') : null) : typeof result === 'string' ? result : result.code
-          if (typeof code === 'string') record(id, code, codeKey)
+          if (typeof code === 'string') return record(id, code, codeKey)
         },
       }
     },

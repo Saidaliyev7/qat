@@ -223,7 +223,13 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     // (--sourcemap: the incremental cache keeps no maps, so a cached result — found by the source's
     // digest or, above, by its text — is compiled again for its map. Found by its text it went on
     // without one, and the chunk's map gave the compiled code as the source, D346)
-    if (sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
+    const again = async () => compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
+    if (sourcemap && !r.map) r = await again()
+    // (a result from the cache has no map, and what is read off its code — the core's units, for
+    // core.json — would be placed in the compiled code, not in the source: whoever needs the
+    // places asks for the map then. Found by the random walk: a module compiled in a build that
+    // skipped the scan, scanned in a later one, D348)
+    else if (!r.map) Object.defineProperty(r, 'mapLater', { value: async () => (await again()).map, enumerable: false })
     return r
   }
   const qat = {
@@ -383,7 +389,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   let factsLive = false
   qat.load = async function (/** @type {string} */ id) {
     const r = await loadOnly.call(this, id)
-    if (factsLive) facts.loaded(id, r, codeKeys.get(id))
+    if (factsLive) await facts.loaded(id, r, codeKeys.get(id))
     return r
   }
   const chunkCSS = new Map()
