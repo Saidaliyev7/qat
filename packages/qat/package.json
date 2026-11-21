@@ -46,6 +46,10 @@
       "types": "./dist/props.d.ts",
       "default": "./dist/props.js"
     },
+    "./spread": {
+      "types": "./dist/spread.d.ts",
+      "default": "./dist/spread.js"
+    },
     "./portal": {
       "types": "./dist/portal.d.ts",
       "default": "./dist/portal.js"

@@ -30,6 +30,7 @@ export const ENTRY = {
   transition: '@qatjs/core/transition',
   element: '@qatjs/core/element',
   props: '@qatjs/core/props',
+  spread: '@qatjs/core/spread',
   portal: '@qatjs/core/portal',
   dynamic: '@qatjs/core/dynamic',
   style: '@qatjs/core/style',
@@ -62,7 +63,7 @@ export interface ComponentMeta {
   emits: Map<string, boolean> | null
   hasEmits: boolean
   hasExpose: boolean
-  /** it forwards every event it receives to an element (`on:*={props}`): any element event is declared */
+  /** it forwards every event it receives to an element (`on:*={props}`, or props spread onto one): any element event is declared */
   forwards?: boolean
 }
 

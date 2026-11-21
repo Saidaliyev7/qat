@@ -28,10 +28,12 @@ export const ENTRIES: Record<string, string> = {
   '@qatjs/head': JSON.stringify(out + 'qat-head.ts'),
   '@qatjs/core/live': JSON.stringify(out + 'qat-live.ts'),
   '@qatjs/core/secret': rt('secret.ts'),
+  '@qatjs/core/spread': JSON.stringify(out + 'qat-spread.ts'),
 }
 // (@qatjs/core/events imports `qat`: its copy here imports the runtime sources, so both share one owner tree)
 writeFileSync(out + 'qat-events.ts', readFileSync(root + 'packages/qat/src/on.ts', 'utf8').replace(/from '@qatjs\/core'/, `from ${rt('index.ts')}`))
 // (and so do the entries over the core that import `@qatjs/core`, their own siblings by their source paths)
+writeFileSync(out + 'qat-spread.ts', readFileSync(root + 'packages/qat/src/spread.ts', 'utf8').replace(/from '@qatjs\/core'/, `from ${rt('index.ts')}`))
 writeFileSync(out + 'qat-live.ts', readFileSync(root + 'packages/qat/src/live.ts', 'utf8').replace(/from '@qatjs\/core'/, `from ${rt('index.ts')}`))
 writeFileSync(out + 'qat-head.ts', readFileSync(root + 'packages/head/src/index.ts', 'utf8').replace(/from '@qatjs\/core'/, `from ${rt('index.ts')}`))
 for (const [name, file] of [['qat-delta.ts', 'incremental.ts'], ['qat-i18n.ts', 'i18n.ts']])

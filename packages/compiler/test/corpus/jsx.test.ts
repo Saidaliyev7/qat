@@ -141,14 +141,14 @@ describe('jsx: attributes and properties', () => {
     t.q('p').click()
     expect(t.q('p').hasAttribute('title')).toBe(false)
   })
-  it('an enumerated attribute keeps its keyword (spellcheck="false"; a boolean false would remove it)', async () => {
+  it('an enumerated attribute keeps its keyword (spellcheck="false"), and a boolean is that keyword (D344: false removed it, and the default is on)', async () => {
     // the JSX types accept the keywords (packages/qat/types/jsx.d.ts EnumeratedValues): examples/docs'
     // editor writes spellcheck="false", which `qatjs check` rejected as "string is not boolean"
     const t = await one(`return <textarea aria-label="x" spellcheck="false" draggable="true" translate="no" />`)
     const el = t.q('textarea')
     expect([el.getAttribute('spellcheck'), el.getAttribute('draggable'), el.getAttribute('translate')]).toEqual(['false', 'true', 'no'])
     const off = await one(`let s = state(false); return <textarea aria-label="y" spellcheck={s} />`)
-    expect(off.q('textarea').hasAttribute('spellcheck')).toBe(false)
+    expect(off.q('textarea').getAttribute('spellcheck')).toBe('false')
   })
   it('value and checked are properties', () => {
     const out = qx(`export default function A() { let v = state('a'); return <input value={v} checked={!!v} /> }`).code
@@ -349,8 +349,10 @@ describe('jsx: errors (React syntax and more)', () => {
   it('fragments', () => {
     expect(codes(`export default function A() { return <><p/></> }`)).toContain('QX-FRAGMENT')
   })
-  it('spreading onto elements', () => {
-    expect(codes(`export default function A(p) { return <p {...p} /> }`)).toContain('QX-SPREAD-ELEMENT')
+  it('spreading onto elements is @qatjs/core/spread (D344; corpus/markup.test.ts)', () => {
+    const r = qx(`export default function A(p) { return <p {...p} /> }`)
+    expect(r.errors).toEqual([])
+    expect(r.code).toContain(`from '@qatjs/core/spread'`)
   })
   it('key outside {for} warns', () => {
     const r = qx(`export default function A() { return <p key="x" /> }`)

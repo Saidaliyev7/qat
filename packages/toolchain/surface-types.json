@@ -67,7 +67,7 @@
    "Diagnostic": "interface { file: string; line: number; col: number; endLine: number; endCol: number; code: string; severity: Severity; message: string; fix?: Fix | undefined; fixes?: Fix[] | undefined; args?: Record<string, string> | undefined; phrases?: Record<string, [string, Record<string, string>]> | undefined; related?: { file: string; line: number; col: number; message: string; }[] | undefined; start: number; end: number }",
    "DomUse": "interface { name: string; start: number; end: number; place: ServerPlace; component: string | null; user?: true | undefined; run?: number | undefined; fix?: { start: number; end: number; text: string; } | undefined }",
    "Domain": "type = string[] | \"opaque\"",
-   "ENTRY": "{ core: \"@qatjs/core\"; deep: \"@qatjs/core/deep\"; collections: \"@qatjs/core/deep/collections\"; boundary: \"@qatjs/core/boundary\"; transition: \"@qatjs/core/transition\"; element: \"@qatjs/core/element\"; props: \"@qatjs/core/props\"; portal: \"@qatjs/core/portal\"; dynamic: \"@qatjs/core/dynamic\"; style: \"@qatjs/core/style\"; schedule: \"@qatjs/core/schedule\"; load: \"@qatjs/load\"; events: \"@qatjs/core/events\"; delta: \"@qatjs/core/collections/delta\" }",
+   "ENTRY": "{ core: \"@qatjs/core\"; deep: \"@qatjs/core/deep\"; collections: \"@qatjs/core/deep/collections\"; boundary: \"@qatjs/core/boundary\"; transition: \"@qatjs/core/transition\"; element: \"@qatjs/core/element\"; props: \"@qatjs/core/props\"; spread: \"@qatjs/core/spread\"; portal: \"@qatjs/core/portal\"; dynamic: \"@qatjs/core/dynamic\"; style: \"@qatjs/core/style\"; schedule: \"@qatjs/core/schedule\"; load: \"@qatjs/load\"; events: \"@qatjs/core/events\"; delta: \"@qatjs/core/collections/delta\" }",
    "EdgeKind": "type = \"calls\" | \"catches\" | \"chunk\" | \"emits\" | \"imports\" | \"provides\" | \"reads\" | \"renders\" | \"writes\"",
    "Endpoint": "type = string | Ref",
    "EnvNames": "interface { public: string[]; private: string[] }",
@@ -293,6 +293,9 @@
    "Secret": "type<T> = { readonly [brand]: T; } & (T extends object ? { readonly [K in keyof T]: Secret<T[K]>; } : unknown)",
    "reveal": "{ <T>(s: T | Secret<T>) => T }",
    "secret": "{ <T>(value: T) => Secret<T> }"
+  },
+  "@qatjs/core/spread": {
+   "spread": "{ (el: Element, props: Props | (() => Props | null | undefined), skip?: string[]) => void }"
   },
   "@qatjs/core/style": {
    "css": "{ (id: string, text: string) => void }"

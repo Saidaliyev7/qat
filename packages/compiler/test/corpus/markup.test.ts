@@ -1,0 +1,209 @@
+// @vitest-environment happy-dom
+// Corpus: markup as the browser reads it (D344, found by a whole-repository check that ran a new
+// app in Chromium). A <select>'s value among options made after it; markup HTML's parser moves
+// (QX-HTML-NESTING); a state attribute's boolean as its word; a component held in a state.
+import { describe, expect, it } from 'vitest'
+import { render } from '../../src/diagnostics'
+import { app, codes, qx } from '../harness'
+
+const one = (body: string) => `export default function A(props) { ${body} }`
+const tick = () => new Promise((r) => setTimeout(r, 0))
+
+describe('<select>: its value is set after its options', () => {
+  it('bind:value with the options from a {for} shows the state’s option', async () => {
+    const t = await app(one(`let opts = state(['a', 'b', 'c']), v = state('b')
+      return <div><select aria-label="s" bind:value={v}>{for (const o of opts)}<option key={o} value={o}>{o}</option>{/for}</select><output>{v}</output></div>`))
+    const s = t.q('select') as HTMLSelectElement
+    expect(s.value).toBe('b')
+    s.value = 'c'
+    s.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(t.q('output').textContent).toBe('c')
+  })
+  it('value={…} and a literal value are the property, set after static options too', async () => {
+    const t = await app(one(`let v = state('c')
+      return <div><select id="x" aria-label="x" value={v}><option value="a">a</option><option value="c">c</option></select><select id="y" aria-label="y" value="b"><option value="a">a</option><option value="b">b</option></select></div>`))
+    expect((t.q('#x') as HTMLSelectElement).value).toBe('c')
+    expect((t.q('#y') as HTMLSelectElement).value).toBe('b')
+  })
+  it('options that arrive later (a load’s data) take the value that waited for them', async () => {
+    const t = await app(one(`let opts = state([]), v = state('y')
+      window.__fill = () => (opts = ['x', 'y', 'z'])
+      return <select aria-label="s" bind:value={v}>{for (const o of opts)}<option key={o} value={o}>{o}</option>{/for}</select>`))
+    ;(window as any).__fill()
+    await tick()
+    expect((t.q('select') as HTMLSelectElement).value).toBe('y')
+  })
+  it('the binding’s code stands after the options’', () => {
+    const { code } = qx(one(`let v = state('b'); let opts = state(['a', 'b']); return <select aria-label="s" bind:value={v}>{for (const o of opts)}<option key={o}>{o}</option>{/for}</select>`))
+    expect(code.indexOf("'value'")).toBeGreaterThan(code.indexOf('insert('))
+    expect(code).toContain('MutationObserver')
+  })
+  it('static options: no observer', () => {
+    expect(qx(one(`let v = state('b'); return <select aria-label="s" bind:value={v}><option>a</option><option>b</option></select>`)).code).not.toContain('MutationObserver')
+  })
+})
+
+describe('QX-HTML-NESTING', () => {
+  it.each([
+    ['a <div> in a <p>', `return <p>a<div>b</div></p>`],
+    ['… also below a <span>', `return <p><span><ul><li>x</li></ul></span></p>`],
+    ['an <a> in an <a>', `return <a href="/a">x<b><a href="/b">y</a></b></a>`],
+    ['a <button> in a <button>', `return <button>x<span><button>y</button></span></button>`],
+    ['a <form> in a <form>', `return <form><div><form></form></div></form>`],
+    ['a <tr> directly in a <table>', `return <table><tr><td>x</td></tr></table>`],
+    ['a <td> outside a row', `return <tbody><td>x</td></tbody>`],
+    ['a <div> in a <tr>', `return <table><tbody><tr><div>x</div></tr></tbody></table>`],
+    ['text in a <table>', `return <table>rows<tbody></tbody></table>`],
+    ['a <li> in a <li>', `return <ul><li>a<li>b</li></li></ul>`],
+    ['a heading in a heading', `return <h1>a<h2>b</h2></h1>`],
+  ])('%s', (_, body) => expect(codes(one(body))).toContain('QX-HTML-NESTING'))
+
+  it.each([
+    ['a <span> in a <p>', `return <p>a<span>b</span></p>`],
+    ['a <div> in a <button> in a <p> (the button is a scope of its own)', `return <p><button><div>x</div></button></p>`],
+    ['an <a> in a cell of a table in an <a>… is not this file’s to say: a link in a list item in a link is', `return <ul><li><a href="/a">x</a></li><li><a href="/b">y</a></li></ul>`],
+    ['a whole table', `return <table><caption>c</caption><thead><tr><th>h</th></tr></thead><tbody><tr><td>x</td></tr></tbody></table>`],
+    ['rows from a {for} directly in a <table> (inserted as nodes, which nothing moves)', `let rows = state([1]); return <table>{for (const r of rows)}<tr key={r}><td>{r}</td></tr>{/for}</table>`],
+    ['a row as a component’s root', `return <tr><td>x</td></tr>`],
+    ['a <ul> in a <li> in a <ul>', `return <ul><li>a<ul><li>b</li></ul></li></ul>`],
+    ['html in an svg’s foreignObject', `return <p><svg viewBox="0 0 1 1"><foreignObject><div>x</div></foreignObject></svg></p>`],
+  ])('not: %s', (_, body) => expect(codes(one(body))).not.toContain('QX-HTML-NESTING'))
+
+  it('says what stands where, and how to write it; az has its own sentence', () => {
+    const d = qx(one(`return <table><tr><td>x</td></tr></table>`)).errors[0]
+    expect(d.message).toBe('<tr> stands inside <table>, where HTML does not allow it: the browser moves it out as it reads the markup, and what is bound there loses its place')
+    expect(render(d)).toContain('→ Put the rows in a <tbody> (or <thead>, <tfoot>)')
+    expect(render(d, 'az')).toContain('→ Sətirləri <tbody>-yə qoyun')
+  })
+  it('what a component renders into a <p> is not markup of this template', async () => {
+    const t = await app({ 'main.qx': `import Box from './box.qx'\nexport default function A() { return <p>a<Box /></p> }`, 'box.qx': `export default function Box() { return <div>b</div> }` })
+    expect(t.html()).toBe('<p>a<div>b</div></p>')
+  })
+})
+
+describe('a state attribute’s boolean is its word', () => {
+  it('constants are written into the template', () => {
+    const { code } = qx(one(`return <button aria-pressed={true} aria-hidden={false} draggable={true} spellcheck={false} disabled={true} hidden={false}>x</button>`))
+    expect(code).toContain(`<button aria-pressed="true" aria-hidden="false" draggable="true" spellcheck="false" disabled>x</button>`)
+  })
+  it('a state: "true" and "false", and none for null or undefined', async () => {
+    const t = await app(one(`let open = state(false), cur = state(undefined)
+      return <button aria-expanded={open} aria-current={cur} contenteditable={open} on:click={() => { open = !open; cur = cur ? null : 'page' }}>x</button>`))
+    const b = t.q('button')
+    expect([b.getAttribute('aria-expanded'), b.getAttribute('aria-current'), b.getAttribute('contenteditable')]).toEqual(['false', null, 'false'])
+    b.click()
+    expect([b.getAttribute('aria-expanded'), b.getAttribute('aria-current'), b.getAttribute('contenteditable')]).toEqual(['true', 'page', 'true'])
+    b.click()
+    expect(b.getAttribute('aria-current')).toBe(null)
+  })
+  it('a value that is a string already is passed as it was (no helper)', () => {
+    const { code } = qx(one(`let open = state(false); return <button aria-expanded={open ? 'true' : 'false'} aria-label={\`n \${open}\`} aria-checked={open === undefined ? undefined : String(open)}>x</button>`))
+    expect(code).not.toContain('_word$')
+  })
+  it('other attributes keep HTML’s booleans: present or absent', async () => {
+    const t = await app(one(`let on = state(true); return <button disabled={on} data-on={on}>x</button>`))
+    expect(t.html()).toBe('<button disabled="" data-on="">x</button>')
+  })
+})
+
+describe('a component held in a state', () => {
+  it('<W /> follows the state: the one before is disposed, the next one made', async () => {
+    const t = await app(`function A(props) { return <b>A{props.n}</b> }
+      function B(props) { return <i>B{props.n}</i> }
+      export default function C() { let W = state(A); let n = state(1)
+        return <div on:click={() => { W = W === A ? B : A; n++ }}><W n={n} /></div> }`)
+    expect(t.html()).toBe('<div><b>A1</b></div>')
+    t.q('div').click()
+    expect(t.html()).toBe('<div><i>B2</i></div>')
+    t.q('div').click()
+    expect(t.html()).toBe('<div><b>A3</b></div>')
+  })
+  it('a derived, and a destructured prop, alike', async () => {
+    const t = await app({
+      'main.qx': `import Pick from './pick.qx'
+        function A() { return <b>A</b> }
+        function B() { return <i>B</i> }
+        export default function C() { let on = state(true); let W = derived(on ? A : B)
+          return <div on:click={() => (on = !on)}><W /><Pick as={W} /></div> }`,
+      'pick.qx': `export default function Pick({ as: As }) { return <span><As /></span> }`,
+    })
+    expect(t.html()).toBe('<div><b>A</b><span><b>A</b></span></div>')
+    t.q('div').click()
+    expect(t.html()).toBe('<div><i>B</i><span><i>B</i></span></div>')
+  })
+  it('an imported or declared component is called as before', () => {
+    expect(qx(`function A() { return <b>A</b> }\nexport default function C() { return <div><A /></div> }`).code).not.toContain('Dynamic')
+  })
+})
+
+describe('QX-CSS-UNUSED', () => {
+  it('a brace inside a string is the string’s', () => {
+    const r = qx(`export default function C() { return <p class="b">x</p> }\n<style>\np::before { content: "}{" }\n.b::after { content: '{' }\n</style>`)
+    expect(r.diagnostics.map((d) => d.code)).toEqual([])
+  })
+})
+
+describe('props spread onto an element (@qatjs/core/spread)', () => {
+  const BTN = `export default function Btn({ label, ...rest }) { return <button type="button" {...rest}>{label}</button> }`
+  it('attributes, class, events and aria states of a wrapper component, live', async () => {
+    const t = await app({
+      'main.qx': `import Btn from './btn.qx'
+        export default function A() { let c = state('k'); let on = state(false); let n = state(0)
+          return <div><Btn label="L" class={c} data-id="7" title="t" aria-pressed={on} disabled={on} on:click={() => { n++; c = 'z'; on = true }} /><output>{n}</output></div> }`,
+      'btn.qx': BTN,
+    })
+    expect(t.html()).toBe('<div><button type="button" class="k" data-id="7" title="t" aria-pressed="false">L</button><output>0</output></div>')
+    t.q('button').click()
+    expect(t.html()).toBe('<div><button type="button" class="z" data-id="7" title="t" aria-pressed="true" disabled="">L</button><output>1</output></div>')
+  })
+  it('an attribute written after the spread wins; one before it gives way', async () => {
+    const t = await app({
+      'main.qx': `import W from './w.qx'\nexport default function A() { return <W id="given" title="given" /> }`,
+      'w.qx': `export default function W(props) { return <p id="before" {...props} title="after">x</p> }`,
+    })
+    expect([t.q('p').id, t.q('p').title]).toEqual(['given', 'after'])
+  })
+  it('children, style, a value property, ref and React’s onClick', async () => {
+    const t = await app({
+      'main.qx': `import W from './w.qx'
+        export default function A() { let got = state(''); let el
+          mount(() => (got = el.tagName))
+          return <div><W ref={el} style={{ color: 'red', fontSize: '12px' }} onClick={() => (got = 'clicked')}><b>kid</b></W><W as="input" value="v" /><output>{got}</output></div> }`,
+      'w.qx': `export default function W({ as, ...rest }) { if (as === 'input') return <input aria-label="i" {...rest} />
+        return <section {...rest} /> }`,
+    })
+    expect(t.q('section').innerHTML.replace(/<!---->/g, '')).toBe('<b>kid</b>')
+    expect((t.q('section') as HTMLElement).style.cssText).toBe('color: red; font-size: 12px;')
+    expect((t.q('input') as HTMLInputElement).value).toBe('v')
+    expect(t.q('output').textContent).toBe('SECTION')
+    t.q('section').click()
+    expect(t.q('output').textContent).toBe('clicked')
+  })
+  it('a state object: its values follow', async () => {
+    const t = await app(`export default function A() { let o = state({ title: 'a', hidden: false })
+      return <p {...o} on:click={() => { o.title = 'b'; o.hidden = true }}>x</p> }`)
+    t.q('p').click()
+    expect(t.html()).toBe('<p title="b" hidden="">x</p>')
+  })
+})
+
+describe('bind: to a signal held in a const or imported', () => {
+  it('reads it and writes it with its set', async () => {
+    const t = await app({
+      'main.qx': `import { signal } from '@qatjs/core'
+        import { shared } from './s.js'
+        export default function A() { const q = signal('a')
+          return <div><input id="q" aria-label="q" bind:value={q} /><input id="s" aria-label="s" bind:value={shared} /><output>{q}|{shared}</output></div> }`,
+      's.js': `import { signal } from '@qatjs/core'\nexport const shared = signal('x')`,
+    })
+    for (const [id, v] of [['#q', 'b'], ['#s', 'y']]) {
+      const el = t.q(id) as HTMLInputElement
+      el.value = v
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    expect(t.q('output').textContent).toBe('b|y')
+  })
+  it('a const that is plainly no signal is still refused', () => {
+    expect(codes(one(`const o = 1; return <input aria-label="x" bind:value={o} />`))).toContain('QX-BIND-TARGET')
+  })
+})

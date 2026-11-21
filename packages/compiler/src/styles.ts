@@ -52,7 +52,8 @@ const CLASS_RE = /\.(-?[_a-zA-Z][\w-]*)/g
 /** index a stylesheet: classes, declared custom properties, var() uses, rules */
 export function indexCSS(css: string): CssIndex {
   const ix: CssIndex = { classes: new Set(), vars: new Set(), uses: [], rules: [] }
-  const clean = css.replace(/\/\*[^]*?\*\//g, (m) => ' '.repeat(m.length))
+  // (comments and what strings hold are blanked: a brace in `content: "}{"` opened a rule with no selector, D344)
+  const clean = css.replace(/\/\*[^]*?\*\//g, (m) => ' '.repeat(m.length)).replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, (m) => m[0] + ' '.repeat(m.length - 2) + m[0])
   for (const m of clean.matchAll(/(^|[;{\s])(--[\w-]+)\s*:/g)) ix.vars.add(m[2])
   for (const m of clean.matchAll(/var\(\s*(--[\w-]+)/g)) ix.uses.push([m[1], m.index! + m[0].indexOf('--')])
   const visit = (from: number, to: number, nested: boolean) => {

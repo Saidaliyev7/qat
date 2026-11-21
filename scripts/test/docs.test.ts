@@ -28,7 +28,10 @@ const ENTRIES: Record<string, string> = {
   '@qatjs/core/live': src('live.ts'),
   '@qatjs/core/scenario': src('scenario.ts'),
   '@qatjs/core/secret': src('secret.ts'),
+  '@qatjs/core/spread': tmp + 'qat-spread.ts',
 }
+// (@qatjs/core/spread imports `@qatjs/core`: its copy here imports the runtime sources, one core for both)
+writeFileSync(tmp + 'qat-spread.ts', readFileSync(src('spread.ts'), 'utf8').replace(/from '@qatjs\/core'/, `from ${JSON.stringify(src('index.ts'))}`))
 
 ;(globalThis as any).check = (actual: unknown, expected: unknown) => {
   if (actual !== expected) throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)

@@ -159,7 +159,7 @@ export default function Products() {
   const p = params() // reactive: p.id
   const q = query('q', '') // a signal bound to ?q=
   const pageNo = query('page', 1) // numbers come back as numbers
-  return <input value={q} on:input={(e) => q.set(e.currentTarget.value)} />
+  return <input aria-label="Search" bind:value={q} /> // (a signal in a const binds like a state)
 }
 ```
 

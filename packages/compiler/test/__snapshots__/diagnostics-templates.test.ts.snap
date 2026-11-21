@@ -246,6 +246,11 @@ QX-HTML \`‹name›\` inserts markup as it is, unescaped, so untrusted text cou
 QX-HTML \`‹name›\` markup-ı olduğu kimi, escape etmədən qoyur, etibarsız mətn kod kimi işləyə bilər
 → Yalnız etibar etdiyiniz və ya təmizlədiyiniz markup-ı qoyun
 
+QX-HTML-NESTING ‹child› stands inside <‹parent›>, where HTML does not allow it: the browser moves it out as it reads the markup, and what is bound there loses its place
+→ ‹fix›
+QX-HTML-NESTING ‹child› <‹parent›> içindədir, HTML isə buna icazə vermir: brauzer onu markup-ı oxuyarkən kənara çıxarır və ora bağlanan hər şey yerini itirir
+→ ‹fix›
+
 QX-I18N-BARE-TEXT Bare text in JSX, '‹text›', is not translated
 → Write it with t('…') from @qatjs/core/i18n, or mark the element i18n-ignore
 QX-I18N-BARE-TEXT JSX-dəki çılpaq mətn '‹text›' tərcümə olunmur
@@ -495,11 +500,6 @@ QX-SNAPSHOT \`‹name›\` reads ‹reads› once, at setup, so where it is show
 → Convert it to \`let ‹name› = derived(…)\`
 QX-SNAPSHOT \`‹name›\` ‹reads› dəyərini setup zamanı bir dəfə oxuyur, göstərildiyi və oxunduğu yerdə heç vaxt dəyişmir
 → Onu \`let ‹name› = derived(…)\`-a çevirin
-
-QX-SPREAD-ELEMENT Attributes are spread onto an element, which is not supported
-→ Set the attributes one by one
-QX-SPREAD-ELEMENT Atributlar elementə spread olunur, bu dəstəklənmir
-→ Atributları bir-bir yazın
 
 QX-STATE-NEVER-WRITTEN \`‹name›\` is a state nothing writes, so it never changes: the build makes it a constant
 → Make it \`const ‹name›\`, or remove it

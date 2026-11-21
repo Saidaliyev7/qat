@@ -124,7 +124,7 @@ Attributes on elements:
 | `bind:files={target}` | `change` sets `target = el.files` |
 | `ref={x}` | `x = el` (identifier); `(expr)(el)` otherwise |
 | `transition:name` / `transition:name={params}` | `transition(el, name, params)` (`@qatjs/core/transition`); `name` is `fade`, `slide` or an identifier in scope |
-| `{...expr}` on an element | `QX-SPREAD-ELEMENT` (not supported in Phase 2) |
+| `{...expr}` on an element | `spread(el, () => expr, [the attributes written after it])` from `@qatjs/core/spread` (D344): each key the binding it would be written out |
 | `key={…}` | only on the direct child of `{for}`; elsewhere `QX-KEY-OUTSIDE-FOR` (warning) |
 | `className`, `htmlFor`, `onClick` (any `on[A-Z]…`) | `QX-REACT-ATTR` with fix-its `class`, `for`, `on:click` |
 

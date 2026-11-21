@@ -171,6 +171,31 @@ What comes along, measured on `examples/bridge-vue` and `examples/bridge-angular
   its template parser. `qatjs dev` keeps JIT: it compiles one file at a time.
 - The components' own code comes on top: a date picker, a Material table.
 
+## Markup as the browser reads it
+
+A component's static markup is one HTML template, parsed by the browser. Four things follow:
+
+- **HTML's nesting rules hold** (`QX-HTML-NESTING`, an error): a `<div>` in a `<p>`, an `<a>` in an
+  `<a>`, a `<button>` in a `<button>`, a `<tr>` directly in a `<table>` (write the `<tbody>`), a
+  cell outside a row. The browser would move such an element out as it reads the template, and
+  the bindings below would not find their nodes. What a component or a block renders there is
+  inserted as nodes, which nothing moves: `<p><Chart /></p>` is fine whatever `Chart` renders,
+  and so are rows from a `{for}` directly in a `<table>`.
+- **A state attribute's boolean is its word.** `aria-expanded={open}` writes `"true"` or `"false"`
+  (and nothing for `null`/`undefined`), as do the other ARIA attributes that take one
+  (`aria-pressed`, `aria-selected`, `aria-hidden`, `aria-disabled`, `aria-checked`, …) and
+  `draggable`, `spellcheck`, `contenteditable`. Every other attribute keeps HTML's booleans:
+  `disabled={busy}` is present or absent.
+- **A `<select>`'s value is set after its options**, and again when they change: `bind:value` (or
+  `value={…}`) with options from a `{for}` — a load's data, which arrives later — shows the
+  state's option.
+- **Props spread onto an element**, `<button {...rest}>`, bind each key as if it were written out
+  ([`@qatjs/core/spread`](runtime.md#spread-onto-an-element--qatjscorespread)); an attribute
+  written after the spread wins.
+
+A component held in a state, a derived or a prop — `let View = state(List)` and `<View />` —
+follows it: the tag compiles to `<Dynamic component={View} />`.
+
 ## Accessibility: checked at compile time
 
 The compiler checks the accessibility of what it can see in the markup, in `.qx` and in `.tsx`/

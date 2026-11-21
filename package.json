@@ -158,6 +158,16 @@
       "gzip": true
     },
     {
+      "name": "@qatjs/core/spread (props spread onto an element; over the core, D344)",
+      "path": "packages/qat/dist/min/spread.js",
+      "import": "*",
+      "ignore": [
+        "@qatjs/core"
+      ],
+      "limit": "650 B",
+      "gzip": true
+    },
+    {
       "name": "qat/invariant (dev-only: qatjs compress removes every call; the checking is in qatjs dev, qat/test and --explore)",
       "path": "packages/qat/dist/min/invariant.js",
       "import": "{ invariant }",

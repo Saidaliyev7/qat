@@ -49,6 +49,7 @@
     "dynamic": { "entry": "@qatjs/core/dynamic", "modules": ["dynamic.ts"], "syntax": "`<Dynamic>`" },
     "element": { "entry": "@qatjs/core/element", "modules": ["define.ts"], "syntax": "`define()`" },
     "props": { "entry": "@qatjs/core/props", "modules": ["props.ts"], "syntax": "`{...spread}` / `...rest` props" },
+    "spread": { "entry": "@qatjs/core/spread", "needs": ["attr", "prop", "events.direct"], "modules": ["spread.ts"], "syntax": "`{...spread}` on an element" },
     "css": { "entry": "@qatjs/core/style", "modules": ["style.ts"], "syntax": "a component `<style>` added at run time (`qatjs dev`; `compress` extracts CSS)" },
     "keep": { "entry": "@qatjs/core/keep", "modules": ["keep.ts"], "syntax": "`keepBranch()` (tabs, kept pages)" },
     "schedule": { "entry": "@qatjs/core/schedule", "modules": ["schedule.ts"], "syntax": "`defer()` / `transition()` / `chunked()` / `watch(…, { debounce })`" }

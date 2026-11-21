@@ -165,6 +165,12 @@ that goes away, its effects, watches, `derived` values, timers registered with `
 in-flight `load` requests are disposed — children first, then the parent, each in reverse order of
 creation. You never unsubscribe by hand.
 
+Two limits, both of code that is wrong or unusual. An effect that writes what it reads runs
+again without end: `qatjs dev` stops it after a million runs in one flush and says so; a
+production build does not count. And a chain of `derived` values each reading the one before is
+evaluated by recursion: past about a thousand links deep it exceeds the stack (reported like any
+error of a derived). A long chain is a loop in one `derived`.
+
 ## Lifecycle guarantees
 
 ```

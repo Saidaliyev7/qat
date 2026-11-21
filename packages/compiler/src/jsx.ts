@@ -40,6 +40,22 @@ const SVG_ONLY = new Set([
   'circle', 'rect', 'path', 'g', 'line', 'polyline', 'polygon', 'ellipse', 'defs', 'use', 'symbol', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'pattern', 'tspan', 'foreignObject', 'marker', 'filter',
 ])
 const BLOCKS = new Set(['QxIf', 'QxFor', 'QxSwitch', 'QxTry'])
+/** the start tags that close an open <p> (HTML's parser, "in body") */
+const P_CLOSERS = /^(address|article|aside|blockquote|center|details|dialog|dir|div|dl|dd|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hgroup|hr|li|listing|main|menu|nav|ol|p|pre|search|section|summary|table|ul|xmp)$/
+const TABLE_PARTS = /^(table|thead|tbody|tfoot|tr)$/
+/** attributes whose boolean is written as its word, "true" or "false": ARIA's states and properties that take one, HTML's enumerated ones */
+const WORDED = /^(aria-(atomic|busy|checked|current|disabled|expanded|grabbed|haspopup|hidden|invalid|modal|multiline|multiselectable|pressed|readonly|required|selected)|draggable|spellcheck|contenteditable)$/
+/** an attribute value that could be `true` or `false`: not a string, a number, a template, `String(…)`, `undefined` or `null` */
+function mayBeBoolean(e: Node): boolean {
+  while (e.type === 'ParenthesizedExpression' || e.type === 'TSAsExpression' || e.type === 'TSNonNullExpression' || e.type === 'TSSatisfiesExpression') e = e.expression
+  if (e.type === 'Literal') return typeof e.value === 'boolean'
+  if (e.type === 'TemplateLiteral') return false
+  if (e.type === 'Identifier') return e.name !== 'undefined'
+  if (e.type === 'ConditionalExpression') return mayBeBoolean(e.consequent) || mayBeBoolean(e.alternate)
+  if (e.type === 'CallExpression') return !(e.callee.type === 'Identifier' && e.callee.name === 'String')
+  if (e.type === 'BinaryExpression') return !['+', '-', '*', '/', '%', '**'].includes(e.operator)
+  return true
+}
 
 const escText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -323,6 +339,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const rootTag = (tagOf(rootEl) as Node).name as string
     const svg = SVG_ONLY.has(rootTag)
     const rootT: TNode = { index: 0, children: [], ref: false, tag: rootTag, el: rootEl }
+    nesting(rootEl, {})
     const html = build(rootEl, rootT, rootTag === 'svg' || svg, queue)
     const tplName = ctx.uid('tpl')
     // (pure: a component nobody imports takes its templates with it when a bundler shakes the file)
@@ -427,13 +444,93 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   /** a custom element's attributes that stay attributes whatever their value (global HTML ones) */
   const CE_ATTRS = new Set(['id', 'class', 'slot', 'part', 'hidden', 'title', 'lang', 'dir', 'tabindex', 'role', 'is', 'style', 'key', 'exportparts', 'inert', 'popover', 'translate'])
 
-  /** build the template HTML of `el` into `t`, queueing dynamic ops */
+  /**
+   * Markup the browser's parser would not keep as written (D344). A template is parsed as HTML: a
+   * `<div>` in a `<p>` closes the `<p>`, an `<a>` in an `<a>` closes the outer one, a `<tr>` in a
+   * `<table>` gets a `<tbody>` around it — the nodes are then not where the compiled code reaches
+   * for them, and the component threw as it was made, or bound the wrong node. Within one template
+   * only: what a component or a block renders is inserted as nodes, which nothing moves.
+   */
+  function nesting(el: Node, open: { p?: Node; a?: Node; button?: Node; form?: Node }) {
+    const n = tagOf(el)
+    if (n.type !== 'JSXIdentifier') return
+    const tag = n.name as string
+    if (tag === 'svg' || tag === 'math') return
+    // (what the parser's "scope" ends at: an open <p>, <a> or <button> above these is not closed from inside)
+    if (/^(button|td|th|caption|object|template|marquee)$/.test(tag)) open = { form: open.form, button: tag === 'button' ? el : undefined }
+    else open = { ...open }
+    if (tag === 'p') open.p = el
+    if (tag === 'a') open.a = el
+    if (tag === 'form') open.form = el
+    for (const k of items(ctx, el.children)) {
+      if (k.kind === 'text') {
+        if (TABLE_PARTS.test(tag) && k.text.trim()) ctx.error('QX-HTML-NESTING', k.node, { child: 'Text', parent: tag, fix: phrase('Put it in a cell, <td> or <th>') })
+        continue
+      }
+      if (k.kind !== 'element') continue
+      const cn = tagOf(k.node)
+      if (cn.type !== 'JSXIdentifier') continue
+      const c = cn.name as string
+      const bad = (parent: string, fix: ReturnType<typeof phrase>) => ctx.error('QX-HTML-NESTING', k.node.openingElement, { child: `<${c}>`, parent, fix })
+      if (open.p && P_CLOSERS.test(c)) bad('p', phrase('Make the <p> a <div>, or the element inside it a <span>'))
+      else if (c === 'a' && open.a) bad('a', phrase('Put the links side by side, not one in the other'))
+      else if (c === 'button' && open.button) bad('button', phrase('Put the buttons side by side, not one in the other'))
+      else if (c === 'form' && open.form) bad('form', phrase('Put the forms side by side, not one in the other'))
+      else if (/^h[1-6]$/.test(c) && /^h[1-6]$/.test(tag)) bad(tag, phrase('Close the heading before the next one'))
+      else if ((c === 'li' && tag === 'li') || (/^d[dt]$/.test(c) && /^d[dt]$/.test(tag)) || (c === 'option' && tag === 'option')) bad(tag, phrase('Close the <{tag}> before the next one, or put a list between them', { tag }))
+      else if (tag === 'table' && !/^(caption|colgroup|thead|tbody|tfoot|template|script|style)$/.test(c)) bad('table', c === 'tr' ? phrase('Put the rows in a <tbody> (or <thead>, <tfoot>)') : phrase('A table holds <caption>, <colgroup>, <thead>, <tbody> and <tfoot>'))
+      else if (/^(thead|tbody|tfoot)$/.test(tag) && !/^(tr|template|script|style)$/.test(c)) bad(tag, phrase('It holds rows, <tr>'))
+      else if (tag === 'tr' && !/^(td|th|template|script|style)$/.test(c)) bad('tr', phrase('A row holds cells, <td> and <th>'))
+      else if (c === 'tr' && !/^(thead|tbody|tfoot)$/.test(tag)) bad(tag, phrase('A row stands in a <tbody>, <thead> or <tfoot>'))
+      else if (/^(td|th)$/.test(c) && tag !== 'tr') bad(tag, phrase('A cell stands in a row, <tr>'))
+      else if (/^(thead|tbody|tfoot|caption|colgroup)$/.test(c) && tag !== 'table') bad(tag, phrase('It stands directly in a <table>'))
+      nesting(k.node, open)
+    }
+  }
+
+  /** `value` or `bind:value` of a `<select>` */
+  const selectValue = (a: Node): 'value' | 'bind' | null =>
+    a.type !== 'JSXAttribute' ? null : a.name.type === 'JSXNamespacedName' ? (a.name.namespace.name === 'bind' && a.name.name.name === 'value' ? 'bind' : null) : a.name.name === 'value' && a.value ? 'value' : null
+  /** children that are not all markup: a block, an expression or a component somewhere below */
+  const dynamicBelow = (children: Node[]): boolean => items(ctx, children).some((k) => (k.kind === 'element' ? dynamicBelow(k.node.children) : k.kind !== 'text'))
+
+  /**
+   * build the template HTML of `el` into `t`, queueing dynamic ops. A `<select>`'s value is one of
+   * its options: it is set after them (D344) — set before, there was no option to select and the
+   * first one showed — and again when they change (a `{for}` over a load's data, which arrives later).
+   */
   function build(el: Node, t: TNode, svg: boolean, queue: Queue): string {
+    const late: Queue = []
+    const html = build0(el, t, svg, queue, late)
+    if (late.length) {
+      queue.push(...late)
+      const a = (el.openingElement.attributes as Node[]).find(selectValue)!
+      const e = a.value.type === 'JSXExpressionContainer' ? a.value.expression : null
+      if (e && dynamicBelow(el.children))
+        queue.push((names) => [
+          gen(`typeof MutationObserver == 'function' && new MutationObserver(() => (${names.get(t)}.value = `, a.start),
+          ...(selectValue(a) === 'bind' ? bindRead(e) : p.print(e)),
+          gen(`)).observe(${names.get(t)}, { childList: true, subtree: true })`, a.end),
+        ])
+    }
+    return html
+  }
+
+  function build0(el: Node, t: TNode, svg: boolean, queue: Queue, late: Queue): string {
     const name = tagOf(el)
     const tag = name.type === 'JSXNamespacedName' ? `${name.namespace.name}:${name.name.name}` : (name.name as string)
     const custom = tag.includes('-')
     let attrs = ''
-    for (const a of el.openingElement.attributes as Node[]) attrs += attribute(a, t, tag, custom, svg, queue)
+    for (const a of el.openingElement.attributes as Node[]) {
+      const sel = tag === 'select' ? selectValue(a) : null
+      if (sel === 'value') {
+        // (a <select> has no `value` attribute: its property, a literal's too)
+        const e = a.value.type === 'JSXExpressionContainer' ? a.value.expression : null
+        if (a.value.type === 'JSXExpressionContainer' && e.type === 'JSXEmptyExpression') continue
+        t.ref = true
+        late.push((names) => (e ? [gen(`${ctx.core('prop')}(${names.get(t)}, 'value', `, a.start), ...binderArg(e, a.start), gen(')', a.end)] : [gen(`${names.get(t)}.value = ${quote(decodeEntities(String(a.value.value)))}`, a.start)]))
+      } else attrs += attribute(a, t, tag, custom, svg, sel ? late : queue)
+    }
     if (ctx.scopeAttr) attrs += ' ' + ctx.scopeAttr
     let html = `<${tag}${attrs}>`
     if (VOID.has(tag)) return html
@@ -724,7 +821,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   /** one attribute: returns static HTML, or queues an op and marks the node */
   function attribute(a: Node, t: TNode, tag: string, custom: boolean, svg: boolean, queue: Queue): string {
     if (a.type === 'JSXSpreadAttribute') {
-      ctx.error('QX-SPREAD-ELEMENT', a)
+      // props spread onto an element (D344): each key the binding it would be written out; the
+      // attributes written after it win — the spread leaves those keys alone
+      const all = (p.parentOf(a)!.attributes as Node[])
+      const later = all.slice(all.indexOf(a) + 1).flatMap((x) => (x.type === 'JSXAttribute' ? [x.name.type === 'JSXNamespacedName' ? `${x.name.namespace.name}:${x.name.name.name}` : (x.name.name as string)] : []))
+      // (its component takes any element event: what is spread carries the handlers it was given)
+      for (let x: Node | null = a; x; x = p.parentOf(x) ?? null) {
+        const meta = ctx.components.get(x)
+        if (meta) meta.forwards = true
+      }
+      t.ref = true
+      queue.push((names) => [gen(`${ctx.use(ENTRY.spread, 'spread')}(${names.get(t)}, `, a.start), ...thunk(a.argument, a.start), gen(later.length ? `, [${later.map(quote).join(', ')}])` : ')', a.end)])
       return ''
     }
     const n = a.name
@@ -803,7 +910,15 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const lit = staticText(expr, ctx)
       if (lit !== null && name !== 'value') return ` ${name}="${escAttr(lit)}"`
       const known = constant(ctx, expr)
-      if (known && typeof known.v === 'boolean') return known.v ? ' ' + name : ''
+      // a state attribute's boolean is its word (D344): `aria-expanded={open}` is "true" or "false"
+      // — an empty value or none says nothing there — and so are `draggable`, `spellcheck`, `contenteditable`
+      const worded = !custom && WORDED.test(name)
+      if (known && typeof known.v === 'boolean') return worded ? ` ${name}="${known.v}"` : known.v ? ' ' + name : ''
+      if (worded && mayBeBoolean(expr)) {
+        const word = ctx.helper('_word$', `const _word$ = (v) => (v === true || v === false ? '' + v : v)`)
+        op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(name)}, () => ${word}(`, a.start), ...p.print(expr), gen('))', a.end)])
+        return ''
+      }
       if (name === 'style' && unparen(expr).type === 'ObjectExpression') {
         for (const prop of unparen(expr).properties as Node[]) {
           if (prop.type !== 'Property' || prop.computed) {
@@ -1159,10 +1274,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const x = unparen(e)
     if (x.type === 'Identifier') {
       const b = ctx.binding(x)
-      return !!b && (b.role?.type === 'state' || (!b.role && (b.kind === 'let' || b.kind === 'var')))
+      return !!b && (b.role?.type === 'state' || (!b.role && (b.kind === 'let' || b.kind === 'var' || heldSignal(b))))
     }
     return x.type === 'MemberExpression'
   }
+
+  /**
+   * a `const` made by a call, or an import, may be a signal (`const q = query('q', '')`, a module's
+   * exported signal): `bind:` reads it and writes it with its `set` (D344) — it was refused, and
+   * the same line with `let` was taken
+   */
+  const heldSignal = (b: Binding) => !ctx.tsx && (b.kind === 'import' || (b.kind === 'const' && !!b.init && unparen(b.init).type === 'CallExpression'))
 
   /** `target = <value>` with the usual state rewriting */
   function assignTo(target: Node, value: string, at: number): Code {
@@ -1249,6 +1371,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
    */
   function bindTo(target: Node, value: string, at: number): Code {
     const x = unparen(target)
+    // (a const or an import cannot be assigned: its `set`, or nothing)
+    if (maySignal(x) && heldSignal(ctx.binding(x)!)) return [gen(`${x.name}.set?.(${value})`, at)]
     if (maySignal(x)) return [gen(`(typeof ${x.name} == 'function' && ${x.name}.set ? ${x.name}.set(${value}) : (${x.name} = ${value}))`, at)]
     return assignTo(target, value, at)
   }
@@ -1333,15 +1457,20 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   function componentCall(el: Node): Code {
     const name = tagOf(el)
     let callee: Code
+    let held: Code | null = null
     const builtin = ctx.target(name)
     if (builtin === 'Portal' || builtin === 'Dynamic') // (a build that resumes: `<Portal>` from @qatjs/resume, which makes its content without claiming the server's nodes for it)
       callee = [gen(ctx.use(builtin === 'Portal' ? (ctx.options.resume ? '@qatjs/resume' : ENTRY.portal) : ENTRY.dynamic, builtin), name.start)]
     else {
       const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
-      callee = b?.role ? [gen(ctx.read(b), name.start)] : [{ text: ctx.src.slice(name.start, name.end), orig: name.start }]
+      // a component held in a state, a derived or a prop may be another one later: `<W />` is
+      // `<Dynamic component={W} />` (D344) — called once, the first one stayed, without a word
+      // (not a {for}'s item: a keyed row is made for its item, and stays a plain call)
+      if (b?.role && b.kind !== 'for-item' && ['state', 'derived', 'prop'].includes(b.role.type) && !ctx.plain.has(b) && !ctx.inlined.has(b)) held = [gen(`get component() { return ${ctx.read(b)} }`, name.start)]
+      callee = held ? [gen(ctx.use(ENTRY.dynamic, 'Dynamic'), name.start)] : b?.role ? [gen(ctx.read(b), name.start)] : [{ text: ctx.src.slice(name.start, name.end), orig: name.start }]
     }
     const groups: Code[] = []
-    let current: Code[] = []
+    let current: Code[] = held ? [held] : []
     const flush = () => {
       if (current.length) groups.push(joinProps(current, el.start))
       current = []

@@ -534,6 +534,27 @@ const [own, rest] = splitProps(merged, ['id'])
 check(merged.title + own.id + Object.keys(rest).join(), 'b1title')
 ```
 
+## Spread onto an element — `@qatjs/core/spread`
+
+### `spread(el, props, skip?)`
+
+Compiled from `<button {...rest}>`: a wrapper component passing on what it was given. Each key is
+the binding it would be if it were written out — `on:click` (and `onClick`) a listener, `class` and
+`style`, `ref`, `children` (when the markup gave the element none), `value`/`checked` as
+properties, anything else an attribute — and its value stays live. An attribute written after the
+spread wins (`skip` names those); one written before it gives way. The keys are those the object
+has when the element is made.
+
+```js
+import { signal } from '@qatjs/core'
+import { spread } from '@qatjs/core/spread'
+const pressed = signal(false)
+const b = document.createElement('button')
+spread(b, { title: 'Save', get 'aria-pressed'() { return pressed() }, type: 'submit' }, ['type'])
+pressed.set(true)
+check(b.title + b.getAttribute('aria-pressed') + b.hasAttribute('type'), 'Savetruefalse')
+```
+
 ## Built-in components — `@qatjs/core/portal`, `@qatjs/core/dynamic`
 
 ### `Portal`

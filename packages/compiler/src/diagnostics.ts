@@ -101,7 +101,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-REACT-ATTR': ['error', '`{name}` is React syntax, which Qat does not read', 'Write `{replacement}`'],
   'QX-FRAGMENT': ['error', 'A fragment wraps the roots, and Qat needs none', 'Return the elements directly'],
   'QX-ADJACENT-ROOTS': ['error', 'Two root elements touch, with nothing between them', 'Separate them with a space or a line break'],
-  'QX-SPREAD-ELEMENT': ['error', 'Attributes are spread onto an element, which is not supported', 'Set the attributes one by one'],
+  'QX-HTML-NESTING': ['error', '{child} stands inside <{parent}>, where HTML does not allow it: the browser moves it out as it reads the markup, and what is bound there loses its place', '{fix}'],
   'QX-HTML': ['warning', '`{name}` inserts markup as it is, unescaped, so untrusted text could run as code', 'Insert only markup you trust or have sanitized'],
   'QX-FOR-KEY-FOCUS': ['warning', 'This {for} keys its rows by their value (`{item}`), so a changed value draws its row again and the {what} in it loses the focus', 'Key the rows by their index: `entries()` in the {for}, the index as the key'],
   'QX-KEY-OUTSIDE-FOR': ['warning', '`key` stands outside the direct child of {for}, where it has no effect', 'Remove it, or move it to the row of {for}'],
