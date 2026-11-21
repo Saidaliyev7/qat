@@ -94,6 +94,16 @@ export interface CompileResult {
   }
 }
 
+
+/**
+ * The passes' diagnostics in the order of the source (D349): by where each starts, then where it
+ * ends, then its code and its words — whatever order the passes found them in. A reader goes down
+ * the file once, and the order is no longer a fact about the compiler's inside. (The scanner's and
+ * the parser's come first, as found: there the cause stands before what follows from it.)
+ */
+const inSourceOrder = (a: Diagnostic, b: Diagnostic) =>
+  a.start - b.start || a.end - b.end || (a.code < b.code ? -1 : a.code > b.code ? 1 : a.message < b.message ? -1 : a.message > b.message ? 1 : 0)
+
 /** the boundary facts of a compiled file: macros and qat imports are known by the compile */
 function fileBoundary(ctx: Ctx): BoundaryFacts {
   const known = (c: Node) => {
@@ -224,7 +234,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   // the blanked <style> region keeps only its newlines (pieces are split so the map stays exact)
   const code: Code = [...header, ...withoutStyle(body, scanned.styles)]
   let text = code.map((p) => p.text).join('')
-  const diagnostics = [...early, ...ctx.diagnostics]
+  const diagnostics = [...early, ...ctx.diagnostics.sort(inSourceOrder)]
 
   // safety net: erase any TypeScript the printer did not (class modifiers, …), keeping positions
   // (with errors the output is discarded: no point reporting what they broke)

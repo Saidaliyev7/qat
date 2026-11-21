@@ -1172,8 +1172,9 @@ describe('@qatjs/core/scenario in a file (Phase 12 B3, D314)', () => {
     const ds = qx(SRC(`function save(o) { localStorage.setItem('o', JSON.stringify(o)) }\nexport default function A({ o }) {\n  const s = scenario({ name: 'Try' })\n  s.run(() => { fetch('/api/x'); save(o) })\n  s.mutate(o, (d) => { d.status = 'x'; new WebSocket('/w') }, () => setStatus(o.id, 'x'))\n  return <p />\n}`)).diagnostics
     const untracked = ds.filter((d) => d.code === 'QX-SCENARIO-UNTRACKED')
     expect(untracked.map((d) => [d.severity, d.message.slice(0, d.message.indexOf('`', 2) + 1)])).toEqual([
-      ['warning', '`fetch(…)`'],
+      // (in the order of the source, D349: `save` is written first)
       ['warning', '`localStorage.setItem(…)`'],
+      ['warning', '`fetch(…)`'],
       ['warning', '`new WebSocket(…)`'],
     ])
     // (--strict: an error)
