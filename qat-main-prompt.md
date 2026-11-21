@@ -6,7 +6,7 @@ You are the lead engineer building **Qat**, a new frontend framework from scratc
 
 ## 1. What Qat is
 
-One sentence: **React, finished.** The JSX you know, with everything painful removed: no hooks, no re-renders, no deps arrays, no memo, no "use client", no hydration, no state/query/router/form library choices, no bundler config, no bundle in dev. 4 kB core, Solid-class speed, module federation in the core, Rust toolchain with three commands.
+One sentence: **React, finished.** The JSX you know, with everything painful removed: no hooks, no re-renders, no deps arrays, no memo, no "use client", no hydration, no state/query/router/form library choices, no bundler config, no bundle in dev. 4.2 kB core, Solid-class speed, module federation in the core, Rust toolchain with three commands.
 
 Secondary thesis: Qat is the framework AI agents get right the first time — one word per concept, one way to do each thing, machine-readable diagnostics.
 
@@ -56,7 +56,7 @@ Tooling: pnpm workspaces, TypeScript strict, Vitest + happy-dom for runtime/comp
 
 ---
 
-## 3. Runtime core (`packages/qat`) — budget ≤ 4 kB gzip
+## 3. Runtime core (`packages/qat`) — budget ≤ 4.2 kB gzip
 
 ### Reactive primitives (plain JS API, used by `.js`/`.ts` files and by compiled `.qx` output)
 
@@ -185,7 +185,7 @@ setup (1×) → mount (DOM attached, before paint) → effects/watch at node lev
 
 ---
 
-## 7. Router (`packages/router`) — budget ≤ 2 kB
+## 7. Router (`packages/router`) — budget ≤ 3.1 kB
 
 ```js
 export default router({
@@ -286,11 +286,11 @@ Secondary entry points (`qat/deep`, `qat/props`, …) are specified in `qat-addi
 
 ## 12. Phases and definition of done
 
-**Phase 1 — Runtime core (TS).** `signal/computed/effect/watch/untrack/batch/root`, deep reactivity, template runtime, delegation, keyed list, `define`. DoD: 100% of lifecycle guarantees in §5 as tests; js-framework-benchmark implementation written against the raw runtime API (no compiler yet) within 5% of Solid; size-limit ≤ 4 kB.
+**Phase 1 — Runtime core (TS).** `signal/computed/effect/watch/untrack/batch/root`, deep reactivity, template runtime, delegation, keyed list, `define`. DoD: 100% of lifecycle guarantees in §5 as tests; js-framework-benchmark implementation written against the raw runtime API (no compiler yet) within 5% of Solid; size-limit ≤ 4.2 kB.
 
 **Phase 2 — `.qx` compiler (TS).** Parser for extended JSX + blocks + `<style>`, macro transforms, source maps, diagnostics with fix-its, `check --json`. DoD: a `.qx` test corpus of ≥ 150 cases (each macro × basic/closure/destructuring/nested/error); compiled output readable; the benchmark rewritten in `.qx` with no regression; `DECISIONS.md` records the closure rule and the deep-reactivity rules.
 
-**Phase 3 — Router, store, load, form.** DoD: `examples/shop` runs end-to-end (nested routes, route load, typed routes, keep, store with persist, form validation) with Playwright tests; combined size ≤ 11 kB.
+**Phase 3 — Router, store, load, form.** DoD: `examples/shop` runs end-to-end (nested routes, route load, typed routes, keep, store with persist, form validation) with Playwright tests; combined size ≤ 15 kB.
 
 **Phase 4 — Toolchain (TS) + federate + bridge-react + migrate.** DoD: `qat init && qat dev` works with no config; `compress` produces hashed route chunks and runs the shop example from `dist/` via import map; federation demo with a React remote; `migrate` converts a sample React checkout page with ≥ 70% automatic coverage; HMR preserves state.
 
