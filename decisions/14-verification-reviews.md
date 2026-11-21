@@ -1018,3 +1018,54 @@ entry is as it was written.
     in one `derived` is the way. A route load that rejects with no `catch` page leaves the page
     where it was. `QX-CLASS-UNKNOWN` stays `check`'s error, not `compress`'s.
 
+- **D346 (2026-11-21) — The owner's four items and `qatjs compress` built again and again.** Tests:
+  `toolchain/test/compress-assets.test.ts`, `compiler/test/corpus/markup.test.ts`,
+  `toolchain/test/migrate-cases.test.ts`, `router/test/router.test.ts`.
+  - **`qatjs compress`** (one app built clean, from the cache, with and without source maps, with
+    an image a module imports and its sheets show, under `--base`):
+    - *A build without source maps after one with them gave a page the browser refused.* A chunk's
+      name is the hash of its code without the map's comment, so both builds give one name and two
+      contents; the integrity the page states was remembered by name. The script was blocked and
+      the app did not start — and the cache kept it so until it was deleted. Remembered by name
+      and size.
+    - *From the cache, `--sourcemap` gave the compiled code as the source* of a component found
+      by its text (the cache keeps no maps; only the find by digest compiled again for one).
+    - *A `url()` relative to its file named nothing in the build*: a linked sheet's own
+      (`url(./img/bg.png)` in `src/global.css`) and a component's `<style>`'s were written as
+      they were into `assets/`. Emitted and named by their content, as an `@import`ed sheet's
+      already were; in `qatjs dev` a component's is written from the root (`cssBase`).
+    - *An image a module imports and a sheet shows was two files* under two hashes. One.
+    - A command's own error (`qatjs preview: no dist/index.html — run qatjs compress first`) is
+      its one sentence, not a stack (`QAT_DEBUG=1` shows it).
+    - Checked and right: an incremental build after edits is byte for byte a clean one; JSON, a
+      lazy import, `import.meta.env`, `--base` (the documented rule for links one writes oneself).
+  - **A `<table>`'s rows get their `<tbody>` from the compiler** (D344 refused the markup): each
+    run of `<tr>`s — elements and `{for}`/`{if}` blocks of them — between the table's own parts.
+    The template is then what the browser makes of it, on the server's page too.
+  - **`qatjs migrate`: class components and `defaultProps`** (`migrate-class.js`, a pass before
+    the converter). A class is written as the function component it stands for — state as
+    `useState`s, `componentDidMount`/`componentWillUnmount` as one effect, methods and arrow
+    fields as functions, `createRef` and instance fields as refs, `this.props.x` as a prop of the
+    pattern — and the converter meets React it knows. `X.defaultProps` and `static defaultProps`
+    become the pattern's defaults, through `memo`/`forwardRef` too. Left a class, and said:
+    `componentDidUpdate`, a context type, `setState` with a callback, `this` passed on, a name
+    that would hide a state.
+  - **The repository's components are formatted by its own formatter** (`pnpm format`,
+    `format:check`; `scripts/format.mjs`): the examples, qat/ui (its `.tsx` twins through
+    Prettier's TypeScript printer) and the templates — 264 files, 240 of them changed, no
+    semicolons, single quotes, 120 columns. Every one compiles to what it did. What it moved:
+    qat/ui's parity test compares tokens, not esbuild's lines; the words scanner reads a `say(`
+    broken after its parenthesis; one more copied file differs from phase-9b's in the upgrade
+    test. Not formatted, on purpose: the tests' fixtures and corpora, the benchmarks' sources.
+  - **A load that fails where no `catch` page was given** (the owner, on the list of what was
+    left): the navigation happens, the layouts stay, and the error's message stands in the page's
+    place as `<p role="alert">`; the error is reported as before. D156 had left the user where
+    they were. A guard that rejects still stops its navigation.
+  - **Bytes:** `@qatjs/router` 3,029 → 3,100 B (+71, the default alert). examples/everything's
+    first load is 42,038 B, the shop's 28,737 B.
+  - **The compiler's intermediate form was not started.** It is the rewrite the reviews asked (HANDOFF's open issues)
+    for: 12,700 lines whose passes splice the source. Done in one sitting it would trade known
+    behaviour, held by 5,800 tests, for an unreviewed one. Its plan is in the report of this day:
+    the lowering of `.qx` and `.tsx` to one tree of elements, bindings and blocks first, behind
+    the corpus and the two parity suites, one pass at a time.
+
