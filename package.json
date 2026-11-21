@@ -12,6 +12,8 @@
     "lint": "eslint packages",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json && tsc -p packages/graph/tsconfig.json && tsc -p packages/devtools-panel/tsconfig.json",
     "size": "node scripts/size/size.mjs && node scripts/size/frozen.mjs && node scripts/size/over-core.mjs && node scripts/size/ui.mjs",
+    "format": "node scripts/format.mjs",
+    "format:check": "node scripts/format.mjs --check",
     "hooks": "git config core.hooksPath scripts/hooks",
     "bench": "pnpm --filter js-framework-benchmark bench",
     "changeset": "changeset",
@@ -318,7 +320,7 @@
       "name": "@qatjs/router",
       "path": "packages/router/dist/min/index.js",
       "import": "*",
-      "limit": "3029 B",
+      "limit": "3100 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

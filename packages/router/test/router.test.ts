@@ -398,7 +398,7 @@ describe('focus on route change', () => {
 })
 
 describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
-  it('a rejecting guard or load goes to onError, then console.error; the navigation does not happen', async () => {
+  it('a rejecting guard or load goes to onError, then console.error; a guard’s navigation does not happen, a load’s shows its error in the page’s place (D346)', async () => {
     const seen: string[] = []
     onError((e: any) => seen.push(e.message))
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -410,7 +410,9 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
       await navigate('/g')
       await navigate('/l')
       await settle()
-      expect([seen, app(), location.pathname]).toEqual([['guard', 'load'], 'home', '/'])
+      expect([seen, app(), location.pathname]).toEqual([['guard', 'load'], 'load', '/l'])
+      // (the message, announced: there was no catch page to show it)
+      expect(document.querySelector('[role=alert]')?.textContent).toBe('load')
       expect(err).toHaveBeenCalledTimes(2)
       expect(unhandled).not.toHaveBeenCalled()
     } finally {
@@ -445,7 +447,7 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
     expect(document.querySelector('[aria-live]')).toBeNull()
     dispose = undefined
   })
-  it('a page whose setup throws: its catch page is shown; with none, nothing (not the page before, under the new URL)', async () => {
+  it('a page whose setup throws: its catch page is shown; with none, the error’s message in its place (not the page before, under the new URL)', async () => {
     const errors: string[] = []
     onError((e) => errors.push((e as Error).message))
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -468,7 +470,7 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
     expect([app(), location.pathname]).toEqual(['Lcaught setup', '/caught'])
     await navigate('/bare')
     await settle()
-    expect([app(), location.pathname, errors]).toEqual(['L', '/bare', ['setup']])
+    expect([app(), location.pathname, errors]).toEqual(['Lsetup', '/bare', ['setup']])
     await navigate('/')
     await settle()
     expect(app()).toBe('Lhome')

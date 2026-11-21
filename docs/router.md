@@ -77,7 +77,11 @@ export default function Detail({ data }) {
 - `throw redirect('/login')` and `throw notFound()` (from a load or a guard) are handled by the
   router: a redirect replaces the URL, not-found renders the `'*'` route at the same URL.
 - **`catch`**: when a load fails, the route's own `catch` page renders with `{ error, retry }`;
-  without one, the nearest layout's; then the router's (`router(table, { catch })`).
+  without one, the nearest layout's; then the router's (`router(table, { catch })`). With none
+  at all the navigation still happens: the layouts stay, and in the page's place stands the
+  error's message as `<p role="alert">` (and the error goes to `onError`). Give the router a
+  `catch` page to say it your way. A guard that rejects is different: its navigation does not
+  happen.
 - **`defer: true`** renders the page at once with `data` = `{ loading: true }`, then `{ value }` or
   `{ error }`.
 

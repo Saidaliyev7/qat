@@ -194,6 +194,9 @@ export interface Router {
 /** what a layout provides to its `<qat-outlet>` (the compiler injects it there) */
 const OUTLET = Symbol.for('qat.outlet')
 
+/** what stands for a page whose load failed where no `catch` page was given: the message, announced */
+const ALERT = (p: { error: any }) => Object.assign(document.createElement('p'), { role: 'alert', textContent: '' + (p.error?.message ?? p.error) })
+
 export function router(table: Table, options: { catch?: Loader } = {}): Router {
   if (import.meta.env?.DEV && hot) return hot._swap(table, options), hot
   let routes = flatten(table)
@@ -274,11 +277,16 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       let k = chain.length
       while (k-- && !chain[k]._o.catch);
       const loader = k < 0 ? options.catch : chain[k]._o.catch
-      if (!loader || (k > 0 && !comps)) throw e
+      if (loader && k > 0 && !comps) throw e
+      // no catch page anywhere (D346): the navigation still happens — the URL is the one asked
+      // for, and in the page's place stands the error's message, as an alert — and the error is
+      // reported. (It was thrown, and the link did nothing: the user stayed where they were.)
+      // (below the layouts that are there, as the page would have stood)
+      if (!loader) report(e), (k = comps ? chain.length - 1 : 0)
       if (k < 0) k = 0
-      const comp = await modOf(loader)
+      const comp = loader ? await modOf(loader) : ALERT
       comps = [...(comps ?? []).slice(0, k), comp]
-      commit([...chain.slice(0, k).map((d, i) => lvl(d, i, d)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(), REPLACE) })], to, url, mode)
+      commit([...chain.slice(0, k).map((d, i) => lvl(d, i, d)), lvl(chain[k] ?? page(loader!), k, undefined, { error: e, retry: () => go(at(), REPLACE) })], to, url, mode)
     } finally {
       if (c == ctrl) toward.set(null)
     }
