@@ -34,3 +34,18 @@ const r = spawnSync(
 )
 console.log('exit', r.status, r.error ?? '')
 console.log(readFileSync(out, 'utf8'))
+// (what the run must show: it printed its result and passed whatever that was, D347)
+const result = JSON.parse(readFileSync(out, 'utf8'))
+const failed = [
+  result.error && `the suite threw: ${result.error}`,
+  !result.completion?.includes('count') && 'no completion of a state in an expression',
+  result.completionInternals?.length && `the shadow's names are completed: ${result.completionInternals}`,
+  JSON.stringify(result.completionEvents) !== '["click","outside","swipe:left"]' && `after on: the events, and only them: ${JSON.stringify(result.completionEvents)}`,
+  !result.classCompletion?.includes('btn-primary') && 'no class completion',
+  !result.classHover && 'no class hover',
+  !result.diagnostics?.some((d) => /QX-REACT-ATTR/.test(d)) && 'no compiler diagnostic in the editor',
+].filter(Boolean)
+if (failed.length) {
+  console.error('vscode e2e failed:\n  ' + failed.join('\n  '))
+  process.exitCode = 1
+}

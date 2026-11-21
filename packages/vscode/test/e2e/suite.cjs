@@ -30,6 +30,10 @@ exports.run = async function run() {
 
     const completion = await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', app, pos('{cou}', 4))
     out.completion = completion.items.map(label).filter((l) => ['count', 'derived', 'state', 'Card'].includes(l)).sort()
+    // (D345: none of the names the shadow TSX uses; and Qat's own syntax where it stands — the events after `on:`)
+    out.completionInternals = completion.items.map(label).filter((l) => /^__qx_|^_qstat$/.test(l))
+    const events = await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', app, pos('on:click', 3))
+    out.completionEvents = events.items.map(label).filter((l) => ['click', 'outside', 'swipe:left', 'AbortController'].includes(l)).sort()
 
     const toCard = await vscode.commands.executeCommand('vscode.executeDefinitionProvider', app, pos('<Card', 2))
     out.definitionComponent = toCard.map(where)

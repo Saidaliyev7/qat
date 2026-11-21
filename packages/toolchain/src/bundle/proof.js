@@ -118,8 +118,9 @@ export function makeProof(outDir, { root, sign: key = null, known, digests, owne
       files[f] = d
       continue
     }
-    // (a file whose name carries its content's hash: its digest is remembered by name)
-    const named = known && /-[\w-]{8}\.(js|css)$/.test(f) ? 'sha:' + f : null
+    // (a file whose name carries its content's hash: its digest is remembered by name — and size:
+    // a chunk's name leaves its source map's comment out, so one name can be two contents, D346)
+    const named = known && /-[\w-]{8}\.(js|css)$/.test(f) ? `sha:${f}:${statSync(join(outDir, f)).size}` : null
     files[f] = (named && known?.get(named)) || digest(readFileSync(join(outDir, f)))
     if (named) known?.set(named, files[f])
   }
