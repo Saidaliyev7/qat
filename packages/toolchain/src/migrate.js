@@ -15,7 +15,7 @@ const DOM_EVENTS_ON_CHANGE_INPUT = (/** @type {string} */ tag, /** @type {any} *
 /** react-query options with a load() equivalent */
 /** @type {Record<string, string>} */
 const QUERY_OPTIONS = { staleTime: 'stale', retry: 'retry', refetchInterval: 'refetch', refetchOnWindowFocus: 'refetchOnFocus' }
-const WRAPPERS = /^(BrowserRouter|HashRouter|Router|MemoryRouter|QueryClientProvider|StrictMode|React\.StrictMode|HelmetProvider|Fragment|React\.Fragment)$/
+const WRAPPERS = /^(BrowserRouter|HashRouter|Router|MemoryRouter|QueryClientProvider|StrictMode|React\.StrictMode|HelmetProvider|Fragment|React\.Fragment|Suspense|React\.Suspense)$/
 const NAVLINK = 'NavLink: an <a href> now; for the active class use the router’s route signal (class:active={…})'
 const lowerFirst = (/** @type {any} */ s) => s[0].toLowerCase() + s.slice(1)
 const kebab = (/** @type {any} */ s) => s.replace(/[A-Z]/g, (/** @type {any} */ c, /** @type {any} */ i) => (i ? '-' : '') + c.toLowerCase())
@@ -82,6 +82,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   // a custom hook (a function named use…, not a component) is plain reactive JS: the runtime API,
   // reads are calls, and its parameters are accessors (call sites pass () => value: the closure rule)
   let hookMode = false
+  /** the names a hook returns as the signals they are (in a tuple or an object), and its parameters' defaults */
+  const bare = new WeakSet()
+  const hookDefaults = new WeakSet()
   /** @type {Record<string, string>} */
   const RUNTIME = { state: 'signal', derived: 'computed', mount: 'onMount', effect: 'effect', inject: 'inject', provide: 'provide', load: 'createLoad' }
   const api = (/** @type {any} */ name) => (hookMode ? RUNTIME[name] ?? name : name)
@@ -274,9 +277,41 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   const setters = new Map() // setX → x
   const refs = new Set()
 
+  /** does `e` read a state, a memo or a hook's signal — outside the functions written in it? */
+  const readsReactive = (/** @type {any} */ e) => {
+    let reads = false
+    let pure = true
+    const visit = (/** @type {any} */ n, /** @type {any} */ par) => {
+      if (!n || typeof n.type !== 'string' || !pure) return
+      if (/Function/.test(n.type)) return
+      if (/^(AssignmentExpression|UpdateExpression|AwaitExpression|YieldExpression|JSXElement|JSXFragment|ClassExpression)$/.test(n.type)) return void (pure = false)
+      if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && (setters.has(n.callee.name) || /^use[A-Z]/.test(n.callee.name))) return void (pure = false)
+      if (n.type === 'Identifier' && isRead(n, par) && !shadowed(n.name)) {
+        const k = scope.get(n.name)
+        if (k && (['state', 'derived', 'accessor', 'query'].includes(k.kind) || (k.kind === 'alias' && k.reactive !== false))) reads = true
+      }
+      for (const key in n) {
+        const v = n[key]
+        if (Array.isArray(v)) v.forEach((x) => visit(x, n))
+        else if (v && typeof v === 'object') visit(v, n)
+      }
+    }
+    visit(e, null)
+    return reads && pure
+  }
+
   /** the declarations a hook call becomes (or null to keep the statement) */
-  function hookDecl(/** @type {any} */ d) {
+  function hookDecl(/** @type {any} */ d, kind = 'const') {
     const init = d.init
+    // React computes a body's `const left = todos.filter(…).length` at every render; here the body
+    // runs once, and the value would be the first one for good: a derived (D344)
+    if (init && kind === 'const' && d.id.type === 'Identifier' && parents.at(-1) === currentComponent?.body && !earlyDepth && !/Function|JSX|^Literal$|^Identifier$/.test(unparen(init).type) && !(init.type === 'CallExpression' && /^(React\.)?use[A-Z]/.test(src(init.callee))) && readsReactive(init)) {
+      const text = emit(init)
+      scope.set(d.id.name, { kind: 'derived' })
+      count('value computed from state', true, init.start)
+      need('derived')
+      return C() ? `const ${d.id.name} = ${api('derived')}(() => ${/^\s*\{/.test(text) ? `(${text})` : text})` : `let ${d.id.name} = derived(${text})`
+    }
     if (init?.type !== 'CallExpression') return null
     const callee = src(init.callee).replace(/^React\./, '')
     const args = init.arguments
@@ -443,6 +478,19 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       scope.set(d.id.name, { kind: 'accessor' })
       return null
     }
+    // a hook that returns a tuple or an object written out: the places that hold a state are
+    // signals, read as such — `const [open, toggle] = useToggle()`: `open()` (D344)
+    const shape = project.hooks?.has(callee) ? project.hookReturns?.get(callee) : null
+    if (shape?.type === 'array' && d.id.type === 'ArrayPattern' && d.id.elements.every((/** @type {any} */ e) => !e || e.type === 'Identifier')) {
+      d.id.elements.forEach((/** @type {any} */ e, /** @type {number} */ i) => e && shape.kinds[i] && scope.set(e.name, { kind: 'accessor' }))
+      count('destructured hook result', true, init.start)
+      return `const ${src(d.id)} = ${emit(init)}`
+    }
+    if (shape?.type === 'object' && d.id.type === 'ObjectPattern' && d.id.properties.every((/** @type {any} */ pr) => pr.type === 'Property' && !pr.computed && pr.value.type === 'Identifier')) {
+      for (const pr of d.id.properties) if (shape.keys.has(pr.key.name ?? pr.key.value)) scope.set(pr.value.name, { kind: 'accessor' })
+      count('destructured hook result', true, init.start)
+      return `const ${src(d.id)} = ${emit(init)}`
+    }
     if (project.hooks?.has(callee) && d.id.type === 'ObjectPattern') {
       // const { a, b: { c } } = useX(…): each name reads the hook's accessor (r().a, r().b.c)
       const r = lowerFirst(callee.slice(3)) + 'State'
@@ -547,6 +595,23 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       /** @type {any} */ const out = fn && (fn.type === 'FunctionExpression' || fn.type === 'ArrowFunctionExpression') && fn.body.type === 'BlockStatement' ? component(fn, fn.params[1] ? [`let ${nm(fn.params[1].name)}${T ? ': any' : ''}`] : []) : emit(fn)
       return out
     }
+    // React.lazy: an import like any other — `qatjs compress` finds what to load late itself, and
+    // there is no lazy() in Qat to call (it was left as it was: undefined when the module ran, D344)
+    if (n.type === 'VariableDeclaration' && n.declarations.length === 1 && par?.type === 'Program') {
+      const d = n.declarations[0]
+      const call = d.init?.type === 'CallExpression' && /^(React\.)?lazy$/.test(src(d.init.callee)) ? d.init.arguments[0] : null
+      const body = call?.type === 'ArrowFunctionExpression' ? unparen(call.body) : null
+      const imp = body?.type === 'ImportExpression' ? body : body?.type === 'CallExpression' && body.callee.type === 'MemberExpression' && body.callee.property.name === 'then' && body.callee.object.type === 'ImportExpression' ? body.callee.object : null
+      if (d.id.type === 'Identifier' && imp?.source.type === 'Literal') {
+        // (`.then((m) => ({ default: m.Chart }))`: the named export)
+        const picked = imp === body ? null : /default\s*:\s*\w+\.(\w+)/.exec(src(body.arguments[0] ?? body))?.[1]
+        if (imp === body || picked) {
+          count('React.lazy', true, n.start)
+          return `import ${picked ? `{ ${picked === d.id.name ? picked : `${picked} as ${d.id.name}`} }` : d.id.name} from ${src(imp.source)}` + sameLine(n)
+        }
+      }
+    }
+    if (n.type === 'AssignmentPattern' && hookDefaults.has(n)) return `${src(n.left)} = () => ${emit(n.right)}`
     // ---- components and hooks
     // a route guard wrapper whose every use became a guard() in routes.js
     if (n.type === 'FunctionDeclaration' && guards.has(n.id?.name)) return count('route guard wrapper', true, n.start), ''
@@ -563,7 +628,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     }
     // ---- statements inside a component
     if (n.type === 'VariableDeclaration' && scope.size !== undefined && inComponent) {
-      const parts = n.declarations.map((/** @type {any} */ d) => [d, hookDecl(d)])
+      const parts = n.declarations.map((/** @type {any} */ d) => [d, hookDecl(d, n.kind)])
       if (parts.every((/** @type {any} */ [, r]) => r === null)) return undefined
       const keep = parts.filter((/** @type {any} */ [, r]) => r === null)
       const made = parts.filter((/** @type {any} */ [, r]) => r !== null).map((/** @type {any} */ [, r]) => r).filter(Boolean)
@@ -584,6 +649,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       const v = nm(setters.get(n.callee.name))
       const a = n.arguments[0]
       count('setState call', true, n.start)
+      // (a hook is plain JS over the runtime's signals: `set` stores a function it is given — the updater is `update`)
+      if (hookMode && (a?.type === 'ArrowFunctionExpression' || a?.type === 'FunctionExpression')) return `${v}.update(${emit(a)})`
       if (C()) return `${v}.set(${a ? emit(a) : 'undefined'})`
       if (a?.type === 'ArrowFunctionExpression' && a.expression && a.params.length === 1 && a.params[0].type === 'Identifier') {
         const p = a.params[0].name
@@ -613,6 +680,13 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         return `return () => (${withParent(n, () => emit(n.argument))})`
       }
     }
+    // … and in a tuple or an object it returns: `return [on, toggle]` gives the signal `on`
+    if (n.type === 'ReturnStatement' && hookMode && nearestFunction() === currentComponent && (n.argument?.type === 'ArrayExpression' || n.argument?.type === 'ObjectExpression')) {
+      for (const e of n.argument.type === 'ArrayExpression' ? n.argument.elements : n.argument.properties.map((/** @type {any} */ pr) => (pr.type === 'Property' ? pr.value : null)))
+        if (e?.type === 'Identifier' && ['state', 'derived'].includes(scope.get(e.name)?.kind)) bare.add(e)
+      // (a shorthand's name is visited as its key)
+      if (n.argument.type === 'ObjectExpression') for (const pr of n.argument.properties) if (pr.type === 'Property' && pr.shorthand && bare.has(pr.value)) bare.add(pr.key)
+    }
     // a hook returns its signal (an accessor), not the value
     if (n.type === 'ReturnStatement' && hookMode && n.argument?.type === 'Identifier' && ['state', 'derived'].includes(scope.get(n.argument.name)?.kind)) return `return ${nm(n.argument.name)}`
     // useLocation() inline (a page is created per navigation: its location at setup is the one it renders)
@@ -639,6 +713,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     if (n.type === 'Identifier' && scope.has(n.name) && !shadowed(n.name) && isRead(n, par)) {
       const s = scope.get(n.name)
       const shorthand = par?.type === 'Property' && par.shorthand
+      if (bare.has(n)) return shorthand && nm(n.name) !== n.name ? `${n.name}: ${nm(n.name)}` : nm(n.name)
       let out
       if (s.kind === 'alias') out = s.raw ? s.expr : C() && s.reactive !== false ? `${s.expr}()` : s.expr
       else if (s.kind === 'state' || s.kind === 'derived' || s.kind === 'query' || s.kind === 'accessor') out = C() || s.kind === 'accessor' ? `${nm(n.name)}()` : nm(n.name)
@@ -767,7 +842,12 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     if (hookMode) {
       count('custom hook', true, fn.start)
       const kinds = paramKinds(fn)
-      fn.params.forEach((/** @type {any} */ p, /** @type {any} */ i) => p.type === 'Identifier' && kinds[i] === 'value' && scope.set(p.name, { kind: 'accessor' }))
+      fn.params.forEach((/** @type {any} */ p, /** @type {any} */ i) => {
+        if (kinds[i] !== 'value') return
+        if (p.type === 'Identifier') scope.set(p.name, { kind: 'accessor' })
+        // (a default is an accessor too, as the argument it stands in for: `initial = () => false`)
+        else if (p.type === 'AssignmentPattern' && p.left.type === 'Identifier') scope.set(p.left.name, { kind: 'accessor' }), hookDefaults.add(p)
+      })
     }
     bodyMark = provides.length
     provides.push(...first)
@@ -1014,7 +1094,10 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       else if (name === 'key' && (keyed.has(n) ? T : rowDepth > 0)) continue
       else if (name === 'dangerouslySetInnerHTML') {
         count('dangerouslySetInnerHTML', true, a.start)
-        out.push(`innerHTML={${src(a.value.expression)}.__html}`)
+        // (the object's `__html` itself when it is written there; its reads converted like any other, D344)
+        const x = unparen(a.value.expression)
+        const html = x.type === 'ObjectExpression' ? x.properties.find((/** @type {any} */ pr) => pr.type === 'Property' && !pr.computed && (pr.key.name ?? pr.key.value) === '__html') : null
+        out.push(html ? `innerHTML={${emit(html.value)}}` : `innerHTML={(${emit(a.value.expression)}).__html}`)
         continue
       } else if (/^on[A-Z]/.test(name)) {
         // (on an element React's name is Qat's too, `onClick` is `on:click`: kept, 9b B3 — but
@@ -1242,6 +1325,51 @@ export function paramKinds(/** @type {any} */ fn) {
   })
 }
 
+/**
+ * What a hook returns, when it is a tuple or an object written out (`return [on, toggle]`,
+ * `return { on, toggle }`): which of its places hold a state or a memo — after migrate a signal,
+ * which the caller reads as one (D344). null: anything else (one value, or returns that differ).
+ */
+export function returnShape(/** @type {any} */ fn) {
+  if (fn.body?.type !== 'BlockStatement') return null
+  const signals = new Set()
+  /** @type {any[]} */ const returns = []
+  const visit = (/** @type {any} */ n, top = true) => {
+    if (!n || typeof n.type !== 'string') return
+    if (n !== fn && /Function/.test(n.type)) return
+    if (n.type === 'VariableDeclarator' && n.init?.type === 'CallExpression') {
+      const callee = n.init.callee.type === 'Identifier' ? n.init.callee.name : n.init.callee.type === 'MemberExpression' ? n.init.callee.property?.name : ''
+      if ((callee === 'useState' || callee === 'useReducer') && n.id.type === 'ArrayPattern' && n.id.elements[0]?.type === 'Identifier') signals.add(n.id.elements[0].name)
+      if (callee === 'useMemo' && n.id.type === 'Identifier') signals.add(n.id.name)
+    }
+    if (n.type === 'ReturnStatement') returns.push(n.argument)
+    for (const k in n) {
+      const v = n[k]
+      if (Array.isArray(v)) v.forEach((x) => visit(x, false))
+      else if (v && typeof v === 'object' && k !== 'parent') visit(v, false)
+    }
+    void top
+  }
+  visit(fn)
+  if (!returns.length || !returns.every((r) => r?.type === returns[0]?.type)) return null
+  const first = returns[0]
+  if (first?.type === 'ArrayExpression') {
+    if (!returns.every((r) => r.elements.length === first.elements.length)) return null
+    const kinds = first.elements.map((/** @type {any} */ _e, /** @type {number} */ i) => returns.every((r) => r.elements[i]?.type === 'Identifier' && signals.has(r.elements[i].name)))
+    return kinds.some(Boolean) ? { type: 'array', kinds } : null
+  }
+  if (first?.type === 'ObjectExpression') {
+    const keys = new Set()
+    for (const pr of first.properties) {
+      if (pr.type !== 'Property' || pr.computed || pr.key.type !== 'Identifier') continue
+      const k = pr.key.name
+      if (returns.every((r) => r.properties.some((/** @type {any} */ q) => q.type === 'Property' && !q.computed && q.key.name === k && q.value.type === 'Identifier' && signals.has(q.value.name)))) keys.add(k)
+    }
+    return keys.size ? { type: 'object', keys } : null
+  }
+  return null
+}
+
 /** React's types as the DOM's (events) and Qat's (nodes); null: not one it knows */
 function reactType(/** @type {any} */ name, /** @type {any} */ [a, b]) {
   /** @type {Record<string, string | null>} */
@@ -1306,6 +1434,7 @@ export function residual(/** @type {string} */ code, /** @type {any} */ ext, hoo
     if (n.type === 'TSQualifiedName' && n.left.name === 'React') add(`React.${n.right.name} type`)
     if (n.type === 'MemberExpression' && n.object.name === 'React' && !n.computed) add(`React.${n.property.name}`)
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && /^use[A-Z]/.test(n.callee.name) && !hooks.has(n.callee.name) && !declared.has(n.callee.name)) add(`hook ${n.callee.name}`)
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'lazy' && !declared.has('lazy')) add('lazy() (React.lazy, undefined after migrate: import the component)')
     if (n.type === 'ClassDeclaration' && n.superClass && /Component$/.test(n.superClass.type === 'MemberExpression' ? n.superClass.property.name : n.superClass.name ?? '')) add('class component')
     if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXIdentifier') {
       const tag = n.name.name
@@ -1357,7 +1486,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   const tests = found.filter(isTest)
   const files = found.filter((/** @type {any} */ f) => !isTest(f))
   /** @type {any} */
-  const project = { stores: new Map(), contexts: new Map(), hooks: new Set(), hookParams: new Map() }
+  const project = { stores: new Map(), contexts: new Map(), hooks: new Set(), hookParams: new Map(), hookReturns: new Map() }
   // the project's own hooks (functions named use…) and what kind each parameter is
   for (const f of files) {
     let program
@@ -1372,6 +1501,8 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       const fn = n.type === 'FunctionDeclaration' ? n : n.init
       project.hooks.add(name)
       project.hookParams.set(name, paramKinds(fn))
+      const shape = returnShape(fn)
+      if (shape) project.hookReturns.set(name, shape)
     })
   }
   // pass 1: stores and contexts (other files use them)

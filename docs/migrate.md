@@ -308,7 +308,10 @@ What it does:
 | `useRef` | `let x` + `ref={x}`; `x.current` → `x` |
 | `useContext`, `createContext(d)`, `<Ctx.Provider value>` | `inject(Ctx) ?? Ctx.default`; `{ default: d }`; `provide(Ctx, …)` with live getters |
 | `useReducer(r, init)` | `state(init)` and `dispatch = (a) => s.set(r(s(), a))` |
-| a custom hook `useX(a)` | plain reactive JS (`signal`, `effect`); its arguments become accessors, called as `useX(() => a)` |
+| a custom hook `useX(a)` | plain reactive JS (`signal`, `effect`); its arguments become accessors, called as `useX(() => a)` (a default too: `initial = () => false`); what it returns is its signals — alone, or in the tuple or object it returns (`return [on, toggle]`, read `on()` by the caller) |
+| `const left = todos.filter(…).length` in a component's body | `derived`: React computes it at every render; a body that runs once would keep the first value |
+| `lazy(() => import('./Chart'))`, `<Suspense fallback>` | `import Chart from './Chart'`; the children (`qatjs compress` finds what to load late) |
+| `<button {...rest}>` | as written (`@qatjs/core/spread`) |
 | `<Routes><Route path element>` | a generated `routes.js` (that component is the layout, with `<qat-outlet />`) |
 | `useParams`, `useSearchParams().get`, `useNavigate`, `<Link to>` | `params()`, `query(name, '')`, `navigate()`, `<a href>` |
 | `useQuery({ queryKey, queryFn })`, `useMutation` | `load(queryFn, { key: () => queryKey })`; an object with `mutate()` and a pending state |
