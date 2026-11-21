@@ -894,3 +894,62 @@ entry is as it was written.
     generated shell and remote, and the failure tests of the vault and its sealed sync.
   - Sizes: `@qatjs/vault` went 7 B over its 3 kB limit with the fixes; the limit is 3,010 B. The
     rest are within theirs.
+
+- **D344 (2026-11-21) — The owner's "check everything": a new app run in Chromium, React written
+  the usual ways migrated, the MCP server driven as a client would; what that found, fixed.** The
+  gates were green before (30 packages built, typecheck, lint, 6,102 tests, sizes), and `qatjs
+  check` said "0 errors, 0 warnings" of every case below. Each has its test
+  (`compiler/test/corpus/markup.test.ts`, `toolchain/test/migrate-cases.test.ts`,
+  `toolchain/test/mcp.test.ts`), and was seen again in Chromium, on `qatjs dev` and on the build.
+  - **The compiler, markup as the browser reads it.**
+    - *A `<select>`'s value was set before its options were there*: `bind:value` with options from
+      a `{for}` showed the first option, the state another; with options from a load — later —
+      too. A `<select>`'s `value`/`bind:value` is now emitted after its children, and, when they
+      are not all markup, set again when they change (a `MutationObserver` in the compiled code,
+      only there; none on the server). A literal `value="b"` on a `<select>` — no attribute in
+      HTML — is the property.
+    - *Markup HTML's parser moves* (`<div>` in `<p>`, `<a>` in `<a>`, `<button>` in `<button>`,
+      `<tr>` directly in `<table>`, a cell outside a row, a heading in a heading, `<li>` in
+      `<li>`) threw as the component was made — a blank page — or bound the wrong node:
+      **`QX-HTML-NESTING`**, an error with the way to write it, en and az. Within one template
+      only: a component's or a block's nodes are inserted, which nothing moves.
+    - *A boolean on a state attribute said nothing*: `aria-expanded={open}` was `""` or absent,
+      `draggable={true}` `""` (not draggable), `spellcheck={false}` absent (so: on). The ARIA
+      attributes that take true/false and `draggable`, `spellcheck`, `contenteditable` write the
+      word. A value that is plainly a string compiles as before: of 613 components in the
+      repository one changed (examples/market's wishlist button, which had the defect), none of
+      qat/ui's. An existing test that expected the absence is corrected.
+    - *`<W />` with `W` a state, a derived or a prop was called once*: it is `<Dynamic
+      component={W} />`. A `{for}`'s item stays a plain call (a keyed row is made for its item).
+    - *`QX-CSS-UNUSED` with no selector*: a brace in a string (`content: "}{"`) opened a rule.
+  - **Added, since their absence was the finding.**
+    - *Props spread onto an element*, `<button {...rest}>` (was `QX-SPREAD-ELEMENT`, which is
+      gone): **`@qatjs/core/spread`**, its own entry, 633 B (limit 650), a unit of its own in
+      `units.json` (needs `attr`, `prop`, `events.direct`). Each key is the binding it would be
+      written out; an attribute after the spread wins; the component is one that forwards events
+      (no `QX-EVENT-UNDECLARED` at its users). Nothing in the core; no frozen package grew.
+    - *`bind:` to a signal in a `const` or imported* (`const q = query('q', '')`): refused before,
+      while the same line with `let` was taken.
+  - **`qatjs migrate`.** A custom hook returning a tuple or an object — `useToggle` — was wrong
+    three ways and counted automatic: the state returned as its first value (`[on(), toggle]`); a
+    parameter with a default left a value where the caller passes an accessor; `setOn((v) => !v)`
+    written `on.set(fn)` in plain JS, which stores the function. Now the hook returns its
+    signals, the caller reads them (`returnShape`, per hook, in the project pass), the default is
+    an accessor, the updater is `update`. A body's `const left = todos.filter(…).length` is a
+    `derived` (React computes it at every render). `React.lazy` is an import and `<Suspense>` its
+    children (`lazy` was left as it was: undefined). `dangerouslySetInnerHTML`'s reads are
+    converted. The sample that said 93 % with these wrong says 96 %, right.
+  - **`qatjs mcp`.** `null` on its input ended the server (a throw in a listener nothing catches);
+    the client disconnecting ended it with exit code 13 and a warning on stderr, every time; a
+    tool read any path it was given (`compile` of `../../etc/hosts`); `check` of a directory that
+    is not there said "no diagnostics"; `compile`/`explain` without their file said `EISDIR`. All
+    five fixed.
+  - **Known and left, said in the docs.** A chain of `derived` values past about a thousand links
+    deep exceeds the stack (docs/reactivity.md; iterative evaluation would cost the frozen core).
+    An effect writing what it reads is stopped in `qatjs dev` only (as before). A route load that
+    rejects with no `catch` page leaves the page where it was, the error on the console.
+    `QX-CLASS-UNKNOWN` stays an error of `check` that `compress` does not stop for (docs/dev.md).
+  - **Not this session's to fix:** nothing is on npm (`qatjs init`'s `npm install` cannot work
+    yet); CI is stopped (`reports/14-d/needs-ci.md`); the timed gates and the official benchmark
+    wait for the idle window.
+
