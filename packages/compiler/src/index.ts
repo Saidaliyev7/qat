@@ -209,6 +209,10 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     if (list.length) header.push(gen(`import { ${list.join(', ')} } from '${entry}'\n`, 0))
   }
   for (const entry of ctx.sideEffectImports) header.push(gen(`import '${entry}'\n`, 0))
+  // dev: the sheet is added by script, so a url() relative to the file would be read against the
+  // page's address — written from the root instead (`cssBase`, the file's folder as a URL), D346
+  if (css !== null && options.cssBase)
+    css = css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q: string, u: string) => (/^(data:|[a-z][\w+.-]*:|\/|#)/i.test(u) ? m : `url(${q}${new URL(u, 'http://q' + options.cssBase).pathname}${q})`))
   const register = css !== null && !options.extractCss
   // dev: the HMR client registers the sheet, so an edit to <style> replaces it in place
   if (register && options.hmr) header.push(gen(`import { hot as _hot$css } from '/@qatjs/hmr.js'\n`, 0))

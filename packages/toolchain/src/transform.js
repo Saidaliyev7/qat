@@ -6,9 +6,9 @@ import { i18nKeys } from './i18n.js'
 import { intlImports, intlLocales } from './intl.js'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFile, writeFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { servedPath } from './paths.js'
+import { relativeURL, servedPath } from './paths.js'
 import { bridgesOf } from './bridges.js'
 import { angularJit, isAngularComponent } from './angular.js'
 import { parseSync } from 'oxc-parser'
@@ -223,7 +223,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (REACT_ISLAND.test(file)) result = { code: await reactJSX(code, file, true) }
     else if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       code = await preprocess(code, file)
-      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root), bridges: bridgesOf(file, code), ...(self.secrets ? { secrets: true } : {}) }
+      const options = { filename: file, dev: true, hmr, cssBase: '/' + relativeURL(root, dirname(file)).replace(/^\.?\/?/, '') + '/', env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root), bridges: bridgesOf(file, code), ...(self.secrets ? { secrets: true } : {}) }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
       let r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)

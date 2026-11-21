@@ -75,6 +75,8 @@ export interface CompileOptions {
    * compress` gives the path relative to the app, so a build does not depend on where the app is
    */
   scopeKey?: string
+  /** dev: the URL of the file's folder (`/src/pages/`), which the relative url()s of its `<style>` are written from */
+  cssBase?: string
   /** also return the components' reactive graph (`meta.graph`: `qatjs explain`, inlay hints) */
   graph?: boolean
   /**

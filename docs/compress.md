@@ -294,7 +294,9 @@ as `"qat": { "base": "/shop/" }`; the flag wins. Everything the build writes is 
 - **index.html**: the entry script, its modulepreloads, the stylesheets, the import map (the
   integrity of each lazy chunk), the federation boot's shared imports, and `src`/`href`s that name
   a file of `public/` by its root-absolute URL (`/icon.svg` → `/shop/icon.svg`);
-- **CSS**: `url(/…)` naming a file of `public/`;
+- **CSS**: `url(/…)` naming a file of `public/` (a `url()` relative to its own file — in a sheet
+  or in a component's `<style>` — names a file of the app: emitted into `assets/` under its
+  content's hash, like an image a module imports, with or without a base);
 - **the router**: the route table is prefixed when compress compiles it. `/` matches `/shop/` (and
   `/shop`), `to.products.list()` is `/shop/products`, and `redirect('/cart')` written in the
   route table goes to `/shop/cart`, as does a guard's redirect (default: the base). The router

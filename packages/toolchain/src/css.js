@@ -151,14 +151,36 @@ export function inlineImports(/** @type {string} */ text, /** @type {string} */ 
       seen.add(target)
       return inline(readFileSync(target, 'utf8'), target, false)
     })
-    if (!own)
-      out = out.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, _q, u) => {
-        // (absolute, data: or a fragment stays; so does a placeholder of a file imported deeper)
-        if (/^(data:|[a-z][\w+.-]*:|\/|#|__QAT_ASSET_)/i.test(u)) return m
-        assets.push(resolve(dirname(from), u.split(/[?#]/)[0]))
-        return `url(__QAT_ASSET_${assets.length - 1}__)`
-      })
+    // (the sheet's own too: the build writes it into assets/ under another name, and a url() relative
+    // to where it was written — `url(./img/bg.png)` in src/global.css — named nothing there, D346)
+    void own
+    out = out.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, _q, u) => {
+      // (absolute, data: or a fragment stays; so does a placeholder of a file imported deeper)
+      if (/^(data:|[a-z][\w+.-]*:|\/|#|__QAT_ASSET_)/i.test(u)) return m
+      const target = resolve(dirname(from), u.split(/[?#]/)[0])
+      // (a file that is not there is left as written: the browser's 404 names it)
+      if (!existsSync(target)) return m
+      assets.push(target)
+      return `url(__QAT_ASSET_${assets.length - 1}__)`
+    })
     return out
   }
   return { css: inline(text, file, true), assets }
+}
+
+/**
+ * A component's `<style>` (its scoped CSS, as compiled): the files its relative url()s name, as
+ * placeholders — the same as a sheet's own.
+ * @param {string} css @param {string} file the component's file
+ */
+export function styleAssets(css, file) {
+  /** @type {string[]} */ const assets = []
+  const out = css.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, _q, u) => {
+    if (/^(data:|[a-z][\w+.-]*:|\/|#|__QAT_ASSET_)/i.test(u)) return m
+    const target = resolve(dirname(file), u.split(/[?#]/)[0])
+    if (!existsSync(target)) return m
+    assets.push(target)
+    return `url(__QAT_ASSET_${assets.length - 1}__)`
+  })
+  return { css: out, assets }
 }

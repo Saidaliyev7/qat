@@ -6,7 +6,7 @@
 //   CSS), and the same policy with a nonce placeholder for servers that set one per response;
 // - dist/audit.json: every package in the bundle, its version and license, and the chunks it is in.
 import { createHash } from 'node:crypto'
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { stamp } from '@qatjs/schemas'
 import { fileOf, urlOf } from './base.js'
@@ -28,7 +28,10 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
 export function addIntegrity(html, outDir, { importMap = true, base = '/', imports = null, known, skip } = {}) {
   /** sha384 of a file, remembered by name when the name carries the content's hash */
   const sri384 = (/** @type {string} */ path) => {
-    const named = known && /-[\w-]{8}\.js$/.test(path) ? 'sri:' + path.slice(path.lastIndexOf('/') + 1) : null
+    // (by name and size: the name's hash leaves the source map's comment out, so a chunk built
+    // with --sourcemap and then without has one name and two contents — remembered by name alone,
+    // the page asked for the other build's bytes and the browser refused the script, D346)
+    const named = known && /-[\w-]{8}\.js$/.test(path) ? `sri:${path.slice(path.lastIndexOf('/') + 1)}:${statSync(path).size}` : null
     const hit = named && known?.get(named)
     if (hit) return hit
     const v = digest('sha384', readFileSync(path))

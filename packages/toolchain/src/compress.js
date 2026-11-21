@@ -112,7 +112,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const { compile, compileRoutes, checkEnv, moduleGraph, coldStores: cold, versionStores, vaultStores } = await import('@qatjs/compiler')
   // (a store literal saying `cold:` → @qatjs/core/cold, `version:` → @qatjs/store/version: D288, D300)
   const coldStores = (/** @type {string} */ code, /** @type {string} */ file) => { const v = vaultStores(code, file) ?? code; const c = cold(v, file) ?? v; return versionStores(c, file) ?? (c === code ? null : c) }
-  const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, preloadsOf } = await import('./css.js')
+  const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, styleAssets, preloadsOf } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
   const finished = inc.memoCSS((/** @type {string} */ text) => finish0(text, root))
   const finishCSS = async (/** @type {string} */ text, at = 'assets/') => cssURLs(await finished(text), base, join(root, 'public'), at)
@@ -211,8 +211,6 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(secrets ? { secrets } : {}), ...recorded(file), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
     /** @type {import('@qatjs/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
-    // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
@@ -222,6 +220,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       const key = inc.keyOf(r)
       if (key && pre === source) inc.rememberSource('qx', file, src.digest, options, { compiled: key })
     }
+    // (--sourcemap: the incremental cache keeps no maps, so a cached result — found by the source's
+    // digest or, above, by its text — is compiled again for its map. Found by its text it went on
+    // without one, and the chunk's map gave the compiled code as the source, D346)
+    if (sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
     return r
   }
   const qat = {
@@ -245,7 +247,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         return { code: 'export default undefined', moduleSideEffects: true, moduleType: 'js' }
       }
       if (ASSET.test(file)) {
-        /** @type {any} */ const ref = this.emitFile({ type: 'asset', name: basename(file), source: readFileSync(file) })
+        // (named by its content as a stylesheet's url() names it: one file in dist/ for an image a
+        // module imports and a sheet shows — they were two, under two hashes, D346)
+        const bytes = readFileSync(file)
+        /** @type {any} */ const ref = this.emitFile({ type: 'asset', fileName: `${basename(file, extname(file))}-${hash8(bytes)}${extname(file)}`, source: bytes })
         return `export default import.meta.ROLLUP_FILE_URL_${ref}`
       }
       // (user plugins' own resolveId/load/transform run in Rolldown; stylesheets go through css())
@@ -281,7 +286,13 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
-        if (r.css) moduleCSS.set(file, r.css)
+        if (r.css) {
+          // (the files its relative url()s name: emitted and named by their content, as a sheet's)
+          const { css: held, assets: urls } = styleAssets(r.css, file)
+          let css = held
+          urls.forEach((f, i) => (css = css.replaceAll(`__QAT_ASSET_${i}__`, urlOf(base, emitAsset(f)))))
+          moduleCSS.set(file, css)
+        }
         if (live && resumable) markup.set(relativeURL(root, file), createHash('sha256').update((r.code.match(/^const _tpl\$\d+ = .*$/gm) ?? []).join('\n')).digest('hex').slice(0, 12))
         codeKeys.set(id, inc.keyOf(r))
         const frag = programOf(r)
