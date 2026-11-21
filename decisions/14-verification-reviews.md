@@ -1100,3 +1100,45 @@ entry is as it was written.
   - **`proof.json`'s digests** were remembered by a chunk's name alone, like the page's integrity
     (D346): by name and size.
 
+- **D348 (2026-11-21) — The budgets as measured; the template IR's operations emitted from their
+  data; `qatjs compress` under a random walk; qat/ui's fields read.** The owner's three, in order.
+  - **The spec's sizes are the measured ones** (the owner: "update the numbers"): in `CLAUDE.md` and
+    `qat-main-prompt.md` the core is ≤ 4.2 kB (4,194 B), the router ≤ 3.1 kB (3,100 B), the
+    first-party total ≤ 15 kB (13.67 kB). `ROADMAP.md` regenerated.
+  - **The template IR, stage 2.** An operation no longer carries a function: `OpCode` says what it
+    does — one of 22 forms (`event`, `bind`, `binder`, `attrWord`, `styleBind`, `insert`, …) with
+    its operands (nodes of the source, names, constants) — and `emitOp` is the one place a
+    template's operations become text. A binder's grouping (10a (d), 14 A) is `emitBinder`, over
+    the same data. An `insert` says what stands there: an expression, a component by its name, a
+    block by its kind. `meta.ir` survives JSON as it is (a test). Gate: 0 of 4,695 outputs differ.
+    *Still to come (stage 3):* a block's and a component call's own code from data (`block`,
+    `componentCall`, `childValue` write theirs directly), and the macros over a tree.
+  - **`qatjs compress` under a random walk** (`compress-fuzz.test.ts`): one app edited, reverted,
+    built with and without source maps, its `dist/` or its cache taken away, in an order a seed
+    decides; after each of 16 builds the page asks for bytes that are there, everything it names
+    is there, and `dist/` is byte for byte a clean build's. With D346's integrity fix taken out,
+    11 of 20 seeds fail: it has teeth. With everything in, **3 of 20 failed: a new defect** —
+    `core.json`'s places (which line uses a unit of the core) were taken from the compiled code
+    when a module had been compiled in a build that skipped the scan and was scanned in a later
+    one: the cache keeps no source map. A cached compile now brings its map when the scan asks
+    (`mapLater`). Eighty seeds then passed; six are kept in the test.
+  - **qat/ui, read.** Line by line: the date and time pickers, the calendar, the input family,
+    the combobox, the colour and code fields, the sliders, and the shared core; the other
+    components scanned for the same patterns (a prop copied into a state; timers and listeners
+    and their cleanup — all cleaned up). Each of these was seen in Chromium on a page that bound
+    the component, and has its test on both surfaces (`ui/test/outside.test.ts`):
+    - *`<NumberField>`: 1.5 could not be typed.* "1." is no number yet, the field reads as empty,
+      `null` went to the parent and came back as the field's value: cleared. The field is the
+      user's while they type; a value from outside is written when it is another number.
+    - *`<DatePicker>`, `<TimePicker>`, `<ColorField>`, `<OtpField>`: a value set or taken away by
+      the parent was not shown* — a form reset left the old date, a wrong code its digits.
+    - *Text that was no date (or colour) stayed over the next one*, with its error.
+    - *`<DateRangePicker>`: the first day of a new range left the old end* — "10 – 5 Oct, −4 days"
+      — and closing then left half a range in the button.
+    - *A toast hovered and then focused* lost the time that had passed twice.
+    - *A slider whose min is its max*, or with one tick: `NaN %`. Its thumbs' default names
+      ("minimum", "maximum") were English on every page: words now.
+    Not read line by line yet: the grid, table and virtual list, menu, dialog, disclosure, upload,
+    command palette, list, week view, shell, vault, framework. Six components read gave nine
+    defects; the rest will hold some.
+
