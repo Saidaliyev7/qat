@@ -1069,3 +1069,34 @@ entry is as it was written.
     the lowering of `.qx` and `.tsx` to one tree of elements, bindings and blocks first, behind
     the corpus and the two parity suites, one pass at a time.
 
+- **D347 (2026-11-21) — The compiler's intermediate form, begun: the template IR; and what was said
+  untested, tested.** The owner asked for every part to stand at 99 or 100, the IR included.
+  - **The template IR (stage 1).** A template was already made in two steps — the markup read
+    into HTML, a tree of nodes and a queue; then code written — but the queue held closures: nothing
+    could ask what a template does. Each operation is now data (`Op`: its kind, its node, the
+    attribute, event or property, where it was written, whether it runs again, whether it waits
+    for its element's children) with the code it becomes; `compile(…, { ir: true })` returns the
+    templates so (`meta.ir`). The order of a `<select>`'s value — D344's second queue, threaded
+    through `build` — is a rule over the operations (`after: 'children'`). `ir.test.ts` checks the
+    markup rules on the operations, and that `.tsx` lowers to the same templates as `.qx`.
+    **Gate:** `scripts/compiler/outputs.mjs` — every component of the repository (939 files) under
+    five option sets, before and after: 0 of 4,695 outputs differ.
+  - **Not yet, and what it is.** The operations still carry their code as a function; blocks,
+    component calls and content (`childValue`, `componentCall`, `block`) are not operations yet;
+    and the macros (`macros.ts`) still rewrite the source in place through the printer. Those are
+    stages 2 (operations emitted from their data alone; blocks and calls in the IR) and 3 (the
+    macros over a tree, the printer last). Each behind the same gate.
+  - **A `{if}` clause that stood twice** in `boundary.ts` (esbuild said so while building the
+    editor extension): the second — a block that is a component's whole result is its render —
+    was never reached. One clause; no output of the repository changes.
+  - **Tested, where D346's assessment said "not tried":**
+    - *The editor, in a real VS Code* (`packages/vscode`, `pnpm e2e`, with `VSCODE_EXECUTABLE`):
+      diagnostics, the grammar's scopes, class and token completion, hovers — and D345's
+      completions: after `on:` the events and only them, none of the shadow's names. The run
+      printed its result and passed whatever it was; it now fails on what must be there.
+    - *HMR*, the shop's suite on `qatjs dev` (35 passed): a component's markup, its style, a store
+      action, a renamed state, a syntax error and its fix, routes, a layout, ten swaps, a kept
+      page, a page's signature.
+  - **`proof.json`'s digests** were remembered by a chunk's name alone, like the page's integrity
+    (D346): by name and size.
+

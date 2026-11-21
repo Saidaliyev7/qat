@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D346): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D347): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -108,6 +108,14 @@ node scripts/ci/use-typescript.mjs 7                      # the workspace on Typ
 - **Performance gates in CI** take 9 samples against `ci.budgets.json`: one formula,
   `max(median * 1.5, median + 2)`, of the medians that `.github/workflows/calibrate.yml` measured.
   Re-run that workflow when a gate or the runners change.
+
+## Changing the compiler's inside
+
+`node scripts/compiler/outputs.mjs --write <file>` records the compiler's output for every component
+of the repository (about 940 files under five option sets); after a change that should leave the
+output as it was, `--against <file>` says which differ. Build the compiler first
+(`cd packages/compiler && pnpm build`). The template IR (D347, `compile(…, { ir: true })`) was put
+in this way: 0 of 4,695 outputs differed.
 
 ## Open issues
 

@@ -471,3 +471,4 @@ Measurement, the outside review, the package review, what 1.0 promises, examples
 - **D344** — The owner's "check everything": a new app in Chromium, React migrated, the MCP server driven; what that found, fixed (`QX-HTML-NESTING`, `@qatjs/core/spread`)
 - **D345** — The second pass on the owner's word: the language server completes Qat's syntax, React's attribute names are named, hooks beside their component, the formatter keeps `<pre>`; the bytes taken, listed
 - **D346** — `qatjs compress` built again and again (integrity, source maps from the cache, relative `url()`s); a table's `<tbody>` written; migrate's class components and `defaultProps`; the repository formatted by its own formatter; a failed load with no catch page
+- **D347** — The compiler's intermediate form, begun: the template IR (`compile(…, { ir: true })`), behind a gate over every output; the editor tested in a real VS Code, HMR on the dev server
