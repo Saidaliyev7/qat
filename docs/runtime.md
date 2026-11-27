@@ -293,7 +293,12 @@ check(card().outerHTML, '<div class="card"><b></b></div>')
 ### `attr(el, name, fn)` · `prop(el, name, fn)` · `toggleClass(el, name, fn)` · `style(el, name, fn)`
 
 One reactive binding per node; the DOM is written only when the value changes. For `attr`,
-`null`/`false` remove the attribute and `true` sets it empty.
+`null`/`false` remove the attribute and `true` sets it empty. `flag(el, name, fn)` is `attr` for
+an attribute that is there or is not — `disabled`, `hidden`, `open`, `required`, … (the compiler
+picks it): `0`, `''` and `NaN` are "not" too, so `disabled={errors.length}` is what it reads as;
+a word stays a word (`hidden="until-found"`). For `prop`, a `className` that is `null`,
+`undefined` or `false` is no class, and a field's `value` that is `null` or `undefined` is an
+empty field. A child that is an object and no node — a `Date`, a record — is shown as its text.
 
 ```js
 import { attr, insert, prop, signal, style, template, toggleClass } from '@qatjs/core'
