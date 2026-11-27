@@ -1249,3 +1249,112 @@ entry is as it was written.
     the current page" — a small router feature would convert 65 at once, and costs bytes in a
     frozen budget: the owner's call); `enum` in `.qx`; a fragment that begins with an
     expression.
+
+- **D351 (2026-11-27) — The gates and every example suite run again; what was still unread, read;
+  the editor's link message; D350's left items; examples/market on a static host and at the
+  edge.** The owner's five items, in order; no speed was measured. Each defect below has its
+  test, written first and seen to fail (where a fix and its test were written together, the
+  failure was seen in a probe first: migrate's enum).
+  - **The state before.** `pnpm build` (30 packages), typecheck, lint, sizes, 5,852 tests: green.
+    The twelve example suites: eleven green, **examples/router-cases one red** — and the two
+    devtools suites (the shop's, federation's), which are not among the twelve and had not been
+    run since they last changed, one red each.
+    - *A guard that rejects did not stop its navigation* (the product's): since D346 the error's
+      message stood in the page's place under the guarded URL, while D346 itself and
+      docs/router.md say the user stays where they were. The unit test said so in its title and
+      looked at nothing after the guard. A navigation still at its guards is rethrown: reported,
+      nothing committed. **`@qatjs/router` 3,100 → 3,114 B**, raised with its reason — the spec's
+      "≤ 3.1 kB" row in `CLAUDE.md` is the owner's file and now 14 B behind.
+    - *The two devtools suites' expectations were stale* (the tests'): the shop's pinned a line
+      number the formatter moved (D346; it reads the line from the source now), federation's a
+      package name from before the rename (`qat@` for `@qatjs/core@`). The panel was right.
+  - **Read line by line, the list D343 left.**
+    - *`migrate-config.js`.* A spread of what it cannot read (`...require('./webpack.common.js')`)
+      was dropped without a word — and the config, "all mapped", deleted: a manual row now.
+      `EnvironmentPlugin(['NODE_ENV', …])` renamed `NODE_ENV` to an empty `.env` line and
+      rewrote every `process.env.NODE_ENV`; names given one by one were ignored; a default that
+      is a number or `false` was lost. A Vite plugin's option that is a function went into
+      `package.json` as its syntax tree, a RegExp as `{}`: manual. A CRA `tsconfig.json` with a
+      URL in it lost its `baseUrl` (a `//` anywhere was a comment). A template with no `</body>`
+      got no entry script; a title was neither text nor safe from `$&`. `inline-source-map` said
+      it became a flag that nothing wrote. An alias to `../app-shared` passed as "under the
+      project" (`startsWith`). A federation remote that is code (`promise new Promise(…)`) was
+      written as a URL.
+    - *`migrate.js`, `migrate-paths.js`* (met on the way): `tsconfig.json` was read by a pattern
+      that took the `/**/` of `"src/**/*"` for a comment — the file migrate writes back had its
+      globs cut, or was not read. One reader by characters, `jsonc.js`, for all three.
+    - *`migrate-map.js`.* `--apply-map`'s "safe" changed what the app did: a leaf that is its
+      markup (`({ user }) => <b>…</b>`) got the read inside its JSX; an origin rendering the child
+      twice provided at one place; a default in a pattern along the way was lost (not safe now);
+      a `key` stayed inside the provider (it moves to it); `useContext` with `import * as React`
+      was read from nowhere.
+    - *`qatjs compress`: the chunk plan* (`bundle/plan.js`). **Two packages that import each
+      other made two chunks that import each other** (`pa` → `pb` → `pa/base.js`: a package's
+      modules of one route set were joined whatever stood between them), and a chunk is
+      evaluated whole: the built page threw where the modules, one by one, run — seen in Chrome.
+      The units of such a ring are one chunk; the planner's own rule now holds for packages too.
+    - *`qatjs compress`: the incremental cache.* Finished CSS is remembered by its text; the
+      browsers it is finished for were known from the app's `package.json` and `.browserslistrc`
+      only — not from a folder above (a monorepo), a file named `browserslist`, or `BROWSERSLIST`:
+      after a change there every build gave the old browsers' CSS. The fingerprint holds what
+      browserslist reads (`browsersKey`). And *a lazy chunk's stylesheet was named by its text
+      before finishing*: a build with another `--base` found "the same file" in `dist/` and kept
+      the last base's URLs. Named by what is written.
+      **Found and not fixed:** a component's compile is not keyed by its `bridges` — whether a
+      file it imports is an Angular component (read from that file's text). A `.ts` that becomes
+      one, or stops being one, while its importer does not change, gets the importer's old
+      compile until the cache is cleared. The fix (the imported files' digests in the key, without
+      reading them again) needs an Angular build to test; it was not written.
+    - *`@qatjs/devtools`' replay and report.* A replay looked for an error only as a step ended:
+      one that came later (a timer, an await) let every step run and was said of the last. It
+      pauses at the step that caused it. After a resume, steps were numbered from the resume.
+      (`@qatjs/devtools/replay`'s limit 8.05 → 8.07 kB.) The report's assembly was read: nothing.
+    - *The panel.* `model.js` and `bridge.js` whole, `panel.js`'s views: nothing found; both
+      browser suites pass. `agent.js` (876 lines) and `drawer.js` were not read line by line. The
+      extension's bridge asks the origin's root for `graph.json`: an app under `--base` shows no
+      graph there (the drawer knows its base). Left: the extension is for `qatjs dev`, served at `/`.
+  - **The editor says a link to no route as `qatjs check` does** (D338's open item; D345 and D347
+    had not touched it): in a `.qx` file through `qatjs lsp`, in a `.tsx` file through the
+    tsserver plugin (Volar's service is a proxy: wrapped, not written onto). Tested over the
+    real protocols, on TypeScript 6 and in a TypeScript 7 workspace.
+  - **D350's left items.**
+    - *A fragment that begins with an expression* — done: `{expr}` is a root as the first of them
+      too, in the result's parentheses (`return (` / `=> (`) with an element or a block after it;
+      anywhere else braces in parentheses stay an object. 0 of 4,665 outputs differ. migrate no
+      longer writes a second pair of parentheses.
+    - *Met there: the formatter wrote roots that hold an expression as JavaScript's comma
+      expression* — `return ((<h1>t</h1>), a)`, whose value is its last part; docs/runtime.md's
+      own example, formatted, rendered another page (since D350). `layout()` gives the roots'
+      expressions; they are written in their braces, a comment between roots stays.
+    - *`enum`* — done in migrate: one whose values are written or counted becomes `const E = {…}
+      as const` and its type; read by index, computed or `declare`d, it is left and said.
+    - *`NavLink`* — its own props (`end`, `activeClassName`, …) are no longer written into the
+      page, and a `className` that is a function is called for a link that is not the current
+      page instead of shown as its text. The active class itself still needs the router to say
+      which link is current: **not built** — it is an API, not only bytes. The proposal: in
+      `shown()`, which already walks every link, `aria-current="page"` on those whose `href` is
+      the location's; about 40 B; links rendered later are not marked until the next navigation.
+    - *jira's styled interpolations from its own helpers (198)* — not done: values of another
+      module's functions, known only by running it.
+  - **examples/market on a static host and at the edge** (copies built with `adapter: static`
+    and `--static`, and `adapter: edge`; served by `qatjs preview`, the edge build also by
+    workerd; every route opened directly, with and without JavaScript, then the shop's whole
+    flow in Chrome — catalog, cart, sign-in, checkout, order, account).
+    - *An error's `status` did not reach the browser* (every server target): the server's page
+      for a product that is not there said "We could not find that product", and once resumed —
+      or reached by a link — "This page did not load": the state carried the error's name and
+      message. Its `status` goes too.
+    - *A static page opened with a query showed the path's content*: `/catalog?q=lamp` listed all
+      240 products, under a URL that said otherwise — the page's loads were resumed with the
+      values it was rendered with. The same for a `'static'` route on a server. Such a page's
+      state says so (`s`), and its loads start with the page's values and then load for what the
+      URL says, as `then: 'user'` does (the page's own list is seen for a moment first).
+    - The edge build in workerd, and everything else on both: nothing. Not run: the market in
+      Vercel's edge-runtime.
+  - **Bytes, all for fixes** (the owner, during the work: "raise where needed, and say"):
+    `@qatjs/router` +14 (3,114 B); `@qatjs/resume` +9 (2,656 B), with `/later` +7, `/delta` +7,
+    `/element` +8; `@qatjs/server` +34 (8,013 B) and `/delta` +10 — server-only; the
+    `@qatjs/devtools/replay` limit +20 B. The first-party total is 13.69 kB.
+  - **After:** 30 packages built, typecheck, lint, sizes, format: green; 5,898 tests pass; the
+    twelve example suites, the two devtools suites and the gallery on its build: all green.
+

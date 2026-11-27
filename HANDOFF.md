@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D350): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D351): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -129,17 +129,22 @@ in this way: 0 of 4,695 outputs differed.
 - **TypeScript 7:** `@qat/typescript-plugin` cannot work, because TS 7's native tsserver loads no
   plugins. It is documented (docs/dev.md), and `qat check` reports `QX-TS7-NO-PLUGIN` (an info).
 - **From the reviews of 2026-11-13 … 16** (D325–D341, `decisions/14-verification-reviews.md`):
-  - *The compiler has no intermediate form.* `.qx` and `.tsx` are compiled by passes that splice
-    the source; an IR both surfaces lower to was asked for and not started — it is a rewrite of
-    the compiler (12,500 lines) and needs its own phase, with the corpus as its gate.
+  - *The compiler's intermediate form* is done (D347–D350: templates, operations, content and
+    macros are data; `compile(…, { ir: true })`).
   - *The packages are 36 in one repository*; D335 proposes which nine are the 1.0 and where the
     rest could live. Nothing was moved: the owner decides.
-  - *The editor says a link to no route as TypeScript does* (D338): `qatjs check` says it plainly.
+  - *The editor says a link to no route as `qatjs check` does* since D351 (`.qx` and `.tsx`).
   - *A page that resumes ships the core and `@qatjs/resume`* (≈ 6.3 kB) whatever it does in the
     browser; `mode: 'island'` and static pages are the answer where nothing runs (D339).
-  - *Not read line by line, still* (D343 read the vault, the language server, the page compress
-    writes, and ran migrate on cases): `migrate-config.js`, `migrate-map.js`, compress's
-    incremental cache and chunk plan, `@qatjs/devtools`' replay and report, the panel's views.
+  - *Not read line by line, still* (D343 and D351 read the rest of that list): the panel's
+    `agent.js` and `drawer.js`.
+  - *From D351, found and not fixed:* compress's cache does not key a component's compile by its
+    `bridges` (a `.ts` that becomes an Angular component while its importer is unchanged);
+    `NavLink`'s active class waits for the router to mark the current link (a proposal, ≈ 40 B);
+    `CLAUDE.md`'s "router ≤ 3.1 kB" is 14 B behind the router (3,114 B).
+  - *Every example suite* is fourteen runs, not twelve: the shop's and federation's
+    `playwright.devtools.config.js` too. `examples/federation/shell/env.d.ts` is rewritten by a
+    run of federation's suites: `git checkout` it afterwards.
   - *A reading of the vault is not its audit* (above): D343 found what was wrong around the
     cryptography, not in it.
   - *The official benchmark and the timed gates were not re-measured* after the core's changes
