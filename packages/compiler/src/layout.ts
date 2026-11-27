@@ -27,9 +27,10 @@ export interface QxLayout {
   styles: StyleBlock[]
   /**
    * results made of several roots (`return <h1 /> <p />`) or of a block (`return ({if (x)}…{/if})`):
-   * the whole range, and the whitespace between adjacent roots
+   * the whole range, the whitespace between adjacent roots, and (`exprs`) the roots that are an
+   * expression in braces — in `code` its braces are parentheses
    */
-  roots: { start: number; end: number; gaps: { start: number; end: number }[] }[]
+  roots: { start: number; end: number; gaps: { start: number; end: number }[]; exprs?: { start: number; end: number }[] }[]
   /** string and template literals that span lines: their text must not be re-indented */
   literals: { start: number; end: number }[]
   /** syntax errors (scanner and parser); the other fields are partial when there are any */
@@ -54,12 +55,16 @@ export function layout(source: string, filename = 'input.qx'): QxLayout {
   if (!parsed.diagnostics.length) {
     const inSequence = new Set<Node>()
     const isRootBlock = (e: Node) => e.type === 'JSXFragment' && scanned.rootBlocks.has(e.start)
+    // (an expression among the roots, `<h1/> {count}`: the scanner wrote its braces as parentheses.
+    // Without it here the roots were, to the formatter, JavaScript's comma expression — and were
+    // written back as one, whose value is its last part: D351)
+    const isRootExpr = (e: Node) => e.type === 'ParenthesizedExpression' && !!scanned.rootExprs?.has(e.start)
     walk(parsed.program, (n) => {
-      if (n.type === 'SequenceExpression' && n.expressions.every((e: Node) => e.type === 'JSXElement' || isRootBlock(e))) {
+      if (n.type === 'SequenceExpression' && n.expressions.every((e: Node) => e.type === 'JSXElement' || isRootBlock(e) || isRootExpr(e))) {
         const gaps = []
         for (let k = 1; k < n.expressions.length; k++) gaps.push({ start: n.expressions[k - 1].end, end: n.expressions[k].start })
         for (const e of n.expressions) inSequence.add(e)
-        roots.push({ start: n.start, end: n.end, gaps })
+        roots.push({ start: n.start, end: n.end, gaps, exprs: n.expressions.filter(isRootExpr).map((e: Node) => ({ start: e.start, end: e.end })) })
       } else if (isRootBlock(n) && !inSequence.has(n)) roots.push({ start: n.start, end: n.end, gaps: [] })
       else if ((n.type === 'TemplateLiteral' || (n.type === 'Literal' && typeof n.value === 'string')) && source.slice(n.start, n.end).includes('\n'))
         literals.push({ start: n.start, end: n.end })

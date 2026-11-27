@@ -2,7 +2,7 @@
 import * as prettier from 'prettier'
 import { describe, expect, it } from 'vitest'
 import plugin, { formatQx } from '../src'
-import { format } from './helpers'
+import { compiled, errors, format, shape } from './helpers'
 
 const component = (jsx: string) => `export default function A() {\n  return (\n${jsx}\n  );\n}\n`
 
@@ -125,5 +125,28 @@ describe('Prettier integration', () => {
     const long = await format('export default function A() { return <pre class="language-js a-long-class-name another-long-class-name" data-something="a long value to break the line" title="t">  first\n    second</pre> }')
     expect(long).toContain('>  first\n    second</pre>')
     expect(await format(long)).toBe(long)
+  })
+})
+
+describe('an expression among a component’s roots (D350, D351)', () => {
+  // (the formatter wrote the roots as JavaScript's comma expression — `return ((<h1>t</h1>), a)` —
+  // whose value is its last part: the formatted component rendered another page)
+  const cases = {
+    'after a root': `export default function A({ a }) {\n  return (\n    <h1>t</h1>\n    {a}\n  )\n}\n`,
+    'between roots, with a comment in braces and a block': `export default function List({ title, items }) {\n  let count = derived(items.length)\n  return (\n    <h1>{title}</h1>\n    {/* the count, then the list */}\n    {count}\n    {for (const x of items)}\n      <p key={x.id}>{x.name}</p>\n    {/for}\n  )\n}\n`,
+    'before the first root': `export default function Layout({ children }) {\n  return (\n    {children}\n    <footer>f</footer>\n  )\n}\n`,
+    'an arrow that is its roots': `export const Layout = ({ children, title }) => (\n  {title}\n  <main>{children}</main>\n)\n`,
+  }
+  for (const [name, src] of Object.entries(cases))
+    it(name + ': the same program, the same text again', async () => {
+      const out = await format(src, { semi: false, singleQuote: true })
+      expect(errors(out)).toEqual([])
+      expect(shape(compiled(out).code)).toEqual(shape(compiled(src).code))
+      expect(await format(out, { semi: false, singleQuote: true })).toBe(out)
+    })
+  it('written as it was: each root on its line, the braces kept', async () => {
+    expect(await format(cases['after a root'], { semi: false })).toBe(cases['after a root'])
+    expect(await format(cases['before the first root'], { semi: false })).toBe(cases['before the first root'])
+    expect(await format(cases['between roots, with a comment in braces and a block'], { semi: false })).toBe(cases['between roots, with a comment in braces and a block'])
   })
 })

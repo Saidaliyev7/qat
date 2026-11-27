@@ -155,7 +155,13 @@ async function formatSource(source: string, options: FormatOptions = {}): Promis
     edit(r.start, r.start, `<${name(id)}>`, -1)
     edit(r.end, r.end, `</${name(id)}>`, 1)
     // between adjacent roots: a line break (not JSX text), and the blank line if there was one
-    for (const g of r.gaps) edit(g.start, g.end, /\n[^\n]*\n/.test(source.slice(g.start, g.end)) ? '\n\n' : '\n')
+    // (a gap that holds a comment — `{/* then */}` — keeps it: among an element's children it is one too)
+    // (a gap that holds a comment — `{/* then */}` — keeps it as it was written: among an element's
+    // children it is a comment too)
+    for (const g of r.gaps) edit(g.start, g.end, source.slice(g.start, g.end).trim() ? source.slice(g.start, g.end) : /\n[^\n]*\n/.test(source.slice(g.start, g.end)) ? '\n\n' : '\n')
+    // an expression among the roots, in its braces again (the scanner wrote them as parentheses):
+    // within the roots' element it is a child like any other
+    for (const e of r.exprs ?? []) edit(e.start, e.start + 1, '{'), edit(e.end - 1, e.end, '}')
   }
   const attrNames = new Map<string, string>()
   for (const e of L.events) {
