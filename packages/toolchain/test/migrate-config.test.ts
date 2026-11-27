@@ -165,3 +165,100 @@ describe('Create React App (react-scripts: no config file of its own)', () => {
     await expect(migrateConfig(dir, { config: 'webpack.config.js' })).rejects.toThrow(/webpack\.config\.js not found/)
   })
 })
+
+// Read line by line (D351): what the mapping lost without a word, and what it wrote that nothing reads.
+describe('what a config holds that Qat cannot read is said, never dropped (D351)', () => {
+  const pkg = JSON.stringify({ name: 'x', scripts: { start: 'webpack serve', build: 'webpack' } })
+
+  it('a spread of another file’s config is a manual row: the config stays', async () => {
+    const dir = fixture('spread', {
+      'package.json': pkg,
+      'webpack.common.js': 'module.exports = { entry: "./src/a.js" }\n',
+      'webpack.prod.js': 'const common = require("./webpack.common.js")\nmodule.exports = { ...common, mode: "production" }\n',
+      'src/a.js': '',
+    })
+    const r = await migrateConfig(dir, { config: 'webpack.prod.js' })
+    const row = r.sections.find((s) => s.section === '...common')
+    expect(row).toMatchObject({ status: 'manual' })
+    expect(row!.note).toMatch(/not read/)
+    expect(r).toMatchObject({ removed: false, kept: true })
+    expect(existsSync(join(dir, 'webpack.prod.js'))).toBe(true)
+    // (a spread that is literal is read as before: nothing said)
+    const lit = fixture('spread-literal', { 'package.json': pkg, 'webpack.config.js': 'const base = { mode: "production" }\nconst isProd = process.env.NODE_ENV === "production"\nmodule.exports = { ...base, ...(isProd && { devtool: "source-map" }), ...(false), ...undefined }\n' })
+    expect((await migrateConfig(lit, { config: 'webpack.config.js' })).sections.map((s) => s.section)).toEqual(['mode', 'devtool'])
+  })
+
+  it('EnvironmentPlugin: NODE_ENV stays the build’s, names given one by one are read, a default keeps its value', async () => {
+    const dir = fixture('environment', {
+      'package.json': pkg,
+      'webpack.config.js': 'const webpack = require("webpack")\nmodule.exports = { plugins: [new webpack.EnvironmentPlugin(["NODE_ENV", "API_URL"]), new webpack.EnvironmentPlugin({ DEBUG: false, RETRIES: 3, NAME: null }), new webpack.EnvironmentPlugin("A_KEY", "B_KEY")] }\n',
+      'src/a.js': 'if (process.env.NODE_ENV === "production") go(process.env.API_URL, process.env.DEBUG, process.env.A_KEY)\n',
+    })
+    const r = await migrateConfig(dir, { config: 'webpack.config.js' })
+    expect(statusOf(r, 'plugins EnvironmentPlugin NODE_ENV')).toBe('convention')
+    expect(read(dir, 'src/a.js')).toBe('if (process.env.NODE_ENV === "production") go(import.meta.env.PUBLIC_API_URL, import.meta.env.PUBLIC_DEBUG, import.meta.env.PUBLIC_A_KEY)\n')
+    const env = read(dir, '.env')
+    expect(env).not.toContain('NODE_ENV')
+    expect(env).toContain('PUBLIC_API_URL=\nPUBLIC_DEBUG=false\nPUBLIC_RETRIES=3\nPUBLIC_NAME=\nPUBLIC_A_KEY=\nPUBLIC_B_KEY=\n')
+  })
+
+  it('a Vite plugin whose options hold a function or a RegExp is manual: package.json cannot hold them', async () => {
+    const dir = fixture('vite-options', {
+      'package.json': pkg,
+      'vite.config.js': 'import { defineConfig } from "vite"\nimport imp from "vite-plugin-imp"\nimport svg from "vite-svg-loader"\nimport icons from "vite-plugin-icons"\nexport default defineConfig({ plugins: [imp({ libList: [{ libName: "antd", style: (name) => `antd/es/${name}/style` }] }), svg({ include: /\\.svg$/ }), icons({ scale: 2 })], build: { rollupOptions: { output: { manualChunks: (id) => "v" } } } })\n',
+    })
+    const r = await migrateConfig(dir, { config: 'vite.config.js' })
+    expect(statusOf(r, 'plugins vite-plugin-imp')).toBe('manual')
+    expect(statusOf(r, 'plugins vite-svg-loader')).toBe('manual')
+    expect(statusOf(r, 'plugins vite-plugin-icons')).toBe('mapped')
+    expect(JSON.parse(read(dir, 'package.json')).qat).toEqual({ plugins: [['vite-plugin-icons', { scale: 2 }]] })
+    // (and the report shows a function as one, not as its syntax tree)
+    expect(JSON.stringify(r)).not.toContain('ArrowFunctionExpression')
+    expect(r.kept).toBe(true)
+  })
+
+  it('Create React App: a tsconfig with a URL, a comment and a trailing comma still gives its baseUrl', async () => {
+    const dir = fixture('cra-jsonc', {
+      'package.json': JSON.stringify({ name: 'x', scripts: { start: 'react-scripts start' } }),
+      'tsconfig.json': '{\n  "$schema": "https://json.schemastore.org/tsconfig", // the schema\n  /* base */\n  "compilerOptions": { "baseUrl": "src", },\n  "include": ["src/**/*"],\n}\n',
+      'src/index.tsx': 'import { a } from "lib/a"\n',
+      'src/lib/a.ts': 'export const a = 1',
+      'public/index.html': '<html><body><div id="root"></div></body></html>',
+    })
+    const r = await migrateConfig(dir, { config: 'react-scripts' })
+    expect(statusOf(r, 'alias (baseUrl absolute imports)')).toBe('mapped')
+    expect(read(dir, 'src/index.tsx')).toBe('import { a } from "#lib/a.ts"\n')
+  })
+
+  it('index.html: a template with no </body> still gets the entry; a title is text', async () => {
+    const dir = fixture('template', {
+      'package.json': pkg,
+      'webpack.config.js': 'const HtmlWebpackPlugin = require("html-webpack-plugin")\nmodule.exports = { entry: "./src/a.js", devtool: "inline-source-map", plugins: [new HtmlWebpackPlugin({ template: "./tpl.html", title: "Tom & Jerry <$&>" })] }',
+      'tpl.html': '<!doctype html>\n<title><%= htmlWebpackPlugin.options.title %></title>\n<div id="root"></div>\n',
+      'src/a.js': '',
+    })
+    const r = await migrateConfig(dir, { config: 'webpack.config.js' })
+    const html = read(dir, 'index.html')
+    expect(html).toContain('<title>Tom &amp; Jerry &lt;$&amp;&gt;</title>')
+    expect(html).toContain('<script type="module" src="/src/a.js"></script>')
+    // (a devtool that is no flag of compress does not say it became one)
+    expect(r.sections.find((s) => s.section === 'devtool')).toMatchObject({ status: 'convention', becomes: 'nothing: qatjs dev always has source maps' })
+    expect(JSON.parse(read(dir, 'package.json')).scripts.build).toBe('qatjs compress')
+  })
+
+  it('an alias out of the project, and a remote that is no URL, are manual', async () => {
+    const dir = fixture('outside/app', {
+      'package.json': pkg,
+      'webpack.config.js': 'const path = require("path"); const { ModuleFederationPlugin } = require("webpack").container\nmodule.exports = { resolve: { alias: { shared: path.resolve(__dirname, "../app-shared/src") } }, plugins: [new ModuleFederationPlugin({ name: "shell", remotes: { a: "a@http://h/remoteEntry.js", b: "promise new Promise(r => r(window.b))", c: "c@[window.cUrl]/remoteEntry.js" } })] }',
+      'src/a.js': '',
+    })
+    const r = await migrateConfig(dir, { config: 'webpack.config.js' })
+    expect(statusOf(r, 'resolve.alias shared')).toBe('manual')
+    expect(JSON.parse(read(dir, 'package.json')).imports).toBeUndefined()
+    const fed = r.sections.find((s) => s.section === 'plugins ModuleFederationPlugin')!
+    expect(fed.status).toBe('manual')
+    expect(fed.note).toMatch(/remote b.*remote c/)
+    expect(read(dir, 'qat.federate.js')).toContain('"a": "http://h/qat.json"')
+    expect(read(dir, 'qat.federate.js')).not.toMatch(/promise|window/)
+  })
+})

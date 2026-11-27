@@ -20,6 +20,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { stamp } from '@qatjs/schemas'
+import { parseJSONC } from './jsonc.js'
 
 
 const UNKNOWN = Symbol('unknown')
@@ -32,9 +33,11 @@ const posix = (/** @type {string} */ p) => p.replaceAll('\\', '/')
 const unknown = (/** @type {string} */ text) => ({ [UNKNOWN]: text })
 const isUnknown = (/** @type {any} */ v) => v != null && typeof v === 'object' && UNKNOWN in v
 const isPlugin = (/** @type {any} */ v) => v != null && typeof v === 'object' && PLUGIN in v
-const plain = (/** @type {any} */ v) => v != null && typeof v === 'object' && !Array.isArray(v) && !isUnknown(v) && !isPlugin(v) && !(v instanceof RegExp)
-/** is a value fully known (no unknown part anywhere)? */
-const known = (/** @type {any} */ v) => !isUnknown(v) && !isPlugin(v) && (Array.isArray(v) ? v.every(known) : plain(v) ? Object.values(v).every(known) : true)
+const isFn = (/** @type {any} */ v) => v != null && typeof v === 'object' && FN in v
+const plain = (/** @type {any} */ v) => v != null && typeof v === 'object' && !Array.isArray(v) && !isUnknown(v) && !isPlugin(v) && !isFn(v) && !(v instanceof RegExp)
+/** is a value fully known, and one JSON can hold (no unknown part anywhere, no function, no RegExp)? */
+const known = (/** @type {any} */ v) => !isUnknown(v) && !isPlugin(v) && !isFn(v) && !(v instanceof RegExp) && (Array.isArray(v) ? v.every(known) : plain(v) ? Object.values(v).every(known) : true)
+const escapeHTML = (/** @type {string} */ s) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'))
 
 /**
  * a value as the report shows it
@@ -43,6 +46,7 @@ const known = (/** @type {any} */ v) => !isUnknown(v) && !isPlugin(v) && (Array.
 function show(/** @type {any} */ v) {
   if (isUnknown(v)) return `‹${v[UNKNOWN]}›`
   if (isPlugin(v)) return `${v.name}(…)`
+  if (isFn(v)) return '‹function›'
   if (v instanceof RegExp) return String(v)
   if (Array.isArray(v)) return v.map(show)
   if (plain(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, show(x)]))
@@ -64,6 +68,9 @@ async function readConfig(code, file) {
   /** @type {Map<string, any>} top-level bindings: a node to evaluate, or an import */
   const scope = new Map()
   const text = (/** @type {any} */ n) => code.slice(n.start, n.end)
+  /** spreads of what could not be read (`...require('./webpack.common.js')`): their sections are in no row */
+  /** @type {Set<string>} */
+  const unread = new Set()
   const bind = (/** @type {any} */ pattern, /** @type {any} */ init) => {
     if (pattern.type === 'Identifier') scope.set(pattern.name, { node: init })
     else if (pattern.type === 'ObjectPattern')
@@ -146,6 +153,8 @@ async function readConfig(code, file) {
           if (p.type === 'SpreadElement') {
             const v = ev(p.argument)
             if (plain(v)) Object.assign(o, v)
+            // (`...(isProd && {…})` that is false, `...undefined`: nothing, as JavaScript has it)
+            else if (v != null && v !== false) unread.add(text(p))
             continue
           }
           const key = p.computed ? ev(p.key) : (p.key.name ?? p.key.value)
@@ -219,7 +228,7 @@ async function readConfig(code, file) {
   const notes = []
   if (Array.isArray(config)) notes.push(`${config.length} configurations: the first is read`), (config = config[0])
   if (!plain(config)) throw new Error(`${basename(file)}: the exported config is not an object literal Qat can read (${show(config)})`)
-  return { config, notes }
+  return { config, notes, unread: [...unread] }
 }
 
 // ------------------------------------------------------------------------------- the mappings
@@ -319,8 +328,13 @@ function mapConfig(root, tool, config) {
       }
       // (Vite's `/src`: from the project root, as its URLs are)
       const abs = isAbsolute(to) ? (!existsSync(to) && existsSync(join(root, to)) ? join(root, to) : to) : /^\.\.?\//.test(to) ? resolve(root, to) : null
-      if (!abs || !abs.startsWith(root)) {
+      if (!abs) {
         row({ section: `${section} ${from}`, value: to, becomes: 'manual', status: 'manual', note: `an alias to a package (${to}): import it by its own name` })
+        continue
+      }
+      // (by the path, not its first letters: ../app-shared is not under app)
+      if (/^\.\.(\/|$)/.test(rel(abs)) || isAbsolute(rel(abs))) {
+        row({ section: `${section} ${from}`, value: to, becomes: 'manual', status: 'manual', note: `an alias out of the project (${to}): package.json#imports names files under it only — a workspace package, or the files moved in` })
         continue
       }
       const name = importName(from, abs, root)
@@ -381,7 +395,8 @@ function mapConfig(root, tool, config) {
       fed.remotes = {}
       for (const [n, u] of Object.entries(remotes)) {
         const url = typeof u === 'string' ? u.replace(/^[\w-]+@/, '') : null
-        if (!url) notes.push(`remote ${n}: not a literal URL`)
+        // (`promise new Promise(…)`, `app@[window.appUrl]/remoteEntry.js`: code, not an address)
+        if (!url || !/^(https?:)?\/\/[^\s[\]]+$|^\.{0,2}\/[^\s[\]]*$/.test(url)) notes.push(`remote ${n}: not a literal URL`)
         // (a Qat remote publishes qat.json where webpack's published remoteEntry.js)
         else fed.remotes[n] = url.replace(/[^/]*\.js$/, 'qat.json')
       }
@@ -475,8 +490,10 @@ function mapConfig(root, tool, config) {
           break
         case 'devtool': {
           const d = String(v)
-          if (/^(hidden-)?(nosources-)?source-map$/.test(d)) out.compress.push(d.startsWith('hidden') ? '--sourcemap hidden' : '--sourcemap')
-          row({ section: 'devtool', value: show(v), becomes: /source-map$/.test(d) && !d.startsWith('eval') && !d.includes('cheap') ? `${d.startsWith('hidden') ? '--sourcemap hidden' : '--sourcemap'} in the compress script` : 'nothing: qatjs dev always has source maps', status: /^(hidden-)?(nosources-)?source-map$/.test(d) ? 'mapped' : 'convention' })
+          // (a build's map, in its own file: the flag; an inline, eval or cheap one is the dev server's)
+          const flag = /^(hidden-)?(nosources-)?source-map$/.test(d) ? (d.startsWith('hidden') ? '--sourcemap hidden' : '--sourcemap') : null
+          if (flag) out.compress.push(flag)
+          row({ section: 'devtool', value: show(v), becomes: flag ? `${flag} in the compress script` : 'nothing: qatjs dev always has source maps', status: flag ? 'mapped' : 'convention' })
           break
         }
         case 'target':
@@ -583,10 +600,18 @@ function mapConfig(root, tool, config) {
       case 'DefinePlugin':
         return define(plain(opts) ? opts : {}, `plugins DefinePlugin`)
       case 'EnvironmentPlugin': {
-        const names = Array.isArray(opts) ? Object.fromEntries(opts.map((k) => [k, ''])) : plain(opts) ? opts : {}
+        // (`new EnvironmentPlugin(['A', 'B'])`, `('A', 'B')`, or `({ A: 'its default' })`)
+        const listed = (p.args ?? []).flat().filter((/** @type {any} */ k) => typeof k === 'string')
+        const names = plain(opts) ? opts : Object.fromEntries(listed.map((/** @type {string} */ k) => [k, '']))
+        if (!Object.keys(names).length) return row({ section, value: show(opts), becomes: 'manual', status: 'manual', note: 'its names are not literal: put each in .env as PUBLIC_…, and read import.meta.env.PUBLIC_…' })
         for (const [k, d] of Object.entries(names)) {
+          // (the build's own, as under DefinePlugin: renamed, every `process.env.NODE_ENV` would read an empty .env line)
+          if (k === 'NODE_ENV') {
+            row({ section: `${section} ${k}`, becomes: 'nothing: compress sets it; import.meta.env.MODE / PROD / DEV', status: 'convention' })
+            continue
+          }
           const n = 'PUBLIC_' + k.replace(/^(REACT_APP|PUBLIC)_/, '')
-          out.env[n] = typeof d === 'string' ? d : ''
+          out.env[n] = ['string', 'number', 'boolean'].includes(typeof d) ? String(d) : ''
           out.envRewrites['process.env.' + k] = 'import.meta.env.' + n
           row({ section: `${section} ${k}`, value: show(d), becomes: `.env ${n}`, status: 'mapped' })
         }
@@ -670,7 +695,7 @@ function craConfig(root) {
   const ts = ['tsconfig.json', 'jsconfig.json'].map((f) => join(root, f)).find(existsSync)
   let baseUrl = null
   try {
-    baseUrl = ts ? JSON.parse(readFileSync(ts, 'utf8').replace(/\/\/.*$/gm, '')).compilerOptions?.baseUrl : null
+    baseUrl = ts ? parseJSONC(readFileSync(ts, 'utf8')).compilerOptions?.baseUrl : null
   } catch {}
   if (baseUrl) {
     const dir = resolve(root, baseUrl)
@@ -722,12 +747,20 @@ function indexHTML(/** @type {string} */ root, /** @type {{ entry: string | null
   const entry = [html.entry, ...['.tsx', '.ts', '.js', '.jsx', '.qx'].map((e) => base + e)].find((f) => existsSync(join(root, f))) ?? html.entry
   const existing = existsSync(join(root, 'index.html')) ? readFileSync(join(root, 'index.html'), 'utf8') : null
   let page = existing ?? (html.template && existsSync(join(root, html.template)) ? readFileSync(join(root, html.template), 'utf8') : null)
-  if (!page) page = `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <title>${html.title ?? 'App'}</title>\n  </head>\n  <body>\n    <div id="root"></div>\n  </body>\n</html>\n`
+  // (the title is text: `Tom & Jerry` is no entity, and a `$&` no pattern of replace())
+  const title = escapeHTML(html.title ?? 'App')
+  if (!page) page = `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <title>${title}</title>\n  </head>\n  <body>\n    <div id="root"></div>\n  </body>\n</html>\n`
   page = page
-    .replace(/<%=\s*htmlWebpackPlugin\.options\.title\s*%>/g, html.title ?? 'App')
+    .replace(/<%=\s*htmlWebpackPlugin\.options\.title\s*%>/g, () => title)
     .replace(/%PUBLIC_URL%\/?/g, '/')
   const src = '/' + posix(entry)
-  if (!page.includes(`src="${src}"`)) page = page.replace(/<\/body>/i, `  <script type="module" src="${src}"></script>\n  </body>`)
+  if (!page.includes(`src="${src}"`)) {
+    const script = `<script type="module" src="${src}"></script>`
+    // (HTML may leave </body> and </html> out: the script is the page's last element then)
+    if (/<\/body>/i.test(page)) page = page.replace(/<\/body>/i, () => `  ${script}\n  </body>`)
+    else if (/<\/html>/i.test(page)) page = page.replace(/<\/html>/i, () => `${script}\n</html>`)
+    else page = page.replace(/\n?$/, () => `\n${script}\n`)
+  }
   return { page, unresolved: /<%[\s\S]*?%>/.test(page) }
 }
 
@@ -786,6 +819,8 @@ export async function migrateConfig(dir, { config, dry = false }) {
   /** @type {string[]} */
   let notes = []
   let mapped
+  /** @type {string[]} */
+  let unread = []
   if (config === 'react-scripts' || config === 'cra') {
     tool = 'react-scripts'
     mapped = craConfig(root)
@@ -795,9 +830,12 @@ export async function migrateConfig(dir, { config, dry = false }) {
     tool = /vite\.config\./.test(basename(file)) ? 'vite' : 'webpack'
     const read = await readConfig(readFileSync(file, 'utf8'), file)
     notes = read.notes
+    unread = read.unread
     mapped = mapConfig(root, tool, read.config)
   }
   const { rows, out } = mapped
+  // what a spread brought from where Qat does not read: said, so the config is not removed as "all mapped"
+  for (const u of unread) rows.push({ section: u.length > 60 ? u.slice(0, 57) + '…' : u, becomes: 'manual', status: 'manual', note: 'a spread of something not read (another file, a call): the sections it brings are not in this report — run --config on that file too, or map them by hand' })
   /** @type {string[]} */
   const written = []
   // index.html
