@@ -16,7 +16,10 @@ export type Content = Node | string | number | boolean | null | undefined | Cont
 export function toNodes(v: Content, out: Node[] = []): Node[] {
   if (typeof v === 'function') out.push(dynamic(v))
   else if (Array.isArray(v)) for (const x of v) toNodes(x, out)
-  else if (v != null && typeof v !== 'boolean') out.push(typeof v === 'object' ? v : R.text(v as string)) // numbers convert in the renderer (DOM bindings), not in JS
+  // (numbers convert in the renderer (DOM bindings), not in JS. An object that is no node — a
+  // Date, a record — is its text, as in a template literal: it was handed to the DOM as a node,
+  // which threw, and the component it stood in was not rendered at all, D355)
+  else if (v != null && typeof v !== 'boolean') out.push(typeof v === 'object' ? ((v as Node).nodeType ? v : R.text('' + v)) : R.text(v as string))
   return out
 }
 

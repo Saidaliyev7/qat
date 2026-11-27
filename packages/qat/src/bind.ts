@@ -3,8 +3,15 @@
 import { R } from './renderer'
 import { renderEffect } from './reactive'
 
+/**
+ * The attributes that are there or are not. For them 0, '' and NaN are "not", as in any `if`:
+ * `disabled={errors.length}` with no errors was `disabled="0"` — disabled (D355). A word stays a
+ * word (`hidden="until-found"`). The compiler has the same list for values it knows (jsx.ts).
+ */
+const FLAG = /^(allowfullscreen|async|autofocus|autoplay|checked|controls|default|defer|disabled|formnovalidate|hidden|inert|ismap|itemscope|loop|multiple|muted|nomodule|novalidate|open|playsinline|readonly|required|reversed|selected)$/
+
 /** attribute/text string form: null/undefined/false → null, true → '' */
-const str = (v: unknown) => (v == null || v === false ? null : v === true ? '' : '' + v)
+const str = (v: unknown, name?: string) => (v == null || v === false || (!v && name && FLAG.test(name)) ? null : v === true ? '' : '' + v)
 
 /** initial "previous value" of binders: never equal to anything */
 const NONE: unknown = {}
@@ -27,7 +34,7 @@ function bindValue(fn: unknown, write: (prev: any) => unknown): void {
  * @example attr(a, 'href', () => url())
  */
 export function attr(el: Element, name: string, fn: unknown): void {
-  bindValue(fn, (prev, v = val(fn)) => (v !== prev && R.setAttribute(el, name, str(v)), v))
+  bindValue(fn, (prev, v = val(fn)) => (v !== prev && R.setAttribute(el, name, str(v, name)), v))
 }
 
 /**
@@ -35,8 +42,16 @@ export function attr(el: Element, name: string, fn: unknown): void {
  * @example prop(input, 'value', () => name())
  */
 export function prop(el: Element, name: string, fn: unknown): void {
-  bindValue(fn, (prev, v = val(fn)) => (v !== prev && R.setProperty(el, name, v), v))
+  bindValue(fn, (prev, v = val(fn)) => (v !== prev && R.setProperty(el, name, absent(el, name, v)), v))
 }
+
+/**
+ * A class or a field's value that is not there is none, not its name: `class={props.class}` in a
+ * component given no class was `class="undefined"`, and `<input value={user.name}>` before the
+ * user arrived showed the word (D355). Any other property takes what it is given.
+ */
+const absent = (el: Element, name: string, v: unknown) =>
+  v == null || v === false ? (name == 'className' || (v == null && name == 'value' && 'form' in el) ? '' : v) : v
 
 /**
  * Toggle one class reactively. Compiled from `class:name={value}` (additions §5.2): a boolean

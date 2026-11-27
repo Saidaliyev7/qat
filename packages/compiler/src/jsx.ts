@@ -36,6 +36,8 @@ function snapshotConst(b: Binding | null | undefined): boolean {
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
 /** attributes whose value is a URL the browser may navigate to or load */
 const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'cite'])
+/** the attributes that are there or are not (HTML's boolean attributes, and `hidden`, which also takes a word) */
+const FLAGS = /^(allowfullscreen|async|autofocus|autoplay|checked|controls|default|defer|disabled|formnovalidate|hidden|inert|ismap|itemscope|loop|multiple|muted|nomodule|novalidate|open|playsinline|readonly|required|reversed|selected)$/
 const PROPS = new Set(['value', 'checked', 'selected', 'muted', 'indeterminate', 'textContent', 'innerHTML', 'innerText', 'defaultValue', 'defaultChecked'])
 const SVG_ONLY = new Set([
   'circle', 'rect', 'path', 'g', 'line', 'polyline', 'polygon', 'ellipse', 'defs', 'use', 'symbol', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'pattern', 'tspan', 'foreignObject', 'marker', 'filter',
@@ -1100,9 +1102,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       }
       if (value.type === 'Literal') return ` ${name}="${escAttr(decodeEntities(String(value.value)))}"`
       if (!expr) return ''
+      const known = constant(ctx, expr)
+      // an attribute that is there or is not, of a value the compiler knows: 0, '' and NaN are
+      // "not" — `disabled={0}` was written `disabled="0"` into the template (D355; the runtime's
+      // binder has the same list, bind.ts)
+      if (known && !custom && !svg && FLAGS.test(name)) return known.v ? (typeof known.v === 'string' ? ` ${name}="${escAttr(known.v)}"` : ' ' + name) : ''
       const lit = staticText(expr, ctx)
       if (lit !== null && name !== 'value') return ` ${name}="${escAttr(lit)}"`
-      const known = constant(ctx, expr)
       // a state attribute's boolean is its word (D344): `aria-expanded={open}` is "true" or "false"
       // — an empty value or none says nothing there — and so are `draggable`, `spellcheck`, `contenteditable`
       const worded = !custom && WORDED.test(name)
