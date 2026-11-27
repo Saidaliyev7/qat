@@ -319,7 +319,7 @@
       "name": "@qatjs/router",
       "path": "packages/router/dist/min/index.js",
       "import": "*",
-      "limit": "3200 B",
+      "limit": "3400 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

@@ -310,6 +310,23 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     vt ? vt.call(document, apply).ready.catch(noop) : apply()
   }
 
+  /** a link in the document: watched for the viewport (prefetch), and marked when it is to the page being shown */
+  const link = (el: HTMLAnchorElement, url: URL | Location) => {
+    io?.observe(el)
+    // (the attribute, not `el.ariaCurrent`: every browser and every DOM has it)
+    if (el.host == url.host && el.pathname == url.pathname) el.setAttribute('aria-current', 'page')
+    else if (el.getAttribute('aria-current') == 'page') el.removeAttribute('aria-current')
+  }
+  // (and the links that come later — a list that arrives, a menu that opens: only as each page was
+  // shown, they were neither marked nor prefetched until the next navigation, D354)
+  const later =
+    self.MutationObserver &&
+    new MutationObserver((records) => {
+      for (const r of records)
+        for (const n of r.addedNodes as NodeListOf<any>)
+          if (n.nodeType == 1) for (const a of n.matches('a[href]') ? [n] : n.querySelectorAll('a[href]')) link(a, location)
+    })
+
   /** the new page is in the document: its links, the focus, the announcement, the scroll position */
   function shown(url: URL, mode?: number) {
     // The links in view are prefetched. The place focus goes to is the page's [autofocus] or its
@@ -320,12 +337,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     // as "current page" and a stylesheet selects (`a[aria-current]`); by its path, whatever its
     // query or fragment. One that no longer is loses it (D351).
     for (const el of document.querySelectorAll<any>('a[href],body,qat-outlet,h1,[autofocus]'))
-      if (el.href) {
-        io?.observe(el)
-        // (the attribute, not `el.ariaCurrent`: every browser and every DOM has it)
-        if (el.host == url.host && el.pathname == url.pathname) el.setAttribute('aria-current', 'page')
-        else if (el.getAttribute('aria-current') == 'page') el.removeAttribute('aria-current')
-      } else target = el
+      if (el.href) link(el, url)
+      else target = el
     if (mode !== FIRST) {
       // the new page's title is announced (in the next task: <Head> sets it in a microtask)
       setTimeout(() => (live.textContent = document.title))
@@ -436,7 +449,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     addEventListener('mouseover', hovered, o)
     // (a #hash change within the page is the browser's too)
     addEventListener('popstate', () => doc(location.href) != doc(untrack(route).url.href) && go(at()), o)
-    onCleanup(() => (off.abort(), io?.disconnect(), (live as ChildNode).remove(), kept.forEach((c) => c.forEach((v) => v[1]()))))
+    later?.observe(document.body, { childList: true, subtree: true })
+    onCleanup(() => (off.abort(), io?.disconnect(), later?.disconnect(), (live as ChildNode).remove(), kept.forEach((c) => c.forEach((v) => v[1]()))))
     go(at(), FIRST)
     return dynamic(slot(0) as any)
   }) as unknown as Router

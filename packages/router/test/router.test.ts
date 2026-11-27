@@ -440,6 +440,20 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
     await settle()
     expect(cur()).toEqual(['page', null, null, 'step'])
   })
+  it('a link that comes later — a list that arrives, a menu that opens — is marked when it comes (D354)', async () => {
+    start(router({ '/': page(text('<p>home</p>')), '/a': page(text('<nav id="menu"></nav><p>a</p>')) }))
+    await settle()
+    await navigate('/a')
+    await settle()
+    document.getElementById('menu')!.innerHTML = '<ul><li><a id="late" href="/a#x">a</a></li><li><a id="other" href="/">home</a></li></ul>'
+    await settle()
+    expect(['late', 'other'].map((id) => document.getElementById(id)!.getAttribute('aria-current'))).toEqual(['page', null])
+    // (and the link itself, added alone)
+    const one = Object.assign(document.createElement('a'), { href: '/a', id: 'one' })
+    document.getElementById('menu')!.append(one)
+    await settle()
+    expect(one.getAttribute('aria-current')).toBe('page')
+  })
   it('a same-document #hash link is left to the browser; a hash-only popstate does not navigate', async () => {
     let renders = 0
     start(router({ '/': page(() => () => (renders++, el('<p>home <a href="#part">part</a> <a href="/#part">also</a></p>'))) }))
