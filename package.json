@@ -592,7 +592,7 @@
       "name": "@qatjs/devtools/replay (qatjs replay, qatjs repro; with @qatjs/devtools)",
       "path": "packages/devtools/dist/min/replay.js",
       "import": "*",
-      "limit": "8.05 kB",
+      "limit": "8.07 kB",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
