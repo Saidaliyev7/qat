@@ -1,5 +1,6 @@
 // The devtools panel (Phase 8 B5) on the shop in `qatjs dev --devtools` (playwright.devtools.config.js):
 // each tab against the running app, and the resource count across repeated navigation.
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test.skip(!process.env.QAT_DEVTOOLS, 'run with playwright.devtools.config.js (QAT_DEVTOOLS=1)')
@@ -347,8 +348,12 @@ test('message keys (@qatjs/core/i18n): hover a translated text to see its key; a
   const pin = page.locator('qat-devtools [data-keys="pin"]')
   await expect(pin).toBeVisible()
   const call = pin.locator('[data-link="call"]')
-  await expect(call).toHaveText(/^src\/pages\/contact\.qx:28:\d+$/)
-  expect(await call.getAttribute('href')).toMatch(/^vscode:\/\/file\/.+\/examples\/shop\/src\/pages\/contact\.qx:28:\d+$/)
+  // (the line of the call in the source as it is now: the number written here went stale when the
+  // file was formatted, D346 — the panel was right and this suite was not run, D351)
+  const line = readFileSync(new URL('../src/pages/contact.qx', import.meta.url), 'utf8').split('\n').findIndex((l) => l.includes("t('contact.heading')")) + 1
+  expect(line).toBeGreaterThan(0)
+  await expect(call).toHaveText(new RegExp(`^src/pages/contact\\.qx:${line}:\\d+$`))
+  expect(await call.getAttribute('href')).toMatch(new RegExp(`^vscode://file/.+/examples/shop/src/pages/contact\\.qx:${line}:\\d+$`))
   const lines = pin.locator('[data-link="catalog"]')
   await expect(lines).toHaveText([/^locales\/az\.json:\d+$/, /^locales\/en\.json:\d+$/])
   expect(await lines.first().getAttribute('href')).toMatch(/\/locales\/az\.json:\d+$/)

@@ -14,7 +14,7 @@ test('Federation: remotes, versions, scopes, and what the shell imports from eac
   await expect(main).toBeVisible()
   const remotes = main.locator('[data-table="remotes"]')
   for (const name of ['payments', 'account', 'widgets', 'ngwidgets', 'vuewidgets', 'vuedates', 'ngorders']) await expect(remotes.locator(`tr[data-row="${name}"]`)).toContainText('built')
-  await expect(remotes.locator('tr[data-row="payments"]')).toContainText(/qat@\d+\.\d+\.\d+/)
+  await expect(remotes.locator('tr[data-row="payments"]')).toContainText(/@qatjs\/core@\d+\.\d+\.\d+/) // (the package is @qatjs/core since the rename, 14 D: this said qat@ and the suite was not run, D351)
   await expect(remotes.locator('tr[data-row="widgets"]')).toContainText('react')
   // (a Vue remote qat builds: its Vue shared, B3)
   await expect(remotes.locator('tr[data-row="vuewidgets"]')).toContainText('vue@3.5.44')
