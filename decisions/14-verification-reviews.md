@@ -1375,6 +1375,10 @@ entry is as it was written.
     write: the rule for `a[aria-current="page"]`.
   - **Bytes — a feature, by the owner's word:** `@qatjs/router` 3,114 → **3,174 B (+60)**; the
     first-party total 13.75 kB. `CLAUDE.md`'s "router ≤ 3.1 kB" is 74 B behind (the owner's file).
-  - The delta test that counts what a navigation touches leaves the router's own attribute out,
-    as it does the `tabindex` of its focus move.
+  - The two tests that count what a delta navigation touches (`server/test/delta.test.ts`,
+    examples/ssr's `delta.spec.js`) leave the router's own attribute out, as they do the
+    `tabindex` of its focus move; the spec also checks that the mark moved to `/users/2`.
+  - **After:** the gates green, 5,899 tests, and the fifteen suite runs green — three of them
+    (the two devtools suites, the gallery on its build) on a second run: the first timed out
+    while the machine was loaded (load average 16), and passed unchanged once it was not.
 

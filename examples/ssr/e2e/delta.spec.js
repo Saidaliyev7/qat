@@ -49,7 +49,8 @@ const mutations = (page) =>
     return {
       childList: recs.filter((r) => r.type === 'childList' && (r.addedNodes.length || r.removedNodes.length)).length,
       // (the router moves focus to the new page's h1: its tabindex)
-      attributes: recs.filter((r) => r.type === 'attributes' && r.attributeName !== 'tabindex').map((r) => r.attributeName),
+      // (the router's own: the tabindex of its focus move, and aria-current on the links to the page being shown, D352)
+      attributes: recs.filter((r) => r.type === 'attributes' && r.attributeName !== 'tabindex' && r.attributeName !== 'aria-current').map((r) => r.attributeName),
       texts: [...new Set(recs.filter((r) => r.type === 'characterData').map((r) => r.target.data))].sort(),
       elementsKept: [...app.querySelectorAll('*')].every((e) => globalThis.__kept.includes(e)),
     }
@@ -83,6 +84,8 @@ test('/users/1 → /users/2: one request of < 1 kB, only the changed nodes are t
   // only the texts bound to changed values: no node added or removed, no attribute but focus
   expect(m.childList).toBe(0)
   expect(m.attributes).toEqual([])
+  // (the link to the page being shown says so, and the one to the page left no longer does: D352)
+  expect(await page.evaluate(() => [...document.querySelectorAll('a[aria-current="page"]')].map((a) => a.getAttribute('href')))).toEqual(['/users/2'])
   expect(m.texts).toEqual(['1964', 'Edsger Dijkstra', 'Note 1 by Edsger Dijkstra', 'Note 2 by Edsger Dijkstra', 'Note 3 by Edsger Dijkstra', 'edsger@example.org'])
   expect(m.elementsKept).toBe(true)
   // the view transition ran (Chrome has them)
