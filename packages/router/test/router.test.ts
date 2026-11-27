@@ -574,3 +574,38 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
     expect(app()).toBe('404')
   })
 })
+
+describe('a path as the browser gives it, and a query as someone typed it (D355)', () => {
+  it('a route written with letters outside ASCII matches: the browser’s path has them percent-encoded, always', async () => {
+    // (`/haqqımızda` was a route nobody could open: location.pathname is /haqq%C4%B1m%C4%B1zda)
+    start(router({ '/': page(text('<p>home</p>')), '/haqqımızda': page(text('<p>haqqımızda</p>')), '/istifadəçi/:ad': page(text('<p>istifadəçi</p>')), '/a b/:x': page(text('<p>space</p>')), '*': page(text('<p>404</p>')) }))
+    await settle()
+    for (const [to, shown] of [['/haqq%C4%B1m%C4%B1zda', 'haqqımızda'], ['/haqqımızda', 'haqqımızda'], ['/istifad%C9%99%C3%A7i/%C5%9F%C9%99n', 'istifadəçi'], ['/a%20b/1', 'space'], ['/haqqimizda', '404']] as const) {
+      await navigate(to)
+      await settle()
+      expect(app(), to).toBe(shown)
+    }
+  })
+  it('query(name, 1) of a value that is no number is its fallback, not NaN; an empty one too', async () => {
+    history.replaceState(null, '', '/?page=abc&size=&ok=3&float=1.5&exp=1e2')
+    start(router({ '/': page(text('<p>home</p>')) }))
+    await settle()
+    expect([query('page', 1)(), query('size', 20)(), query('ok', 1)(), query('float', 0)(), query('exp', 0)(), query('none', 7)()]).toEqual([1, 20, 3, 1.5, 100, 7])
+    expect(query('size', 'm')()).toBe('')
+  })
+  it('written with no value — undefined, null, NaN — the param goes, as when it is its fallback', async () => {
+    history.replaceState(null, '', '/?q=old&page=4')
+    start(router({ '/': page(text('<p>home</p>')) }))
+    await settle()
+    const q = query('q', '')
+    const n = query('page', 1)
+    q.set(undefined as any)
+    expect([location.search, q()]).toEqual(['?page=4', ''])
+    n.set(NaN)
+    expect([location.search, n()]).toEqual(['', 1])
+    q.set(null as any)
+    expect(location.search).toBe('')
+    q.set('a&b #c')
+    expect([location.search, q()]).toEqual(['?q=a%26b+%23c', 'a&b #c'])
+  })
+})

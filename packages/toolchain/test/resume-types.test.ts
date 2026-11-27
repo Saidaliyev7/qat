@@ -42,12 +42,16 @@ export default router({
   '/': page('./pages/home.qx', { mode: 'server' }),
   '/route/:kind': page('./pages/route.qx', { mode: 'server', load: ({ params }) => kinds[params.kind]() }),
   '/load/:kind': page('./pages/load.qx', { mode: 'server' }),
+  '/haqqımızda': page('./pages/home.qx', { mode: 'server' }),
+  '/istifadəçi/:kind': page('./pages/route.qx', { mode: 'server', load: ({ params }) => kinds[params.kind]() }),
+  '*': page('./pages/missing.qx'),
 })
 `,
   'src/pages/home.qx': `export default function Home() {
-  return <main><h1>home</h1>{for (const k of ['date', 'map', 'big', 'numbers', 'text', 'cycle'])}<a id={'route-' + k} href={'/route/' + k}>{k}</a>{/for}</main>
+  return <main><h1>home</h1>{for (const k of ['date', 'map', 'big', 'numbers', 'text', 'cycle'])}<a id={'route-' + k} href={'/route/' + k}>{k}</a>{/for}<a id="az" href="/istifadəçi/date">az</a></main>
 }
 `,
+  'src/pages/missing.qx': `export default function Missing() { return <main><h1>missing</h1></main> }\n`,
   'src/pages/route.qx': `import { show } from '../kinds.js'
 export default function Route({ data }) {
   let n = state(0)
@@ -118,5 +122,19 @@ describe.each(Object.keys(WANT))('%s', (kind) => {
     await expect.poll(shown).toBe(WANT[kind])
     expect(await alive()).toBe('1')
   })
+})
+it('a route written in Azerbaijani: the server finds it, the browser finds it, a link leads to it (the browser’s path is percent-encoded: nobody could open it)', async () => {
+  for (const path of ['/haqqımızda', '/haqq%C4%B1m%C4%B1zda', '/haqq%c4%b1m%c4%b1zda']) {
+    const res = await fetch(server.url + path)
+    expect([path, res.status, /<h1[^>]*>home/.test(await res.text())]).toEqual([path, 200, true])
+  }
+  await page.goto(server.url + '/haqqımızda')
+  await page.waitForTimeout(300)
+  expect(await page.locator('h1').textContent()).toBe('home')
+  await page.click('#az')
+  await expect.poll(shown).toBe(WANT.date)
+  expect(new URL(page.url()).pathname).toBe('/istifad%C9%99%C3%A7i/date')
+  await page.reload()
+  await expect.poll(shown).toBe(WANT.date)
 })
 it('nothing threw in the browser', () => expect(errors).toEqual([]))

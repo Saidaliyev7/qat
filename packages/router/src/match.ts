@@ -20,6 +20,15 @@ export interface Compiled {
   _chain: Def[]
 }
 
+/** a path as a URL spells it (its escapes in capitals, as the browser writes them); '*' is itself */
+const spelled = (path: string) => {
+  try {
+    return path == '*' ? path : new URL('http://x' + path).pathname.replace(/%../g, (x) => x.toUpperCase())
+  } catch {
+    return path
+  }
+}
+
 /** the routes of `table`, each with the chain of layouts above it; a layout's own children follow its prefix */
 export function flatten(table: Table, prefix = '', chain: Def[] = [], out: Compiled[] = []): Compiled[] {
   for (const p in table) {
@@ -32,7 +41,9 @@ export function flatten(table: Table, prefix = '', chain: Def[] = [], out: Compi
     }
     // the path as a pattern: its params' names, in order, and the expression that captures them
     const keys: string[] = []
-    const source = path
+    // (as the browser spells it: a path's letters outside ASCII are percent-encoded in
+    // `location.pathname`, always — `/haqqımızda`, written so, was a route nobody could open, D355)
+    const source = spelled(path)
       // (what is not a word character, a slash or a param's or wildcard's own mark is literal)
       .replace(/[^\w/:*-]/g, '\\$&')
       .replace(/:(\w+)|\/\*\*$|^\*$/g, (_, name) => (keys.push(name ?? 'rest'), name ? '([^/]+)' : '(?:/(.*))?'))
@@ -46,6 +57,8 @@ export function flatten(table: Table, prefix = '', chain: Def[] = [], out: Compi
  * matches, and when a param is not a valid %-escape — such a URL names no route.
  */
 export function matchPath(routes: Compiled[], star: Compiled | undefined, pathname: string): [Compiled | undefined, Record<string, string>] {
+  // (an escape typed in small letters, `%c4%b1`, is the same character)
+  pathname = pathname.replace(/%../g, (x) => x.toUpperCase())
   for (const route of routes) {
     const m = route != star && route._re.exec(pathname)
     if (!m) continue

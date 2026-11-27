@@ -164,11 +164,14 @@ export function query<T extends string | number>(name: string, fallback: T): Sig
   const r = active
   const s: any = computed(() => {
     const v = r().url.searchParams.get(name)
-    return v == null ? fallback : typeof fallback == 'number' ? +v : v
+    // (a number's param that is no number — `?page=abc`, `?page=` — is the fallback: it was NaN,
+    // or 0, and went on into the app's arithmetic, D355)
+    return v == null ? fallback : typeof fallback == 'number' ? (v && +v == +v ? +v : fallback) : v
   })
   s.set = (v: T) => {
     const url = at()
-    v === fallback ? url.searchParams.delete(name) : url.searchParams.set(name, '' + v)
+    // (no value — undefined, null, NaN — is no param: it was written `?q=undefined`)
+    v == null || v === fallback || v !== v ? url.searchParams.delete(name) : url.searchParams.set(name, '' + v)
     history.replaceState(history.state, '', url)
     r.set({ ...untrack(r), url })
   }

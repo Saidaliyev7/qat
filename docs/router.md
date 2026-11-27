@@ -167,7 +167,7 @@ import { params, query } from '@qatjs/router'
 export default function Products() {
   const p = params() // reactive: p.id
   const q = query('q', '') // a signal bound to ?q=
-  const pageNo = query('page', 1) // numbers come back as numbers
+  const pageNo = query('page', 1) // numbers come back as numbers; `?page=abc` and `?page=` are the fallback, 1
   return <input aria-label="Search" bind:value={q} /> // (a signal in a const binds like a state)
 }
 ```
