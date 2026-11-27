@@ -366,19 +366,24 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
     /** @this {any} */
-    renderChunk(/** @type {string} */ code, /** @type {any} */ chunk, /** @type {any} */ _o, /** @type {any} */ meta) {
+    async renderChunk(/** @type {string} */ code, /** @type {any} */ chunk, /** @type {any} */ _o, /** @type {any} */ meta) {
       // (its modules' CSS, and the stylesheets they import: an imported .css is an empty module,
       // which the bundler leaves out of the chunk, so it is found through its importer)
       const ids = new Set(chunk.moduleIds.flatMap((/** @type {string} */ m) => [m, ...(this.getModuleInfo?.(m)?.importedIds ?? []).filter((/** @type {string} */ i) => /\.(css|scss|sass)(\?|$)/.test(i))]))
       const parts = [...ids].map((m) => [m.split('?')[0], moduleCSS.get(m.split('?')[0])]).filter(([, c]) => c)
       const css = parts.map(([, c]) => c).join('\n')
       if (!css) return null
-      const name = `assets/${chunk.name}-${hash8(css)}.css`
       // a page's entry and what it imports statically (per-route sets split it into several chunks):
       // their CSS is the first paint's, inlined into index.html; a lazy chunk loads its own
       const first = isPage(chunk) || initialOf(meta?.chunks).has(chunk.fileName)
+      // (a sheet that is written is named by what is written — the finished text: for the build's
+      // browsers, its public/ URLs under the build's base. Named by the text before that, the
+      // build after `--base /az/` with `--base /en/` found "the same file" in dist/ and kept
+      // url(/az/…), and a changed browsers list gave other bytes under one immutable name: D351)
+      const done = first ? undefined : await finishCSS(css)
+      const name = `assets/${chunk.name}-${hash8(done ?? css)}.css`
       // (file names are not final yet here: keyed by the chunk's modules)
-      chunkCSS.set(chunkKey(chunk), { name, css, parts, entry: first })
+      chunkCSS.set(chunkKey(chunk), { name, css, parts, entry: first, done })
       if (first) return null // inlined into index.html
       // next to the chunk (assets/): right on any route, and from another origin (a remote's expose)
       return `(function(h){if(!document.querySelector('link[href="'+h+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.append(l)}})(new URL(${JSON.stringify('./' + basename(name))},import.meta.url).href);\n` + code
@@ -648,7 +653,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   })
 
   // (an entry chunk's CSS is inlined into index.html, not written)
-  for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) files.write(join(outDir, name), await finishCSS(css))
+  for (const { name, done } of [...chunkCSS.values()].filter((c) => !c.entry)) files.write(join(outDir, name), done)
   // (what an earlier build left in assets/ goes before the integrity map lists the files — but the
   // chunks of the builds versions.json keeps: a session opened on one of them still loads its own)
   const ownChunks = [...files.kept].filter((p) => p.startsWith('assets/') && !p.startsWith('assets/live/') && /\.(js|css)$/.test(p))
