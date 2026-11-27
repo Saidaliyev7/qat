@@ -54,7 +54,8 @@ export function prop(el: Element, name: string, fn: unknown): void {
  * user arrived showed the word (D355). Any other property takes what it is given.
  */
 const absent = (el: Element, name: string, v: unknown) =>
-  v == null || v === false ? (name == 'className' || (v == null && name == 'value' && 'form' in el) ? '' : v) : v
+  // (a checkbox and a radio with no value have one all the same, "on": what their form sends)
+  v == null || v === false ? (name == 'className' ? '' : v == null && name == 'value' && 'form' in el ? ((el as HTMLInputElement).type == 'checkbox' || (el as HTMLInputElement).type == 'radio' ? 'on' : '') : v) : v
 
 /**
  * Toggle one class reactively. Compiled from `class:name={value}` (additions §5.2): a boolean

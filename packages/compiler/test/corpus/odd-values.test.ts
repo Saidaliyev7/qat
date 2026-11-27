@@ -96,6 +96,10 @@ describe('a field’s value that is not there', () => {
     expect(errors).toEqual([])
     expect((document.getElementById('s') as HTMLSelectElement).value).toBe('')
   })
+  it('a checkbox and a radio with no value keep the one they have without any, "on": what the form sends (qat/ui’s <Checkbox> sent "undefined")', async () => {
+    await mount(`let v = state(undefined); return <form><input id="c" type="checkbox" value={v} /><input id="r" type="radio" value={v} /><input id="g" type="checkbox" value="given" /></form>`)
+    expect(['c', 'r', 'g'].map((id) => (document.getElementById(id) as HTMLInputElement).value)).toEqual(['on', 'on', 'given'])
+  })
   it('0 and false are values', async () => {
     await mount(`let v = state(0); return <input id="i" value={v} />`)
     expect((document.getElementById('i') as HTMLInputElement).value).toBe('0')

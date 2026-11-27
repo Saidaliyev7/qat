@@ -2542,7 +2542,7 @@ exports[`Card > every state it can be in, each one a snapshot > Card {} 1`] = `
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2561,7 +2561,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2580,7 +2580,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:indeterminate":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2599,7 +2599,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:indeterminate":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2618,7 +2618,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:indeterminate":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2637,7 +2637,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:indeterminate":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2656,7 +2656,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:indeterminate":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2675,7 +2675,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false,"prop:indeterminate":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2694,7 +2694,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2713,7 +2713,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2732,7 +2732,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2751,7 +2751,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:indeterminate":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2770,7 +2770,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:indeterminate":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2789,7 +2789,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:indeterminate":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2808,7 +2808,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:indeterminate":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2827,7 +2827,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:indeterminate":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2846,7 +2846,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true,"prop:indeterminate":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2865,7 +2865,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:checked":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2884,7 +2884,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2903,7 +2903,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2922,7 +2922,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:indeterminate":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2941,7 +2941,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:indeterminate":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2960,7 +2960,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:indeterminate":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2979,7 +2979,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:indeterminate":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -2998,7 +2998,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:indeterminate":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3017,7 +3017,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false,"prop:indeterminate":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3036,7 +3036,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3055,7 +3055,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3074,7 +3074,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3093,7 +3093,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:indeterminate":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3112,7 +3112,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:indeterminate":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3131,7 +3131,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:indeterminate":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3150,7 +3150,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:indeterminate":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3169,7 +3169,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:indeterminate":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3188,7 +3188,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false,"prop:indeterminate":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3207,7 +3207,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3226,7 +3226,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3245,7 +3245,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3264,7 +3264,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:indeterminate":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3283,7 +3283,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:indeterminate":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3302,7 +3302,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:indeterminate":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3321,7 +3321,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:indeterminate":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3340,7 +3340,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:indeterminate":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3359,7 +3359,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true,"prop:indeterminate":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3378,7 +3378,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:checked":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3397,7 +3397,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3416,7 +3416,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3435,7 +3435,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:indeterminate":false,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3454,7 +3454,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:indeterminate":false,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3473,7 +3473,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:indeterminate":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3492,7 +3492,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:indeterminate":true,"prop:disabled":false} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3511,7 +3511,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:indeterminate":true,"prop:disabled":true} 1`] = `
 "<label class="ui-check ui-disabled">
-<input type="checkbox" class="ui-check-input" value="undefined" disabled="">
+<input type="checkbox" class="ui-check-input" value="on" disabled="">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3530,7 +3530,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true,"prop:indeterminate":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
@@ -3549,7 +3549,7 @@ exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"o
 
 exports[`Checkbox > every state it can be in, each one a snapshot > Checkbox {"on":true} 1`] = `
 "<label class="ui-check">
-<input type="checkbox" class="ui-check-input" value="undefined">
+<input type="checkbox" class="ui-check-input" value="on">
 <span class="ui-check-box" aria-hidden="true">
 <svg class="ui-check-mark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 <path d="M3 8.5l3 3 7-7">
