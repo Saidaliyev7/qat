@@ -171,8 +171,8 @@ creation. You never unsubscribe by hand.
 handler, a callback) they are refused: nothing would own them.
 
 Two limits, both of code that is wrong or unusual. An effect that writes what it reads runs
-again without end: it is stopped after a million runs in one flush, with an error — in `qatjs
-dev` one that says what to do, in a build `qat: effect loop`. And a chain of `derived` values each
+again without end: it is stopped after a million runs in one flush, with an error that says
+what to do, in a build as in `qatjs dev`. And a chain of `derived` values each
 reading the one before — a running total down a list — may be as long as the list: a change at
 its start reaches its end in a loop, not a call per link. What stays a call per link is a
 chain's *first* evaluation from its far end (nothing is known yet of what each link reads): past

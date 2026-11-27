@@ -296,11 +296,11 @@ describe('§5.8 no async setup', () => {
     async function Bad() {
       return div()
     }
-    // the runtime message is 'async' (D45/D55: shortened to pay for bytes; compiled code reports QX-ASYNC-SETUP)
-    expect(() => component(Bad, {})).toThrow(/^async$/)
+    // (the message was 'async', shortened to pay for bytes, D45/D55: it says what happened and what to do, D354)
+    expect(() => component(Bad, {})).toThrow(/a component returned a promise.*load\(\)/)
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(() => component(Bad, {}) as unknown as Node, document.body)
-    expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/async/) }))
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/returned a promise/) }))
     log.mockRestore()
   })
 })

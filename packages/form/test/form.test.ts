@@ -22,6 +22,19 @@ describe('form()', () => {
     expect(String(said.mock.calls[0][0])).toContain('the pattern of "phone" is not valid')
     said.mockRestore()
   })
+  it('a build says it too, and says an effect that loops in a sentence (D354: both were qatjs dev’s alone)', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const built = await import('../dist/min/index.js' as string)
+    const f = built.form({ phone: { pattern: '[+0-9 ()-]{7,}' } })
+    root(() => f.field('phone')(input()))
+    expect(String(said.mock.calls[0]?.[0])).toContain('the pattern of "phone" is not valid')
+    said.mockRestore()
+    const { readFileSync, readdirSync } = await import('node:fs')
+    const dir = process.cwd() + '/packages/qat/dist/min/'
+    const core = readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => readFileSync(dir + f, 'utf8')).join('\n')
+    expect(core).toContain('an effect keeps writing what it reads')
+    expect(core).not.toContain('qat: effect loop')
+  })
   it('a field that leaves the page no longer keeps the form invalid', async () => {
     const f = form({ name: {}, extra: { required: true } })
     const a = input()

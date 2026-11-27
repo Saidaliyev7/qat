@@ -128,9 +128,11 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       const box = el.type === 'checkbox'
       if (rule.type && el.localName == 'input' && !el.getAttribute('type')) (el as HTMLInputElement).type = rule.type
       el.name ||= name
-      // (dev, 0 B in a build: a pattern the browser cannot compile is ignored by it — the field is
-      // then valid whatever is typed, and only the console says so, in the browser's own words)
-      if (import.meta.env?.DEV && rule.pattern !== undefined)
+      // (a pattern the browser cannot compile is ignored by it — the field is then valid whatever
+      // is typed, and only the console says so, in the browser's own words. Said in a build too,
+      // since D354: it was `qatjs dev`'s alone, and a pattern that comes from data is first wrong
+      // where the users are)
+      if (rule.pattern !== undefined)
         try {
           new RegExp(`^(?:${rule.pattern instanceof RegExp ? rule.pattern.source : rule.pattern})$`, 'v')
         } catch (e) {

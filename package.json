@@ -40,13 +40,13 @@
       "name": "qat core (entry every component loads)",
       "path": "packages/qat/dist/min/index.js",
       "import": "*",
-      "limit": "4600 B",
+      "limit": "4700 B",
       "gzip": true
     },
     {
       "name": "qat package, all entry points (incl. qat/keep, qat/deep/collections)",
       "path": "scripts/size/qat-all.js",
-      "limit": "7000 B",
+      "limit": "7100 B",
       "gzip": true
     },
     {

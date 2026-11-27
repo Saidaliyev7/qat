@@ -306,10 +306,11 @@ function flush() {
     try {
       // (an effect that writes what it reads runs without end and freezes the page — a million runs
       // in one flush is that, stopped and said instead; in a build too, since D345: the user's
-      // page was the one that froze. The sentence is `qatjs dev`'s; a build says it in three words)
+      // page was the one that froze. And in the same words there, since D354: a build said `qat:
+      // effect loop`, which names nothing a search finds)
       if (i > 1e6) {
         Queue = []
-        error = [Error((import.meta as any).env?.DEV ? 'qat: an effect keeps writing what it reads (1,000,000 runs in one flush). Read it with untrack(), or write it from a handler.' : 'qat: effect loop')]
+        error = [Error('qat: an effect keeps writing what it reads. Read it with untrack(), or write it from a handler.')]
         break
       }
       stale(Queue[i]) && runTop(Queue[i])
@@ -599,7 +600,8 @@ export function component<P, R>(Comp: (props: P) => R, props: P): R {
     const hooks: (() => void)[] = (Hooks = [])
     try {
       const r: any = runWithOwner(new Owner(), () => Comp(props || ({} as P)))
-      if (r?.then) throw Error('async') // an async component (compiled code reports QX-ASYNC-SETUP with the fix)
+      // (compiled code is refused before it runs, QX-ASYNC-SETUP; this is a component written by hand)
+      if (r?.then) throw Error('qat: a component returned a promise. Setup cannot wait: use load().')
       Mounts!.push(...hooks)
       return r
     } finally {
