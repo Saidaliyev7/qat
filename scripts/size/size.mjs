@@ -5,7 +5,7 @@
 // name, which survives in size-limit's output (an external import keeps its specifier) and in no
 // built app (the bundler resolves it). So a rename moves no budget, and no budget hides a byte.
 //
-//   node scripts/size/size.mjs [--json]      (pnpm size; frozen.mjs reads measure())
+//   node scripts/size/size.mjs [--json]      (pnpm size; record.mjs reads measure())
 import { createRequire } from 'node:module'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -25,7 +25,7 @@ export function shortExternals(/** @type {string[]} */ ignored) {
         if (!hit(a.path)) return undefined
         // (`q` and a letter: with a letter alone, gzip weighs @qatjs/load 1 B more than the
         // package names did, on the tree before the rename as on this one; `qa`, `qb`, … weigh no
-        // frozen package more than its baseline — a fixed id either way, no package's name)
+        // package more than its recorded size — a fixed id either way, no package's name)
         if (!ids.has(a.path)) ids.set(a.path, 'q' + String.fromCharCode(97 + (ids.size % 26)) + (ids.size >= 26 ? Math.floor(ids.size / 26) : ''))
         return { path: ids.get(a.path), external: true }
       })

@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D352): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D353): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -74,11 +74,11 @@ audits the build phases carried, as follows.
   `lit@3.3.3`, the fontsource faces (`@fontsource-variable/inter`,
   `@fontsource-variable/jetbrains-mono`, `@fontsource/commit-mono`, `@fontsource/inter`, all
   5.3.0), `subset-font@2.9.0` (`harfbuzzjs` overridden to 1.6.3), `opentype.js@2.0.0`.
-- **Sizes:** frozen packages must not grow by a byte (`scripts/size/frozen.json`: 14 of them, `pnpm
-  size` checks). The one exception is a bug fix with its test that cannot be paid for in its
-  package: `node scripts/size/frozen.mjs --raise "<name>" --reason "<the fix>"` (D326; listed
-  under `raised` in frozen.json). Every new runtime piece is its own entry point with a stated limit. `qat/i18n` is at
-  601/601 B: its next byte goes to a new entry (`qat/i18n/format`) or comes from an algorithmic saving.
+- **Sizes:** every entry has a budget in `package.json#size-limit` (`pnpm size`); the first-party
+  total is ≤ 15 kB (13.75 now). No package is frozen since D353: a fix takes the bytes it needs
+  and its decision says how many; a feature that would cross a budget is the owner's call. After a
+  size moves, `pnpm size:record` (the docs site reads `scripts/size/sizes.json`). There is no
+  pre-push hook any more. Every new runtime piece is still its own entry point with a stated limit.
 - **Remedies in order:** algorithm → worker → Rust. There is no Rust in Phase 9.
 - **Tools read the program graph** (`graph.json`) through `@qat/graph` or the compiler, never by
   hand.
@@ -141,7 +141,7 @@ in this way: 0 of 4,695 outputs differed.
   - *From D351, found and not fixed:* compress's cache does not key a component's compile by its
     `bridges` (a `.ts` that becomes an Angular component while its importer is unchanged);
     `CLAUDE.md`'s "router ≤ 3.1 kB" is 74 B behind the router (3,174 B: D351's guard fix and
-    D352's `aria-current`, both on the owner's word).
+    D352's `aria-current`, both on the owner's word); its budget in package.json is 3,200 B.
   - *Every example suite* is fourteen runs, not twelve: the shop's and federation's
     `playwright.devtools.config.js` too. `examples/federation/shell/env.d.ts` is rewritten by a
     run of federation's suites: `git checkout` it afterwards.

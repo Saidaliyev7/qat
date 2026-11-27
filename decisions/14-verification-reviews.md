@@ -1382,3 +1382,24 @@ entry is as it was written.
     (the two devtools suites, the gallery on its build) on a second run: the first timed out
     while the machine was loaded (load average 16), and passed unchanged once it was not.
 
+- **D353 (2026-11-27) — No package is frozen (the owner's decision); the sizes are held by their
+  budgets.** D188 froze the core, the router, `@qatjs/resume`, `@qatjs/server`, `@qatjs/head` and
+  five more entries at their size: any byte added failed `pnpm size` and the push (D324), and a
+  bug fix was golfed in or raised by hand with a reason (D326 — 35 raises by now).
+  - **Why it goes.** It made a fix cost more than leaving the defect: D351's 14 B for a guard
+    that did not guard needed a ceremony, the router's source had been written for its bytes
+    (D331 took part of that back), and "known and left" entries name the frozen core as their
+    reason (a chain of derived values past a thousand deep, D344). What the freeze was for —
+    small packages — a budget with room says as well.
+  - **What is gone:** `scripts/size/frozen.mjs`, `frozen.json`, `guard.mjs`, the pre-push hook
+    (`scripts/hooks/`), `pnpm hooks` and the `prepare` script that installed it.
+  - **What holds the sizes now:** `package.json#size-limit`, as for every other entry. The
+    entries whose limit was their exact size have room: the core 4,200 B (the spec's 4.2 kB; it
+    is 4,194), the qat package 6,700, `@qatjs/head` 420, the router 3,200 (it is 3,174; the
+    spec's 3.1 kB row is the owner's file), `@qatjs/resume` 2,750 and its companions 3,300 /
+    3,300 / 2,750, `@qatjs/server` 8,300. The first-party total stays ≤ 15 kB (13.75).
+  - **The rule:** a fix takes the bytes it needs and its decision says how many. A feature that
+    would take an entry over its budget, or the total over 15 kB, is the owner's decision.
+  - `scripts/size/sizes.json` (`pnpm size:record`) keeps the measured sizes the docs site shows:
+    a record, not a gate.
+

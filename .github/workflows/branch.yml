@@ -28,8 +28,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: pnpm typecheck
-      # (seconds: size-limit, the frozen packages, the core's units, qat/ui — a frozen-package
-      # overshoot never reaches main unseen, D267)
+      # (seconds: size-limit's budgets, the core's units, qat/ui — a package over its budget
+      # never reaches main unseen, D267)
       - run: pnpm size
       - name: qatjs dev (start, one transform, an HMR message) and qatjs compress examples/shop
         run: node scripts/ci/smoke.mjs

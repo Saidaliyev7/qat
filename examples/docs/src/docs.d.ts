@@ -80,7 +80,7 @@ declare module '~docs/ui' {
 declare module '~docs/home' {
   const home: {
     slug: 'home'
-    /** gzip bytes, from scripts/size/frozen.json */
+    /** gzip bytes, from scripts/size/sizes.json */
     core: number
     resume: number
     later: number

@@ -235,7 +235,7 @@ test('the landing page: its numbers are the result files’, Bill.qx is live, th
   await page.goto('/')
   await ready(page)
   await expect(page.locator('h1')).toHaveText('Your whole app, understood.')
-  const { sizes } = json('scripts/size/frozen.json')
+  const { sizes } = json('scripts/size/sizes.json')
   const core = Object.entries(sizes).find(([k]) => k.startsWith('qat core'))[1]
   const ssr = json('benchmarks/scale/results/phase-9a-a1-server.json')
   await expect(page.locator('.number strong')).toHaveText([`${(core / 1000).toFixed(1)} kB`, '0', `${Math.round(ssr.p95)} ms`])

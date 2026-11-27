@@ -7,7 +7,7 @@ How decisions about Qat are made, who makes them, and how that changes.
 Qat has one owner, who maintains this repository. The owner decides:
 
 - what is built, and in which phase;
-- the budgets: sizes, speed, and which packages are frozen;
+- the budgets: sizes and speed;
 - what is published, and when. Nothing is published without the owner running the release
   workflow ([RELEASING](.changeset/README.md)).
 
@@ -38,8 +38,7 @@ recorded in [DECISIONS.md](DECISIONS.md) or in an accepted [RFC](rfcs/README.md)
 
 1. The layer order: runtime → router/store/load/form → federate → toolchain → bridges. A lower
    layer never imports a higher one; ESLint enforces it.
-2. Budgets are measured, not argued. A budget changes only by a recorded decision, and a frozen
-   package takes only changes that keep or lower its size (`pnpm size`).
+2. Budgets are measured, not argued (`pnpm size`). A budget changes only by a recorded decision.
 3. A missed performance target is fixed in this order: an algorithm found by profiling, then
    parallelism, and native code only for a hot spot in our own code.
 4. One concept, one word. A new name for an existing concept needs an RFC.

@@ -12,7 +12,7 @@
 //                      playground shows it before its compiler has loaded
 //   ~docs/data/<name>  data/benchmark.json, data/agents.json (the benchmark pages)
 //   ~docs/home         the landing page's numbers and code, every one read or computed here: the
-//                      runtime's size (scripts/size/frozen.json), the server render's p95 (the
+//                      runtime's size (scripts/size/sizes.json), the server render's p95 (the
 //                      scale benchmark's result file), migrate's coverage (launch/out/numbers.json),
 //                      Bill.qx compiled, the .qx/.tsx pair compiled, a real `qatjs check` finding
 //   ~docs/archive      the docs by minor: the previous one's (docs/archive/<minor>/, written by
@@ -220,7 +220,7 @@ export async function homeData() {
   const read = (f) => readFileSync(join(REPO, f), 'utf8')
   const sample = (f) => shown(readFileSync(join(site, f), 'utf8'))
   const gz = (code) => gzipSync(code).length
-  const { sizes } = JSON.parse(read('scripts/size/frozen.json'))
+  const { sizes } = JSON.parse(read('scripts/size/sizes.json'))
   const size = (prefix) => Object.entries(sizes).find(([k]) => k.startsWith(prefix))[1]
   const ssr = JSON.parse(read(SSR_RESULT))
   const lines = /generated app of \*\*([\d,]+) lines/.exec(read('docs/scale.md'))?.[1]

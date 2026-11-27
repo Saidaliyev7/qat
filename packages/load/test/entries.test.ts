@@ -2,7 +2,7 @@
 // @qatjs/load's three entries (Phase 11a A3, D295): /retry (count, backoff, jitter, when, abort, writes
 // only when idempotent), /optimistic (a draft shown at once, its exact writes undone on a rejection,
 // a conflict undone and the server's values taken), /pages (the first page a load, the next and the
-// previous appended into one deep store, a new key starting again). The frozen @qatjs/load is not
+// previous appended into one deep store, a new key starting again). @qatjs/load itself is not
 // touched by them.
 import { effect, root, signal } from '@qatjs/core'
 import { deep } from '@qatjs/core/deep'

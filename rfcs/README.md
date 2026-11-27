@@ -7,7 +7,7 @@ An RFC (request for comments) is how a large change is proposed and agreed befor
 
 - a new package or entry point;
 - a change to the public API, the `.qx` language, or runtime semantics;
-- a budget raised, or a frozen package changed;
+- a budget raised;
 - anything that breaks a user's code: it also needs its upgrade-ledger entry and codemod.
 
 A fix, a refactor that changes no behavior, a test or a docs page needs none: a pull request is
