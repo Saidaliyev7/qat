@@ -11,6 +11,7 @@ packages/qat/test/.out
 packages/language/test/.corpus
 packages/language/test/.events
 packages/language/test/.lsp
+packages/language/test/.lsp7
 packages/language/test/.dts
 packages/language/test/.focus
 packages/language/test/.styles-graph

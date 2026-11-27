@@ -1,6 +1,0 @@
-import Card from './card.qx'
-export default function App() {
-  let count = state(0)
-  let label: string = count
-  return <div className="box" on:click={() => count++}><Card title="x" />{cou}</div>
-}

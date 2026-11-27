@@ -1,4 +1,0 @@
-import Tabs from './tabs.qx'
-export default function C() {
-  return <Tabs.Tab label="x" />
-}
