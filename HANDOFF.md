@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D351): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D352): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -140,8 +140,8 @@ in this way: 0 of 4,695 outputs differed.
     `agent.js` and `drawer.js`.
   - *From D351, found and not fixed:* compress's cache does not key a component's compile by its
     `bridges` (a `.ts` that becomes an Angular component while its importer is unchanged);
-    `NavLink`'s active class waits for the router to mark the current link (a proposal, ≈ 40 B);
-    `CLAUDE.md`'s "router ≤ 3.1 kB" is 14 B behind the router (3,114 B).
+    `CLAUDE.md`'s "router ≤ 3.1 kB" is 74 B behind the router (3,174 B: D351's guard fix and
+    D352's `aria-current`, both on the owner's word).
   - *Every example suite* is fourteen runs, not twelve: the shop's and federation's
     `playwright.devtools.config.js` too. `examples/federation/shell/env.d.ts` is rewritten by a
     run of federation's suites: `git checkout` it afterwards.

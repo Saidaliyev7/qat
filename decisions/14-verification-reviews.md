@@ -1358,3 +1358,23 @@ entry is as it was written.
   - **After:** 30 packages built, typecheck, lint, sizes, format: green; 5,898 tests pass; the
     twelve example suites, the two devtools suites and the gallery on its build: all green.
 
+- **D352 (2026-11-27) — A link to the page being shown is marked `aria-current="page"`** (the
+  owner's go, on D351's proposal: what React's `NavLink` becomes). In `shown()`, which already
+  walks every link as each page is shown: a link whose host and path are the location's gets the
+  attribute, whatever its query or fragment; one that had it and no longer is loses it. A screen
+  reader says "current page"; a stylesheet selects `a[aria-current='page']`. No function was
+  added to the router.
+  - *What it does not do:* a link rendered after the page was shown (a list that arrives, a menu
+    that opens) is marked at the next navigation, not before. A link the app marked
+    `aria-current="page"` itself is the router's from then on; another value (`step`, `true`) is
+    left alone while the link is not the current page, and written over when it is.
+  - *The attribute, not `el.ariaCurrent`*: 8 B more, and every browser and DOM has it (happy-dom
+    does not reflect the property; Firefox does since 119).
+  - **`qatjs migrate`:** a `NavLink` that only links is converted (an `<a href>`, no note); one
+    that named a class or a style for the active link keeps its note, which now says what to
+    write: the rule for `a[aria-current="page"]`.
+  - **Bytes — a feature, by the owner's word:** `@qatjs/router` 3,114 → **3,174 B (+60)**; the
+    first-party total 13.75 kB. `CLAUDE.md`'s "router ≤ 3.1 kB" is 74 B behind (the owner's file).
+  - The delta test that counts what a navigation touches leaves the router's own attribute out,
+    as it does the `tabindex` of its focus move.
+
