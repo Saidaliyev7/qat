@@ -22,8 +22,8 @@ const posix = (/** @type {string} */ p) => p.split(sep).join('/')
 const pascal = (/** @type {string} */ n) => /^[A-Z]/.test(n)
 
 /**
- * @typedef {{ file: string, name: string, start: number, end: number, params: any, propLocal: Map<string, string>, propsObject: string | null, used: Set<string>, forwards: Forward[], consumes: Set<string>, provides: Set<string>, selects: Set<string>, reducers: Reducer[], states: string[], renders: Set<string> }} Comp
- * @typedef {{ prop: string, child: string, as: string, attr: { start: number, end: number }, shorthand: boolean, element: { start: number, end: number } }} Forward
+ * @typedef {{ file: string, name: string, start: number, end: number, params: any, body: { start: number, end: number, block: boolean }, propLocal: Map<string, string>, defaults: Set<string>, propsObject: string | null, used: Set<string>, forwards: Forward[], consumes: Set<string>, provides: Set<string>, selects: Set<string>, reducers: Reducer[], states: string[], renders: Set<string> }} Comp
+ * @typedef {{ prop: string, child: string, as: string, attr: { start: number, end: number }, shorthand: boolean, element: { start: number, end: number }, key: { start: number, end: number } | null }} Forward
  * @typedef {{ state: string, dispatch: string | null, local: boolean, at: number }} Reducer
  * @typedef {{ id: string, kind: 'store' | 'provide-inject' | 'state', safe: boolean, title: string, files: string[], detail: any }} Proposal
  */
@@ -150,8 +150,15 @@ export function mapProject(dir) {
     if (comps.has(id)) return
     const p = fn.params[0]
     /** @type {Map<string, string>} */ const propLocal = new Map()
-    if (p?.type === 'ObjectPattern' || p?.left?.type === 'ObjectPattern') for (const pr of (p.type === 'ObjectPattern' ? p : p.left).properties) if (pr.type === 'Property' && pr.key?.type === 'Identifier') propLocal.set(pr.value?.type === 'AssignmentPattern' ? pr.value.left.name : (pr.value?.name ?? pr.key.name), pr.key.name)
-    comps.set(id, { file: rel(file), name, start: fn.start, end: fn.end, params: p ?? null, propLocal, propsObject: p?.type === 'Identifier' ? p.name : null, used: new Set(), forwards: [], consumes: new Set(), provides: new Set(), selects: new Set(), reducers: [], states: [], renders: new Set() })
+    /** the props its pattern gives a default: a Context has none (D351) */
+    /** @type {Set<string>} */ const defaults = new Set()
+    if (p?.type === 'ObjectPattern' || p?.left?.type === 'ObjectPattern')
+      for (const pr of (p.type === 'ObjectPattern' ? p : p.left).properties)
+        if (pr.type === 'Property' && pr.key?.type === 'Identifier') {
+          propLocal.set(pr.value?.type === 'AssignmentPattern' ? pr.value.left.name : (pr.value?.name ?? pr.key.name), pr.key.name)
+          if (pr.value?.type === 'AssignmentPattern') defaults.add(pr.key.name)
+        }
+    comps.set(id, { file: rel(file), name, start: fn.start, end: fn.end, params: p ?? null, body: { start: fn.body.start, end: fn.body.end, block: fn.body.type === 'BlockStatement' }, propLocal, defaults, propsObject: p?.type === 'Identifier' ? p.name : null, used: new Set(), forwards: [], consumes: new Set(), provides: new Set(), selects: new Set(), reducers: [], states: [], renders: new Set() })
   }
 
   /** the context, component or slice a local name of `file` stands for */
@@ -223,15 +230,17 @@ export function mapProject(dir) {
         if (tag.type === 'JSXIdentifier' && pascal(tag.name)) {
           const child = resolveName(file, tag.name)
           c.renders.add(child)
+          const k = n.attributes.find((/** @type {any} */ a) => a.type === 'JSXAttribute' && a.name.name === 'key')
+          const key = k ? { start: k.start, end: k.end } : null
           for (const a of n.attributes) {
-            if (a.type !== 'JSXAttribute' || a.name.type !== 'JSXIdentifier' || a.value?.type !== 'JSXExpressionContainer') continue
+            if (a.type !== 'JSXAttribute' || a.name.type !== 'JSXIdentifier' || a.value?.type !== 'JSXExpressionContainer' || a === k) continue
             const e = a.value.expression
             const local = e.type === 'Identifier' ? e.name : null
             const prop = local && c.propLocal.has(local) ? c.propLocal.get(local) : e.type === 'MemberExpression' && e.object.type === 'Identifier' && e.object.name === c.propsObject && !e.computed ? e.property.name : null
             if (prop) {
               forwarding.add(e)
-              c.forwards.push({ prop, child, as: a.name.name, attr: { start: a.start, end: a.end }, shorthand: local === a.name.name, element: { start: parent?.start ?? n.start, end: parent?.end ?? n.end } })
-            } else c.forwards.push({ prop: '', child, as: a.name.name, attr: { start: a.start, end: a.end }, shorthand: false, element: { start: parent?.start ?? n.start, end: parent?.end ?? n.end } })
+              c.forwards.push({ prop, child, as: a.name.name, attr: { start: a.start, end: a.end }, shorthand: local === a.name.name, element: { start: parent?.start ?? n.start, end: parent?.end ?? n.end }, key })
+            } else c.forwards.push({ prop: '', child, as: a.name.name, attr: { start: a.start, end: a.end }, shorthand: false, element: { start: parent?.start ?? n.start, end: parent?.end ?? n.end }, key })
           }
         }
       }
@@ -299,12 +308,13 @@ function propose(/** @type {Map<string, Comp>} */ comps, /** @type {Map<string, 
       const leaf = chain[chain.length - 1]
       const crossing = chain.length - 1
       if (crossing < 3 || !comps.get(leaf.comp)?.used.has(leaf.as)) continue
-      // safe: the same name all the way, each forward `q={q}`, destructured props, and each
-      // component in between rendered by its predecessor alone (no other caller loses the prop)
+      // safe: the same name all the way, each forward `q={q}`, destructured props with no default
+      // for it (a Context has none: `{ user = guest }` would read undefined), and each component
+      // in between rendered by its predecessor alone (no other caller loses the prop)
       const between = chain.slice(1)
       const callers = (/** @type {string} */ id) => [...comps.values()].filter((c) => c.renders.has(id)).length
       const safe =
-        between.every((s) => s.as === f.as && comps.get(s.comp)?.propLocal.size) &&
+        between.every((s) => s.as === f.as && comps.get(s.comp)?.propLocal.size && !comps.get(s.comp)?.defaults.has(s.as)) &&
         chain.slice(1, -1).every((s) => s.forward?.shorthand) &&
         between.every((s) => callers(s.comp) === 1)
       // (one proposal per path below the origin: origins that start the same path are listed together)
@@ -372,7 +382,7 @@ export function applyMap(m) {
   // what the safe proposals ask, gathered first: several may touch one element, one pattern, one file
   /** @type {Map<string, Set<string>>} */ const dropProps = new Map()
   /** @type {Map<string, { start: number, end: number }[]>} */ const dropAttrs = new Map()
-  /** @type {Map<string, { file: string, start: number, end: number, providers: { ctx: string, value: string }[] }>} */ const wraps = new Map()
+  /** @type {Map<string, { file: string, start: number, end: number, providers: { ctx: string, value: string }[], key: string }>} */ const wraps = new Map()
   /** @type {Map<string, { prop: string, ctx: string }[]>} */ const reads = new Map()
   /** @type {Map<string, Set<string>>} */ const imports = new Map()
   const push = (/** @type {Map<string, any[]>} */ map, /** @type {string} */ k, /** @type {any} */ v) => map.set(k, [...(map.get(k) ?? []), v])
@@ -395,15 +405,21 @@ export function applyMap(m) {
     }
     const [originId, ...rest] = chain
     const origin = /** @type {Comp} */ (m.comps.get(originId))
-    const f = /** @type {Forward} */ (origin.forwards.find((x) => !x.prop && x.as === prop && x.child === chain[1]))
     const text = readFileSync(join(m.root, origin.file), 'utf8')
-    const value = /\{([\s\S]*)\}$/.exec(text.slice(f.attr.start, f.attr.end))?.[1] ?? 'undefined'
-    // the origin: the attribute goes, the child is wrapped in the provider
-    const key = `${origin.file}@${f.element.start}`
-    const w = wraps.get(key) ?? { file: origin.file, start: f.element.start, end: f.element.end, providers: [] }
-    w.providers.push({ ctx, value })
-    wraps.set(key, w)
-    push(dropAttrs, origin.file, f.attr)
+    // the origin: the attribute goes, the child is wrapped in the provider — at every place the
+    // origin renders it (the child takes the prop nowhere now); a `key` is the wrapper's, which
+    // is the list's item from here on
+    for (const f of origin.forwards.filter((x) => !x.prop && x.as === prop && x.child === chain[1])) {
+      const value = /\{([\s\S]*)\}$/.exec(text.slice(f.attr.start, f.attr.end))?.[1] ?? 'undefined'
+      const key = `${origin.file}@${f.element.start}`
+      const w = wraps.get(key)
+      if (w) w.providers.push({ ctx, value })
+      else {
+        wraps.set(key, { file: origin.file, start: f.element.start, end: f.element.end, providers: [{ ctx, value }], key: f.key ? text.slice(f.key.start, f.key.end) + ' ' : '' })
+        if (f.key) push(dropAttrs, origin.file, f.key)
+      }
+      push(dropAttrs, origin.file, f.attr)
+    }
     need(origin.file)
     rest.forEach((/** @type {string} */ id, /** @type {number} */ i) => {
       const c = /** @type {Comp} */ (m.comps.get(id))
@@ -442,15 +458,23 @@ export function applyMap(m) {
   for (const [id, list] of reads) {
     const c = /** @type {Comp} */ (m.comps.get(id))
     const text = textOf(c.file)
-    const from = c.params ? c.params.end : c.start
-    const at = from + (/\{/.exec(text.slice(from))?.index ?? 0) + 1
-    const react = /import React\b/.test(text) ? 'React.' : ''
-    if (!react && !/\buseContext\b/.test(text)) imports.set(c.file, new Set([...(imports.get(c.file) ?? []), "import { useContext } from 'react'"]))
-    edit(c.file, at, at, list.map((r) => `\n  const ${r.prop} = ${react}useContext(${r.ctx})`).join('') + (text[at] === '\n' ? '' : '\n '))
+    // (React by its name or as a namespace; else `useContext` as the file imports it — the word
+    // in a comment, or `React.useContext` under another name, is no import)
+    const react = /import\s+(\*\s+as\s+)?React\b/.test(text) ? 'React.' : ''
+    if (!react && !/import\s*(?:\w+\s*,\s*)?\{[^}]*\buseContext\b(?!\s+as\b)[^}]*\}\s*from\s*['"]react['"]/.test(text)) imports.set(c.file, new Set([...(imports.get(c.file) ?? []), "import { useContext } from 'react'"]))
+    const lines = list.map((r) => `\n  const ${r.prop} = ${react}useContext(${r.ctx})`).join('')
+    if (c.body.block) {
+      const at = c.body.start + 1
+      edit(c.file, at, at, lines + (text[at] === '\n' ? '' : '\n '))
+    } else {
+      // a component that is its markup (`({ user }) => <b>…</b>`): a body for the read
+      edit(c.file, c.body.start, c.body.start, `{${lines}\n  return `)
+      edit(c.file, c.body.end, c.body.end, '\n}')
+    }
   }
   // a wrapped element: its providers, nested in order
   for (const w of wraps.values()) {
-    edit(w.file, w.start, w.start, w.providers.map((x) => `<${x.ctx}.Provider value={${x.value}}>`).join(''))
+    edit(w.file, w.start, w.start, w.providers.map((x, i) => `<${x.ctx}.Provider ${i ? '' : w.key}value={${x.value}}>`).join(''))
     edit(w.file, w.end, w.end, [...w.providers].reverse().map((x) => `</${x.ctx}.Provider>`).join(''))
   }
   for (const [file, set] of imports) edit(file, 0, 0, [...set].join('\n') + '\n')

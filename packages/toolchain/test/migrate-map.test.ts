@@ -4,6 +4,7 @@
 // component → component state — and --apply-map's safe ones, which migrate then converts.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { parseSync } from 'oxc-parser'
 import { describe, expect, it } from 'vitest'
 import { applyMap, mapJSON, mapMarkdown, mapProject } from '../src/migrate-map.js'
 import { migrateProject } from '../src/migrate.js'
@@ -94,5 +95,55 @@ describe('qatjs migrate --map', () => {
     const out = migrateProject(dir, { to: 'qx', write: false }).files.find((f: any) => f.file === 'src/app.tsx') as any
     expect(out.code).toContain('provide(UserContext')
     expect(out.code).toContain('inject(UserContext)')
+  })
+})
+
+// Read line by line (D351): a proposal said safe must leave the app doing what it did.
+describe('--apply-map keeps what the app did (D351)', () => {
+  const fx = (name: string, files: Record<string, string>) => {
+    const dir = join(process.cwd(), 'packages/toolchain/test/.out', name)
+    rmSync(dir, { recursive: true, force: true })
+    for (const [f, text] of Object.entries(files)) mkdirSync(dirname(join(dir, f)), { recursive: true }), writeFileSync(join(dir, f), text)
+    return dir
+  }
+  const mid = `import { Leaf } from './leaf'\nexport function A({ user }) { return <B user={user} /> }\nexport function B({ user }) { return <Leaf user={user} /> }\n`
+  const leaf = `export function Leaf({ user }) {\n  return <b>{user.name}</b>\n}\n`
+  const parses = (dir: string, f: string) => parseSync(join(dir, f), readFileSync(join(dir, f), 'utf8'), { lang: 'jsx', sourceType: 'module' }).errors.map((e) => e.message)
+
+  it('a leaf that is its markup gets a body for the read', () => {
+    const dir = fx('map-arrow', { 'src/App.jsx': `import { A } from './mid'\nexport function App() { const u = { name: 'x' }; return <A user={u} /> }\n`, 'src/mid.jsx': mid, 'src/leaf.jsx': `export const Leaf = ({ user }) => <b>{user.name}</b>\nexport const other = 1\n` })
+    applyMap(mapProject(dir))
+    expect(parses(dir, 'src/leaf.jsx')).toEqual([])
+    expect(readFileSync(join(dir, 'src/leaf.jsx'), 'utf8')).toContain(`export const Leaf = ({  }) => {\n  const user = useContext(UserContext)\n  return <b>{user.name}</b>\n}\nexport const other = 1`)
+  })
+
+  it('an origin that renders the child twice provides at both', () => {
+    const dir = fx('map-twice', { 'src/App.jsx': `import { A } from './mid'\nexport function App() { const u = { name: 'x' }; const v = { name: 'y' }; return <div><A user={u} /><A user={v} /></div> }\n`, 'src/mid.jsx': mid, 'src/leaf.jsx': leaf })
+    applyMap(mapProject(dir))
+    expect(readFileSync(join(dir, 'src/App.jsx'), 'utf8')).toContain('<div><UserContext.Provider value={u}><A /></UserContext.Provider><UserContext.Provider value={v}><A /></UserContext.Provider></div>')
+  })
+
+  it('a default along the way is not safe: a Context has none', () => {
+    const files = { 'src/App.jsx': `import { A } from './mid'\nexport function App({ me }) { const u = me.user; return <A user={u} /> }\n`, 'src/leaf.jsx': leaf }
+    const at = (name: string, m: string, l = leaf) => mapProject(fx(name, { ...files, 'src/mid.jsx': m, 'src/leaf.jsx': l })).proposals.find((p) => p.kind === 'provide-inject')
+    expect(at('map-default-mid', mid.replace('A({ user })', `A({ user = { name: 'guest' } })`))).toMatchObject({ safe: false })
+    expect(at('map-default-leaf', mid, leaf.replace('{ user }', `{ user = { name: 'nobody' } }`))).toMatchObject({ safe: false })
+    expect(at('map-default-none', mid)).toMatchObject({ safe: true })
+  })
+
+  it('a keyed element: the key goes to what is now the list’s item', () => {
+    const dir = fx('map-key', { 'src/App.jsx': `import { A } from './mid'\nexport function App({ list }) { return list.map((u) => <A key={u.id} user={u} />) }\n`, 'src/mid.jsx': mid, 'src/leaf.jsx': leaf })
+    applyMap(mapProject(dir))
+    expect(readFileSync(join(dir, 'src/App.jsx'), 'utf8')).toContain('list.map((u) => <UserContext.Provider key={u.id} value={u}><A /></UserContext.Provider>)')
+  })
+
+  it('React as a namespace: useContext is read from it, not from nowhere', () => {
+    const dir = fx('map-namespace', { 'src/App.jsx': `import { A } from './mid'\nexport function App() { const u = { name: 'x' }; return <A user={u} /> }\n`, 'src/mid.jsx': mid, 'src/leaf.jsx': `import * as React from 'react'\nexport function Leaf({ user }) {\n  const t = React.useContext(Theme)\n  return <b>{user.name}</b>\n}\n` })
+    applyMap(mapProject(dir))
+    expect(readFileSync(join(dir, 'src/leaf.jsx'), 'utf8')).toContain('const user = React.useContext(UserContext)')
+    // (and a file that only says the word — in a comment — imports it)
+    const dir2 = fx('map-word', { 'src/App.jsx': `import { A } from './mid'\nexport function App() { const u = { name: 'x' }; return <A user={u} /> }\n`, 'src/mid.jsx': mid, 'src/leaf.jsx': `// no useContext here\n` + leaf })
+    applyMap(mapProject(dir2))
+    expect(readFileSync(join(dir2, 'src/leaf.jsx'), 'utf8')).toContain(`import { useContext } from 'react'`)
   })
 })
