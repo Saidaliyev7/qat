@@ -55,7 +55,15 @@ export function listen(handler: Handler, port = Number(process.env.PORT ?? 3000)
       // (null: too large)
       const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : await bodyOf(req, max)
       if (body === null) return void res.writeHead(413, { 'content-type': 'text/plain', connection: 'close' }).end('Payload Too Large')
-      const response = await handler(new Request(url, { method: req.method, headers: req.headers as Record<string, string>, body: body as any, signal: ctrl.signal, ...(body ? { duplex: 'half' } : {}) } as RequestInit))
+      // (a request the platform makes no Request of — TRACE, CONNECT, a header it refuses — is
+      // the client's error, not the server's: it was a 500, with the stack on the console, D355)
+      let request: Request
+      try {
+        request = new Request(url, { method: req.method, headers: req.headers as Record<string, string>, body: body as any, signal: ctrl.signal, ...(body ? { duplex: 'half' } : {}) } as RequestInit)
+      } catch {
+        return void res.writeHead(/^(TRACE|CONNECT|TRACK)$/i.test(req.method ?? '') ? 405 : 400, { 'content-type': 'text/plain', connection: 'close' }).end()
+      }
+      const response = await handler(request)
       res.writeHead(response.status, Object.fromEntries(response.headers))
       if (!response.body) return res.end()
       const reader = response.body.getReader()

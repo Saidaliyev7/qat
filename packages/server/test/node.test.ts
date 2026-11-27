@@ -47,6 +47,20 @@ describe('listen', () => {
       r.on('error', reject)
       r.end(body)
     })
+  it('a method the platform has no Request for (TRACE) is refused, 405 — it was a 500 with the server’s stack on its console (D355)', async () => {
+    const said: unknown[] = []
+    const orig = console.error
+    console.error = (...a: unknown[]) => said.push(a[0])
+    const s = await listen(async () => new Response('done'), 0)
+    try {
+      const status = await new Promise<number>((resolve, reject) => request(s.url, { method: 'TRACE' }, (res) => (res.resume(), resolve(res.statusCode!))).on('error', reject).end())
+      expect([status, said]).toEqual([405, []])
+      expect((await post(s.url, 'x'))[0]).toBe(200)
+    } finally {
+      console.error = orig
+      await s.close()
+    }
+  })
   it('passes a body within the limit and refuses a larger one with 413', async () => {
     const seen: number[] = []
     const s = await listen(async (request) => (seen.push((await request.text()).length), new Response('done')), 0, { maxBody: 100 })
