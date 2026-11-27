@@ -17,7 +17,7 @@ const quiet = vi.hoisted(() => {
 })
 import { type Entry, actions, configure, lastWriter, onAction, patch, report, restore, routeLoad, snapshot } from '../src/index'
 import { hot } from '../src/hot'
-import { replay } from '../src/replay'
+import { replay, replayInPage, resume } from '../src/replay'
 
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 /** a button whose click runs `fn` as the handler `id` (what `on:click={fn}` compiles to here) */
@@ -663,6 +663,54 @@ describe('replay()', () => {
     b.remove()
     quiet.on = false
   })
+
+  it('an error a step causes later — after a timer, an await — pauses at that step, before the next one runs (D351)', async () => {
+    quiet.on = true
+    const n = hot.signal('src/late.js', 'late', signal, 0)
+    const b = button(
+      'src/late.qx',
+      'Late.on:click<button>',
+      () => {
+        n.set(n() + 1)
+        if (n() === 1) setTimeout(() => console.error(new Error('late, from the first click')), 10)
+      },
+      'late',
+    )
+    const step = (at: number) => ({ at, kind: 'event' as const, event: 'click', target: 'button.late', handler: 'src/late.qx#Late.on:click<button>' })
+    const seq = { $schema: 'https://qat.dev/schema/sequence/v1.json', version: 1 as const, start: null, url: '/', steps: [step(0), step(60), step(120)], expect: {} }
+    // (it ran all three and said the last one did it)
+    expect(await replay(seq)).toEqual({ done: 1, paused: { step: 0, error: 'late, from the first click' } })
+    expect(n()).toBe(1)
+    b.remove()
+    quiet.on = false
+  })
+
+  it('in the page: after a resume, a step is named by its place in the sequence (D351)', async () => {
+    quiet.on = true
+    const n = hot.signal('src/in-page.js', 'inPage', signal, 0)
+    const b = button(
+      'src/in-page.qx',
+      'InPage.on:click<button>',
+      () => {
+        n.set(n() + 1)
+        if (n() === 1) throw new Error('first')
+      },
+      'in-page',
+    )
+    const click = (at: number, target = 'button.in-page') => ({ at, kind: 'event' as const, event: 'click', target })
+    const seq = { $schema: 'https://qat.dev/schema/sequence/v1.json', version: 1 as const, start: null, url: '/', steps: [click(0), click(10), click(20, 'button.never')], expect: {} }
+    const done = replayInPage(seq)
+    const bar = () => document.querySelector('qat-replay')?.textContent ?? ''
+    await expect.poll(bar).toContain('paused at step 1')
+    resume()
+    const r = await done
+    expect(r).toEqual({ done: 2, missing: { step: 2, target: 'button.never' } })
+    expect(bar()).toContain("step 3's target is not on the page")
+    expect(n()).toBe(2)
+    document.querySelector('qat-replay')?.remove()
+    b.remove()
+    quiet.on = false
+  }, 15_000)
 
   it('a step whose target never appears stops the replay', async () => {
     const seq = { $schema: 'https://qat.dev/schema/sequence/v1.json', version: 1 as const, start: null, url: '/', steps: [{ at: 0, kind: 'event' as const, event: 'click', target: 'button.never' }], expect: {} }

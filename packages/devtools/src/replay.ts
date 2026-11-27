@@ -87,17 +87,23 @@ export async function replay(seq: Sequence, o: ReplayOptions = {}): Promise<Repl
   try {
     if (seq.start && !o.noRestore) await restore(seq.start as Snapshot)
     let last = 0
+    // (the errors there were before the replay: any after is one of its steps')
+    const before = errorCount()
+    const failed = () => error !== null && errorCount() > before && !o.continueOnError
     for (let i = 0; i < seq.steps.length; i++) {
       const step = seq.steps[i]
       const wait = timing === 'fast' ? 0 : Math.min(maxWait, Math.max(0, step.at - last))
       last = step.at
       await sleep(wait)
+      // (an error the step before caused later — after a timer, an await, a load — is that step's,
+      // and the replay stops there: it was looked for only as a step ended, so the steps went on
+      // and the last one was said to have done it, D351)
+      if (i && failed()) return { done: i, paused: { step: i - 1, error: error! } }
       o.onStep?.(step, i)
-      const before = errorCount()
       if (!(await perform(step))) return { done: i, missing: { step: i, target: step.target ?? '' } }
       // (what the step started: its microtasks and a frame)
       await sleep(timing === 'fast' ? 20 : 0)
-      if (error && errorCount() > before && !o.continueOnError) return { done: i + 1, paused: { step: i, error } }
+      if (failed()) return { done: i + 1, paused: { step: i, error: error! } }
     }
     // the last step's consequences (a load, a navigation)
     await sleep(timing === 'fast' ? 50 : 300)
@@ -118,7 +124,10 @@ export async function replayInPage(seq: Sequence): Promise<ReplayResult> {
   const say = (t: string) => (bar.textContent = t)
   let r: ReplayResult = { done: 0 }
   let from = 0
+  /** where the replay that gave `r` began */
+  let began = 0
   for (;;) {
+    began = from
     r = await replay({ ...seq, steps: seq.steps.slice(from), start: from ? null : seq.start }, { onStep: (s, i) => say(`qatjs replay: step ${from + i + 1}/${seq.steps.length} — ${s.event ?? s.kind} ${s.target ?? s.url ?? ''}`) })
     if (!r.paused) break
     const at = from + r.paused.step
@@ -132,6 +141,8 @@ export async function replayInPage(seq: Sequence): Promise<ReplayResult> {
     from = at + 1
     if (from >= seq.steps.length) break
   }
+  // (the replay after a resume counts from where it resumed: its steps by their place in the sequence)
+  r = { done: began + r.done, ...(r.paused ? { paused: { ...r.paused, step: began + r.paused.step } } : {}), ...(r.missing ? { missing: { ...r.missing, step: began + r.missing.step } } : {}) }
   say(r.missing ? `qatjs replay: stopped, step ${r.missing.step + 1}'s target is not on the page (${r.missing.target})` : `qatjs replay: done (${seq.steps.length} steps)`)
   return r
 }
