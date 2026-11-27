@@ -1403,3 +1403,61 @@ entry is as it was written.
   - `scripts/size/sizes.json` (`pnpm size:record`) keeps the measured sizes the docs site shows:
     a record, not a gate.
 
+- **D354 (2026-11-27) — What the freeze had kept from being done, done (the owner: "fix these").**
+  Seven items, D353's list. Each fix has its test, written first and seen to fail.
+  - **A chain of derived values may be as long as a list** (D344 and D345 had left it: "iterative
+    evaluation would cost the frozen core"). A change was marked down a chain and checked up it
+    by a call per link — a running total down 2,000 rows ended the stack. Past 200 links both
+    are a loop (`Later`, `settle`); short of that the calls stay, and a private check of the
+    usual paths — writes, a fan-out, short chains, clean reads, creation — showed no difference
+    (not a gate's measurement). On the way, three things a derived that throws did:
+    - each reader up a chain ran the whole failed chain below it again — as deep as the chain,
+      and as many times as it is long: within one read a derived that threw throws the same
+      (`Thrown`); its next read runs it again, as before;
+    - once failed it told its readers of every later change (a recovery walked every link above,
+      per link): told once;
+    - it was handed the graph's own node as its last value (`derived((prev) => …)`): none.
+    *What stays a call per link:* a chain's first evaluation from its far end — nothing is known
+    yet of what each link reads. Read in order, as rows are rendered, it is never that deep
+    (docs/reactivity.md).
+  - **A route whose `paths` are given and none has no page** (Phase 11 left it "for one frozen
+    byte" and worked around it in the docs site). `--static` read `paths: () => []` as "no paths
+    given": the route was left to the browser, and the 200 shell answered every address under
+    it. `entries()` says whether a route's paths are all of them (`all`).
+  - **A link that comes after its page was shown** (D352's stated gap) is marked `aria-current`
+    and watched for prefetch as it comes: a `MutationObserver` over added nodes. A list that
+    arrives, a menu that opens waited for the next navigation — for the prefetch too, since
+    always.
+  - **What only `qatjs dev` said, a build says.** An effect that loops and a component that
+    returns a promise are said in a sentence (they were `qat: effect loop` and `async`,
+    shortened for bytes in D45/D55 and D345). A field's `pattern` the browser cannot compile —
+    it then ignores it, and the field is valid whatever is typed — is reported in a build too.
+    The other `DEV` branches of the runtime packages are HMR's own, not checks.
+  - **`qat/i18n` at 601/601 and eleven more entries at their byte** have room (about 6 %): with
+    no package frozen, a limit at the byte was the same lock. `@qatjs/federate` keeps the spec's
+    2 kB (1,988).
+  - **Not done, and why.**
+    - *A hook in the core's deep proxy for `qat/collections/delta`.* What the √n blocks find is
+      which element's record changed, and a record depends on whatever its stage's callback
+      read of the element (`r => r.price * r.qty`) — which the proxy's `set` of the array does
+      not see; the per-element computeds stay either way. What would replace the blocks is a
+      callback when a computed is marked stale: a new kind of observer in `mark()`, the core's
+      hottest function, and the stages of delta mode written again around a dirty set. That is a
+      redesign whose whole gain is speed, and this work measures none (the owner's rule for it).
+    - *The router's and the core's source "written for bytes".* Read for it: the core's
+      (`reactive.ts`) is plain and commented; the router's remaining terseness is comma
+      expressions and one-letter fields the build mangles anyway — D331 and D334 wrote out what
+      was unreadable. Nothing was rewritten: no defect to fix, and every line of a router that
+      works is a line that could stop.
+  - **Bytes** (no package is frozen; these are what the fixes took): the core 4,194 → **4,545 B**
+    (the long chain +264, the two sentences +87; its budget 4.7 kB — the spec's 4.2 kB row is
+    the owner's file), the qat package 6,548 → 6,909 B, `@qatjs/router` 3,174 → **3,275 B**
+    (budget 3.4 kB), `@qatjs/form` 1,194 → 1,349 B (of 3 kB). The first-party total is
+    **14.35 kB of 15**.
+  - **After:** 30 packages built, typecheck, lint, sizes: green; 295 test files, 5,908 tests
+    pass; the fifteen suite runs pass. Two things about those runs, as they happened: one full
+    `pnpm test` was lost to the machine (workers that did not start, tests that hung nine
+    minutes; the run after it was clean), and the gallery on its build timed out in one axe test
+    in each of two chained runs — a different test each time — and passed twice when run alone.
+    That one is not understood: it may be the machine, it may be the suite.
+
