@@ -260,6 +260,12 @@ export interface Entry {
   guarded: boolean
   /** its concrete paths: the pattern itself without params, else one per `paths` entry */
   paths: string[]
+  /**
+   * those are all of them: a pattern without params, or one whose page gives `paths` — also when
+   * it gives none (an archive with nothing in it yet). False: params and no `paths`, a route
+   * whose pages are not known at build and are the browser's (D354)
+   */
+  all: boolean
 }
 
 /**
@@ -280,7 +286,7 @@ export async function entries(routes: Router): Promise<Entry[]> {
         if (p[k] == null) throw new Error(`page(…, { paths }) of ${x._path}: an entry has no ${k}`)
         return encodeURIComponent(String(p[k]))
       })
-    out.push({ pattern: x._path, mode: o.mode, guarded: x._chain.some((c) => c._g), paths: [...new Set([...list].map(path))] })
+    out.push({ pattern: x._path, mode: o.mode, guarded: x._chain.some((c) => c._g), paths: [...new Set([...list].map(path))], all: !x._keys.length || o.paths != null })
   }
   return out
 }

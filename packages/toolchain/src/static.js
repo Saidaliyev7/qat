@@ -83,7 +83,8 @@ export async function prerender(o) {
       skipped.push({ pattern: e.pattern, why: `mode '${m}' renders per request` })
       continue
     }
-    if (!e.paths.length) skipped.push({ pattern: e.pattern, why: 'params and no paths: page(…, { paths })' })
+    // (`paths` given and none: the route has no page now, which is not "left to the browser", D354)
+    if (!e.paths.length && !e.all) skipped.push({ pattern: e.pattern, why: 'params and no paths: page(…, { paths })' })
     for (const path of e.paths) {
       const res = await handler(new Request('http://localhost' + path))
       if (res.status !== 200) {
@@ -105,7 +106,7 @@ export async function prerender(o) {
   }
   const prerendered = new Set(out.map(([p]) => p))
   // the shell, for what is left to the browser (a host's SPA fallback)
-  const left = entries.some((e) => !e.paths.length || e.paths.some((p) => !prerendered.has(p))) || (!notFound && isStatic)
+  const left = entries.some((e) => (!e.paths.length && !e.all) || e.paths.some((p) => !prerendered.has(p))) || (!notFound && isStatic)
   let shellFile = null
   // (the build's own server files go first: nothing runs on a server, and a route may be /server)
   if (isStatic) rmSync(serverDir, { recursive: true, force: true })

@@ -632,7 +632,7 @@
   },
   "@qatjs/router/server": {
    "Def": "interface { _c: Loader; _o: PageOptions; _k?: Table | (() => Promise<{ default: Table; }>) | undefined; _g?: [(to: GuardArgs) => unknown, string] | undefined }",
-   "Entry": "interface { pattern: string; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; guarded: boolean; paths: string[] }",
+   "Entry": "interface { pattern: string; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; guarded: boolean; paths: string[]; all: boolean }",
    "Level": "interface { def: Def; comp: Comp; data: unknown; err?: { error: unknown; retry: () => void; } | undefined; n?: string | number | undefined }",
    "LoadArgs": "interface { params: Record<string, string>; query: URLSearchParams; signal: AbortSignal; parent: () => Promise<unknown>; request?: Request | undefined }",
    "PageOptions": "interface { load?: ((args: LoadArgs) => unknown) | undefined; catch?: Loader | undefined; keep?: boolean | { max?: number | undefined; key?: ((params: Record<string, string>) => string) | undefined; } | undefined; prefetch?: boolean | undefined; defer?: boolean | undefined; budget?: string | number | undefined; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; resume?: string[] | undefined; audience?: string[] | undefined; speculate?: boolean | undefined; paths?: PathParams[] | (() => PathParams[] | Promise<PathParams[]>) | undefined }",

@@ -427,3 +427,27 @@ export default function Apply() {
     expect((await post('Ada', 'https://evil.example')).status).toBe(403)
   })
 })
+
+describe('the static adapter: a route whose paths are given and none (D354)', () => {
+  // (`paths: () => []` says the route has no page now — an archive with nothing in it yet. It was
+  // read as "no paths given": the route was left to the browser, 200.html written for it, and
+  // every unknown address under it answered with the shell. Phase 11 worked around it in the
+  // docs site: the fix in the router's entries cost a frozen byte.)
+  it('is not left to the browser: no shell is written for it, and it is not said to be skipped', async () => {
+    const root = app('static', 'static-empty-paths')
+    writeFileSync(join(root, 'src/routes.js'), `import { page, router } from '@qatjs/router'
+export default router({
+  '/': page('./pages/home.qx', { mode: 'static' }),
+  '/v/:minor': page('./pages/post.qx', { mode: 'static', load: ({ params }) => ({ slug: params.minor }), paths: () => [] }),
+  '*': page('./pages/missing.qx', { mode: 'static' }),
+})
+`)
+    const r = await build(root, {})
+    const dist = join(root, 'dist')
+    expect(existsSync(join(dist, '200.html'))).toBe(false)
+    const record = JSON.parse(readFileSync(join(dist, 'static.json'), 'utf8'))
+    expect(record.shell ?? null).toBe(null)
+    expect((r.deploy?.static?.skipped ?? []).map((s: any) => s.pattern)).toEqual([])
+    expect(existsSync(join(dist, '404.html'))).toBe(true)
+  }, 60_000)
+})
