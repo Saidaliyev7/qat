@@ -452,11 +452,13 @@ describe('a TypeScript enum in a file that becomes .qx (D351: D350 left it, and 
   })
 })
 
-describe('NavLink, until the router says which link is the current page (D351)', () => {
+describe('NavLink: an <a>, which the router marks when it is the current page (D351)', () => {
   it('what only NavLink reads is not written into the page; a class that is a function is called', async () => {
     const r = convert(`import { NavLink } from 'react-router-dom'\nexport const Nav = () => <nav><NavLink to="/a" className={({ isActive }) => (isActive ? 'on' : 'off')}>a</NavLink><NavLink to="/b" end caseSensitive className="link">b</NavLink><NavLink to="/c" activeClassName="active" exact>c</NavLink></nav>`, { file: 'a.jsx', to: 'qx' })
     expect(r.code.replace(/^\/\/.*$/gm, '')).not.toMatch(/<a[^>]*\b(end|caseSensitive|activeClassName|exact)\b/)
-    expect(r.todos.length).toBe(3)
+    // (the one that only links is converted; the two that styled the active link say what to write)
+    expect(r.todos.length).toBe(2)
+    expect(r.todos.join()).toContain('a[aria-current="page"]')
     document.body.replaceChildren()
     await app(r.code.replace('export const Nav', 'const Nav') + '\nexport default Nav')
     expect([...document.querySelectorAll('a')].map((a) => a.outerHTML)).toEqual(['<a href="/a" class="off">a</a>', '<a href="/b" class="link">b</a>', '<a href="/c">c</a>'])

@@ -339,7 +339,7 @@ props pattern. A class that cannot be said exactly stays a class and is said:
 Said, not converted: React's `Children`/`cloneElement`/`createPortal`, such a class, a
 `defaultProps` whose prop a `...rest` hides, a hook that returns a ref's value.
 
-Left for you on the sample: `NavLink`'s active class (twice), a `forwardRef` whose ref is used
+Left for you on the sample: a `forwardRef` whose ref is used
 for more than handing it on (a Qat parent's `ref` gets what the child `expose()`s), and a styled
 interpolation that reads the theme. The custom-hook rule is the important one: in Qat a component runs once, so a hook that
 received `query` would see its first value forever; `migrate` passes `() => query` instead.
@@ -363,8 +363,10 @@ prop-types; `26a9e77`), and
 
 What is left, and why: jira's 198 styled interpolations that are not functions of props
 (`${color.primary}`, `${font.size(15)}`, `${mixin.clickable}` — values and whole declarations from
-the app's own style helpers); `NavLink`'s active class (65 in the dashboard: the router has no
-"is this link the current page" to convert it to); react-query's and zustand's hooks used through
+the app's own style helpers); a `NavLink` that names a class or a style for the active link (65
+in the dashboard: the link is an `<a>`, which the router marks `aria-current="page"` — the rule
+for `a[aria-current="page"]` is yours to write; a `NavLink` that only links is converted);
+react-query's and zustand's hooks used through
 the app's own wrappers; and the files whose fragment holds bare text among its roots. (A
 fragment that begins with an expression — a layout's `<>{children}<Footer /></>` — is its roots
 now: `.qx` takes an expression as the first of them in the result's parentheses.)

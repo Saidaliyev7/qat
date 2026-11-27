@@ -18,7 +18,7 @@ const DOM_EVENTS_ON_CHANGE_INPUT = (/** @type {string} */ tag, /** @type {any} *
 /** @type {Record<string, string>} */
 const QUERY_OPTIONS = { staleTime: 'stale', retry: 'retry', refetchInterval: 'refetch', refetchOnWindowFocus: 'refetchOnFocus' }
 const WRAPPERS = /^(BrowserRouter|HashRouter|Router|MemoryRouter|QueryClientProvider|StrictMode|React\.StrictMode|HelmetProvider|Fragment|React\.Fragment|Suspense|React\.Suspense)$/
-const NAVLINK = 'NavLink: an <a href> now; for the active class use the router’s route signal (class:active={…})'
+const NAVLINK = 'NavLink: an <a href> now, and the router marks the link to the page being shown with aria-current="page" — style a[aria-current="page"] where this named a class or a style for the active link'
 const lowerFirst = (/** @type {any} */ s) => s[0].toLowerCase() + s.slice(1)
 const kebab = (/** @type {any} */ s) => s.replace(/[A-Z]/g, (/** @type {any} */ c, /** @type {any} */ i) => (i ? '-' : '') + c.toLowerCase())
 
@@ -1324,7 +1324,10 @@ function enumsToObjects(source, lang, file) {
     const st = styled.get(tagName)
     const isLink = (tagName === 'Link' || tagName === 'NavLink') && true
     let tag = st ? st.tag : isLink ? 'a' : tagName
-    if (isLink) count(tagName, tagName === 'Link', n.start), tagName === 'NavLink' && todos.push(`${NAVLINK} (original: ${src(open)})`)
+    // (a NavLink that only links is an <a>: the router says which link is the current page, D351.
+    // One that named a class or a style for it has a stylesheet rule to write: said)
+    const navStyled = tagName === 'NavLink' && open.attributes.some((/** @type {any} */ a) => a.type === 'JSXAttribute' && (/^active(ClassName|Style)$/.test(attrName(a)) || (/^(className|style)$/.test(attrName(a)) && a.value?.type === 'JSXExpressionContainer' && /FunctionExpression$/.test(a.value.expression.type))))
+    if (isLink) count(tagName, !navStyled, n.start), navStyled && todos.push(`${NAVLINK} (original: ${src(open)})`)
     // {...{ type, value, onChange }} on an element: the attributes themselves (Qat sets them one by one)
     const attributes = open.attributes.flatMap((/** @type {any} */ a) => {
       if (a.type !== 'JSXSpreadAttribute' || a.argument.type !== 'ObjectExpression' || !/^[a-z]/.test(tagName)) return [a]
