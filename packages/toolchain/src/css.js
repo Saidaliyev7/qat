@@ -101,6 +101,41 @@ async function tailwindApply(/** @type {string} */ root, /** @type {string} */ t
   return compiler.build([]).replace(/^\/\*! tailwindcss[^*]*\*\/\s*/, '')
 }
 
+/**
+ * What browserslist reads for `root`, as text: its environment and the first folder, from `root`
+ * up, that holds a config (`.browserslistrc`, `browserslist`, a package.json with the key). The
+ * incremental cache's fingerprint holds it, and the targets below are remembered by it: finished
+ * CSS is for these browsers, wherever the list is written (D351 — a monorepo's one .browserslistrc
+ * above the app, changed, left every later build with the old browsers' CSS).
+ * @param {string} root
+ */
+export function browsersKey(root) {
+  const env = process.env
+  const parts = [env.BROWSERSLIST ?? '', env.BROWSERSLIST_ENV ?? '', env.NODE_ENV ?? '', env.BROWSERSLIST_CONFIG ?? '']
+  const text = (/** @type {string} */ f) => {
+    try {
+      return readFileSync(f, 'utf8')
+    } catch {
+      return null
+    }
+  }
+  if (env.BROWSERSLIST_CONFIG) parts.push(text(resolve(env.BROWSERSLIST_CONFIG)) ?? '')
+  for (let d = resolve(root); ; d = dirname(d)) {
+    const found = ['.browserslistrc', 'browserslist'].map((f) => text(join(d, f))).filter((t) => t !== null)
+    const pkg = text(join(d, 'package.json'))
+    try {
+      const list = pkg && JSON.parse(pkg).browserslist
+      if (list) found.push(JSON.stringify(list))
+    } catch {}
+    if (found.length) {
+      parts.push(d, ...found)
+      break
+    }
+    if (dirname(d) === d) break
+  }
+  return parts.join('\0')
+}
+
 const targetsOf = new Map()
 /** minify and prefix (Lightning CSS) for the project's browserslist (package.json or .browserslistrc; else its defaults) */
 /**
@@ -110,15 +145,19 @@ const targetsOf = new Map()
  */
 export async function finish(text, root = process.cwd()) {
   const { transform, browserslistToTargets } = await import('lightningcss')
-  if (!targetsOf.has(root)) {
+  // (by what browserslist reads, not by the folder alone: a second build of one process — a
+  // test, a tool that calls compress() — after the list changed is for the new list)
+  const key = browsersKey(root)
+  if (!targetsOf.has(key)) {
     let t = null
     try {
       const browserslist = (await import('browserslist')).default
+      browserslist.clearCaches?.()
       t = browserslistToTargets(browserslist(undefined, { path: root }))
     } catch {}
-    targetsOf.set(root, t)
+    targetsOf.set(key, t)
   }
-  return transform({ filename: 'out.css', code: Buffer.from(text), minify: true, targets: targetsOf.get(root) ?? undefined }).code.toString()
+  return transform({ filename: 'out.css', code: Buffer.from(text), minify: true, targets: targetsOf.get(key) ?? undefined }).code.toString()
 }
 
 // A stylesheet's @import (9b B1: an app links `@import '@qatjs/ui/theme/tokens.css'`): a bare

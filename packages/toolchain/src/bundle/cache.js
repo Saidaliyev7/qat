@@ -20,6 +20,7 @@ import { deserialize, serialize } from 'node:v8'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { browsersKey } from '../css.js'
 import { VERSION } from '../version.js'
 
 /** the shape of the entries: raised whenever what is stored changes (older caches are then unused) */
@@ -30,7 +31,8 @@ const sha = (/** @type {string | Buffer} */ s) => createHash('sha256').update(s)
 /**
  * What every key includes: the compiler (its version and its built code, so a compiler changed in
  * a workspace is a new compiler), the toolchain's reader of runtime calls, and the project's own
- * settings that change outputs (package.json, .browserslistrc).
+ * settings that change outputs (package.json, .browserslistrc, and the browsers list wherever
+ * browserslist finds it).
  */
 export function fingerprint(/** @type {string} */ root) {
   const parts = [VERSION, 'format ' + FORMAT]
@@ -42,6 +44,9 @@ export function fingerprint(/** @type {string} */ root) {
     parts.push('compiler?')
   }
   for (const f of [fileURLToPath(new URL('../units.js', import.meta.url)), fileURLToPath(new URL('./plan.js', import.meta.url)), join(root, 'package.json'), join(root, '.browserslistrc')]) parts.push(existsSync(f) ? sha(readFileSync(f)) : '-')
+  // (the browsers finished CSS is for: the list wherever browserslist finds it — a folder above
+  // the app, a file named `browserslist`, the environment — D351)
+  parts.push(sha(browsersKey(root)))
   return sha(parts.join('\n')).slice(0, 16)
 }
 
