@@ -28,7 +28,7 @@
   "units": {
     "core": { "always": true, "modules": ["reactive.ts", "renderer.ts", "template.ts", "content.ts", "render.ts"], "syntax": "every app: signals, effects, ownership, components, templates, `{expr}` content, render()" },
     "svg": { "flags": ["__QAT_SVG__"], "modules": ["renderer.ts"], "syntax": "an SVG template (`<svg>` root)" },
-    "attr": { "exports": ["attr"], "flags": ["__QAT_ATTR__"], "modules": ["bind.ts"], "syntax": "a reactive attribute" },
+    "attr": { "exports": ["attr", "flag"], "flags": ["__QAT_ATTR__"], "modules": ["bind.ts"], "syntax": "a reactive attribute" },
     "prop": { "exports": ["prop"], "flags": ["__QAT_PROP__"], "modules": ["bind.ts"], "syntax": "a property binding (`bind:value`, custom-element props)" },
     "class": { "exports": ["toggleClass"], "flags": ["__QAT_CLASS__"], "modules": ["bind.ts"], "syntax": "`class:name={…}`" },
     "style": { "exports": ["style"], "flags": ["__QAT_STYLE__"], "modules": ["bind.ts"], "syntax": "`style:prop={…}` / `style={{…}}`" },

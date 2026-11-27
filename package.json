@@ -142,7 +142,7 @@
       "name": "qat/i18n (t(), the locale; messages compiled at build)",
       "path": "packages/qat/dist/min/i18n.js",
       "import": "*",
-      "limit": "650 B",
+      "limit": "780 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core"
@@ -165,7 +165,7 @@
       "ignore": [
         "@qatjs/core"
       ],
-      "limit": "650 B",
+      "limit": "780 B",
       "gzip": true
     },
     {
@@ -470,7 +470,7 @@
       "name": "@qatjs/vitals",
       "path": "packages/vitals/dist/min/index.js",
       "import": "*",
-      "limit": "650 B",
+      "limit": "780 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core"

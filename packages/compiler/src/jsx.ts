@@ -898,7 +898,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     templateBound.set(queue, all)
     all.push(b)
     t.ref = true
-    queue.push({ kind: kind === 'toggleClass' ? 'class' : (kind as OpKind), t, name, at: a.start, dynamic: thunked, code: { do: 'binder', bound: b, queue } })
+    queue.push({ kind: kind === 'toggleClass' ? 'class' : kind === 'flag' ? 'attr' : (kind as OpKind), t, name, at: a.start, dynamic: thunked, code: { do: 'binder', bound: b, queue } })
   }
 
   /** a binder binding's code: its own call, or — the last of a group, a row's host — the group's one effect */
@@ -1104,8 +1104,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (!expr) return ''
       const known = constant(ctx, expr)
       // an attribute that is there or is not, of a value the compiler knows: 0, '' and NaN are
-      // "not" — `disabled={0}` was written `disabled="0"` into the template (D355; the runtime's
-      // binder has the same list, bind.ts)
+      // "not" — `disabled={0}` was written `disabled="0"` into the template (D355; a value
+      // that may change goes to the runtime's `flag` binder, below)
       if (known && !custom && !svg && FLAGS.test(name)) return known.v ? (typeof known.v === 'string' ? ` ${name}="${escAttr(known.v)}"` : ' ' + name) : ''
       const lit = staticText(expr, ctx)
       if (lit !== null && name !== 'value') return ` ${name}="${escAttr(lit)}"`
@@ -1160,7 +1160,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if ((name === 'innerHTML' || name === 'srcdoc') && !staticText(expr, ctx) && !ctx.ignored(a.start, 'QX-HTML')) ctx.error('QX-HTML', a, { name })
       if (name === 'class') bind(svg ? 'attr' : 'prop', svg ? 'class' : 'className')
       else if (PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name))) bind('prop', name, custom && !PROPS.has(name))
-      else bind('attr', name)
+      // (an attribute that is there or is not: its own binder, for which 0 and '' are "not", D355)
+      else bind(!svg && FLAGS.test(name) ? 'flag' : 'attr', name)
       return ''
     }
     // namespaced

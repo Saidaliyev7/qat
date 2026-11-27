@@ -27,6 +27,7 @@ export {
 export {
   type Content,
   attr,
+  flag,
   branch,
   dynamic,
   insert,

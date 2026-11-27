@@ -102,3 +102,12 @@ describe('a field’s value that is not there', () => {
     expect((document.getElementById('i') as HTMLInputElement).value).toBe('0')
   })
 })
+
+describe('the same through a spread', () => {
+  it('disabled: 0 and class: undefined in {...rest} are "not" and none', async () => {
+    document.body.replaceChildren()
+    await app(`function B({ label, ...rest }) { return <button id="b" {...rest}>{label}</button> }\nexport default function A() { return <B label="x" disabled={0} hidden="" class={undefined} title={0} /> }`)
+    const b = document.getElementById('b')!
+    expect([b.hasAttribute('disabled'), b.hasAttribute('hidden'), b.getAttribute('class'), b.getAttribute('title')]).toEqual([false, false, null, '0'])
+  })
+})

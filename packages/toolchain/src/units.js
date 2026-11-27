@@ -237,6 +237,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
       case 'style':
         return add('style', node, literal(args[1]) ? `style:${args[1].value}` : 'style:…')
       case 'attr':
+      case 'flag':
         return add('attr', node, literal(args[1]) ? `${args[1].value}={…}` : 'an attribute binding')
       case 'prop':
         return add('prop', node, literal(args[1]) ? `the ${args[1].value} property` : 'a property binding')

@@ -13,11 +13,12 @@
  *
  * The keys are those the object has when the element is made; their values stay live.
  */
-import { attr, insert, on, prop, untrack } from '@qatjs/core'
+import { attr, flag, insert, on, prop, untrack } from '@qatjs/core'
 
 type Props = Record<string, any>
 
 const PROPS = /^(value|checked|selected|muted|indeterminate|innerHTML|textContent)$/
+const FLAG = /^(allowfullscreen|async|autofocus|autoplay|controls|default|defer|disabled|formnovalidate|hidden|inert|ismap|itemscope|loop|multiple|nomodule|novalidate|open|playsinline|readonly|required|reversed)$/
 const WORDED = /^(aria-(atomic|busy|checked|current|disabled|expanded|grabbed|haspopup|hidden|invalid|modal|multiline|multiselectable|pressed|readonly|required|selected)|draggable|spellcheck|contenteditable)$/
 const css = (s: unknown) =>
   s && typeof s == 'object'
@@ -43,6 +44,8 @@ export function spread(el: Element, props: Props | (() => Props | null | undefin
     else if (k == 'class' || k == 'className') attr(el, 'class', v)
     else if (k == 'style') prop((el as HTMLElement).style as unknown as Element, 'cssText', () => css(v()))
     else if (PROPS.test(k)) prop(el, k, v)
+    // (there or not: 0 and '' are "not", as where the attribute is written out, D355)
+    else if (FLAG.test(k)) flag(el, k, v)
     else
       attr(el, k, () => {
         const x = v()

@@ -182,6 +182,7 @@
    "dom",
    "dynamic",
    "effect",
+   "flag",
    "getOwner",
    "inject",
    "insert",

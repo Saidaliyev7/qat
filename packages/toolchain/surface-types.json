@@ -185,6 +185,7 @@
    "dom": "Renderer",
    "dynamic": "{ (fn: () => Content) => Node }",
    "effect": "{ (fn: () => unknown) => Dispose }",
+   "flag": "{ (el: Element, name: string, fn: unknown) => void }",
    "getOwner": "{ () => Owner | null }",
    "inject": "{ <T>(token: unknown, fallback?: T | undefined) => T }",
    "insert": "{ (parent: Node, value: Content, marker?: Node | null | undefined) => void }",
