@@ -58,9 +58,18 @@ export async function reactJSX(/** @type {string} */ code, /** @type {string} */
 const JS = new Set(['.js', '.mjs', '.ts', '.mts', '.qx', '.tsx', '.jsx', '.vue'])
 export const isModule = (/** @type {string} */ file) => JS.has(extname(file)) || /\.qx\.(ts|js)$/.test(file)
 
+/**
+ * A relative import as a URL spells its file: `#` and `%` in a file's name are written out
+ * (`%23`, `%25`). In `qatjs dev` an import is a URL — in `./icon #1.svg` the browser took `#1.svg`
+ * for a fragment and asked for `./icon `, and the page did not start, while `qatjs compress`, which
+ * resolves paths, built the same app (D355). (`?` stays a query's: `./a.css?inline`.)
+ */
+const spelled = (/** @type {string} */ code) =>
+  code.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"\n]*?[#%][^'"\n]*)\2/g, (/** @type {any} */ _m, /** @type {string} */ pre, /** @type {string} */ q, /** @type {string} */ spec) => pre + q + spec.replace(/[#%]/g, (c) => (c === '#' ? '%23' : '%25')) + q)
+
 /** `import x from './a.css'` and friends: non-JS imports get `?import` (served as JS modules) */
 export function rewriteImports(/** @type {string} */ code) {
-  return code.replace(/(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bimport\s*\(\s*)(['"])([^'"\n]+?\.(?:css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt))\2/g, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => `${pre}${q}${spec}?import${q}`)
+  return spelled(code).replace(/(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bimport\s*\(\s*)(['"])([^'"\n]+?\.(?:css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt))\2/g, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => `${pre}${q}${spec}?import${q}`)
 }
 
 /** the `import.meta.env` a module sees (only when it reads it); with runtime variables, the page's (env.js bootstrap) */

@@ -82,6 +82,13 @@ const NODE_BROWSER = /** @type {Record<string, string>} */ ({
 })
 
 /**
+ * A file's name as the name of what the build writes: letters, digits, `.`, `_` and `-`, anything
+ * else a `-`. A written file's name is its URL — `icon #1.svg` ended at its `#`, and `50% off.svg`
+ * was no URL at all: the build showed neither image (D355).
+ */
+const urlName = (/** @type {string} */ file) => basename(file, extname(file)).replace(/[^\p{L}\p{N}._-]+/gu, '-')
+
+/**
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
@@ -256,7 +263,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         // (named by its content as a stylesheet's url() names it: one file in dist/ for an image a
         // module imports and a sheet shows — they were two, under two hashes, D346)
         const bytes = readFileSync(file)
-        /** @type {any} */ const ref = this.emitFile({ type: 'asset', fileName: `${basename(file, extname(file))}-${hash8(bytes)}${extname(file)}`, source: bytes })
+        /** @type {any} */ const ref = this.emitFile({ type: 'asset', fileName: `${urlName(file)}-${hash8(bytes)}${extname(file)}`, source: bytes })
         return `export default import.meta.ROLLUP_FILE_URL_${ref}`
       }
       // (user plugins' own resolveId/load/transform run in Rolldown; stylesheets go through css())
@@ -454,7 +461,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   /** a package's file a sheet or a preload names: emitted once, named by its content */
   const emitAsset = (/** @type {string} */ f) => {
     const bytes = readFileSync(f)
-    const out = `assets/${basename(f, extname(f))}-${hash8(bytes)}${extname(f)}`
+    const out = `assets/${urlName(f)}-${hash8(bytes)}${extname(f)}`
     // (a module's sheet emits during the bundle, before anything else made dist/assets: a fresh build, 14 C)
     mkdirSync(join(outDir, 'assets'), { recursive: true })
     writeFileSync(join(outDir, out), bytes)

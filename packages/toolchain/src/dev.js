@@ -363,7 +363,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       return `const id = ${JSON.stringify(path)}\nlet s = document.querySelector(\`style[data-qat-css="\${id}"]\`)\nif (!s) (s = document.createElement('style')), s.setAttribute('data-qat-css', id), document.head.append(s)\ns.textContent = ${JSON.stringify(css)}\nexport default ${JSON.stringify(css)}\n`
     }
     if (file.endsWith('.json')) return `export default ${readFileSync(file, 'utf8')}\n`
-    return `export default ${JSON.stringify(path)}\n`
+    // (the file's URL: a `#` or a `%` in its name written out — as an <img src> the rest of
+    // `/icon #1.svg` was a fragment, D355)
+    return `export default ${JSON.stringify(path.replace(/[#%?]/g, encodeURIComponent))}\n`
   }
 
   // import.meta.glob: glob.d.ts follows the app's patterns; a file added or removed re-runs the globs it matches

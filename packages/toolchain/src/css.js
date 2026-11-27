@@ -200,12 +200,19 @@ export function inlineImports(/** @type {string} */ text, /** @type {string} */ 
       // (a file that is not there is left as written: the browser's 404 names it)
       if (!existsSync(target)) return m
       assets.push(target)
-      return `url(__QAT_ASSET_${assets.length - 1}__)`
+      return `url(__QAT_ASSET_${assets.length - 1}__${fragment(u)})`
     })
     return out
   }
   return { css: inline(text, file, true), assets }
 }
+
+/**
+ * The part of a url() that says which picture of its file is meant — `sprite.svg#home`, a mask, a
+ * filter: kept after the file's new name. It was dropped, and the sheet showed the whole file or
+ * nothing (D355). (A query is dropped: the name carries the file's hash.)
+ */
+const fragment = (/** @type {string} */ u) => (u.includes('#') ? u.slice(u.indexOf('#')) : '')
 
 /**
  * A component's `<style>` (its scoped CSS, as compiled): the files its relative url()s name, as
@@ -219,7 +226,7 @@ export function styleAssets(css, file) {
     const target = resolve(dirname(file), u.split(/[?#]/)[0])
     if (!existsSync(target)) return m
     assets.push(target)
-    return `url(__QAT_ASSET_${assets.length - 1}__)`
+    return `url(__QAT_ASSET_${assets.length - 1}__${fragment(u)})`
   })
   return { css: out, assets }
 }
