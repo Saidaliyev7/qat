@@ -5,6 +5,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { generateRoutes } from '../src/typecheck'
 
 const pkg = process.cwd() + '/packages/language/'
 
@@ -25,6 +26,9 @@ const files: Record<string, string> = {
   'tabs.qx': `function Tab({ label }: { label: string }) {\n  return <button>{label}</button>\n}\nexport default function Tabs() {\n  return <div />\n}\nTabs.Tab = Tab\n`,
   'compound.qx': `import Tabs from './tabs.qx'\nexport default function C() {\n  return <Tabs.Tab label="x" />\n}\n`,
   'impact.qx': `export default function Impact() {\n  let n = state(1)\n  let twice = derived(n * 2)\n  let idle = state('x')\n  return <p title={twice}>{n} {twice}<button on:click={() => ((idle = 'y'), (n = 2))}>+</button></p>\n}\n`,
+  // (typed routes: routes.d.ts is written beside routes.js before the server starts, as `qatjs dev` and `qatjs check` write it)
+  'routes.js': `import { router, page } from '@qatjs/router'\nexport default router({\n  '/': page('./card.qx'),\n  '/catalog': page('./card.qx'),\n  '/users/:id': page('./card.qx'),\n})\n`,
+  'link.qx': `export default function Link() {\n  return <nav><a href="/cataloge">typo</a><a href="/catalog">ok</a></nav>\n}\n`,
   'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qatjs/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 
@@ -85,6 +89,7 @@ describe.each([
     rmSync(dir, { recursive: true, force: true })
     mkdirSync(dir, { recursive: true })
     for (const [f, src] of Object.entries(files)) writeFileSync(dir + f, src)
+    generateRoutes(dir)
     if (native) mkdirSync(dir + 'node_modules'), symlinkSync(realpathSync(pkg + 'node_modules/typescript-7'), dir + 'node_modules/typescript', 'junction'), writeFileSync(dir + 'package.json', '{ "name": "lsp7", "private": true }\n')
     proc = spawn(process.execPath, [pkg + 'dist/server.js', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] })
     client = new Client(proc)
@@ -103,6 +108,17 @@ describe.each([
   }, 60_000)
 
   afterAll(() => proc?.kill())
+
+  describe(`qatjs lsp: a link to no route (D351)`, () => {
+    it('is said as qatjs check says it, not as the type of every route', async () => {
+      client.notify('textDocument/didOpen', { textDocument: { uri: uri('link.qx'), languageId: 'qat', version: 1, text: files['link.qx'] } })
+      const items: any[] = (await client.request('textDocument/diagnostic', { textDocument: { uri: uri('link.qx') } })).items
+      const d = items.find((x) => x.range.start.line === 1 && (x.code === 2322 || x.code === 2820))
+      expect(d?.message).toBe('"/cataloge" is not a route of this app. The nearest is /catalog. (routes.d.ts lists them; an external link starts with its scheme: https://…)')
+      // (one error on that line: the link that is a route has none)
+      expect(items.filter((x) => x.range.start.line === 1).length).toBe(1)
+    }, 60_000)
+  })
 
   describe(`qatjs lsp: styles (additions §5.1)`, () => {
     it('completes class names in class="…" (this file and the global stylesheets)', async () => {

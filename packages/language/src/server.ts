@@ -10,6 +10,7 @@ import { create as createTypeScriptServices } from 'volar-service-typescript'
 import { createQatLanguagePlugin } from './plugin'
 import { createQatServicePlugin } from './service'
 import { qatCompletions } from './complete'
+import { plain } from './plain'
 import type { LanguageServicePlugin } from '@volar/language-server'
 import { URI } from 'vscode-uri'
 import { compile } from '@qatjs/compiler'
@@ -69,7 +70,11 @@ function ownNames(plugin: LanguageServicePlugin): LanguageServicePlugin {
             const decoded = context.decodeEmbeddedDocumentUri(URI.parse(document.uri))
             const root = decoded && (context.language.scripts.get(decoded[0])?.generated?.root as { qatDiagnostics?: { code: string; severity: string }[] } | undefined)
             if (root?.qatDiagnostics?.some((d) => d.severity === 'error' && /^QX-BLOCK-/.test(d.code))) return []
-            return diagnose.call(instance, document, ...rest)
+            // (a link to no route, said as `qatjs check` says it — TypeScript's text for it is the
+            // type of every route, and the fact nowhere in it: D338 left the editor with that, D351)
+            const found = await diagnose.call(instance, document, ...rest)
+            for (const d of Array.isArray(found) ? found : []) if (typeof d?.code === 'number' && typeof d.message === 'string') d.message = plain(d.code, d.message)
+            return found
           }
       }
       return instance
