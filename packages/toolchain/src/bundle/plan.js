@@ -17,8 +17,9 @@
 //
 // A module statically reached from an entry is loaded with it, so a split point that only that
 // entry can reach does not count in that module's set (it is loaded first, whatever the route).
-// Modules of one static import cycle stay together, and no merge creates a cycle between chunks
-// (its execution order would depend on which chunk loads first).
+// Modules of one static import cycle stay together, and no chunk imports a chunk that imports it
+// (its execution order would depend on which chunk loads first): no merge makes such a ring, and
+// the units a package's modules close into one are one chunk.
 //
 // The same function runs in `qatjs compress` (over Rolldown's graph) and in `qatjs dev` (over the
 // compiler's, for the production view of the current route).
@@ -27,7 +28,7 @@
 export const SMALL = 3000
 
 /** the planner's version: part of its cache key, so a plan made by an older planner is not reused */
-export const PLAN_VERSION = 2
+export const PLAN_VERSION = 3
 
 /**
  * @typedef {{ id: string, size: number, imports: string[], dynamicImports: string[], entry?: boolean, pkg?: string | null, package?: string | null }} PlanModule
@@ -207,6 +208,19 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     const s = new Set()
     for (const id of /** @type {any} */ (units.get(u)).modules) for (const n of out.get(id) ?? []) if (find(n) !== u) s.add(find(n))
     return s
+  }
+  // and neither do units that import each other. A package's modules of one route set were joined
+  // above whatever stands between them: `pa` → `pb` → `pa/base.js` made two chunks, each importing
+  // the other — and a chunk is evaluated whole, so `pb` ran before `pa/base.js` had (D351: the
+  // built page threw where the modules, one by one, run). The units of such a ring are one chunk.
+  {
+    const ids = [...units.keys()].sort()
+    const edges = new Map(ids.map((u) => [u, [...succ(u)].sort()]))
+    for (const ring of cycles(ids, edges)) {
+      if (ring.length < 2) continue
+      const root = ring.find((u) => /** @type {any} */ (units.get(u)).root)
+      for (const u of ring) join(root ?? ring[0], u)
+    }
   }
   /** is there a path a ⇝ b in the unit graph? */
   const reaches = (/** @type {string} */ a, /** @type {string} */ b) => {
