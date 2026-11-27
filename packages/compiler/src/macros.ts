@@ -1512,6 +1512,16 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return ctx.ignored(at, 'QX-' + rule)
   }
 
+  /** directly in the markup's own expression: a child, an attribute's value, a block's head — not in a function written there */
+  function inMarkup(id: Node): boolean {
+    for (let n = p.parentOf(id); n; n = p.parentOf(n)) {
+      if (FN.has(n.type)) return false
+      if (n.type === 'JSXExpressionContainer' || n.type === 'QxFor' || n.type === 'QxSwitch') return true
+      if (n.type === 'QxBranch') return !!n.test && id.start >= n.test.start && id.end <= n.test.end
+    }
+    return false
+  }
+
   function rewrite(id: Node, b: Binding, par: Node | null) {
     if (ctx.inlined.has(b)) return
     const role = b.role!
@@ -1521,6 +1531,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       return
     }
     if (isWrite) {
+      // a state changed where it is shown — `{n++}`, `title={(n += 1)}`: the expression is read
+      // again when the state changes, which it does by being read. It ran a million times, and
+      // then the page said so (D355). In a handler written there it is what everyone writes.
+      if (role.type === 'state' && (par!.type === 'UpdateExpression' || par!.operator !== '=') && inMarkup(id)) return void ctx.error('QX-MARKUP-WRITE', par!, { name: id.name })
       if (role.type === 'state') return writeState(id, b, par!)
       if (role.type === 'prop') return ctx.error('QX-PROP-ASSIGN', par!, { name: id.name })
       return ctx.error('QX-DERIVED-ASSIGN', par!, { name: id.name })

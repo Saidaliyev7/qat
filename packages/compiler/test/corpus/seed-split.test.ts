@@ -10,7 +10,7 @@ describe('dataOmit: what only an element shows', () => {
   it.each([
     ['innerHTML of a destructured data', 'export default function P({ data }) { return <article innerHTML={data.html} /> }', ['html']],
     ['textContent, through props', 'export default function P(props) { return <pre textContent={props.data.code} /> }', ['code']],
-    ['a nested path', 'export default function P({ data }) { return <div innerHTML={data.bill.html}><b>{data.bill.gzip}</b></div> }', ['bill.html']],
+    ['a nested path', 'export default function P({ data }) { return <div><div innerHTML={data.bill.html} /><b>{data.bill.gzip}</b></div> }', ['bill.html']],
     ['two, one read elsewhere too', 'export default function P({ data }) { return <div><p innerHTML={data.a} /><p innerHTML={data.b} /><i>{data.b.length}</i></div> }', ['a']],
   ])('%s', (_, src, want) => expect(omit(src)).toEqual(want))
   it.each([

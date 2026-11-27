@@ -73,10 +73,13 @@ const ENTITIES: Record<string, string> = {
   zwj: '\u200d', zwnj: '\u200c', ensp: '\u2002', emsp: '\u2003', thinsp: '\u2009',
 }
 
+/** a numeric character reference's character; one that names none (past U+10FFFF) stays as written — `String.fromCodePoint` threw, out of compile() itself (D355) */
+const codePoint = (n: number, written: string) => (n <= 0x10ffff ? String.fromCodePoint(n) : written)
+
 /** JSX text and attribute strings decode HTML entities (unknown named ones stay as written) */
 export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e: string) =>
-    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENTITIES[e] ?? m),
+    e[0] === '#' ? codePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1), m) : (ENTITIES[e] ?? m),
   )
 }
 
@@ -294,6 +297,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   /** an expression that stands among the roots (`<h1/> {children}`): the scanner wrote its braces as parentheses */
   const rootExpr = (e: Node) => e.type === 'ParenthesizedExpression' && !!ctx.scanned.rootExprs?.has(e.start)
   const multiRoot = (s: Node) => s.expressions.every((e: Node) => e.type === 'JSXElement' || e.type === 'JSXFragment' || rootExpr(e))
+  // a tag with a namespace (`<svg:rect />`, `<foo:bar>`): HTML has none, and the compiler threw
+  // on it — `base.replace is not a function`, from compile() itself (D355)
+  walk(ctx.program, (n) => {
+    if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXNamespacedName') ctx.error('QX-TAG-NAMESPACE', n.name, { name: `${n.name.namespace.name}:${n.name.name.name}`, local: n.name.name.name })
+  })
   walk(ctx.program, (n) => {
     if (n.type === 'SequenceExpression' && multiRoot(n) && isRoot(n)) {
       p.replace(n, () => {
@@ -318,6 +326,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       ctx.error('QX-FRAGMENT', { start: n.start, end: n.start + 2 })
       return [gen('null', n.start)]
     }
+    // (`<svg:rect />`: said below, where every tag is looked at — and nothing is made of it here)
+    if (tagOf(n).type === 'JSXNamespacedName') return [gen('null', n.start)]
     return isComponentName(tagOf(n)) ? emitValue(componentValue(n)) : element(n, indentAt(n.start))
   }
 
@@ -658,6 +668,14 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (tag === 'p') open.p = el
     if (tag === 'a') open.a = el
     if (tag === 'form') open.form = el
+    // an element that has no content, given some: the parser keeps none of it — `<br>text</br>`
+    // was a <br>, and what was bound in it was bound to nothing (D355)
+    const kids = items(ctx, el.children).filter((k) => k.kind !== 'text' || k.text.trim())
+    if (VOID.has(tag) && kids.length) ctx.error('QX-HTML-NESTING', kids[0].node, { child: 'Content', parent: tag, fix: phrase('This element has no content: write it beside the element') })
+    // an element whose whole content a property writes, with children too: one writes over the
+    // other — with `innerHTML` the component threw as it was made (D355)
+    const whole = (el.openingElement.attributes as Node[]).find((a) => a.type === 'JSXAttribute' && a.name.type === 'JSXIdentifier' && /^(innerHTML|textContent|innerText)$/.test(a.name.name))
+    if (whole && kids.length) ctx.error('QX-CONTENT-TWICE', whole, { name: whole.name.name, tag })
     for (const k of items(ctx, el.children)) {
       if (k.kind === 'text') {
         if (TABLE_PARTS.test(tag) && k.text.trim()) ctx.error('QX-HTML-NESTING', k.node, { child: 'Text', parent: tag, fix: phrase('Put it in a cell, <td> or <th>') })
@@ -668,7 +686,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (cn.type !== 'JSXIdentifier') continue
       const c = cn.name as string
       const bad = (parent: string, fix: ReturnType<typeof phrase>) => ctx.error('QX-HTML-NESTING', k.node.openingElement, { child: `<${c}>`, parent, fix })
-      if (open.p && P_CLOSERS.test(c)) bad('p', phrase('Make the <p> a <div>, or the element inside it a <span>'))
+      // (the page's own elements: in a template the parser drops them and keeps their content)
+      if (/^(html|head|body)$/.test(c)) bad(tag, phrase('These are the page’s own, in index.html: write what is in them here'))
+      else if (open.p && P_CLOSERS.test(c)) bad('p', phrase('Make the <p> a <div>, or the element inside it a <span>'))
       else if (c === 'a' && open.a) bad('a', phrase('Put the links side by side, not one in the other'))
       else if (c === 'button' && open.button) bad('button', phrase('Put the buttons side by side, not one in the other'))
       else if (c === 'form' && open.form) bad('form', phrase('Put the forms side by side, not one in the other'))

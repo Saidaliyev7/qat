@@ -3,7 +3,7 @@
 // given, a count where a yes or no is meant, a date where text is meant. Each of these compiled
 // with no word and did the wrong thing on the page.
 import { describe, expect, it } from 'vitest'
-import { app } from '../harness'
+import { app, qx } from '../harness'
 
 const C = (body: string) => `export default function A(props) { ${body} }`
 const html = () => document.body.innerHTML.replace(/<!--.*?-->/g, '')
@@ -109,5 +109,37 @@ describe('the same through a spread', () => {
     await app(`function B({ label, ...rest }) { return <button id="b" {...rest}>{label}</button> }\nexport default function A() { return <B label="x" disabled={0} hidden="" class={undefined} title={0} /> }`)
     const b = document.getElementById('b')!
     expect([b.hasAttribute('disabled'), b.hasAttribute('hidden'), b.getAttribute('class'), b.getAttribute('title')]).toEqual([false, false, null, '0'])
+  })
+})
+
+describe('markup that cannot be what it says: said at compile time, not found on the page', () => {
+  const errors = (body: string) => { try { return qx(C(body)).errors.map((e) => e.code) } catch (e: any) { return ['COMPILER THREW: ' + e.message] } }
+  it('the compiler says it and does not throw: a namespaced tag, a character reference that is no character', () => {
+    // (`base.replace is not a function` and `Invalid code point 1114112`, from compile() itself)
+    expect(errors(`return <svg:rect />`)).toEqual(['QX-TAG-NAMESPACE'])
+    expect(errors(`return <foo:bar>x</foo:bar>`)).toEqual(['QX-TAG-NAMESPACE'])
+    expect(errors(`return <p>&#x110000; &#xD800; &#0; &#65;</p>`)).toEqual([])
+    expect(qx(C(`return <p>&#x110000; &#65;</p>`)).code).toContain('&amp;#x110000; A')
+  })
+  it('an element that has no content, given some: it was dropped without a word', () => {
+    for (const body of [`return <div><br>text</br></div>`, `return <div><input aria-label="i">x</input></div>`, `let w = state(1); return <div><hr>{w}</hr></div>`, `return <div><img alt="a"><i>in</i></img></div>`]) expect(errors(body), body).toEqual(['QX-HTML-NESTING'])
+    expect(errors(`return <div><br /><input aria-label="i" /><hr></hr><img alt="a">\n</img></div>`)).toEqual([])
+  })
+  it('<html>, <head> and <body> in a component: the parser drops them, and the component threw as it was made', () => {
+    expect(errors(`let w = state(1); return <div><body><b>{w}</b></body></div>`)).toEqual(['QX-HTML-NESTING'])
+    expect(errors(`return <html><head><title>t</title></head></html>`)).toEqual(['QX-HTML-NESTING'])
+  })
+  it('innerHTML or textContent and children too: one writes over the other (the component threw, or the children were gone)', () => {
+    expect(errors(`let w = state('<i>h</i>'); return <p innerHTML={w}>child {w}</p>`)).toEqual(['QX-CONTENT-TWICE'])
+    expect(errors(`let w = state('t'); return <p textContent={w}><b>child</b></p>`)).toEqual(['QX-CONTENT-TWICE'])
+    expect(errors(`let w = state('t'); return <p textContent={w}></p>`)).toEqual([])
+    expect(errors(`let w = state('t'); return <p textContent={w}>\n</p>`)).toEqual([])
+  })
+  it('a state written where it is shown: it ran a million times, then said so', () => {
+    expect(errors(`let w = state(1); return <p>{w++}</p>`)).toEqual(['QX-MARKUP-WRITE'])
+    expect(errors(`let w = state(1); return <p title={(w += 1)}>x</p>`)).toEqual(['QX-MARKUP-WRITE'])
+    expect(errors(`let w = state(1); return <p>{if (w-- > 0)}x{/if}</p>`)).toEqual(['QX-MARKUP-WRITE'])
+    // (in a handler, and a plain assignment of another state, it is what everyone writes)
+    expect(errors(`let w = state(1); let v = state(0); return <button on:click={() => w++} title={String(w)}>{(v = 2)}{[1].map(() => w)}</button>`)).toEqual([])
   })
 })

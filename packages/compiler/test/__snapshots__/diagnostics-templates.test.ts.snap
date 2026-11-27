@@ -126,6 +126,11 @@ QX-COMPRESS-UNRESOLVED "‹name›" is imported but nothing resolves it (‹what
 QX-COMPRESS-UNRESOLVED "‹name›" import olunur, amma heç nə onu tapmır (‹what›)
 → Onu package.json-a əlavə edib quraşdırın; Node-un daxili modulu üçün onun brauzer paketini quraşdırın (\`events\`, \`stream-browserify\`, …): build onu işlədir
 
+QX-CONTENT-TWICE \`‹name›\` writes the whole content of <‹tag›>, and the element has children too
+→ Give it one or the other
+QX-CONTENT-TWICE \`‹name›\` <‹tag›> elementinin bütün məzmununu yazır, elementin isə uşaqları da var
+→ Birini saxlayın
+
 QX-CONTROL-COMPONENT <‹name›> is the .tsx form of a block
 → In .qx, write the block: {if}, {for}, {switch} or {try}
 QX-CONTROL-COMPONENT <‹name›> blokun .tsx formasıdır
@@ -315,6 +320,11 @@ QX-MACRO-PLACEMENT \`‹name›\` is used where it is not allowed: it is only al
 → Move it to where it is allowed
 QX-MACRO-PLACEMENT \`‹name›\` icazə olmayan yerdə işlədilib: ona yalnız burada icazə var — ‹where›
 → Onu icazə olan yerə keçirin
+
+QX-MARKUP-WRITE \`‹name›\` is written where it is read to be shown, so showing it changes it and it is shown again, without end
+→ Write it in a handler or in effect(), and show its value here
+QX-MARKUP-WRITE \`‹name›\` göstərilmək üçün oxunduğu yerdə yazılır: göstərmək onu dəyişir və o yenidən göstərilir, sonsuz
+→ Onu handler-də və ya effect()-də yazın, burada isə dəyərini göstərin
 
 QX-MODIFIER \`|‹mod›\` is not an event modifier Qat knows
 → Use |prevent, |stop, |self, |once, |capture, |passive, |debounce:<ms>, |throttle:<ms>, |key:<key> or |long:<ms>
@@ -540,6 +550,11 @@ QX-SYNC-STATIC \`‹file›\` imports @qatjs/core/sync on the static route \`‹
 → Render the route with mode: 'server' (its pages are seeded from the relay) or 'client'
 QX-SYNC-STATIC \`‹file›\` statik marşrutda \`‹route›\` qat/sync-i import edir: statik səhifə bir dəfə qurulur, paylaşılan sənəd isə ondan sonra dəyişir
 → Marşrutu mode: 'server' (səhifələri relay-dən toxumlanır) və ya 'client' ilə render edin
+
+QX-TAG-NAMESPACE <‹name›> has a namespace, and markup has none: no element is made of it
+→ Write the element by its own name, <‹local›>, inside its <svg> or <math>
+QX-TAG-NAMESPACE <‹name›> ad fəzası ilə yazılıb, markup-da isə ad fəzası olmur: ondan heç bir element yaranmır
+→ Elementi öz adı ilə, <‹local›> kimi, <svg> və ya <math> içində yazın
 
 QX-TOKEN-UNKNOWN \`‹name›\` is declared neither in this file nor in the project’s stylesheets
 → Declare it, give var() a fallback, or correct the name
