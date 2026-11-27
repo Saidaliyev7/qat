@@ -487,7 +487,7 @@
       "name": "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)",
       "path": "packages/resume/dist/min/index.js",
       "import": "*",
-      "limit": "2647 B",
+      "limit": "2656 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -497,7 +497,7 @@
     {
       "name": "@qatjs/resume + /later (prioritized resume, islands)",
       "path": "scripts/size/resume-later.js",
-      "limit": "3192 B",
+      "limit": "3199 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -507,7 +507,7 @@
     {
       "name": "@qatjs/resume + /delta (delta navigation between server-rendered routes)",
       "path": "scripts/size/resume-delta.js",
-      "limit": "3193 B",
+      "limit": "3200 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -518,7 +518,7 @@
       "name": "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume",
       "path": "packages/resume/dist/min/element.js",
       "import": "*",
-      "limit": "2645 B",
+      "limit": "2653 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -529,7 +529,7 @@
       "name": "@qatjs/server (server-only: never shipped to the browser)",
       "path": "packages/server/dist/min/index.js",
       "import": "*",
-      "limit": "8002 B",
+      "limit": "8013 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

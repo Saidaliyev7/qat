@@ -195,7 +195,8 @@ export const settledOf = (r: LoadRecord) => (r.done![1] !== undefined ? [null, e
 
 /**
  * What the browser resumes with (DESIGN.md §5): `l` the settled loads by id, `p` the pending ones
- * (their data is streamed), `d` the route data by level loader, `m` the chain's modules.
+ * (their data is streamed), `d` the route data by level loader, `m` the chain's modules, `s` a
+ * page rendered as `'static'`.
  */
 export function stateOf(ctx: Context, modules: [number | string, string][], res: Resolution | null) {
   const l: Record<number, unknown> = {}
@@ -214,7 +215,9 @@ export function stateOf(ctx: Context, modules: [number | string, string][], res:
     if (def.defer || !r) late.push(n)
     else d[n] = r.length > 1 ? [null, errorOf(r[1])] : [r[0]]
   })
-  return { l, p, d, dp: late, m: modules }
+  // (`s`: a page rendered once for its path, whatever query it is opened with — its loads start
+  // with these values and then load for what the URL says, D351)
+  return { l, p, d, dp: late, m: modules, ...(ctx.mode === 'static' ? { s: 1 } : {}) }
 }
 
 /** the markup of the app container's content, with the ranges' comments */

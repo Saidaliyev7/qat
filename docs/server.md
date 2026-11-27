@@ -181,7 +181,9 @@ Each fills `#qat-env` ([dev](dev.md#env)): node from `process.env`, edge from `e
 the build's environment.
 
 `qatjs compress --static` renders every `'static'` route at build (under `static`, `'server'` ones
-too), with its resume state. A route with params is rendered per entry of
+too), with its resume state. Such a page is one page for its path: opened with a query
+(`/catalog?q=lamp`), its loads start with the page's values and then load for what the URL says,
+as a `then: 'user'` load does. A route with params is rendered per entry of
 `paths: () => [{ slug: 'a' }]`. With `package.json#qat.site` (or `--site`) it writes
 `sitemap.xml`: those paths, no guarded route, no `'*'`.
 

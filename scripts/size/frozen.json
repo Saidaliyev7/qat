@@ -5,11 +5,11 @@
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6548,
     "@qatjs/head": 397,
     "@qatjs/router": 3114,
-    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2647,
-    "@qatjs/resume + /later (prioritized resume, islands)": 3192,
-    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3193,
-    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2645,
-    "@qatjs/server (server-only: never shipped to the browser)": 8002,
+    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2656,
+    "@qatjs/resume + /later (prioritized resume, islands)": 3199,
+    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3200,
+    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2653,
+    "@qatjs/server (server-only: never shipped to the browser)": 8013,
     "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6046,
     "@qatjs/load": 1417,
     "@qatjs/store": 588,
@@ -218,6 +218,41 @@
       "from": 6036,
       "to": 6046,
       "reason": "an error's status reaches the browser with its name and message: a catch page that said \"not found\" on the server said \"did not load\" once resumed (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)",
+      "from": 2647,
+      "to": 2656,
+      "reason": "a static page opened with a query: its loads start with the page's values and then load for what the URL says — /catalog?q=lamp on a static host listed everything (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/resume + /later (prioritized resume, islands)",
+      "from": 3192,
+      "to": 3199,
+      "reason": "a static page opened with a query: its loads start with the page's values and then load for what the URL says — /catalog?q=lamp on a static host listed everything (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/resume + /delta (delta navigation between server-rendered routes)",
+      "from": 3193,
+      "to": 3200,
+      "reason": "a static page opened with a query: its loads start with the page's values and then load for what the URL says — /catalog?q=lamp on a static host listed everything (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume",
+      "from": 2645,
+      "to": 2653,
+      "reason": "a static page opened with a query: its loads start with the page's values and then load for what the URL says — /catalog?q=lamp on a static host listed everything (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/server (server-only: never shipped to the browser)",
+      "from": 8002,
+      "to": 8013,
+      "reason": "a static page opened with a query: its loads start with the page's values and then load for what the URL says — /catalog?q=lamp on a static host listed everything (D351)",
       "date": "2026-11-27"
     }
   ]

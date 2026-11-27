@@ -347,7 +347,10 @@ if (S) {
     if (!claiming) return
     const id = ln++
     const l = S.l[id]
-    if (l) return o.then ? [3, l[0]] : [0, l[0], l[1] && err(l[1])]
+    // (a static page opened with a query: rendered once for its path, its loads' values are the
+    // path's — shown first, as `then: 'user'` is, then loaded for what the URL says. /catalog?q=lamp
+    // on a static host listed everything, D351)
+    if (l) return o.then || (S.s && location.search) ? [3, l[0]] : [0, l[0], l[1] && err(l[1])]
     if (S.p.includes(id)) return [1, (c) => chunk('' + id).then((v) => value(v, () => fn(c)))]
     // (a 'user' load the server left out: a static page)
     if (o.cache == 'user') return [2]
