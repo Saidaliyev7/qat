@@ -1461,3 +1461,77 @@ entry is as it was written.
     in each of two chained runs — a different test each time — and passed twice when run alone.
     That one is not understood: it may be the machine, it may be the suite.
 
+- **D355 (2026-11-27) — Qat tried with what nobody writes on purpose (the owner: "test it in ways
+  nobody would think of").** Twelve probes, each a list of inputs run and read: odd values as
+  children and attributes; names that are the compiler's own; markup the HTML parser rearranges;
+  traps in the reactive graph and the deep proxy; a load's value that JSON cannot carry; hostile
+  strings in a server's page; hostile requests to `qatjs preview` and `qatjs dev`; a store with
+  broken, foreign or refused storage; the router's matcher and `query()` with odd URLs; projects
+  and files with odd names. Each defect below was made its smallest, given a test seen to fail,
+  then fixed.
+  - **Values written by accident** (the core's binders, the compiler):
+    - *A child that is an object and no node* — a `Date`, a record — threw in the DOM, and the
+      component it stood in was not rendered at all. It is its text, as in a template literal.
+    - *`class={props.class}` with no class given was `class="undefined"`*; `null` and `false`
+      likewise from a state. No class.
+    - *`disabled={errors.length}` with no errors was `disabled="0"`: disabled.* An attribute
+      that is there or is not (`disabled`, `hidden`, `open`, `required`, … 24 of them) has its
+      own binder, `flag()`: 0, `''` and `NaN` are "not"; a word stays (`hidden="until-found"`).
+      The compiler picks it and folds a value it knows; a spread has it too. (The list in the
+      core's `attr` cost 230 B and took the core over its budget for one push: moved out.)
+    - *`<input value={user.name}>` before the user arrived showed the word "undefined".*
+  - **Markup that cannot be what it says, said at compile time:**
+    - `compile()` itself threw on a namespaced tag (`<svg:rect />`: `base.replace is not a
+      function`) and on a character reference past U+10FFFF: `QX-TAG-NAMESPACE`, and the
+      reference stays as written.
+    - An element with no content given some (`<br>text</br>`, `<input>x</input>`) lost it without
+      a word; `<html>`, `<head>`, `<body>` in a component threw as it was made: `QX-HTML-NESTING`.
+    - `innerHTML` (or `textContent`) and children too: the component threw, or the children
+      were gone: `QX-CONTENT-TWICE`.
+    - A state written where it is shown (`{n++}`, `title={(n += 1)}`) ran a million times, then
+      said so: `QX-MARKUP-WRITE`. In a handler written there it is as before.
+    No component of the repository met any of them (0 of 4,665 outputs differ).
+  - **What a load gives, on its way to the browser** (`@qatjs/server`, `@qatjs/resume`). The
+    page's state went as JSON: a Date arrived a string — the resumed page threw where the server's
+    had shown a year — a Map and a Set an empty object, NaN and the infinities null. A BigInt, or
+    an object that holds itself, made the whole page a 500 though its markup was made. `qatjs dev`
+    renders in the browser, so none of it showed there. Each of those values is marked on the way
+    (a private-use character) and made again in the browser, in the state, the streamed chunks
+    and a delta; a value that cannot be sent is said on the server and left to the browser.
+    Lost still, by design: a class's methods, a function, the sameness of two references.
+  - **The router.** *A route written with letters outside ASCII was a route nobody could open*
+    — `/haqqımızda`: the browser's `location.pathname` has them percent-encoded, always, and so
+    has a request's; the matcher looked for the letters. In the browser and on the server.
+    `query('page', 1)` of `?page=abc` was `NaN` (of `?page=`, 0): the fallback. A param set to
+    `undefined`, `null` or `NaN` was written as the word: it goes.
+  - **A store that persists.** A kept value that is a text or a number, and a browser that
+    refuses storage (reading `localStorage` itself throws there: a sandboxed frame), threw as the
+    store was made — the app did not start. A kept field of another kind than the state's (an
+    older version's record where a list is) is not taken.
+  - **File names a URL reads another way** (`qatjs compress`, `qatjs dev`). An image named
+    `icon #1.svg` or `50% off.svg`, imported by a module, did not show in the build — what the
+    build writes is named by its file, and that name is its URL — and stopped the page in `qatjs
+    dev`, where an import is a URL. A stylesheet's `url(./sprite.svg#home)` lost its `#home`.
+  - **The node adapter:** a method the platform makes no Request of (TRACE) was a 500 with the
+    server's stack on its console: 405.
+  - **Tried, and nothing found:** 27 traps in the reactive graph and the deep proxy (a derived
+    that reads itself, an effect that disposes its own root or a queued sibling, a cleanup that
+    writes, a batch that throws, a cycle, `__proto__` as a key, a sort that reads its array);
+    hostile strings in a server's page (`</script>`, U+2028, comment marks, a quote in an
+    attribute, `</title>`): none ran; 36 hostile paths and 15 odd requests to `qatjs preview`:
+    nothing leaked, the server stayed up; folders named with spaces, `#`, `%`, a quote and
+    Azerbaijani letters; CRLF and a BOM; components that import each other.
+  - **Seen and left:** two derived values that read each other give `NaN` without a word; a
+    `{for}` over a number says the engine's own sentence; duplicate attributes take the first;
+    `style:--x={…}` is a parse error with no hint (`style={{ '--x': … }}` is the way); a file
+    with `?` in its name cannot be imported in `qatjs dev`; an upper-case `.QX` is not a
+    component; a store does not follow another tab's write; a Date in a persisted store comes
+    back a string (the server's fix is not the store's).
+  - **Not probed:** forms, a load's races, i18n, federation, sync, the vault, and qat/ui's
+    components with such inputs.
+  - **Bytes** (fixes): the core 4,545 → 4,63x B; `@qatjs/router` 3,275 → 3,36x B; `@qatjs/store`
+    588 → 646 B; `@qatjs/resume` 2,656 → 2,81x B; `@qatjs/server` 8,013 → 8,39x B (server only);
+    `@qatjs/core/spread` 633 → 738 B. The first-party total is 14.54 kB of 15.
+  - **Also:** the VS Code extension gives a `.qx` file Qat's mark in the explorer (the language's
+    own icon; shown under any icon theme that has none for it).
+

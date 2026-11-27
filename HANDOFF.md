@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D354): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D355): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -75,7 +75,7 @@ audits the build phases carried, as follows.
   `@fontsource-variable/jetbrains-mono`, `@fontsource/commit-mono`, `@fontsource/inter`, all
   5.3.0), `subset-font@2.9.0` (`harfbuzzjs` overridden to 1.6.3), `opentype.js@2.0.0`.
 - **Sizes:** every entry has a budget in `package.json#size-limit` (`pnpm size`); the first-party
-  total is ≤ 15 kB (14.35 now: little room is left under it). No package is frozen since D353: a fix takes the bytes it needs
+  total is ≤ 15 kB (14.54 now: little room is left under it). No package is frozen since D353: a fix takes the bytes it needs
   and its decision says how many; a feature that would cross a budget is the owner's call. After a
   size moves, `pnpm size:record` (the docs site reads `scripts/size/sizes.json`). There is no
   pre-push hook any more. Every new runtime piece is still its own entry point with a stated limit.
@@ -140,10 +140,12 @@ in this way: 0 of 4,695 outputs differed.
     `agent.js` and `drawer.js`.
   - *From D351, found and not fixed:* compress's cache does not key a component's compile by its
     `bridges` (a `.ts` that becomes an Angular component while its importer is unchanged);
-    `CLAUDE.md`'s size rows are behind the packages: the core is 4,545 B against "≤ 4.2 kB"
-    (D354's long derived chains and two error sentences; budget 4.7 kB), the router 3,275 B
+    `CLAUDE.md`'s size rows are behind the packages: the core is about 4,630 B against "≤ 4.2 kB"
+    (D354's long derived chains and two error sentences; budget 4.7 kB), the router about 3,360 B
     against "≤ 3.1 kB" (D351, D352, D354; budget 3.4 kB). Both on the owner's word; the file is
     the owner's.
+  - *From D355* (odd inputs): not probed — forms, a load's races, i18n, federation, sync, the
+    vault, qat/ui's components; its entry lists what was seen and left.
   - *From D354, not done:* a core hook for `qat/collections/delta` (a redesign for speed, which
     wants measuring); a chain of derived values first read from its far end still recurses.
   - *Every example suite* is fourteen runs, not twelve: the shop's and federation's
