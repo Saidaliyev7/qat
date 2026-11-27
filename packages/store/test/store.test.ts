@@ -165,3 +165,42 @@ describe('persist: what was saved', () => {
     sessionStorage.clear()
   })
 })
+
+describe('persist: what is kept is not the app’s to trust (D355)', () => {
+  const def = (name: string) => ({ name, state: { n: 0, items: [] as number[], nested: { a: 1 }, when: null as unknown }, actions: { inc(s: { n: number }) { s.n++ }, add(s: { items: number[] }, x: number) { s.items.push(x) } }, persist: 'local' as const })
+  it('a kept value that is no record — a text, a number — starts the store from its state (it threw as the store was made: the app did not start)', () => {
+    for (const text of ['"hi"', '5', 'true', '[1,2]', 'null', '{oops']) {
+      localStorage.setItem('qat:odd', text)
+      const s: any = store(def('odd'))
+      s.inc()
+      expect([s.n(), s.items()], text).toEqual([1, []])
+    }
+  })
+  it('a kept field of another kind than the state’s — an older version’s — is not taken: the action that pushes to a list still has a list', () => {
+    localStorage.setItem('qat:drift', JSON.stringify({ n: 'many', items: { 0: 1 }, nested: [1], when: 'kept' }))
+    const s: any = store(def('drift'))
+    s.inc()
+    s.add(7)
+    // (a field whose state is null has no kind to hold it to: it takes what was kept)
+    expect([s.n(), s.items(), s.nested(), s.when()]).toEqual([1, [7], { a: 1 }, 'kept'])
+    // (the same kinds are taken as they were — and null, which any field may have been set to)
+    localStorage.setItem('qat:same', JSON.stringify({ n: 4, items: [1], nested: null }))
+    const t: any = store(def('same'))
+    expect([t.n(), t.items(), t.nested()]).toEqual([4, [1], null])
+  })
+  it('a browser that refuses storage — reading `localStorage` itself throws there — has a store that works and keeps nothing', () => {
+    const d = Object.getOwnPropertyDescriptor(window, 'localStorage')!
+    const g = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+    const refuse = { configurable: true, get() { throw new DOMException('The operation is insecure', 'SecurityError') } }
+    Object.defineProperty(window, 'localStorage', refuse)
+    Object.defineProperty(globalThis, 'localStorage', refuse)
+    try {
+      const s: any = store(def('refused'))
+      s.inc()
+      expect(s.n()).toBe(1)
+    } finally {
+      Object.defineProperty(window, 'localStorage', d)
+      g ? Object.defineProperty(globalThis, 'localStorage', g) : delete (globalThis as any).localStorage
+    }
+  })
+})

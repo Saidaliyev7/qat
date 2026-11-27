@@ -76,15 +76,25 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
   // (a server render has no storage: the store starts from its state, the browser restores it on resume)
   const g: any = globalThis
   // ('local' → localStorage, 'session' → sessionStorage; anything else is an adapter)
-  const storage = typeof def.persist == 'string' ? g[def.persist + 'Storage'] : def.persist
+  // (a browser that refuses storage — a sandboxed frame, storage blocked — throws at the read of
+  // `localStorage` itself: the store then keeps nothing, and works. It threw as the store was
+  // made, and the app did not start, D355)
+  let storage: Adapter | undefined
   const key = 'qat:' + name
   // (what was saved may not parse — written by something else, cut short: the store starts from its state)
   let saved: any
   try {
+    storage = typeof def.persist == 'string' ? g[def.persist + 'Storage'] : def.persist
     saved = storage && JSON.parse(storage.getItem(key) || 'null')
   } catch {}
+  // (nor is it this store's to trust when it parses: a text or a number is no record — `k in
+  // saved` threw on it — and a field of another kind than the state's, an older version's, is
+  // not taken: an action that pushes to a list would find a record there)
+  const kind = (v: unknown) => (Array.isArray(v) ? 1 : typeof v)
+  // (null is of every kind: a field may have been set to it, and a field that starts as it takes anything)
+  const kept = (k: string) => saved && typeof saved == 'object' && k in saved && (saved[k] == null || (def.state as any)[k] == null || kind(saved[k]) == kind((def.state as any)[k]))
   for (const k in def.state) {
-    const s: any = signal(deep(saved && k in saved ? saved[k] : def.state[k]))
+    const s: any = signal(deep(kept(k) ? saved[k] : def.state[k]))
     // deep-capable: objects written later are proxied too
     const set = s.set
     s.set = (v: unknown) => set(deep(v))
@@ -106,7 +116,7 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
     // (an action is assigned: one named `name` or `length` would meet the function's own, D307)
     fields[k] = view[k] = act
   }
-  if (storage) effect(() => storage.setItem(key, JSON.stringify(snapshot())))
+  if (storage) effect(() => storage!.setItem(key, JSON.stringify(snapshot())))
   fields[SIG] = true
   return fields
 }
