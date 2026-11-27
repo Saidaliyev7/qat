@@ -127,6 +127,10 @@ export default function Shell() {
   search box), and `query()` writes never move it (they do not navigate). Screen readers read the
   focused `<h1>`, and the new page's title is announced in a polite live region (a visually hidden
   `<p aria-live="polite">` the router appends to `<body>`).
+- A link to the page being shown has `aria-current="page"` — by its path, whatever its query or
+  fragment — and loses it when the page is left: a screen reader says "current page", and a
+  stylesheet selects it (`nav a[aria-current='page'] { font-weight: 600 }`). The links are marked
+  as each page is shown; one rendered later is marked at the next navigation.
 - `routes.navigate('/users/7', { replace })` navigates from code; `routes.onNavigate((from, to) =>
   …)` runs before each navigation made by a link or `navigate()`, and returning `false` cancels it
   (unsaved changes). It does not run for back/forward, nor for the first render: Back is never

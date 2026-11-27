@@ -149,8 +149,9 @@ describe('delta navigation', () => {
       expect(root.querySelector('.email')!.textContent).toBe('Mail: edsger@example.org')
       expect([...root.querySelectorAll('li')].map((l) => l.textContent)).toEqual(['Post 1 by Edsger', 'Post 2 by Edsger', 'Post 3 by Edsger'])
       // what changed: text data (name, mail, the three titles), nothing added or removed
-      // (the router's own focus move after a navigation sets the h1's tabindex)
-      const touched = new Set(recs.filter((r) => r.attributeName !== 'tabindex').map((r) => r.target))
+      // (the router's own: its focus move after a navigation sets the h1's tabindex, and the link
+      // to the page being shown is marked aria-current, D352)
+      const touched = new Set(recs.filter((r) => r.attributeName !== 'tabindex' && r.attributeName !== 'aria-current').map((r) => r.target))
       expect(recs.filter((r) => r.type === 'childList' && (r.addedNodes.length || r.removedNodes.length))).toEqual([])
       expect([...touched].every((n) => n.nodeType === 3)).toBe(true)
       expect([...touched].map((n) => n.textContent).sort()).toEqual(['Edsger', 'Post 1 by Edsger', 'Post 2 by Edsger', 'Post 3 by Edsger', 'edsger@example.org'])

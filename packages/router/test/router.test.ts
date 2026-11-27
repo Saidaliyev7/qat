@@ -425,6 +425,21 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
       err.mockRestore()
     }
   })
+  it('the links to the page being shown say so: aria-current="page", and no longer once it is left (D351)', async () => {
+    const nav = `<nav><a id="h" href="/">home</a><a id="a" href="/a?tab=1#top">a</a><a id="x" href="https://example.com/a">out</a><a id="s" href="/a" aria-current="step">step</a></nav>`
+    start(router({ '/': page(text(nav + '<p>home</p>')), '/a': page(text(nav + '<p>a</p>')) }))
+    await settle()
+    const cur = () => ['h', 'a', 'x', 's'].map((id) => document.getElementById(id)!.getAttribute('aria-current'))
+    // (the first page too; a link to another origin never; what the app wrote itself stays)
+    expect(cur()).toEqual(['page', null, null, 'step'])
+    await navigate('/a')
+    await settle()
+    // (by its path: a query and a fragment are the same page)
+    expect(cur()).toEqual([null, 'page', null, 'page'])
+    await navigate('/')
+    await settle()
+    expect(cur()).toEqual(['page', null, null, 'step'])
+  })
   it('a same-document #hash link is left to the browser; a hash-only popstate does not navigate', async () => {
     let renders = 0
     start(router({ '/': page(() => () => (renders++, el('<p>home <a href="#part">part</a> <a href="/#part">also</a></p>'))) }))

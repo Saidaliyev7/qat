@@ -316,9 +316,16 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     // h1, else its deepest outlet: the last of them in document order (a layout's header comes
     // before its outlet).
     let target: any
+    // A link to the page being shown says so, `aria-current="page"` — what a screen reader reads
+    // as "current page" and a stylesheet selects (`a[aria-current]`); by its path, whatever its
+    // query or fragment. One that no longer is loses it (D351).
     for (const el of document.querySelectorAll<any>('a[href],body,qat-outlet,h1,[autofocus]'))
-      if (el.href) io?.observe(el)
-      else target = el
+      if (el.href) {
+        io?.observe(el)
+        // (the attribute, not `el.ariaCurrent`: every browser and every DOM has it)
+        if (el.host == url.host && el.pathname == url.pathname) el.setAttribute('aria-current', 'page')
+        else if (el.getAttribute('aria-current') == 'page') el.removeAttribute('aria-current')
+      } else target = el
     if (mode !== FIRST) {
       // the new page's title is announced (in the next task: <Head> sets it in a microtask)
       setTimeout(() => (live.textContent = document.title))

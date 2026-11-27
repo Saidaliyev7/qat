@@ -4,7 +4,7 @@
     "qat core (entry every component loads)": 4194,
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6548,
     "@qatjs/head": 397,
-    "@qatjs/router": 3114,
+    "@qatjs/router": 3174,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2656,
     "@qatjs/resume + /later (prioritized resume, islands)": 3199,
     "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3200,
@@ -253,6 +253,13 @@
       "from": 8002,
       "to": 8013,
       "reason": "a static page opened with a query: its loads start with the page's values and then load for what the URL says — /catalog?q=lamp on a static host listed everything (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/router",
+      "from": 3114,
+      "to": 3174,
+      "reason": "a link to the page being shown is marked aria-current=\"page\" — the owner's go on 2026-11-27, for what React's NavLink becomes (D352; a feature, by the owner's word)",
       "date": "2026-11-27"
     }
   ]
