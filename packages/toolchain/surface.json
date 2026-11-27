@@ -513,6 +513,7 @@
    "generateRoutes",
    "globalStylesheets",
    "loadProject",
+   "plain",
    "projectStyles",
    "tCalls",
    "typeDiagnostics"

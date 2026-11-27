@@ -88,7 +88,7 @@
    "NodeKind": "type = \"action\" | \"block\" | \"chunk\" | \"component\" | \"derived\" | \"dom\" | \"effect\" | \"event\" | \"expose\" | \"form\" | \"handler\" | \"idle\" | \"inject\" | \"load\" | \"module\" | \"mount\" | \"operation\" | \"prop\" | \"provide\" | \"remote\" | \"route\" | \"state\" | \"store\" | \"unmount\" | \"watch\"",
    "ProjectStyles": "interface { classes: Set<string>; vars: Set<string>; tailwind?: ((name: string) => boolean) | undefined; own?: ((file: string) => Set<string> | undefined) | undefined }",
    "QX_ENV": "string",
-   "QxLayout": "interface { code: string; blocks: BlockTag[]; modifiers: Modifier[]; events: { start: number; end: number; js: boolean; }[]; styles: StyleBlock[]; roots: { start: number; end: number; gaps: { start: number; end: number; }[]; }[]; literals: { start: number; end: number; }[]; diagnostics: Diagnostic[] }",
+   "QxLayout": "interface { code: string; blocks: BlockTag[]; modifiers: Modifier[]; events: { start: number; end: number; js: boolean; }[]; styles: StyleBlock[]; roots: { start: number; end: number; gaps: { start: number; end: number; }[]; exprs?: { start: number; end: number; }[] | undefined; }[]; literals: { start: number; end: number; }[]; diagnostics: Diagnostic[] }",
    "RENDER_MODES": "readonly [\"client\", \"server\", \"static\", \"island\", \"auto\"]",
    "RESERVED": "readonly [\"state\", \"derived\", \"load\", \"effect\", \"watch\", \"mount\", \"unmount\", \"idle\", \"visible\", \"resize\", \"lazy\", \"emits\", \"emit\", \"expose\", \"provide\", \"inject\", \"raw\", \"shallow\", \"ref\", \"untrack\", \"batch\", \"defer\", \"transition\", \"invariant\", \"static\"]",
    "Reactive": "interface { name: string; kind: \"derived\" | \"load\" | \"prop\" | \"state\"; line: number; col: number; readers: Reader[] }",
@@ -527,6 +527,7 @@
    "generateRoutes": "{ (root: string) => string[] }",
    "globalStylesheets": "{ (root: string) => Map<string, string> }",
    "loadProject": "{ (dir: string, files?: string[] | undefined) => Project }",
+   "plain": "{ (code: number, message: string) => string }",
    "projectStyles": "{ (root: string, sources?: Record<string, string>) => Promise<ProjectStyles> }",
    "tCalls": "{ (text: string) => { key: string; start: number; end: number; }[] }",
    "typeDiagnostics": "{ (project: Project, root: string, shard?: { only?: string[] | undefined; global?: boolean | undefined; }) => Diagnostic[] }"
@@ -704,7 +705,7 @@
    "restoreCache": "{ (o: Record<string, { data: unknown; time: number; }>) => void }",
    "serialize": "{ (node: SNode, raw?: boolean) => string }",
    "serverCache": "Map<string, CacheEntry>",
-   "stateOf": "{ (ctx: Context, modules: [string | number, string][], res: Resolution | null) => { l: Record<number, unknown>; p: number[]; d: Record<string | number, unknown>; dp: (string | number)[]; m: [string | number, string][]; } }",
+   "stateOf": "{ (ctx: Context, modules: [string | number, string][], res: Resolution | null) => { s?: number | undefined; l: Record<number, unknown>; p: number[]; d: Record<string | number, unknown>; dp: (string | number)[]; m: [string | number, string][]; } }",
    "string": "Renderer"
   },
   "@qatjs/server/delta": {
