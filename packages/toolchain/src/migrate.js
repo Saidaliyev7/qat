@@ -39,6 +39,71 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
 }
 
 /**
+ * A TypeScript `enum` as what it stands for where there is none (.qx): `const E = { A: 0, B: 'b' }
+ * as const` and `type E = (typeof E)[keyof typeof E]`. Only one whose every value is written or
+ * counted (a number, a string, the one after a number) and that nothing reads backwards
+ * (`E[0]`, a numeric enum's reverse mapping); the others are left and said.
+ * @param {string} source @param {'tsx' | 'jsx'} lang @param {string} file
+ * @returns {{ code: string, done: string[], left: { name: string, why: string }[] }}
+ */
+function enumsToObjects(source, lang, file) {
+  /** @type {{ code: string, done: string[], left: { name: string, why: string }[] }} */
+  const out = { code: source, done: [], left: [] }
+  if (lang !== 'tsx' || !/\benum\s+[A-Za-z_$]/.test(source)) return out
+  let ast
+  try {
+    ast = /** @type {any} */ (parseSync(file.replace(/\.(js|ts)$/, '.tsx'), source, { lang }).program)
+  } catch {
+    return out
+  }
+  /** @type {{ start: number, end: number, text: string }[]} */ const edits = []
+  for (const st of ast.body) {
+    const d = st.type === 'TSEnumDeclaration' ? st : (st.type === 'ExportNamedDeclaration' && st.declaration?.type === 'TSEnumDeclaration' ? st.declaration : null)
+    if (!d) continue
+    const name = d.id.name
+    if (d.declare) {
+      out.left.push({ name, why: 'is only declared' })
+      continue
+    }
+    if (new RegExp(`(?<![\\w$.])${name.replace(/\$/g, '\\$')}\\s*\\[`).test(source)) {
+      out.left.push({ name, why: 'is read by index (a numeric enum maps its values back to their names)' })
+      continue
+    }
+    /** @type {string[]} */ const props = []
+    /** @type {number | null} */ let next = 0
+    let ok = true
+    for (const m of d.body?.members ?? d.members ?? []) {
+      const key = m.id.type === 'Identifier' ? m.id.name : source.slice(m.id.start, m.id.end)
+      const init = m.initializer
+      /** @type {string} */ let value
+      if (!init) {
+        if (next === null) {
+          ok = false
+          break
+        }
+        value = String(next++)
+      } else if (init.type === 'Literal' && typeof init.value === 'number') (value = source.slice(init.start, init.end)), (next = init.value + 1)
+      else if (init.type === 'UnaryExpression' && init.operator === '-' && init.argument.type === 'Literal' && typeof init.argument.value === 'number') (value = source.slice(init.start, init.end)), (next = -init.argument.value + 1)
+      else if ((init.type === 'Literal' && typeof init.value === 'string') || (init.type === 'TemplateLiteral' && !init.expressions.length)) (value = source.slice(init.start, init.end)), (next = null)
+      else {
+        ok = false
+        break
+      }
+      props.push(`${key}: ${value}`)
+    }
+    if (!ok) {
+      out.left.push({ name, why: 'has a value that is computed' })
+      continue
+    }
+    const exported = st !== d ? 'export ' : ''
+    edits.push({ start: st.start, end: st.end, text: `${exported}const ${name} = { ${props.join(', ')} } as const\n${exported}type ${name} = (typeof ${name})[keyof typeof ${name}]` })
+    out.done.push(name)
+  }
+  for (const e of edits.sort((a, b) => b.start - a.start)) out.code = out.code.slice(0, e.start) + e.text + out.code.slice(e.end)
+  return out
+}
+
+/**
  * Convert one file. `project` carries what other files define (zustand stores, contexts, styled
  * components are per file). Returns { code, css, ext, constructs, todos } — or null when the file
  * has nothing React in it.
@@ -49,6 +114,10 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   // (a class component as the function it is, defaultProps in the props pattern: migrate-class.js)
   const pre = classesToFunctions(source, lang, file)
   source = pre.code
+  // (.qx has no `enum` — QX-TS-UNSUPPORTED: one whose values are written out is the object it
+  // stands for, and the type of its values; D350 left it as it was, with no word, D351)
+  const enums = T ? { code: source, done: [], left: [] } : enumsToObjects(source, lang, file)
+  source = enums.code
   const ast = /** @type {any} */ (parseSync(file.replace(/\.(js|ts)$/, lang === 'tsx' ? '.tsx' : '.jsx'), source, { lang, preserveParens: false }).program)
   /** @type {any} */ const constructs = []
   /** @type {any} */ const todos = []
@@ -62,6 +131,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   }
   const lineOf = (/** @type {any} */ pos) => source.slice(0, pos).split('\n').length
   for (let i = 0; i < pre.classes; i++) count('class component', true, -1 - i)
+  enums.done.forEach((/** @type {string} */ _n, /** @type {number} */ i) => count('enum', true, -1000 - i))
+  enums.left.forEach((/** @type {{ name: string, why: string }} */ e, /** @type {number} */ i) => (count('enum', false, -2000 - i), todos.push(`enum ${e.name}: .qx has no enum, and this one ${e.why} — write it as a const object (\`const ${e.name} = { … } as const\`) or keep it in a .ts file`)))
   for (let i = 0; i < pre.defaults; i++) count('defaultProps', true, -100 - i)
   const src = (/** @type {any} */ n) => source.slice(n.start, n.end)
   // a statement's own `;`, kept when more code follows on its line (`const [n, d] = useReducer(r, 0); return …`)
@@ -1288,6 +1359,15 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       }
       let name = attrName(a)
       let value = !a.value ? null : a.value.synthetic ? `{${withParent(a, () => emit(a.value.expression))}}` : withParent(a, () => emit(a.value))
+      if (tagName === 'NavLink') {
+        // (what only NavLink reads is no attribute of an <a>: `end` and `activeClassName="on"` were
+        // written into the page; and a class or style that is a function of `isActive` was the
+        // function's own text there — it is called for a link that is not the current page, which
+        // is what it is until the note above is done, D351)
+        if (/^(end|exact|strict|caseSensitive|activeClassName|activeStyle|isActive)$/.test(name)) continue
+        const fn = a.value?.type === 'JSXExpressionContainer' ? unparen(a.value.expression) : null
+        if ((name === 'className' || name === 'style') && fn && /^(ArrowFunctionExpression|FunctionExpression)$/.test(fn.type)) value = `{(${withParent(a, () => emit(fn))})({ isActive: false, isPending: false, isTransitioning: false })}`
+      }
       // HashRouter's links: /#/x is the path /x
       if (project.hashRouter && (name === 'href' || (name === 'to' && isLink)) && value && /^(["'])\/?#\//.test(value)) value = value.replace(/^(["'])\/?#\//, '$1/')
       if (st) {

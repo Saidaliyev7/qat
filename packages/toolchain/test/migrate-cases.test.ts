@@ -428,3 +428,37 @@ describe('a fragment that begins with an expression (D351: D350 left it, and the
     expect(text()).toBe('4more')
   })
 })
+
+describe('a TypeScript enum in a file that becomes .qx (D351: D350 left it, and said nothing)', () => {
+  const clean = (code: string) => compile(code, { filename: 'a.qx' }).diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.code} ${d.line}:${d.col}`)
+  const head = `import { useState } from 'react'\n`
+  const comp = `\nexport function K({ k }: { k: Kind }) { const [n] = useState(0); return <p>{k === Kind.A ? 'a' : 'other'}{n}</p> }`
+  it('values written or counted: the object it stands for, and its type', () => {
+    const r = convert(head + `enum Kind { A, B = 5, C, D = -2, E }\nexport enum Color { Red = 'red', Blue = \`blue\` }` + comp, { file: 'a.tsx', to: 'qx' })
+    expect(r.code).toContain('const Kind = { A: 0, B: 5, C: 6, D: -2, E: -1 } as const\ntype Kind = (typeof Kind)[keyof typeof Kind]')
+    expect(r.code).toContain("export const Color = { Red: 'red', Blue: `blue` } as const\nexport type Color = (typeof Color)[keyof typeof Color]")
+    expect(clean(r.code)).toEqual([])
+    expect(r.todos).toEqual([])
+  })
+  it('read backwards, or computed: left as it is, and said', () => {
+    const back = convert(head + `enum Kind { A, B }\nexport const nameOf = (k: Kind) => Kind[k]` + comp, { file: 'a.tsx', to: 'qx' })
+    expect(back.code).toContain('enum Kind { A, B }')
+    expect(back.todos.join()).toMatch(/enum Kind: .*read by index/)
+    const computed = convert(head + `enum Kind { A = 1 << 0, B = 1 << 1 }` + comp, { file: 'a.tsx', to: 'qx' })
+    expect(computed.todos.join()).toMatch(/enum Kind: .*computed/)
+  })
+  it('.tsx stays TypeScript: its enum is its own', () => {
+    expect(convert(head + `enum Kind { A, B }` + comp, { file: 'a.tsx', to: 'tsx' }).code).toContain('enum Kind { A, B }')
+  })
+})
+
+describe('NavLink, until the router says which link is the current page (D351)', () => {
+  it('what only NavLink reads is not written into the page; a class that is a function is called', async () => {
+    const r = convert(`import { NavLink } from 'react-router-dom'\nexport const Nav = () => <nav><NavLink to="/a" className={({ isActive }) => (isActive ? 'on' : 'off')}>a</NavLink><NavLink to="/b" end caseSensitive className="link">b</NavLink><NavLink to="/c" activeClassName="active" exact>c</NavLink></nav>`, { file: 'a.jsx', to: 'qx' })
+    expect(r.code.replace(/^\/\/.*$/gm, '')).not.toMatch(/<a[^>]*\b(end|caseSensitive|activeClassName|exact)\b/)
+    expect(r.todos.length).toBe(3)
+    document.body.replaceChildren()
+    await app(r.code.replace('export const Nav', 'const Nav') + '\nexport default Nav')
+    expect([...document.querySelectorAll('a')].map((a) => a.outerHTML)).toEqual(['<a href="/a" class="off">a</a>', '<a href="/b" class="link">b</a>', '<a href="/c">c</a>'])
+  })
+})
