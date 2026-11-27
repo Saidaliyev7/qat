@@ -408,6 +408,10 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
       start(router({ '/': page(text('<p>home</p>')), '/g': guard(() => Promise.reject(new Error('guard')), page(text('<p>g</p>'))), '/l': page(text('<p>l</p>'), { load: () => Promise.reject(new Error('load')) }) }))
       await settle()
       await navigate('/g')
+      await settle()
+      // (the guard's navigation did not happen: the page and the URL are where they were — the
+      // title said so and nothing looked, and the e2e suite that does was not run: D351)
+      expect([seen, app(), location.pathname, document.querySelector('[role=alert]')]).toEqual([['guard'], 'home', '/', null])
       await navigate('/l')
       await settle()
       expect([seen, app(), location.pathname]).toEqual([['guard', 'load'], 'load', '/l'])

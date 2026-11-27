@@ -4,7 +4,7 @@
     "qat core (entry every component loads)": 4194,
     "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6548,
     "@qatjs/head": 397,
-    "@qatjs/router": 3100,
+    "@qatjs/router": 3114,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2647,
     "@qatjs/resume + /later (prioritized resume, islands)": 3192,
     "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3193,
@@ -198,6 +198,13 @@
       "to": 3100,
       "reason": "a load that fails where no catch page was given: the navigation happens and the error's message stands in the page's place, announced (the link did nothing) (D346)",
       "date": "2026-11-21"
+    },
+    {
+      "name": "@qatjs/router",
+      "from": 3100,
+      "to": 3114,
+      "reason": "a guard that rejects stops its navigation: since D346 it showed the error's message in the page's place under the guarded URL (docs/router.md and D346 say it stays; examples/router-cases' suite found it) (D351)",
+      "date": "2026-11-27"
     }
   ]
 }

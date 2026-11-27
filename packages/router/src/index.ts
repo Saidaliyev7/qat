@@ -236,6 +236,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     const prev = untrack(levels)
     const last = chain.length - 1
     let comps: Comp[] | undefined
+    /** still at the guards: what one of them throws stops the navigation (D351) */
+    let guarding = !thrown
     /** a level, reusing the previous instance of the same layout (or the same keyed page) */
     const lvl = (d: Def, i: number, v?: unknown, err?: Level['_err']): Level => {
       const keep: any = d._o.keep
@@ -249,6 +251,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       // (the layouts around the page that threw are the ones shown: their components are theirs)
       if (thrown) throw ((comps = prev.map((l) => l._c)), thrown[0])
       for (const d of chain) if (d._g && !(await d._g[0](to))) throw redirect(d._g[1])
+      guarding = false
       // lazy children: the table goes in place of this route, under its prefix
       const d = chain[last]
       if (d?._k?.call) {
@@ -277,7 +280,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       let k = chain.length
       while (k-- && !chain[k]._o.catch);
       const loader = k < 0 ? options.catch : chain[k]._o.catch
-      if (loader && k > 0 && !comps) throw e
+      // (a guard that rejects: reported, and the user stays where they were — nobody was let in,
+      // and there is no page of this route to stand an error in)
+      if (guarding || (loader && k > 0 && !comps)) throw e
       // no catch page anywhere (D346): the navigation still happens — the URL is the one asked
       // for, and in the page's place stands the error's message, as an alert — and the error is
       // reported. (It was thrown, and the link did nothing: the user stayed where they were.)
