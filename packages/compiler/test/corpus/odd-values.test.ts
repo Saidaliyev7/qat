@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import { app, qx } from '../harness'
 
 const C = (body: string) => `export default function A(props) { ${body} }`
-const html = () => document.body.innerHTML.replace(/<!--.*?-->/g, '')
 const mount = async (body: string) => (document.body.replaceChildren(), app(C(body)))
 
 describe('a child that is an object', () => {

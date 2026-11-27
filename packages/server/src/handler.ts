@@ -9,7 +9,7 @@ import { type Router, missing, modeOf, pageOf, peek, resolve } from '@qatjs/rout
 import { type Context, context, ext } from './context'
 import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
-import { appHTML, errorOf, json, markRanges, pass, renderApp, settledOf, stateOf } from './render'
+import { appHTML, errorOf, json, markRanges, pass, renderApp, sendable, settledOf, stateOf } from './render'
 import { restore } from './cache'
 
 export type Mode = 'client' | 'server' | 'static' | 'island'
@@ -161,12 +161,14 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
       const sent = () => --open || close()
       if (!open) return close()
       // each settles into a data chunk, in completion order
-      for (const [r, id] of late) r.p!.then(() => 0, () => 0).then(() => closed || (c.enqueue(enc.encode(dataChunk(id!, json(settledOf(r))))), sent()))
+      // (a value that cannot be sent — it holds itself — goes as its error: the stream still ends)
+      const chunkOf = (v: unknown[], what: string) => json(v.length > 1 || sendable(v[0], what) ? v : [null, errorOf(Error('a value that cannot be sent to the browser'))])
+      for (const [r, id] of late) r.p!.then(() => 0, () => 0).then(() => closed || (c.enqueue(enc.encode(dataChunk(id!, chunkOf(settledOf(r), `the value of load #${id}`)))), sent()))
       for (const [d, i] of deferred)
         res!.data[i]!.then(
           (v) => [v],
           (x) => [null, errorOf(x)],
-        ).then((v) => closed || (c.enqueue(enc.encode(dataChunk('r' + d.n, json(v)))), sent()))
+        ).then((v) => closed || (c.enqueue(enc.encode(dataChunk('r' + d.n, chunkOf(v, `the data of route level ${d.n}`)))), sent()))
     },
   })
   return { stream, status: res?.status ?? 200, ctx }

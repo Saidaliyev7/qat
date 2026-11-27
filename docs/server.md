@@ -162,6 +162,15 @@ around it (Node's is `@qatjs/server/node`). The browser-only parts of the app �
 `mount`, handlers — are in the client build only: a worker started by a server-rendered page is
 the client build's own hashed entry ([workers](compress.md#workers)).
 
+### What a load may give
+
+A load's value — a route's `load`, a component's — goes from the server's page to the browser
+with the page. Beside what JSON carries it may hold a `Date`, a `Map`, a `Set`, a `BigInt`,
+`NaN`, the infinities and `-0`: each arrives as what it was. What does not arrive: a class's
+methods (its fields do), a function, a symbol, and the sameness of two references to one object.
+A value that holds itself cannot be sent at all: the server says so, sends the page without it,
+and the browser loads it itself — the page is not an error for it.
+
 ### Adapters
 
 `package.json#qat.adapter` picks the target:

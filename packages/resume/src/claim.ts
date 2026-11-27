@@ -17,8 +17,26 @@ type Frame = { r: Run[]; i: number; o: N }
 const D = document
 const W: any = self
 const st = D.getElementById('qat-state')
+/** the mark of a value JSON has no place for (`encode`, @qatjs/server) */
+const X = '\uE000'
+/**
+ * What the server sent, with the values JSON loses made again: a Date, a Map, a Set, a BigInt,
+ * NaN, the infinities, -0, an `undefined` in an array (D355 — a Date arrived a string, and the
+ * resumed page threw where the server's had shown a year). A text without the mark is plain JSON.
+ */
+export const parse = (text: string): any =>
+  text.includes(X)
+    ? JSON.parse(text, (_, v) => {
+        if (typeof v == 'string' && v[0] == X) {
+          const rest = v.slice(2)
+          // (`m` and `s` head a Map's and a Set's array, read below; `u` is undefined: not in the list)
+          return { d: new Date(+rest), n: v[1] == 'n' && BigInt(rest), N: NaN, I: 1 / 0, i: -1 / 0, z: -0, t: rest, m: v, s: v }[v[1]]
+        }
+        return v?.[0]?.[0] == X && typeof v != 'string' ? (v[0][1] == 'm' ? new Map(v.slice(1)) : new Set(v.slice(1))) : v
+      })
+    : JSON.parse(text)
 /** the server state: l settled loads, p pending ones, d route data, dp deferred route data, m modules, r root id */
-const S: any = st && JSON.parse(st.textContent!)
+const S: any = st && parse(st.textContent!)
 
 let F: Frame[] = []
 let claiming = false
@@ -334,7 +352,7 @@ const value = (v: any, fallback: () => unknown) => (v ? (v[1] ? Promise.reject(e
 function scan() {
   for (const [id, r] of waits) {
     const s = D.getElementById('qat-d' + id)
-    if (s || D.readyState != 'loading') waits.delete(id), r(s && JSON.parse(s.textContent!))
+    if (s || D.readyState != 'loading') waits.delete(id), r(s && parse(s.textContent!))
   }
 }
 

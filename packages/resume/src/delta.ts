@@ -13,7 +13,7 @@
  * navigation that is not the one the delta was for) the route loads run as they always do.
  */
 import { dom, onCleanup, untrack } from '@qatjs/core'
-import { F, H, S, begin, claim, claimingNow, close as shut, doomed, finish, isC, mine, peek, placed, routeLoad as first, setPut, take } from './claim'
+import { F, H, S, begin, claim, claimingNow, close as shut, doomed, finish, isC, mine, parse, peek, placed, routeLoad as first, setPut, take } from './claim'
 
 export { route } from './claim'
 
@@ -197,6 +197,15 @@ const keep = (n: number, v: unknown) => (Promise.resolve(v).then((x) => had.set(
 /** a navigation's (or a prefetch's) route loads: one request for all of them */
 const groups = new WeakMap<AbortSignal, { c: [number, string | 0 | undefined][]; p: Promise<Delta | null> }>()
 
+/** a value as the text both sides hash; one that has no JSON (a BigInt) is no hash, and is sent again */
+const text = (v: unknown) => {
+  try {
+    return JSON.stringify(v ?? null)
+  } catch {
+    return ''
+  }
+}
+
 async function ask(c: [number, string | 0 | undefined][], a: any): Promise<Delta | null> {
   const to = c.at(-1)![1]
   if (!to || !router) return null
@@ -207,9 +216,9 @@ async function ask(c: [number, string | 0 | undefined][], a: any): Promise<Delta
   ready.delete(u.href)
   const n = c.filter(([n]) => had.has(n)).map(([n]) => n)
   try {
-    const r = await fetch(u, { headers: { accept: 'application/qat-delta', 'x-qat-from': from, 'x-qat-have': n.map((n) => n + ':' + hash(JSON.stringify(had.get(n) ?? null))).join() }, signal: a.signal })
+    const r = await fetch(u, { headers: { accept: 'application/qat-delta', 'x-qat-from': from, 'x-qat-have': n.map((n) => n + ':' + hash(text(had.get(n)))).join() }, signal: a.signal })
     if (!r.headers.get('content-type')?.includes('qat-delta')) return null
-    const d: Delta = { ...(await r.json()), u: u.href, f: from, t: Date.now(), n }
+    const d: Delta = { ...parse(await r.text()), u: u.href, f: from, t: Date.now(), n }
     shadow()
     ready.set(u.href, d)
     return d

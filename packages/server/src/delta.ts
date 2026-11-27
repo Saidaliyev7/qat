@@ -23,7 +23,7 @@
 import { type Router, levelOf, peek, resolve } from '@qatjs/router/server'
 import { context } from './context'
 import { COMMENT, ELEMENT, type SNode, serialize } from './dom'
-import { errorOf, pass, renderApp, settledOf } from './render'
+import { encode, errorOf, pass, renderApp, sendable, settledOf } from './render'
 import { lifetime } from './cache'
 
 /** above this many characters, the new subtree's HTML is left out: the browser renders it from `l` */
@@ -116,12 +116,15 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
   const have = new Map((request.headers.get('x-qat-have') ?? '').split(',').map((x) => x.split(':') as [string, string]))
   const d: Record<string, unknown> = {}
   let shared = true
+  let lost = false
   res.levels.forEach((L, i) => {
     const s = res.settled[i]
     if (L.n === undefined || !s) return
     if (res.info[i]?.load) shared = false
     if (s.length > 1) return void (d[L.n] = [null, errorOf(s[1])])
-    if (have.get('' + L.n) !== hashOf(JSON.stringify(s[0] ?? null))) d[L.n] = [s[0]]
+    // (a value that cannot be sent: no delta — the browser, asked again, loads the route itself)
+    if (!sendable(s[0], `the data of route level ${L.n}`)) return (lost = true)
+    if (have.get('' + L.n) !== hashOf(encode(s[0]))) d[L.n] = [s[0]]
   })
   body.d = d
   // the new subtree: its loads by position from its start, and its HTML when the definition changed
@@ -143,7 +146,9 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
   }
   body.l = l
   ctx.dispose?.()
-  return new Response(JSON.stringify(body), {
+  for (const k in l) sendable((l as any)[k]?.[0], `the value of load #${k}`) || delete (l as any)[k]
+  if (lost) return new Response(null, { status: 204 })
+  return new Response(encode(body), {
     headers: {
       'content-type': 'application/qat-delta+json',
       vary: VARY,

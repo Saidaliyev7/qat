@@ -189,8 +189,44 @@ export function markRanges(ctx: Context, root: SNode, o: { resume?: string[]; is
  * leaves the server.
  */
 export const errorOf = (x: any) => ({ name: x?.name ?? 'Error', message: x?.message ?? String(x), ...(typeof x?.status == 'number' ? { status: x.status } : {}) })
-/** JSON safe inside <script> */
-export const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+/** the mark of a value JSON has no place for (a private-use character): `@qatjs/resume` reads it back */
+const X = '\uE000'
+
+/**
+ * JSON, with the values a load gives that JSON loses: a Date (it arrived a string, and
+ * `data.when.getFullYear()` threw in the resumed page), a Map and a Set (an empty object each),
+ * a BigInt (it threw: the page was a 500), NaN and the infinities (null), -0, and an `undefined`
+ * in an array (D355). Each is a marked string — or, a Map or a Set, a marked array — which
+ * `@qatjs/resume` makes the value of again. What stays lost is what JSON never carried and a
+ * page never should: a class's methods, a function, the sameness of two references.
+ */
+export const encode = (v: unknown): string =>
+  JSON.stringify(v ?? null, function (this: any, k, value) {
+    const raw = this[k]
+    if (raw instanceof Date) return X + 'd' + raw.getTime()
+    if (typeof raw == 'bigint') return X + 'n' + raw
+    if (typeof raw == 'number' && (raw !== raw || raw - raw !== 0 || Object.is(raw, -0))) return X + (raw !== raw ? 'N' : raw > 0 ? 'I' : raw < 0 ? 'i' : 'z')
+    if (raw === undefined && Array.isArray(this)) return X + 'u'
+    if (raw instanceof Map) return [X + 'm', ...raw]
+    if (raw instanceof Set) return [X + 's', ...raw]
+    // (a text that begins with the mark itself: marked as text)
+    if (typeof raw == 'string' && raw[0] == X) return X + 't' + raw
+    return value
+  })
+
+/** `encode`, safe inside <script> */
+export const json = (v: unknown) => encode(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+
+/** can it be sent — or does it hold itself? (said once, with what it is: the page is sent without it, and the browser loads it) */
+export const sendable = (v: unknown, what: string): boolean => {
+  try {
+    encode(v)
+    return true
+  } catch (e) {
+    console.error(`@qatjs/server: ${what} cannot be sent to the browser (${(e as Error).message.split('\n')[0]}): the page is sent without it, and the browser loads it itself`)
+    return false
+  }
+}
 export const settledOf = (r: LoadRecord) => (r.done![1] !== undefined ? [null, errorOf(r.done![1])] : [r.done![0]])
 
 /**
@@ -203,7 +239,7 @@ export function stateOf(ctx: Context, modules: [number | string, string][], res:
   const p: number[] = []
   ctx.loads.forEach((r, id) => {
     if (r.user) return
-    if (r.done) l[id] = settledOf(r)
+    if (r.done) sendable(r.done[0], `the value of load #${id}`) && (l[id] = settledOf(r))
     else if (r.p) p.push(id), (r.late = true)
   })
   const d: Record<number | string, unknown> = {}
@@ -213,7 +249,8 @@ export function stateOf(ctx: Context, modules: [number | string, string][], res:
     const r = res.settled[i]
     if (n === undefined || !def.load) return
     if (def.defer || !r) late.push(n)
-    else d[n] = r.length > 1 ? [null, errorOf(r[1])] : [r[0]]
+    else if (r.length > 1) d[n] = [null, errorOf(r[1])]
+    else if (sendable(r[0], `the data of route level ${n}`)) d[n] = [r[0]]
   })
   // (`s`: a page rendered once for its path, whatever query it is opened with — its loads start
   // with these values and then load for what the URL says, D351)
