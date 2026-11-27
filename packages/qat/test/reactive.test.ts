@@ -493,3 +493,88 @@ describe('what throws does not break what follows (D332)', () => {
     onError(() => {})
   })
 })
+
+describe('a long chain of derived values (D354: it was evaluated and marked by recursion, a call per link)', () => {
+  const N = 50_000
+  /** base → c[0] → … → c[N-1], each read once in order, as a list's rows read their running totals */
+  const chain = () => {
+    const base = signal(1)
+    const cs: (() => number)[] = []
+    for (let i = 0; i < N; i++) {
+      const prev = i ? cs[i - 1] : base
+      cs.push(computed(() => prev() + 1))
+      cs[i]()
+    }
+    return { base, cs }
+  }
+  it('a write at its start reaches its end: read there, the new value', () => {
+    const { base, cs } = chain()
+    expect(cs[N - 1]()).toBe(N + 1)
+    base.set(2)
+    expect(cs[N - 1]()).toBe(N + 2)
+    expect(cs[0]()).toBe(3)
+    // (and one that changes nothing leaves every link as it was)
+    base.set(2)
+    expect(cs[N - 1]()).toBe(N + 2)
+  })
+  it('an effect at its end runs once per write, with the new value', () => {
+    const { base, cs } = chain()
+    const seen: number[] = []
+    const stop = root((dispose) => (effect(() => void seen.push(cs[N - 1]())), dispose))
+    base.set(5)
+    base.set(6)
+    expect(seen).toEqual([N + 1, N + 5, N + 6])
+    stop()
+  })
+  it('a link that stops the change stops it there: nothing after it runs', () => {
+    const base = signal(1)
+    let runs = 0
+    const cs: (() => number)[] = []
+    for (let i = 0; i < N; i++) {
+      const prev = i ? cs[i - 1] : base
+      cs.push(i === 10 ? computed(() => (prev(), 0)) : computed(() => (runs++, prev() + 1)))
+      cs[i]()
+    }
+    runs = 0
+    base.set(2)
+    expect(cs[N - 1]()).toBe(N - 11)
+    expect(runs).toBe(10)
+  })
+  it('a link that throws: the error is its reader’s, and the chain works again once it does not', () => {
+    const base = signal(1)
+    const cs: (() => number)[] = []
+    for (let i = 0; i < N; i++) {
+      const prev = i ? cs[i - 1] : base
+      cs.push(computed(() => { const v = prev(); if (i === 5 && v > 100) throw new Error('too much'); return v + 1 }))
+      cs[i]()
+    }
+    base.set(200)
+    expect(() => cs[N - 1]()).toThrow('too much')
+    base.set(3)
+    expect(cs[N - 1]()).toBe(N + 3)
+  })
+  it('a wide graph on a long chain: every reader of every link', () => {
+    const { base, cs } = chain()
+    const sums = [0, 1, 2].map((k) => computed(() => cs[N - 1 - k]() + cs[k]()))
+    expect(sums.map((s) => s())).toEqual([N + 3, N + 3, N + 3])
+    base.set(11)
+    expect(sums.map((s) => s())).toEqual([N + 23, N + 23, N + 23])
+  })
+  it('a derived given its last value: after it threw there is none (it was handed the graph’s own node)', () => {
+    const src = signal(0)
+    const seen: unknown[] = []
+    const c = computed<number>((prev) => {
+      seen.push(prev)
+      if (src() === 1) throw new Error('one')
+      return src() + 10
+    })
+    expect(c()).toBe(10)
+    src.set(1)
+    expect(() => c()).toThrow('one')
+    src.set(2)
+    expect(c()).toBe(12)
+    src.set(3)
+    expect(c()).toBe(13)
+    expect(seen).toEqual([undefined, 10, undefined, 12])
+  })
+})

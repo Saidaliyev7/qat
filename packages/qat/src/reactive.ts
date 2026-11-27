@@ -75,6 +75,8 @@ export class Computation extends Owner {
   }
 }
 
+const stale = (n: Owner) => n._state === CHECK || n._state === DIRTY
+
 let CurrentOwner: Owner | null = null
 /** @internal the observer currently running (read by `selector`) */
 export let Listener: Computation | null = null
@@ -110,7 +112,28 @@ function unlink(n: Computation) {
   n._src = n._srcSlots = null
 }
 
-function mark(n: Computation, state: number) {
+/**
+ * How many links of a chain are followed by a call each — marking its readers, checking its
+ * sources. Past it the rest is done in a loop: a chain of derived values each reading the one
+ * before (a running total down a list) went as deep as it was long, and past about a thousand
+ * links the stack ended (D354). Short of it nothing changes: the calls are the fast way.
+ */
+const DEEP = 200
+/** readers still to mark, from links past DEEP */
+const Later: Computation[] = []
+/** the runs in progress, each started by a read in the one before */
+let Runs = 0
+/** the reads and effect runs in progress (the outermost one's end forgets `Thrown`) */
+let Busy = 0
+/**
+ * The derived values that threw during the read in progress, and what they threw. A derived
+ * that threw is run again by its next read (what it read may be right by then) — but within one
+ * read nothing has changed, and each reader up a chain asking again ran the whole failed chain
+ * below it once more: as deep as the chain, and as many times as it is long.
+ */
+let Thrown: Map<Computation, unknown> | null = null
+
+function mark(n: Computation, state: number, depth: number) {
   // (a computed that threw holds itself as its value, and stays DIRTY: what it read changing must
   // still reach its readers — they were left CLEAN by the throw — or they would never read it again)
   const failed = n._value === n
@@ -118,15 +141,19 @@ function mark(n: Computation, state: number) {
     if (!n._state || failed) {
       if (n._kind) Queue.push(n)
       const obs = n._obs
-      if (obs) for (let i = 0; i < obs.length; i++) mark(obs[i], CHECK)
+      if (obs) for (let i = 0; i < obs.length; i++) depth < DEEP ? mark(obs[i], CHECK, depth + 1) : Later.push(obs[i])
     }
     if (n._state < state) n._state = state
+    // (told once: its readers know now, and the next change need not walk them all again — up a
+    // long chain of them, each link's recovery walked every link above it)
+    if (failed) n._value = Later
   }
 }
 
 function markAll(s: Sig) {
   const obs = s._obs
-  if (obs) for (let i = 0; i < obs.length; i++) mark(obs[i], DIRTY)
+  if (obs) for (let i = 0; i < obs.length; i++) mark(obs[i], DIRTY, 0)
+  while (Later.length) mark(Later.pop()!, CHECK, 0)
 }
 
 /** @internal write a raw node and notify; `defer()` swaps in a writer that queues (setWriter) */
@@ -145,29 +172,74 @@ export function notify(s: Sig) {
 
 /** @internal read a raw node, tracking it */
 export function readNode(s: Sig) {
-  try {
-    if ((s as unknown as Computation)._state) update(s as unknown as Computation)
-  } finally {
-    // (also when it throws: a reader of a computed that threw is still its reader, and is told
-    // when what the computed read changes)
-    if (Listener) link(s)
+  // (current already — the usual read: its value, and nothing else to do)
+  if (!(s as unknown as Computation)._state) Listener && link(s)
+  else {
+    Busy++
+    try {
+      update(s as unknown as Computation)
+    } finally {
+      // (also when it throws: a reader of a computed that threw is still its reader, and is told
+      // when what the computed read changes)
+      if (Listener) link(s)
+      --Busy || (Thrown = null)
+    }
   }
   return s._value
 }
 
-function update(n: Computation) {
+function update(n: Computation, depth = 0) {
+  // (it threw in this same read: the error again, not another run — see Thrown)
+  if (Thrown && Thrown.has(n)) throw Thrown.get(n)
   if (n._state === CHECK)
     try {
-      for (const s of n._src!) {
-        if ((s as unknown as Computation)._state) update(s as unknown as Computation)
-        if ((n._state as number) === DIRTY) break
-      }
+      if (depth < DEEP && Runs < DEEP)
+        for (const s of n._src!) {
+          if ((s as unknown as Computation)._state) update(s as unknown as Computation, depth + 1)
+          if ((n._state as number) === DIRTY) break
+        }
+      else settle(n)
     } catch {
       // a source threw while being checked: run `n`, so the error surfaces in its own run (boundaries)
       n._state = DIRTY
     }
+  // (to be run, DEEP runs down already — each called by the one that read it: what it read last
+  // time is brought up to date first, in a loop, and its run then calls no further)
+  else if (n._state === DIRTY && n._src && Runs >= DEEP) settle(n)
   if (n._state === DIRTY) run(n)
   else if (n._state === CHECK) n._state = CLEAN
+}
+
+/**
+ * What `update` does for the sources of `n`, in a loop: each source that may have changed is
+ * brought up to date after its own sources, the deepest first — so a run finds what it reads
+ * already current, and calls no further. `n` itself is left to `update`. (Every source `n` read
+ * last time is looked at, also once `n` is known to run again: at most a derived value that
+ * would not have been read is computed.)
+ */
+function settle(n: Computation) {
+  const nodes = [n]
+  const at = [0]
+  for (let top = 0; top >= 0; ) {
+    const m = nodes[top]
+    const src = m._src
+    if (src && at[top] < src.length) {
+      const s = src[at[top]++] as unknown as Computation
+      if (stale(s)) s._src ? ((nodes[++top] = s), (at[top] = 0)) : finish(s, m)
+    } else if (top--) finish(m, nodes[top])
+  }
+}
+
+/** bring `m` up to date as `update` ends: run it, or find it unchanged; if it throws, its reader runs */
+function finish(m: Computation, reader: Computation) {
+  if (m._state === DIRTY)
+    try {
+      Thrown && Thrown.has(m) ? 0 : run(m)
+    } catch {
+      // (the error is told again when the reader's own run reads `m`)
+    }
+  else if (m._state === CHECK) m._state = CLEAN
+  if (m._state === DIRTY && reader._state === CHECK) reader._state = DIRTY
 }
 
 function run(n: Computation) {
@@ -176,15 +248,18 @@ function run(n: Computation) {
   const l = Listener
   CurrentOwner = Listener = n
   n._state = CLEAN
+  Runs++
   try {
-    const v = n._fn(n._value)
+    // (a derived that threw has no last value: what it holds meanwhile is the graph's own mark)
+    const v = n._fn(n._value === n || n._value === Later ? undefined : n._value)
     if (n._kind === RENDER) n._value = v
     else if (n._kind) typeof v === 'function' && (n._cleanups = add(n._cleanups, v))
     else if (!Object.is(v, n._value)) (n._value = v), markAll(n)
   } catch (e) {
-    if (!n._kind) throw ((n._state = DIRTY), (n._value = n), e)
+    if (!n._kind) throw ((n._state = DIRTY), (n._value = n), (Thrown ||= new Map()).set(n, e), e)
     handleError(e, n)
   } finally {
+    Runs--
     CurrentOwner = o
     Listener = l
   }
@@ -212,12 +287,15 @@ export function dispose(n: Owner) {
   if (n._state !== DISPOSED) clean(n), (n._state = DISPOSED), (n._ctx = null)
 }
 
-const stale = (n: Owner) => n._state === CHECK || n._state === DIRTY
-
 function runTop(n: Computation) {
   const chain = [n]
   for (let o = n._owner; o; o = o._owner) if (stale(o)) chain.push(o as Computation)
-  for (let i = chain.length - 1; i >= 0; i--) if (stale(chain[i])) update(chain[i])
+  Busy++
+  try {
+    for (let i = chain.length - 1; i >= 0; i--) if (stale(chain[i])) update(chain[i])
+  } finally {
+    --Busy || (Thrown = null)
+  }
 }
 
 function flush() {
