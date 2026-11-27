@@ -9,6 +9,8 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { convert, migrateProject, residual } from '../src/migrate.js'
+import { tsAliases } from '../src/migrate-paths.js'
+import { parseJSONC } from '../src/jsonc.js'
 
 /** (the harness links the files of a case by their single-quoted specifiers) */
 const single = (code: string) => code.replace(/"(\.\/[^"]+)"/g, "'$1'")
@@ -378,3 +380,26 @@ export default Tag`, { file: 'a.jsx', to: 'qx' })
     expect(clean(files['Form.qx'])).toEqual([])
   })
 })
+
+describe('tsconfig.json is read as it is written (D351)', () => {
+  const tsconfig = '{\n  "$schema": "https://json.schemastore.org/tsconfig", // the schema\n  "compilerOptions": {\n    /* where @app points */\n    "paths": { "@app/*": ["./src/app/*"], },\n    "jsx": "react-jsx",\n  },\n  "include": ["src/**/*", "types/**/*.d.ts"],\n}\n'
+  it('a glob is not a comment: migrate writes the globs back as they were', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qat-migrate-tsconfig-'))
+    mkdirSync(join(dir, 'src'))
+    writeFileSync(join(dir, 'package.json'), '{ "name": "m", "dependencies": { "react": "^19.0.0" } }')
+    writeFileSync(join(dir, 'tsconfig.json'), tsconfig)
+    writeFileSync(join(dir, 'src/App.tsx'), `export default function App() { return <p>a</p> }`)
+    migrateProject(dir, { to: 'qx' })
+    const cfg = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8'))
+    expect(cfg.include).toEqual(['src/**/*', 'types/**/*.d.ts'])
+    expect(cfg.$schema).toBe('https://json.schemastore.org/tsconfig')
+    expect(cfg.compilerOptions.jsx).toBe('preserve')
+    // (and its aliases are found past a glob)
+    expect(tsAliases(dir).map((a: any) => a.key)).toEqual(['@app/'])
+  })
+  it('the reader: comments and trailing commas go, a string stays', () => {
+    expect(parseJSONC('{ "a": "x // y", "b": "/* z */", "c": ",]", /* c */ "d": [1, 2, ], } // end')).toEqual({ a: 'x // y', b: '/* z */', c: ',]', d: [1, 2] })
+    expect(parseJSONC('{ "q": "a \\" // b" }')).toEqual({ q: 'a " // b' })
+  })
+})
+

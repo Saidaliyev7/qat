@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync 
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { compile, qx2tsx, reactAttr } from '@qatjs/compiler'
 import { classesToFunctions } from './migrate-class.js'
+import { parseJSONC } from './jsonc.js'
 import { parseSync } from 'oxc-parser'
 import { relativeURL, specifier } from './paths.js'
 import { RANGE } from './version.js'
@@ -1971,7 +1972,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   if (existsSync(tsconfig) && results.some((/** @type {any} */ r) => /\.(tsx|qx)$/.test(r.out ?? ''))) {
     try {
       const text = readFileSync(tsconfig, 'utf8')
-      const cfg = JSON.parse(text.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/[^\n]*/g, '$1').replace(/,(\s*[}\]])/g, '$1'))
+      const cfg = parseJSONC(text)
       const o = (cfg.compilerOptions ??= {})
       /** @type {Record<string, unknown>} */
       const want = { jsx: 'preserve', jsxImportSource: '@qatjs/core', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, noEmit: true }

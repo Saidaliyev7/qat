@@ -4,6 +4,7 @@
 // files' new names and extensions apply to it as to any relative import.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import { parseJSONC } from './jsonc.js'
 
 /** @typedef {{ key: string, wildcard: boolean, target: string, base?: boolean }} Alias */
 
@@ -17,7 +18,7 @@ export function tsAliases(dir) {
   if (!existsSync(file)) return []
   /** @type {any} */ let cfg
   try {
-    cfg = JSON.parse(readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/[^\n]*/g, '$1').replace(/,(\s*[}\]])/g, '$1'))
+    cfg = parseJSONC(readFileSync(file, 'utf8'))
   } catch {
     return []
   }
