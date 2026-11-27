@@ -365,8 +365,9 @@ What is left, and why: jira's 198 styled interpolations that are not functions o
 (`${color.primary}`, `${font.size(15)}`, `${mixin.clickable}` — values and whole declarations from
 the app's own style helpers); `NavLink`'s active class (65 in the dashboard: the router has no
 "is this link the current page" to convert it to); react-query's and zustand's hooks used through
-the app's own wrappers; and three files whose fragment begins with an expression or holds bare
-text among its roots — `.qx` has a place for an expression after a root, not before the first.
+the app's own wrappers; and the files whose fragment holds bare text among its roots. (A
+fragment that begins with an expression — a layout's `<>{children}<Footer /></>` — is its roots
+now: `.qx` takes an expression as the first of them in the result's parentheses.)
 
 ## From Angular
 

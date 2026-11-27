@@ -173,6 +173,14 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
           continue
         }
       }
+      // an expression as the first of the roots: `return ( {children} <footer/> )` — what a React
+      // fragment that begins with one becomes (D351)
+      if (c === '{' && prev === '(' && !isRootBlock(i) && isFirstRootExpr(i)) {
+        rootExpr()
+        adjacentRoots()
+        prev = 'value'
+        continue
+      }
       // a block as the result: `return ({if (x)}…{/if})`, `() => {for (…)}…{/for}`
       if (c === '{' && (prev === '(' || prev === '=>' || prev === ',' || prev === 'word:return') && isRootBlock(i)) {
         rootBlock()
@@ -308,6 +316,13 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
    * statement on the next line, which neither follows
    */
   function isRootExpr(k: number): boolean {
+    const j = afterBraces(k)
+    if (j < 0) return false
+    return src[j] === ')' || src[j] === '{' || (src[j] === '<' && (isIdStart(src[j + 1] || '') || src[j + 1] === '>')) || (src[j] === '/' && src[j + 1] === '*')
+  }
+
+  /** the first character that is not whitespace after the `}` that closes the `{` at k (-1: none) */
+  function afterBraces(k: number): number {
     let depth = 0
     let j = k
     for (; j < n; j++) {
@@ -318,9 +333,35 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
       } else if (c === '{') depth++
       else if (c === '}' && !--depth) break
     }
-    if (j >= n) return false
+    if (j >= n) return -1
     for (j++; j < n && /\s/.test(src[j]); j++);
-    return src[j] === ')' || src[j] === '{' || (src[j] === '<' && (isIdStart(src[j + 1] || '') || src[j + 1] === '>')) || (src[j] === '/' && src[j + 1] === '*')
+    return j
+  }
+
+  /**
+   * `{expr}` at k, the first thing in a result's parentheses — `return ( {children} <footer/> )`,
+   * `=> ( {title} <main/> )` — with a root after it: an element as it opens (`<name` then a space,
+   * `>` or `/`), or a block. Anywhere else, and before anything else, the braces are an object's:
+   * `({ a })` is one, and `({ a } < b)` compares it. (D350 left this unwritten: a React fragment
+   * that begins with an expression — a layout's `<>{children}<Footer /></>` — had nothing to
+   * become, and migrate wrote what did not parse.)
+   */
+  function isFirstRootExpr(k: number): boolean {
+    let b = k - 1
+    while (b >= 0 && /\s/.test(src[b])) b--
+    if (src[b] !== '(') return false
+    // (`return ((` … `))`: parentheses in parentheses are the result's still)
+    for (b--; b >= 0 && /[\s(]/.test(src[b]); b--);
+    const result = (src[b] === '>' && src[b - 1] === '=') || (src.slice(Math.max(0, b - 5), b + 1) === 'return' && !/[\w$]/.test(src[b - 6] || ''))
+    if (!result) return false
+    const j = afterBraces(k)
+    if (j < 0) return false
+    if (src[j] === '{') return isRootBlock(j)
+    if (src[j] !== '<') return false
+    if (!/[A-Za-z_$]/.test(src[j + 1] || '')) return false
+    let e = j + 1
+    while (e < n && /[\w$.:-]/.test(src[e])) e++
+    return /[\s>/]/.test(src[e] || '')
   }
 
   /** the expression in parentheses, written over its braces: one more of the sequence the roots are */

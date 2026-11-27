@@ -403,3 +403,28 @@ describe('tsconfig.json is read as it is written (D351)', () => {
   })
 })
 
+describe('a fragment that begins with an expression (D351: D350 left it, and the result did not compile)', () => {
+  const clean = (code: string) => compile(code, { filename: 'a.qx' }).diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.code} ${d.line}:${d.col}`)
+  it('a layout: children, then its footer — the roots, the expression first', () => {
+    const r = convert(`export function Layout({ children }) { return <>{children}<footer>f</footer></> }`, { file: 'a.jsx', to: 'qx' })
+    expect(clean(r.code)).toEqual([])
+    expect(r.code).toContain('return ({children}\n<footer>f</footer>)')
+  })
+  it('in parentheses already: not a second pair', () => {
+    const r = convert(`export function Layout({ children, title }) {\n  return (\n    <>\n      {title}\n      <main>{children}</main>\n    </>\n  )\n}`, { file: 'a.jsx', to: 'qx' })
+    expect(clean(r.code)).toEqual([])
+    expect(r.code).not.toMatch(/\(\s*\(/)
+    const arrow = convert(`export const Layout = ({ children }) => (\n  <>\n    {children}\n    <footer>f</footer>\n  </>\n)`, { file: 'a.jsx', to: 'qx' })
+    expect(clean(arrow.code)).toEqual([])
+  })
+  it('run: the expression is shown, and shown again when it changes', async () => {
+    const r = convert(`import { useState } from 'react'\nexport default function A() {\n  const [n, setN] = useState(1)\n  return (\n    <>\n      {n * 2}\n      <button onClick={() => setN(n + 1)}>more</button>\n    </>\n  )\n}`, { file: 'a.jsx', to: 'qx' })
+    expect(clean(r.code)).toEqual([])
+    document.body.replaceChildren()
+    const t = await app(r.code)
+    const text = () => document.body.textContent!.replace(/\s+/g, '')
+    expect(text()).toBe('2more')
+    t.q('button').click()
+    expect(text()).toBe('4more')
+  })
+})

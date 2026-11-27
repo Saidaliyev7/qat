@@ -309,3 +309,42 @@ describe('among a component’s roots: an expression, and a comment (D350, found
     expect(r.code).toContain('{ console.log(el) }')
   })
 })
+
+describe('an expression as the first of a component’s roots (D351: what a React fragment that begins with one becomes)', () => {
+  it('`{expr}` before a root, in the result’s parentheses, is a root: shown, and shown again', async () => {
+    const t = await app(one(`let n = state(1)
+      return (
+        {n * 2}
+        <button on:click={() => n++}>more</button>
+        <p>end</p>
+      )`))
+    const text = () => document.body.textContent!.replace(/\s+/g, ' ').trim()
+    expect(text()).toMatch(/2more\s?end$/)
+    t.q('button').click()
+    expect(text()).toMatch(/4more\s?end$/)
+  })
+  it('a layout: children first; an arrow that is its roots; a block after the expression', () => {
+    for (const src of [
+      `export default function Layout({ children }) {\n  return (\n    {children}\n    <footer>f</footer>\n  )\n}`,
+      `export const Layout = ({ children }) => (\n  {children}\n  <footer>f</footer>\n)`,
+      `export default function Layout({ children }) {\n  return ((\n    {children}\n    <footer>f</footer>\n  ))\n}`,
+      `export default function A(props) {\n  return ( {props.title} {if (props.more)}<p>more</p>{/if} <footer>f</footer> )\n}`,
+    ]) {
+      const r = qx(src)
+      expect(r.diagnostics).toEqual([])
+      expect(r.code).toMatch(/footer/)
+    }
+  })
+  it('an object in parentheses is still an object, a comparison still a comparison', () => {
+    // (not the result's parentheses; no root after it; a `<` that opens no element)
+    for (const src of [
+      `export const pick = (a, b) => ({ a } < b)\nexport default function A() { return <p>x</p> }`,
+      `export const box = (children) => ({ children })\nexport default function A() { return <p>x</p> }`,
+      `export function f(a, b) { return call({ a } <b)\n}\nexport default function A() { return <p>x</p> }`,
+    ]) {
+      const r = qx(src)
+      expect(r.diagnostics).toEqual([])
+      expect(r.code).toMatch(/\{ (a|children) \}/)
+    }
+  })
+})

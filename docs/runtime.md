@@ -335,9 +335,11 @@ content), anything else is inserted once. Without `marker`, a reactive value is 
 content; with it, the content goes before the marker (a template placeholder). `dynamic` returns
 reactive content as a fragment, for positions without a parent element (component roots).
 
-A component may have several roots: elements, blocks, and — after the first — an expression
-in braces, read again when what it reads changes, as among an element's children. A comment
-between them, in braces or not, is nothing:
+A component may have several roots: elements, blocks, and an expression in braces, read again
+when what it reads changes, as among an element's children. The expression may be the first of
+them where the roots stand in the result's parentheses and a root follows it — `return (
+{children} <footer /> )`; alone, or anywhere else, braces in parentheses are an object. A comment
+between the roots, in braces or not, is nothing:
 
 ```jsx
 export default function List({ title, items }) {

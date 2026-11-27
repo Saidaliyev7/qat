@@ -1120,7 +1120,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       const text = withParent(n, () => emit(only[0].expression))
       return par?.type === 'ParenthesizedExpression' ? text : `(${text})`
     }
-    if (atRoot && !T && par && par.type !== 'ParenthesizedExpression' && only.length > 1) return `(${inner})`
+    // (in parentheses already — the parser keeps none of them in the tree: not a second pair)
+    const wrapped = /\(\s*$/.test(source.slice(0, n.start)) && /^\s*\)/.test(source.slice(n.end))
+    if (atRoot && !T && par && par.type !== 'ParenthesizedExpression' && !wrapped && only.length > 1) return `(${inner})`
     if (atRoot && T)
       return `[\n${meaningful(n.children)
         .map((/** @type {any} */ c) => withParent(n, () => (c.type === 'JSXText' ? JSON.stringify(c.value.trim()) : c.type === 'JSXExpressionContainer' ? (container(c) ?? emit(c.expression)) : emit(c))))
