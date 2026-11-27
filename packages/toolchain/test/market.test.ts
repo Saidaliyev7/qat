@@ -55,6 +55,29 @@ describe('examples/market, server-rendered and resumed', () => {
     expect([gone.status, (await gone.text()).includes('No such product')]).toEqual([404, true])
   })
 
+  it('a product that does not exist: the page says so after it resumes too, and when it is come to by a link (D351)', async () => {
+    // (the server's page said "We could not find that product"; the error it handed the browser
+    // had its name and message and not its status, and the resumed page said "This page did not load")
+    await page.goto(server.url + '/product/9999')
+    await page.waitForSelector('#why')
+    await page.waitForTimeout(700)
+    expect(await text('.ui-empty-title')).toBe('We could not find that product')
+    // (by a link from a server-rendered page: the next page's data comes as a delta)
+    await page.goto(server.url + '/catalog')
+    await page.waitForSelector('#products > *')
+    await page.evaluate(() => {
+      const a = document.createElement('a')
+      a.href = '/product/9998'
+      a.id = 'gone'
+      a.textContent = 'gone'
+      document.querySelector('main')!.append(a)
+    })
+    await page.click('#gone')
+    await page.waitForSelector('#why')
+    expect([path(), await text('.ui-empty-title')]).toEqual(['/product/9998', 'We could not find that product'])
+    errors.length = 0
+  })
+
   it('a product on sale resumes: its branch is an element, a string and a component', async () => {
     await page.goto(server.url + '/product/5')
     await page.waitForSelector('#title')

@@ -9,8 +9,8 @@
     "@qatjs/resume + /later (prioritized resume, islands)": 3192,
     "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3193,
     "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2645,
-    "@qatjs/server (server-only: never shipped to the browser)": 7979,
-    "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6036,
+    "@qatjs/server (server-only: never shipped to the browser)": 8002,
+    "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6046,
     "@qatjs/load": 1417,
     "@qatjs/store": 588,
     "@qatjs/form": 1194,
@@ -204,6 +204,20 @@
       "from": 3100,
       "to": 3114,
       "reason": "a guard that rejects stops its navigation: since D346 it showed the error's message in the page's place under the guarded URL (docs/router.md and D346 say it stays; examples/router-cases' suite found it) (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/server (server-only: never shipped to the browser)",
+      "from": 7979,
+      "to": 8002,
+      "reason": "an error's status reaches the browser with its name and message: a catch page that said \"not found\" on the server said \"did not load\" once resumed (D351)",
+      "date": "2026-11-27"
+    },
+    {
+      "name": "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)",
+      "from": 6036,
+      "to": 6046,
+      "reason": "an error's status reaches the browser with its name and message: a catch page that said \"not found\" on the server said \"did not load\" once resumed (D351)",
       "date": "2026-11-27"
     }
   ]

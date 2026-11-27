@@ -48,7 +48,8 @@ const waits = new Map<string, (v: unknown) => void>()
 const used = new Set<number>()
 
 export const isC = (n: N, d?: string) => n?.nodeType == 8 && (d == null || n.data == d)
-const err = (e: any) => Object.assign(Error(e.message), { name: e.name })
+// (what the server sent of it: its name, and its status when it had one — errorOf, @qatjs/server)
+const err = (e: any) => Object.assign(Error(e.message), e)
 /** one-shot getters: the compiled walk sees the template's shape (gone at the next renderer call) */
 const flush = () => {
   for (const [n, k] of ov) delete n[k]

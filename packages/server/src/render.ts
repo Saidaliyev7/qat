@@ -182,8 +182,13 @@ export function markRanges(ctx: Context, root: SNode, o: { resume?: string[]; is
 
 // ---------------------------------------------------------------- state
 
-/** an error as the browser receives it: its name and message */
-export const errorOf = (x: any) => ({ name: x?.name ?? 'Error', message: x?.message ?? String(x) })
+/**
+ * An error as the browser receives it: its name, its message, and its `status` when it has one —
+ * what a catch page reads to say "not found" where it would say "did not load" (the server's page
+ * said the first, and the page it resumed into the second: D351). Nothing else an error carries
+ * leaves the server.
+ */
+export const errorOf = (x: any) => ({ name: x?.name ?? 'Error', message: x?.message ?? String(x), ...(typeof x?.status == 'number' ? { status: x.status } : {}) })
 /** JSON safe inside <script> */
 export const json = (v: unknown) => JSON.stringify(v ?? null).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
 export const settledOf = (r: LoadRecord) => (r.done![1] !== undefined ? [null, errorOf(r.done![1])] : [r.done![0]])

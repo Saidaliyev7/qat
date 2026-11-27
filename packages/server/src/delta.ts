@@ -23,7 +23,7 @@
 import { type Router, levelOf, peek, resolve } from '@qatjs/router/server'
 import { context } from './context'
 import { COMMENT, ELEMENT, type SNode, serialize } from './dom'
-import { pass, renderApp, settledOf } from './render'
+import { errorOf, pass, renderApp, settledOf } from './render'
 import { lifetime } from './cache'
 
 /** above this many characters, the new subtree's HTML is left out: the browser renders it from `l` */
@@ -120,7 +120,7 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
     const s = res.settled[i]
     if (L.n === undefined || !s) return
     if (res.info[i]?.load) shared = false
-    if (s.length > 1) return void (d[L.n] = [null, { name: (s[1] as any)?.name ?? 'Error', message: (s[1] as any)?.message ?? String(s[1]) }])
+    if (s.length > 1) return void (d[L.n] = [null, errorOf(s[1])])
     if (have.get('' + L.n) !== hashOf(JSON.stringify(s[0] ?? null))) d[L.n] = [s[0]]
   })
   body.d = d

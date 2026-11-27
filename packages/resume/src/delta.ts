@@ -233,6 +233,6 @@ export const routeLoad = <A, T>(n: number, load?: (args: A) => T, to?: string | 
       groups.set(a.signal, (g = { c, p: Promise.resolve().then(() => ask(c, a)) }))
     }
     g.c.push([n, to])
-    return g.p.then((d) => keep(n, !d ? load?.(a) : n in d.d ? (d.d[n][1] ? Promise.reject(Object.assign(Error(d.d[n][1].message), { name: d.d[n][1].name })) : d.d[n][0]) : d.n.includes(n) ? had.get(n) : load?.(a)))
+    return g.p.then((d) => keep(n, !d ? load?.(a) : n in d.d ? (d.d[n][1] ? Promise.reject(Object.assign(Error(d.d[n][1].message), d.d[n][1])) : d.d[n][0]) : d.n.includes(n) ? had.get(n) : load?.(a)))
   }
 }
