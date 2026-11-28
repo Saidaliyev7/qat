@@ -4,3 +4,7 @@ apps/qwik/server
 apps/qwik/tmp
 test-results
 measure/.cert
+apps/qwik-static/server
+apps/qwik-static/tmp
+apps/react-static/build
+apps/react-static/.react-router

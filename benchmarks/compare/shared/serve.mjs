@@ -25,7 +25,8 @@ const packed = (file, enc) => {
   }
   return cache.get(k)
 }
-const json = (res, status, body) => res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body))
+// (any origin may read the API: a build that renders pages ahead of time asks it from its own — SvelteKit's refuses an answer that does not say so)
+const json = (res, status, body) => res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }).end(JSON.stringify(body))
 const used = new Set(['taken@example.com'])
 let orders = 0
 const h2 = process.argv.includes('--h2') ? process.argv[process.argv.indexOf('--h2') + 1] : null
@@ -54,7 +55,7 @@ listen(async (req, res) => {
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
   // (a route of the app: its page — a prerendered one if the build wrote it, else the build's
   // fallback: 200.html, a static site's 404.html, or the shell)
-  if (!existsSync(file)) file = existsSync(join(root, url.pathname + '.html')) ? join(root, url.pathname + '.html') : extname(url.pathname) ? '' : join(root, ['200.html', '404.html', 'index.html'].find((f) => existsSync(join(root, f))))
+  if (!existsSync(file)) file = existsSync(join(root, url.pathname + '.html')) ? join(root, url.pathname + '.html') : extname(url.pathname) ? '' : join(root, ['200.html', '__spa-fallback.html', '404.html', 'index.html'].find((f) => existsSync(join(root, f))))
   if (!file || !existsSync(file)) return res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')
   const type = TYPES[extname(file)] ?? 'application/octet-stream'
   const accepts = String(req.headers['accept-encoding'] ?? '')

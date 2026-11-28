@@ -22,5 +22,20 @@
   },
   "qwik": {
     "dist": "dist"
+  },
+  "qat-static": {
+    "dist": "dist"
+  },
+  "preact-static": {
+    "dist": "dist"
+  },
+  "svelte-static": {
+    "dist": "dist"
+  },
+  "qwik-static": {
+    "dist": "dist"
+  },
+  "react-static": {
+    "dist": "build/client"
   }
 }

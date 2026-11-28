@@ -1,6 +1,6 @@
 // The measurements as tables (results/*.json → the block between the marks in README.md).
 //   node measure/report.mjs
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { here } from './lib.mjs'
 
@@ -25,6 +25,16 @@ out.push(table(['', 'lines of app code', 'characters', 'files', 'configuration',
 out.push('\n¹ Qat is not on a registry: its packages are packed as they would be published and installed from the tarballs. "Packages installed" is what each lockfile names, every platform\'s build of a native tool among them (72 of Qat\'s 124); `node_modules` is what one machine gets.\n')
 out.push(`\n### Each one's own tools (median of ${tooling.runs}, ms)\n`)
 out.push(table(['', 'build, nothing kept', 'build, again', 'dev server to the page, first', 'again', 'an edit shows in', 'what was typed is kept', 'the page reloads'], by((n) => tooling.apps[n].dev.first.median).map((n) => { const t = tooling.apps[n]; return [name(n), t.build.cold.median, t.build.warm.median, t.dev.first.median, t.dev.again.median, t.edit?.median ?? '—', t.edit?.stateKept ? 'yes' : 'no', t.edit?.pageReloaded ? 'yes' : 'no'] })))
+// (the same app rendered ahead of time, beside the builds that render it in the browser: rendered.mjs)
+const rendered = existsSync(join(here, 'results/rendered.json')) ? read('rendered.json') : null
+if (rendered) {
+  const r = rendered.apps
+  const label = (n) => (n.startsWith('qat') ? `**${n === 'qat' ? 'Qat' : 'Qat, static'}**` : NAMES[n.replace('-static', '')] + (n.endsWith('-static') ? ', static' : ''))
+  const rows = Object.keys(r).sort((a, b) => Number(b.endsWith('-static')) - Number(a.endsWith('-static')) || r[a].ready.median - r[b].ready.median)
+  out.push(`\n### The catalog rendered at build, and in the browser (${rendered.cpu}, ${rendered.network}, ${rendered.protocol}; median of ${rendered.runs})\n`)
+  out.push(table(['', 'first paint', '500 rows there', 'a letter typed at once: its result', 'main thread blocked', 'the document', 'JavaScript', 'everything', 'requests'], rows.map((n) => [label(n), r[n].fcp.median, r[n].ready.median, r[n].answered ? r[n].answered.median + (r[n].lost ? ` (never in ${r[n].lost} of ${rendered.runs})` : '') : 'never', r[n].blocked.median, kb(r[n].html.median) + ' kB', kb(r[n].js.median) + ' kB', kb(r[n].total.median) + ' kB', r[n].requests.median])))
+  out.push('\nMilliseconds from the start of the visit; bytes as sent (brotli), the data the browser-rendered builds ask for counted in "everything". The letter is typed into the search box as soon as the box and the rows are there; "its result" is when the count says fewer than 500.\n')
+}
 const text = out.join('\n') + '\n'
 const file = join(here, 'README.md')
 const doc = readFileSync(file, 'utf8')

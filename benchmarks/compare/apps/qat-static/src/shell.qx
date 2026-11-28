@@ -1,0 +1,17 @@
+import { Favs, favorites } from './favs.js'
+
+export default function Shell() {
+  const favs = provide(Favs, favorites())
+  return (
+    <header>
+      <a href="/">Catalog</a>
+      <a href="/order">Order</a>
+      <span class="favs">
+        Favorites: <b id="favs">{favs.count}</b>
+      </span>
+    </header>
+    <main>
+      <qat-outlet />
+    </main>
+  )
+}

@@ -99,6 +99,24 @@ are at their best in.
 | Svelte | 1335 | 1330 | 983 | 846 | 161 | no | no |
 | Angular | 1210 | 984 | 1374 | 1130 | 214 | yes | no |
 
+### The catalog rendered at build, and in the browser (4x slowdown, slow 4G: 1.6 Mbit/s, 150 ms, HTTP/2; median of 9)
+
+|  | first paint | 500 rows there | a letter typed at once: its result | main thread blocked | the document | JavaScript | everything | requests |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| **Qat, static** | 248 | 256 | 501 | 13 | 14.6 kB | 15.9 kB | 30.6 kB | 9 |
+| Qwik, static | 248 | 344 | 730 | 30 | 37.4 kB | 34.3 kB | 83.9 kB | 36 |
+| Preact, static | 404 | 454 | 508 | 16 | 13.0 kB | 12.8 kB | 26.3 kB | 3 |
+| React, static | 480 | 469 | never | 7 | 16.3 kB | 112.3 kB | 129.0 kB | 12 |
+| Svelte, static | 516 | 510 | 1155 | 6 | 13.7 kB | 34.5 kB | 88.8 kB | 20 |
+| Preact | 432 | 814 | 892 | 0 | 0.2 kB | 12.5 kB | 53.3 kB | 4 |
+| **Qat** | 468 | 831 | 909 | 0 | 1.7 kB | 13.0 kB | 54.8 kB | 12 |
+| Qwik | 228 | 1053 | 1270 | 43 | 2.5 kB | 34.0 kB | 88.3 kB | 111 |
+| Svelte | 1340 | 1267 | 1377 | 52 | 0.5 kB | 34.0 kB | 75.1 kB | 16 |
+| React | 888 | 1289 | 1375 | 3 | 0.2 kB | 95.2 kB | 136.1 kB | 4 |
+
+Milliseconds from the start of the visit; bytes as sent (brotli), the data the browser-rendered builds ask for counted in "everything". The letter is typed into the search box as soon as the box and the rows are there; "its result" is when the count says fewer than 500.
+
+
 <!-- /measured -->
 
 ### The official js-framework-benchmark (keyed; `benchmarks/official/results/2026-11-28.md`)
@@ -179,15 +197,44 @@ by every command and used by one, and Node's compile cache: 257 → 235 ms cold,
 its cache. *The install count* was a miscount, above. The core gave back 13 B, not the 200 hoped
 for: what is left in it is a feature or a message each.
 
+**Rendered at build** (`apps/<name>-static`, SPEC.md's second part; five of the eight)
+
+- *Qat's static pages are first where it counts.* The 500 rows are on the screen in 256 ms — a
+  third of the 831 its browser-rendered build takes, and before Qwik's (344), Preact's (454),
+  React's (469) and Svelte's (510). A letter typed the moment the box is there has its result at
+  501 ms: Preact 508, Qwik 730, Svelte 1,155.
+- *React never answered the letter, nine visits of nine.* The page shows the box before its
+  script has run; after hydration the letter is still in the box and the list is still all 500
+  rows — the state did not hear the key, and says so only at the next one (checked by hand: "q"
+  beside "500 items" four seconds later). Qat and Qwik resume and replay the key; Preact and
+  Svelte answered it here.
+- *Preact still sends less:* 26.3 kB for the visit against Qat's 30.6, in 3 requests against 9.
+  Qat's static build is 2.9 kB of script heavier than its browser-rendered one: what resumes.
+- *Qwik paints as early* (248 ms both) with a document two and a half times the size (37.4 kB
+  against 14.6) and 36 requests.
+- *Favorites are a visitor's own, and each hydrating framework had to be told so:* Preact left
+  `aria-pressed="false"` from the built page beside a favorite read from `localStorage` (the
+  suite failed on it) until the store was read after hydration; the same was written for Svelte
+  and React. In Qat `qatjs check` named the module-scope store on a static route as an error and
+  said what to write (`store.scoped`).
+
+Found by it, and fixed in the build (D362): a small stylesheet named by the page is written
+into it (the first paint of the static page 400 → 248 ms: one round trip); the entry and what it
+imports are named in the head (its script, at the end of 500 rows, was found last: a letter's
+result 564 → 501 ms); the chunk plan's layout rule holds where a page resumes whole (11 requests
+→ 9).
+
 ## What this does not show
+
+- **Vue, Solid and Angular rendered at build**: no such implementation was written here.
+- **A page rendered for each request** (a server that runs): every build above is files.
 
 - **Whether an AI agent gets Qat right more often** — the claim Qat makes that the others do not.
   `benchmarks/agent-benchmark` measures it; it runs agents, and was not run here.
 - **A large app.** Eight pages' worth of code is where a framework's fixed cost shows most and its
   cost per component least. React's 108 kB would be a smaller share of a large app; so would
   Qat's advantage.
-- **Rendering on a server**, streaming, resuming, islands — where Qwik, SvelteKit, Angular and
-  Qat's own modes differ most.
+- **Streaming and islands** — where Qwik, SvelteKit, Angular and Qat's own modes differ most.
 - **Other engines and machines.** Chrome 158 on one Apple M3 Pro. Not Safari, not Firefox, not a
   real phone: "a slow phone" is Chrome with its CPU slowed four times and its network throttled.
 - **An idle machine.** The machine was in use. A difference under five percent between two
@@ -206,6 +253,7 @@ for: what is left in it is a feature or a message each.
 cd e2e && APP=react npx playwright test          # the suite, for one implementation
 node measure/bytes.mjs && node measure/load.mjs && node measure/interact.mjs
 node measure/code.mjs && node measure/tooling.mjs
+APPS=qat,qat-static,… node measure/rendered.mjs  # the builds rendered ahead of time beside the others
 node measure/report.mjs                          # the tables above, from results/*.json
 bash ../official/run.sh --frameworks qat,solid,svelte,vue,react-hooks,react-compiler-hooks,angular-cf-signals-nozone,preact-signals,qwik
 ```

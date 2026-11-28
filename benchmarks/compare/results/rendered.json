@@ -1,0 +1,634 @@
+{
+  "runs": 9,
+  "protocol": "HTTP/2",
+  "cpu": "4x slowdown",
+  "network": "slow 4G: 1.6 Mbit/s, 150 ms",
+  "unit": "ms and bytes as sent",
+  "apps": {
+    "qat": {
+      "fcp": {
+        "median": 468,
+        "min": 456,
+        "max": 488,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 868,
+        "min": 856,
+        "max": 888,
+        "runs": 9
+      },
+      "ready": {
+        "median": 831,
+        "min": 816,
+        "max": 839,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "runs": 9
+      },
+      "box": {
+        "median": 438,
+        "min": 422,
+        "max": 442,
+        "runs": 9
+      },
+      "html": {
+        "median": 1661,
+        "min": 1661,
+        "max": 1661,
+        "runs": 9
+      },
+      "js": {
+        "median": 13016,
+        "min": 12993,
+        "max": 13016,
+        "runs": 9
+      },
+      "total": {
+        "median": 54835,
+        "min": 54812,
+        "max": 54882,
+        "runs": 9
+      },
+      "requests": {
+        "median": 12,
+        "min": 12,
+        "max": 13,
+        "runs": 9
+      },
+      "answered": {
+        "median": 909,
+        "min": 898,
+        "max": 939,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "qat-static": {
+      "fcp": {
+        "median": 248,
+        "min": 232,
+        "max": 284,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 248,
+        "min": 232,
+        "max": 284,
+        "runs": 9
+      },
+      "ready": {
+        "median": 256,
+        "min": 237,
+        "max": 291,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 13,
+        "min": 12,
+        "max": 30,
+        "runs": 9
+      },
+      "box": {
+        "median": 256,
+        "min": 237,
+        "max": 291,
+        "runs": 9
+      },
+      "html": {
+        "median": 14629,
+        "min": 14629,
+        "max": 14629,
+        "runs": 9
+      },
+      "js": {
+        "median": 15939,
+        "min": 15916,
+        "max": 16426,
+        "runs": 9
+      },
+      "total": {
+        "median": 30568,
+        "min": 30545,
+        "max": 31055,
+        "runs": 9
+      },
+      "requests": {
+        "median": 9,
+        "min": 9,
+        "max": 10,
+        "runs": 9
+      },
+      "answered": {
+        "median": 501,
+        "min": 496,
+        "max": 528,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "preact": {
+      "fcp": {
+        "median": 432,
+        "min": 432,
+        "max": 444,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 856,
+        "min": 848,
+        "max": 876,
+        "runs": 9
+      },
+      "ready": {
+        "median": 814,
+        "min": 808,
+        "max": 828,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "runs": 9
+      },
+      "box": {
+        "median": 402,
+        "min": 401,
+        "max": 411,
+        "runs": 9
+      },
+      "html": {
+        "median": 238,
+        "min": 238,
+        "max": 238,
+        "runs": 9
+      },
+      "js": {
+        "median": 12477,
+        "min": 12477,
+        "max": 12477,
+        "runs": 9
+      },
+      "total": {
+        "median": 53337,
+        "min": 53337,
+        "max": 53407,
+        "runs": 9
+      },
+      "requests": {
+        "median": 4,
+        "min": 4,
+        "max": 5,
+        "runs": 9
+      },
+      "answered": {
+        "median": 892,
+        "min": 882,
+        "max": 919,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "preact-static": {
+      "fcp": {
+        "median": 404,
+        "min": 388,
+        "max": 412,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 404,
+        "min": 388,
+        "max": 412,
+        "runs": 9
+      },
+      "ready": {
+        "median": 454,
+        "min": 440,
+        "max": 467,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 16,
+        "min": 10,
+        "max": 32,
+        "runs": 9
+      },
+      "box": {
+        "median": 454,
+        "min": 440,
+        "max": 467,
+        "runs": 9
+      },
+      "html": {
+        "median": 13016,
+        "min": 13016,
+        "max": 13016,
+        "runs": 9
+      },
+      "js": {
+        "median": 12774,
+        "min": 12774,
+        "max": 12801,
+        "runs": 9
+      },
+      "total": {
+        "median": 26254,
+        "min": 26254,
+        "max": 26301,
+        "runs": 9
+      },
+      "requests": {
+        "median": 3,
+        "min": 3,
+        "max": 4,
+        "runs": 9
+      },
+      "answered": {
+        "median": 508,
+        "min": 497,
+        "max": 525,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "react": {
+      "fcp": {
+        "median": 888,
+        "min": 872,
+        "max": 1132,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 1332,
+        "min": 1312,
+        "max": 1580,
+        "runs": 9
+      },
+      "ready": {
+        "median": 1289,
+        "min": 1272,
+        "max": 1539,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 3,
+        "min": 1,
+        "max": 16,
+        "runs": 9
+      },
+      "box": {
+        "median": 858,
+        "min": 847,
+        "max": 1108,
+        "runs": 9
+      },
+      "html": {
+        "median": 240,
+        "min": 240,
+        "max": 240,
+        "runs": 9
+      },
+      "js": {
+        "median": 95208,
+        "min": 95208,
+        "max": 95208,
+        "runs": 9
+      },
+      "total": {
+        "median": 136093,
+        "min": 136070,
+        "max": 136140,
+        "runs": 9
+      },
+      "requests": {
+        "median": 4,
+        "min": 4,
+        "max": 5,
+        "runs": 9
+      },
+      "answered": {
+        "median": 1375,
+        "min": 1353,
+        "max": 1622,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "react-static": {
+      "fcp": {
+        "median": 480,
+        "min": 464,
+        "max": 740,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 480,
+        "min": 464,
+        "max": 740,
+        "runs": 9
+      },
+      "ready": {
+        "median": 469,
+        "min": 465,
+        "max": 742,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 7,
+        "min": 4,
+        "max": 13,
+        "runs": 9
+      },
+      "box": {
+        "median": 469,
+        "min": 465,
+        "max": 742,
+        "runs": 9
+      },
+      "html": {
+        "median": 16282,
+        "min": 16282,
+        "max": 16282,
+        "runs": 9
+      },
+      "js": {
+        "median": 112324,
+        "min": 112324,
+        "max": 112347,
+        "runs": 9
+      },
+      "total": {
+        "median": 129043,
+        "min": 129043,
+        "max": 129113,
+        "runs": 9
+      },
+      "requests": {
+        "median": 12,
+        "min": 12,
+        "max": 13,
+        "runs": 9
+      },
+      "answered": null,
+      "lost": 9
+    },
+    "svelte": {
+      "fcp": {
+        "median": 1340,
+        "min": 1320,
+        "max": 1376,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 1340,
+        "min": 1320,
+        "max": 1376,
+        "runs": 9
+      },
+      "ready": {
+        "median": 1267,
+        "min": 1245,
+        "max": 1288,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 52,
+        "min": 47,
+        "max": 64,
+        "runs": 9
+      },
+      "box": {
+        "median": 1267,
+        "min": 1245,
+        "max": 1288,
+        "runs": 9
+      },
+      "html": {
+        "median": 533,
+        "min": 533,
+        "max": 533,
+        "runs": 9
+      },
+      "js": {
+        "median": 33992,
+        "min": 33969,
+        "max": 33992,
+        "runs": 9
+      },
+      "total": {
+        "median": 75120,
+        "min": 75097,
+        "max": 75167,
+        "runs": 9
+      },
+      "requests": {
+        "median": 16,
+        "min": 16,
+        "max": 17,
+        "runs": 9
+      },
+      "answered": {
+        "median": 1377,
+        "min": 1357,
+        "max": 1415,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "svelte-static": {
+      "fcp": {
+        "median": 516,
+        "min": 500,
+        "max": 536,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 516,
+        "min": 500,
+        "max": 536,
+        "runs": 9
+      },
+      "ready": {
+        "median": 510,
+        "min": 498,
+        "max": 523,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 6,
+        "min": 4,
+        "max": 23,
+        "runs": 9
+      },
+      "box": {
+        "median": 510,
+        "min": 498,
+        "max": 524,
+        "runs": 9
+      },
+      "html": {
+        "median": 13651,
+        "min": 13651,
+        "max": 13651,
+        "runs": 9
+      },
+      "js": {
+        "median": 34531,
+        "min": 34508,
+        "max": 34531,
+        "runs": 9
+      },
+      "total": {
+        "median": 88777,
+        "min": 88754,
+        "max": 88824,
+        "runs": 9
+      },
+      "requests": {
+        "median": 20,
+        "min": 20,
+        "max": 21,
+        "runs": 9
+      },
+      "answered": {
+        "median": 1155,
+        "min": 1145,
+        "max": 1174,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "qwik": {
+      "fcp": {
+        "median": 228,
+        "min": 216,
+        "max": 240,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 1096,
+        "min": 1080,
+        "max": 1120,
+        "runs": 9
+      },
+      "ready": {
+        "median": 1053,
+        "min": 1037,
+        "max": 1070,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 43,
+        "min": 39,
+        "max": 53,
+        "runs": 9
+      },
+      "box": {
+        "median": 178,
+        "min": 177,
+        "max": 186,
+        "runs": 9
+      },
+      "html": {
+        "median": 2518,
+        "min": 2518,
+        "max": 2518,
+        "runs": 9
+      },
+      "js": {
+        "median": 34017,
+        "min": 34017,
+        "max": 34040,
+        "runs": 9
+      },
+      "total": {
+        "median": 88319,
+        "min": 88195,
+        "max": 88466,
+        "runs": 9
+      },
+      "requests": {
+        "median": 111,
+        "min": 110,
+        "max": 112,
+        "runs": 9
+      },
+      "answered": {
+        "median": 1270,
+        "min": 1254,
+        "max": 1307,
+        "runs": 9
+      },
+      "lost": 0
+    },
+    "qwik-static": {
+      "fcp": {
+        "median": 248,
+        "min": 224,
+        "max": 724,
+        "runs": 9
+      },
+      "lcp": {
+        "median": 248,
+        "min": 224,
+        "max": 724,
+        "runs": 9
+      },
+      "ready": {
+        "median": 344,
+        "min": 336,
+        "max": 823,
+        "runs": 9
+      },
+      "blocked": {
+        "median": 30,
+        "min": 20,
+        "max": 36,
+        "runs": 9
+      },
+      "box": {
+        "median": 345,
+        "min": 337,
+        "max": 823,
+        "runs": 9
+      },
+      "html": {
+        "median": 37383,
+        "min": 37383,
+        "max": 37383,
+        "runs": 9
+      },
+      "js": {
+        "median": 34276,
+        "min": 34253,
+        "max": 34276,
+        "runs": 9
+      },
+      "total": {
+        "median": 83891,
+        "min": 82391,
+        "max": 83891,
+        "runs": 9
+      },
+      "requests": {
+        "median": 36,
+        "min": 24,
+        "max": 36,
+        "runs": 9
+      },
+      "answered": {
+        "median": 730,
+        "min": 717,
+        "max": 1237,
+        "runs": 9
+      },
+      "lost": 0
+    }
+  }
+}
