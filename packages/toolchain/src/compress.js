@@ -763,8 +763,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     const css = [...once.values()].join('\n')
     // (a function: a `$&` or a `$\`` in the stylesheet — a `content:` — is text, not a replacement
     // pattern. As one, it put the page's own HTML into the <style>)
+    // (and the route's own files, by the path: D359. Not in a federated shell, whose modules wait for its import map)
+    const ahead = boot ? '' : routePreloads(chunks, routeTables, base)
     const inlined = `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`
     page = page.replace(s.tag, () => inlined)
+    // (before the page's first stylesheet: a script after one waits for it to arrive — a round
+    // trip in which the files it asks for could have been on their way)
+    const sheet = /<link\b[^>]*\brel=["']?stylesheet/i.exec(page)
+    if (ahead) page = sheet ? page.slice(0, sheet.index) + ahead + page.slice(sheet.index) : page.replace(inlined, () => ahead + inlined)
   }
   // (a preload of a package's file — a theme's font — points at the same hashed file its sheet does)
   for (const [tag, spec] of preloadsOf(page)) page = page.replace(tag, tag.replace(spec, urlOf(base, emitAsset(createRequire(join(root, 'package.json')).resolve(spec)))))
@@ -965,6 +971,16 @@ function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {
  */
 function budgets(/** @type {any} */ report, /** @type {any[]} */ chunks, /** @type {{ file: string, routes: any[] }[]} */ tables, /** @type {string} */ root) {
   const gz = new Map(report.chunks.map((/** @type {any} */ r) => [r.file, r.gzip]))
+  void root
+  return routeFiles(chunks, tables).map(({ route, files }) => ({ path: route.path, gzip: files.reduce((n, f) => n + (Number(gz.get(f)) || 0), 0), budget: route.budget ?? null, files }))
+}
+
+/**
+ * The files each route loads to be shown: the entry's chunks, its layouts' and its page's, with
+ * what they import statically.
+ * @returns {{ route: any, files: string[], entry: string[] }[]}
+ */
+function routeFiles(/** @type {any[]} */ chunks, /** @type {{ file: string, routes: any[] }[]} */ tables) {
   const byFile = new Map(chunks.map((c) => [c.fileName, c]))
   const byModule = new Map(chunks.filter((c) => c.facadeModuleId).map((c) => [c.facadeModuleId, c]))
   /** @type {Map<string, Set<string>>} (each file's closure once: a thousand routes share most of theirs) */
@@ -987,11 +1003,34 @@ function budgets(/** @type {any} */ report, /** @type {any[]} */ chunks, /** @ty
   for (const t of tables)
     for (const r of t.routes) {
       const modules = [...(r.layouts ?? []), r.file].map((spec) => byModule.get(join(dirname(t.file), spec)))
-      const files = [...closure([...entry, ...modules.filter(Boolean).map((c) => c.fileName)])]
-      rows.push({ path: r.path, gzip: files.reduce((n, f) => n + (Number(gz.get(f)) || 0), 0), budget: r.budget ?? null, files })
+      rows.push({ route: r, files: [...closure([...entry, ...modules.filter(Boolean).map((c) => c.fileName)])], entry: [...closure(entry)] })
     }
-  void root
   return rows
+}
+
+/**
+ * A route's own files asked for as its page arrives (D359). The page names its entry and what the
+ * entry imports; a route's layouts and its page are found only once the route table has run — on
+ * a slow connection three round trips, one after another, for files that were known at build
+ * time. A script of a few lines in the page reads the path and asks for the matching route's
+ * files at once (`<link rel="modulepreload">`). Tables of more than 60 routes are left as they
+ * were: the list would outweigh what it saves.
+ */
+function routePreloads(/** @type {any[]} */ chunks, /** @type {{ file: string, routes: any[] }[]} */ tables, /** @type {string} */ base) {
+  const rows = routeFiles(chunks, tables).filter((r) => typeof r.route.path === 'string')
+  if (!rows.length || rows.length > 60 || !base.startsWith('/')) return ''
+  /** @type {string[]} */ const files = []
+  const table = rows
+    .map(({ route, files: all, entry }) => {
+      const own = all.filter((f) => !entry.includes(f)).map((f) => (files.includes(f) ? files.indexOf(f) : files.push(f) - 1))
+      // (the path as an expression, as the router reads it: a param is one segment, `/**` the rest)
+      const re = (base.slice(0, -1) + route.path).replace(/\/$/, '').replace(/[^\w/:*-]/g, '\\$&').replace(/:\w+/g, '[^/]+').replace(/\/\*\*$/, '(/.*)?').replace(/\*/g, '.*')
+      return own.length ? [`^${re}/?$`, own] : null
+    })
+    .filter(Boolean)
+  if (!table.length) return ''
+  const urls = files.map((f) => urlOf(base, 'assets/' + f))
+  return `<script>(function(p,f,r){for(var i=0;i<r.length;i++)if(new RegExp(r[i][0]).test(p)){r[i][1].forEach(function(n){var l=document.createElement("link");l.rel="modulepreload";l.href=f[n];document.head.appendChild(l)});break}})(location.pathname,${JSON.stringify(urls)},${JSON.stringify(table)})</script>`
 }
 
 /** --analyze on a shell: what its framework remotes' runtimes cost, once each (B3) */

@@ -1,6 +1,6 @@
 // What the measurements share: the list of implementations, a server for one, Chrome, the median.
-import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -9,14 +9,24 @@ export const apps = JSON.parse(readFileSync(join(here, 'apps.json'), 'utf8'))
 export const names = (process.env.APPS ? process.env.APPS.split(',') : Object.keys(apps)).filter((n) => apps[n])
 export const dist = (name) => join(here, 'apps', name, apps[name].dist)
 
-/** the shared server over an implementation's built files */
-export async function serve(name, port = 4200 + Object.keys(apps).indexOf(name)) {
-  const child = spawn(process.execPath, [join(here, 'shared/serve.mjs'), dist(name), String(port)], { stdio: ['ignore', 'pipe', 'inherit'] })
+/** a certificate of this machine's own for the HTTP/2 server (made once, kept out of the repository) */
+const cert = () => {
+  const dir = join(here, 'measure/.cert')
+  if (!existsSync(join(dir, 'cert.pem'))) {
+    mkdirSync(dir, { recursive: true })
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '365', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', join(dir, 'key.pem'), '-out', join(dir, 'cert.pem')], { stdio: 'ignore' })
+  }
+  return dir
+}
+
+/** the shared server over an implementation's built files; `h2`: over HTTP/2, as a CDN serves them */
+export async function serve(name, { port = 4200 + Object.keys(apps).indexOf(name), h2 = false } = {}) {
+  const child = spawn(process.execPath, [join(here, 'shared/serve.mjs'), dist(name), String(port), ...(h2 ? ['--h2', cert()] : [])], { stdio: ['ignore', 'pipe', 'inherit'] })
   await new Promise((ok, no) => {
     child.stdout.once('data', ok)
     child.once('exit', () => no(new Error('the server did not start')))
   })
-  return { url: `http://localhost:${port}`, close: () => new Promise((r) => (child.once('exit', r), child.kill())) }
+  return { url: `${h2 ? 'https' : 'http'}://localhost:${port}`, close: () => new Promise((r) => (child.once('exit', r), child.kill())) }
 }
 
 export const chrome = () => chromium.launch({ channel: 'chrome', headless: true })

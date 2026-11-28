@@ -1,7 +1,12 @@
 // The one server every implementation is served by: its built files (with the usual fallback to
 // index.html for a route of the app), and the API. Compressed as a CDN would (brotli, else gzip).
-//   node shared/serve.mjs <dist> <port> [--delay <ms>]
+//   node shared/serve.mjs <dist> <port> [--delay <ms>] [--h2 <dir with key.pem and cert.pem>]
+// --h2: over HTTP/2 (TLS, a certificate of this machine's own), as a CDN serves files: many small
+// files then come down one connection together. Over HTTP/1.1 a browser opens six connections to
+// a host and the rest wait their turn — a build of many small files paid a round trip for it that
+// no real host would charge.
 import { createServer } from 'node:http'
+import { createSecureServer } from 'node:http2'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, resolve } from 'node:path'
 import { brotliCompressSync, gzipSync, constants } from 'node:zlib'
@@ -23,7 +28,9 @@ const packed = (file, enc) => {
 const json = (res, status, body) => res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body))
 const used = new Set(['taken@example.com'])
 let orders = 0
-createServer(async (req, res) => {
+const h2 = process.argv.includes('--h2') ? process.argv[process.argv.indexOf('--h2') + 1] : null
+const listen = (handler) => (h2 ? createSecureServer({ key: readFileSync(join(h2, 'key.pem')), cert: readFileSync(join(h2, 'cert.pem')), allowHTTP1: true }, handler) : createServer(handler))
+listen(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   if (url.pathname.startsWith('/api/')) {
     if (delay) await new Promise((r) => setTimeout(r, delay))
@@ -54,4 +61,4 @@ createServer(async (req, res) => {
   const enc = /\.(html|js|mjs|css|json|svg|txt)$/.test(file) ? (accepts.includes('br') ? 'br' : accepts.includes('gzip') ? 'gzip' : '') : ''
   res.writeHead(200, { 'content-type': type, ...(enc ? { 'content-encoding': enc } : {}), 'cache-control': /\/assets\/|\/build\/|\/_app\/|-[\w-]{8}\./.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache' })
   res.end(packed(file, enc))
-}).listen(+port, () => console.log(`serving ${dist} on http://localhost:${port}`))
+}).listen(+port, () => console.log(`serving ${dist} on ${h2 ? 'https' : 'http'}://localhost:${port}`))

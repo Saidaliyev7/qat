@@ -3,3 +3,4 @@
 apps/qwik/server
 apps/qwik/tmp
 test-results
+measure/.cert

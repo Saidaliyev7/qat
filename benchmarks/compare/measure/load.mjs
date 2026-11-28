@@ -8,14 +8,16 @@ import { join } from 'node:path'
 import { SLOW_4G, chrome, here, names, serve, stats } from './lib.mjs'
 
 const RUNS = Number(process.argv[2] ?? 9)
+// (over HTTP/2 unless `--h1`: what a host of static files speaks today)
+const h2 = !process.argv.includes('--h1')
 const out = {}
 const browser = await chrome()
 // (the implementations in turn within each round, so that what the machine does meanwhile falls on all alike)
-const servers = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await serve(n)])))
+const servers = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await serve(n, { h2 })])))
 const samples = Object.fromEntries(names.map((n) => [n, { fcp: [], lcp: [], ready: [], blocked: [] }]))
 for (let run = 0; run < RUNS; run++)
   for (const name of names) {
-    const context = await browser.newContext()
+    const context = await browser.newContext({ ignoreHTTPSErrors: true })
     const page = await context.newPage()
     const cdp = await context.newCDPSession(page)
     await cdp.send('Network.enable')
@@ -42,4 +44,4 @@ for (const name of names) {
   await servers[name].close()
 }
 await browser.close()
-writeFileSync(join(here, 'results/load.json'), JSON.stringify({ runs: RUNS, cpu: '4x slowdown', network: 'slow 4G: 1.6 Mbit/s, 150 ms', unit: 'ms', apps: out }, null, 2) + '\n')
+writeFileSync(join(here, `results/load${h2 ? '' : '-h1'}.json`), JSON.stringify({ runs: RUNS, protocol: h2 ? 'HTTP/2' : 'HTTP/1.1', cpu: '4x slowdown', network: 'slow 4G: 1.6 Mbit/s, 150 ms', unit: 'ms', apps: out }, null, 2) + '\n')
