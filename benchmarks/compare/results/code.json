@@ -1,0 +1,231 @@
+{
+  "qat": {
+    "app": {
+      "files": 10,
+      "lines": 189,
+      "chars": 4299
+    },
+    "config": {
+      "files": 0,
+      "lines": 0,
+      "chars": 0,
+      "names": []
+    },
+    "dependencies": {
+      "direct": 6,
+      "names": [
+        "@qatjs/core",
+        "@qatjs/form",
+        "@qatjs/load",
+        "@qatjs/router",
+        "@qatjs/store",
+        "@qatjs/toolchain"
+      ],
+      "installed": 273,
+      "megabytes": null,
+      "note": "counted in the workspace (pnpm ls --prod of each package): Qat is not installed from a registry here"
+    }
+  },
+  "react": {
+    "app": {
+      "files": 9,
+      "lines": 227,
+      "chars": 5561
+    },
+    "config": {
+      "files": 1,
+      "lines": 3,
+      "chars": 161,
+      "names": [
+        "vite.config.js"
+      ]
+    },
+    "dependencies": {
+      "direct": 8,
+      "names": [
+        "@tanstack/react-query",
+        "react",
+        "react-dom",
+        "react-hook-form",
+        "react-router",
+        "zustand",
+        "@vitejs/plugin-react",
+        "vite"
+      ],
+      "installed": 58,
+      "megabytes": 53
+    }
+  },
+  "preact": {
+    "app": {
+      "files": 8,
+      "lines": 218,
+      "chars": 5721
+    },
+    "config": {
+      "files": 1,
+      "lines": 3,
+      "chars": 114,
+      "names": [
+        "vite.config.js"
+      ]
+    },
+    "dependencies": {
+      "direct": 5,
+      "names": [
+        "@preact/signals",
+        "preact",
+        "preact-iso",
+        "@preact/preset-vite",
+        "vite"
+      ],
+      "installed": 124,
+      "megabytes": 54
+    }
+  },
+  "solid": {
+    "app": {
+      "files": 7,
+      "lines": 201,
+      "chars": 5020
+    },
+    "config": {
+      "files": 1,
+      "lines": 3,
+      "chars": 110,
+      "names": [
+        "vite.config.js"
+      ]
+    },
+    "dependencies": {
+      "direct": 4,
+      "names": [
+        "@solidjs/router",
+        "solid-js",
+        "vite",
+        "vite-plugin-solid"
+      ],
+      "installed": 107,
+      "megabytes": 53
+    }
+  },
+  "vue": {
+    "app": {
+      "files": 10,
+      "lines": 200,
+      "chars": 5563
+    },
+    "config": {
+      "files": 1,
+      "lines": 3,
+      "chars": 107,
+      "names": [
+        "vite.config.js"
+      ]
+    },
+    "dependencies": {
+      "direct": 5,
+      "names": [
+        "pinia",
+        "vue",
+        "vue-router",
+        "@vitejs/plugin-vue",
+        "vite"
+      ],
+      "installed": 112,
+      "megabytes": 56
+    }
+  },
+  "svelte": {
+    "app": {
+      "files": 10,
+      "lines": 146,
+      "chars": 3972
+    },
+    "config": {
+      "files": 2,
+      "lines": 5,
+      "chars": 295,
+      "names": [
+        "src/routes/+layout.js",
+        "vite.config.js"
+      ]
+    },
+    "dependencies": {
+      "direct": 5,
+      "names": [
+        "@sveltejs/adapter-static",
+        "@sveltejs/kit",
+        "@sveltejs/vite-plugin-svelte",
+        "svelte",
+        "vite"
+      ],
+      "installed": 79,
+      "megabytes": 41
+    }
+  },
+  "angular": {
+    "app": {
+      "files": 9,
+      "lines": 224,
+      "chars": 6384
+    },
+    "config": {
+      "files": 2,
+      "lines": 25,
+      "chars": 909,
+      "names": [
+        "angular.json",
+        "tsconfig.json"
+      ]
+    },
+    "dependencies": {
+      "direct": 12,
+      "names": [
+        "@angular/common",
+        "@angular/compiler",
+        "@angular/core",
+        "@angular/forms",
+        "@angular/platform-browser",
+        "@angular/router",
+        "rxjs",
+        "tslib",
+        "@angular/build",
+        "@angular/cli",
+        "@angular/compiler-cli",
+        "typescript"
+      ],
+      "installed": 363,
+      "megabytes": 231
+    }
+  },
+  "qwik": {
+    "app": {
+      "files": 8,
+      "lines": 219,
+      "chars": 6151
+    },
+    "config": {
+      "files": 4,
+      "lines": 21,
+      "chars": 1122,
+      "names": [
+        "adapters/static/vite.config.ts",
+        "src/entry.ssr.tsx",
+        "tsconfig.json",
+        "vite.config.ts"
+      ]
+    },
+    "dependencies": {
+      "direct": 4,
+      "names": [
+        "@builder.io/qwik",
+        "@builder.io/qwik-city",
+        "typescript",
+        "vite"
+      ],
+      "installed": 239,
+      "megabytes": 109
+    }
+  }
+}

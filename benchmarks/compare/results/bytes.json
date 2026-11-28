@@ -1,0 +1,162 @@
+{
+  "qat": {
+    "first": {
+      "total": 18242,
+      "js": 16042,
+      "css": 632,
+      "html": 1385,
+      "other": 183,
+      "jsRaw": 30154,
+      "requests": 15
+    },
+    "all": {
+      "total": 18242,
+      "js": 16042,
+      "css": 632,
+      "html": 1385,
+      "other": 183,
+      "jsRaw": 30154,
+      "requests": 15
+    }
+  },
+  "react": {
+    "first": {
+      "total": 96573,
+      "js": 95369,
+      "css": 639,
+      "html": 382,
+      "other": 183,
+      "jsRaw": 353816,
+      "requests": 4
+    },
+    "all": {
+      "total": 109148,
+      "js": 107944,
+      "css": 639,
+      "html": 382,
+      "other": 183,
+      "jsRaw": 390660,
+      "requests": 6
+    }
+  },
+  "preact": {
+    "first": {
+      "total": 13884,
+      "js": 12682,
+      "css": 639,
+      "html": 380,
+      "other": 183,
+      "jsRaw": 34722,
+      "requests": 4
+    },
+    "all": {
+      "total": 15287,
+      "js": 14085,
+      "css": 639,
+      "html": 380,
+      "other": 183,
+      "jsRaw": 36500,
+      "requests": 6
+    }
+  },
+  "solid": {
+    "first": {
+      "total": 18525,
+      "js": 17298,
+      "css": 639,
+      "html": 405,
+      "other": 183,
+      "jsRaw": 47140,
+      "requests": 5
+    },
+    "all": {
+      "total": 21506,
+      "js": 20279,
+      "css": 639,
+      "html": 405,
+      "other": 183,
+      "jsRaw": 53056,
+      "requests": 7
+    }
+  },
+  "vue": {
+    "first": {
+      "total": 37543,
+      "js": 36341,
+      "css": 639,
+      "html": 380,
+      "other": 183,
+      "jsRaw": 103815,
+      "requests": 4
+    },
+    "all": {
+      "total": 39212,
+      "js": 38010,
+      "css": 639,
+      "html": 380,
+      "other": 183,
+      "jsRaw": 105966,
+      "requests": 6
+    }
+  },
+  "svelte": {
+    "first": {
+      "total": 38240,
+      "js": 36738,
+      "css": 639,
+      "html": 680,
+      "other": 183,
+      "jsRaw": 94307,
+      "requests": 16
+    },
+    "all": {
+      "total": 40393,
+      "js": 38891,
+      "css": 639,
+      "html": 680,
+      "other": 183,
+      "jsRaw": 97385,
+      "requests": 18
+    }
+  },
+  "angular": {
+    "first": {
+      "total": 75534,
+      "js": 74172,
+      "css": 634,
+      "html": 545,
+      "other": 183,
+      "jsRaw": 259120,
+      "requests": 6
+    },
+    "all": {
+      "total": 86597,
+      "js": 85235,
+      "css": 634,
+      "html": 545,
+      "other": 183,
+      "jsRaw": 303773,
+      "requests": 8
+    }
+  },
+  "qwik": {
+    "first": {
+      "total": 199267,
+      "js": 38496,
+      "css": 0,
+      "html": 2663,
+      "other": 158108,
+      "jsRaw": 84311,
+      "requests": 526
+    },
+    "all": {
+      "total": 202209,
+      "js": 40214,
+      "css": 0,
+      "html": 2663,
+      "other": 159332,
+      "jsRaw": 86139,
+      "requests": 533
+    }
+  }
+}

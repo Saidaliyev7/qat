@@ -1,0 +1,358 @@
+{
+  "runs": 5,
+  "unit": "ms",
+  "apps": {
+    "qat": {
+      "build": {
+        "cold": {
+          "median": 257,
+          "min": 254,
+          "max": 312,
+          "runs": 5
+        },
+        "warm": {
+          "median": 122,
+          "min": 121,
+          "max": 124,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 220,
+          "min": 212,
+          "max": 291,
+          "runs": 5
+        },
+        "again": {
+          "median": 202,
+          "min": 201,
+          "max": 218,
+          "runs": 5
+        },
+        "answered": {
+          "median": 85,
+          "min": 84,
+          "max": 92,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 29,
+        "min": 28,
+        "max": 74,
+        "runs": 5,
+        "stateKept": true,
+        "pageReloaded": false
+      }
+    },
+    "react": {
+      "build": {
+        "cold": {
+          "median": 168,
+          "min": 167,
+          "max": 243,
+          "runs": 5
+        },
+        "warm": {
+          "median": 168,
+          "min": 167,
+          "max": 171,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 412,
+          "min": 410,
+          "max": 415,
+          "runs": 5
+        },
+        "again": {
+          "median": 368,
+          "min": 361,
+          "max": 424,
+          "runs": 5
+        },
+        "answered": {
+          "median": 112,
+          "min": 111,
+          "max": 171,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 64,
+        "min": 48,
+        "max": 161,
+        "runs": 5,
+        "stateKept": true,
+        "pageReloaded": false
+      }
+    },
+    "preact": {
+      "build": {
+        "cold": {
+          "median": 175,
+          "min": 172,
+          "max": 310,
+          "runs": 5
+        },
+        "warm": {
+          "median": 173,
+          "min": 171,
+          "max": 180,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 411,
+          "min": 401,
+          "max": 433,
+          "runs": 5
+        },
+        "again": {
+          "median": 341,
+          "min": 334,
+          "max": 343,
+          "runs": 5
+        },
+        "answered": {
+          "median": 179,
+          "min": 178,
+          "max": 180,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 55,
+        "min": 39,
+        "max": 168,
+        "runs": 5,
+        "stateKept": false,
+        "pageReloaded": false
+      }
+    },
+    "solid": {
+      "build": {
+        "cold": {
+          "median": 263,
+          "min": 254,
+          "max": 394,
+          "runs": 5
+        },
+        "warm": {
+          "median": 264,
+          "min": 262,
+          "max": 265,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 441,
+          "min": 431,
+          "max": 458,
+          "runs": 5
+        },
+        "again": {
+          "median": 366,
+          "min": 362,
+          "max": 375,
+          "runs": 5
+        },
+        "answered": {
+          "median": 179,
+          "min": 177,
+          "max": 180,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 60,
+        "min": 45,
+        "max": 162,
+        "runs": 5,
+        "stateKept": false,
+        "pageReloaded": false
+      }
+    },
+    "vue": {
+      "build": {
+        "cold": {
+          "median": 185,
+          "min": 184,
+          "max": 289,
+          "runs": 5
+        },
+        "warm": {
+          "median": 184,
+          "min": 182,
+          "max": 186,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 364,
+          "min": 360,
+          "max": 367,
+          "runs": 5
+        },
+        "again": {
+          "median": 312,
+          "min": 311,
+          "max": 317,
+          "runs": 5
+        },
+        "answered": {
+          "median": 145,
+          "min": 143,
+          "max": 146,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 146,
+        "min": 46,
+        "max": 151,
+        "runs": 5,
+        "stateKept": true,
+        "pageReloaded": false
+      }
+    },
+    "svelte": {
+      "build": {
+        "cold": {
+          "median": 1401,
+          "min": 1371,
+          "max": 1548,
+          "runs": 5
+        },
+        "warm": {
+          "median": 1377,
+          "min": 1356,
+          "max": 1415,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 988,
+          "min": 964,
+          "max": 1028,
+          "runs": 5
+        },
+        "again": {
+          "median": 873,
+          "min": 848,
+          "max": 919,
+          "runs": 5
+        },
+        "answered": {
+          "median": 619,
+          "min": 598,
+          "max": 664,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 161,
+        "min": 130,
+        "max": 163,
+        "runs": 5,
+        "stateKept": false,
+        "pageReloaded": false
+      }
+    },
+    "angular": {
+      "build": {
+        "cold": {
+          "median": 1220,
+          "min": 1207,
+          "max": 1663,
+          "runs": 5
+        },
+        "warm": {
+          "median": 1013,
+          "min": 994,
+          "max": 1035,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 1382,
+          "min": 1344,
+          "max": 2273,
+          "runs": 5
+        },
+        "again": {
+          "median": 1140,
+          "min": 1138,
+          "max": 1159,
+          "runs": 5
+        },
+        "answered": {
+          "median": 937,
+          "min": 934,
+          "max": 953,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 214,
+        "min": 213,
+        "max": 254,
+        "runs": 5,
+        "stateKept": true,
+        "pageReloaded": false
+      }
+    },
+    "qwik": {
+      "build": {
+        "cold": {
+          "median": 1825,
+          "min": 1730,
+          "max": 2042,
+          "runs": 5
+        },
+        "warm": {
+          "median": 1762,
+          "min": 1731,
+          "max": 1798,
+          "runs": 5
+        }
+      },
+      "dev": {
+        "first": {
+          "median": 819,
+          "min": 780,
+          "max": 924,
+          "runs": 5
+        },
+        "again": {
+          "median": 806,
+          "min": 761,
+          "max": 855,
+          "runs": 5
+        },
+        "answered": {
+          "median": 565,
+          "min": 520,
+          "max": 586,
+          "runs": 5
+        }
+      },
+      "edit": {
+        "median": 220,
+        "min": 181,
+        "max": 263,
+        "runs": 5,
+        "stateKept": false,
+        "pageReloaded": true
+      }
+    }
+  }
+}
