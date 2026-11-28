@@ -8,7 +8,7 @@
 // build cannot migrate by itself (a rename, a split, a type change) is QX-STORE-MIGRATION-NEEDED
 // there, so a written migration covers it.
 // (built apart: it imports @qatjs/store, external in its build, and must not move its bytes)
-import { type StoreDef, store } from '@qatjs/store'
+import { type StoreDef, keep, kept, store } from '@qatjs/store'
 
 const g: any = globalThis
 /** a snapshot `s` of version `from`, as version `def.version` has it */
@@ -23,13 +23,18 @@ export function migrate(def: StoreDef<any, any, any>, s: any, from: number): any
 export function versionStore<S extends object, D = object, A = object>(def: StoreDef<S, D, A>) {
   const key = 'qat:' + (def.name ?? 'store')
   const to = def.version ?? 1
-  const storage = def.persist === 'local' ? g.localStorage : def.persist === 'session' ? g.sessionStorage : def.persist
-  if (storage) {
-    const saved = storage.getItem(key)
-    const from = Number(storage.getItem(key + ':v') ?? 1)
-    if (saved && from != to) storage.setItem(key, JSON.stringify(migrate(def, JSON.parse(saved), from)))
-    storage.setItem(key + ':v', '' + to)
-  }
+  // (a storage that is refused — reading `localStorage` itself throws there — or full, or holding
+  // what does not read: nothing is migrated, and the store starts as @qatjs/store starts it. It
+  // threw here, before the store was made, D357; a kept Date is a Date to a migration)
+  try {
+    const storage = def.persist === 'local' ? g.localStorage : def.persist === 'session' ? g.sessionStorage : def.persist
+    if (storage) {
+      const saved = storage.getItem(key)
+      const from = Number(storage.getItem(key + ':v') ?? 1)
+      if (saved && from != to) storage.setItem(key, keep(migrate(def, kept(saved), from)))
+      storage.setItem(key + ':v', '' + to)
+    }
+  } catch {}
   const s: any = store(def)
   // (a live switch: the running build's state of this store, by its key)
   const h = g.__qat_handoff?.[key]

@@ -196,7 +196,7 @@ export function readNode(s: Sig) {
 }
 
 function update(n: Computation, depth = 0) {
-  if (n._state < CLEAN) throw Error('qat: a derived value reads itself, alone or through the values it reads.')
+  if (n._state < CLEAN) throw Error('qat: a derived reads itself')
   // (it threw in this same read: the error again, not another run — see Thrown)
   if (Thrown && Thrown.has(n)) throw Thrown.get(n)
   if (n._state === CHECK)

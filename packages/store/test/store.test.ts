@@ -204,3 +204,45 @@ describe('persist: what is kept is not the app’s to trust (D355)', () => {
     }
   })
 })
+
+describe('persist: a Date, a full storage, another tab (D357)', () => {
+  it('a Date that was kept is a Date when it is read — at the top it was not taken at all (a text where a Date is), below it it was a text', () => {
+    const def = () => ({ name: 'dated', state: { at: new Date(0), order: { placed: null as Date | null, notes: ['x'] } }, actions: { place(s: any, d: Date) { s.at = d; s.order.placed = d } }, persist: 'local' as const })
+    const a: any = store(def())
+    const when = new Date(Date.UTC(2026, 10, 28, 9))
+    a.place(when)
+    const b: any = store(def())
+    expect([b.at() instanceof Date, b.at().getTime(), b.order().placed instanceof Date, b.order().placed.getUTCFullYear(), [...b.order().notes]]).toEqual([true, when.getTime(), true, 2026, ['x']])
+    // (a text that only looks like a date stays a text)
+    const t: any = store({ name: 'text', state: { iso: '' }, actions: { set(s: any, v: string) { s.iso = v } }, persist: 'local' })
+    t.set('2026-11-28T09:00:00.000Z')
+    expect((store({ name: 'text', state: { iso: '' }, persist: 'local' }) as any).iso()).toBe('2026-11-28T09:00:00.000Z')
+  })
+  it('a storage that is full does not stop the store: every write reported a QuotaExceededError', () => {
+    const errors: unknown[] = []
+    onError((e) => errors.push(e))
+    const full = { getItem: () => null, setItem: () => { throw new DOMException('full', 'QuotaExceededError') } }
+    const s: any = store({ name: 'full', state: { n: 0 }, actions: { inc(st: any) { st.n++ } }, persist: full })
+    s.inc()
+    s.inc()
+    onError((e) => console.error(e))
+    expect([s.n(), errors]).toEqual([2, []])
+  })
+  it('persist: "local" follows another tab’s write — the tab that wrote next put back what it had, and the other’s change was gone', () => {
+    const def = () => ({ name: 'tabs', state: { items: [] as string[], n: 0 }, actions: { add(s: any, x: string) { s.items.push(x) } }, persist: 'local' as const })
+    const here: any = store(def())
+    const seen: number[] = []
+    root(() => effect(() => void seen.push(here.items().length)))
+    // (the other tab's write, as the browser tells this one)
+    const other = JSON.stringify({ items: ['from the other tab'], n: 5 })
+    localStorage.setItem('qat:tabs', other)
+    window.dispatchEvent(new StorageEvent('storage', { key: 'qat:tabs', newValue: other, storageArea: localStorage }))
+    expect([[...here.items()], here.n(), seen]).toEqual([['from the other tab'], 5, [0, 1]])
+    here.add('mine')
+    expect(JSON.parse(localStorage.getItem('qat:tabs')!).items).toEqual(['from the other tab', 'mine'])
+    // (another store's key, a value that does not read, a field of another kind: left alone)
+    for (const [key, value] of [['qat:else', other], ['qat:tabs', '{oops'], ['qat:tabs', JSON.stringify({ items: 'none', n: 9 })]]) window.dispatchEvent(new StorageEvent('storage', { key, newValue: value, storageArea: localStorage }))
+    expect([[...here.items()], here.n()]).toEqual([['from the other tab', 'mine'], 9])
+  })
+})
+

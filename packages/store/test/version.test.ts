@@ -36,3 +36,26 @@ describe('@qatjs/store/version', () => {
     expect((globalThis as any).__qat_stores['qat:cart'].store).toBe(s)
   })
 })
+
+describe('what nobody writes on purpose (D357)', () => {
+  it('a storage that is refused or full does not stop a versioned store being made; a kept Date is a Date to its migration', () => {
+    const g: any = globalThis
+    const real = Object.getOwnPropertyDescriptor(g, 'localStorage')
+    Object.defineProperty(g, 'localStorage', { configurable: true, get: () => { throw new Error('denied') } })
+    try {
+      const s: any = versionStore({ name: 'refused', version: 2, state: { n: 1 }, persist: 'local' })
+      expect(s.n()).toBe(1)
+    } finally {
+      real ? Object.defineProperty(g, 'localStorage', real) : delete g.localStorage
+    }
+    const full: any = { getItem: () => null, setItem: () => { throw new Error('full') } }
+    expect((versionStore({ name: 'full', version: 2, state: { n: 1 }, persist: full }) as any).n()).toBe(1)
+    const m = new Memory()
+    const v1: any = versionStore({ name: 'dated', version: 1, state: { at: new Date(0) }, persist: m as any })
+    expect(v1.at() instanceof Date).toBe(true)
+    let seen: unknown
+    const v2: any = versionStore({ name: 'dated', version: 2, state: { at: new Date(0), year: 0 }, migrate: { 2: (st: any) => ((seen = st.at), { ...st, year: st.at.getUTCFullYear() }) }, persist: m as any })
+    expect([seen instanceof Date, v2.year(), v2.at() instanceof Date]).toEqual([true, 1970, true])
+  })
+})
+

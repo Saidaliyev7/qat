@@ -175,8 +175,8 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
       const e = held
       // (unref: on a server — a build that prerenders — the timer never holds the process)
       // (a timer takes 2³¹ − 1 ms at most and runs at once past it: `stale: Infinity` — data that
-      // never ages — left the cache the moment its load did, D356)
-      ;(setTimeout(() => e._subs.size || cache.forEach((x, k) => x == e && cache.delete(k)), Math.min(stale || 3e5, 2 ** 31 - 1)) as any).unref?.()
+      // never ages — left the cache the moment its load did, D356. 2e9 ms: twenty-three days)
+      ;(setTimeout(() => e._subs.size || cache.forEach((x, k) => x == e && cache.delete(k)), Math.min(stale || 3e5, 2e9)) as any).unref?.()
     }
     held = null
   }

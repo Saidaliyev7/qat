@@ -584,10 +584,10 @@ describe('derived values that read each other (D357)', () => {
     let a: any, b: any
     a = computed(() => b() + 1)
     b = computed(() => a() + 1)
-    expect(() => a()).toThrow('a derived value reads itself')
-    expect(() => b()).toThrow('a derived value reads itself')
+    expect(() => a()).toThrow('a derived reads itself')
+    expect(() => b()).toThrow('a derived reads itself')
     const self: any = computed(() => self() + 1)
-    expect(() => self()).toThrow('a derived value reads itself')
+    expect(() => self()).toThrow('a derived reads itself')
     // (a circle that closes when a state changes)
     const n = signal(1)
     let x: any, y: any
@@ -599,7 +599,7 @@ describe('derived values that read each other (D357)', () => {
     const dispose = root((d) => (effect(() => void (runs++, x(), y())), d))
     n.set(2)
     onError((e) => console.error(e))
-    expect([runs < 10, String(errors[0])]).toEqual([true, expect.stringContaining('a derived value reads itself')])
+    expect([runs < 10, String(errors[0])]).toEqual([true, expect.stringContaining('a derived reads itself')])
     // (and out of it again: the values are right)
     n.set(1)
     expect([x(), y()]).toEqual([1, 2])

@@ -9,7 +9,7 @@
  * through `u()` like any imported signal, so `cart.total` is the value and `cart.count = 5` writes;
  * in `.ts`, `cart.total()` reads the computed and `const { items } = cart` yields the signal.
  */
-import { type Computed, type Signal, SIG, batch, computed, effect, report, signal } from '@qatjs/core'
+import { type Computed, type Signal, SIG, batch, computed, effect, onCleanup, report, signal } from '@qatjs/core'
 import { deep } from '@qatjs/core/deep'
 
 /** where `persist` keeps the state: `localStorage`, `sessionStorage`, or anything Storage-shaped */
@@ -63,6 +63,20 @@ type Actions<A> = { [K in keyof A]: A[K] extends (state: any, ...args: infer P) 
 export type StoreView<S, D, A> = S & Values<D> & Actions<A>
 export type Store<S, D = object, A = object> = Signal<StoreView<S, D, A>> & { [K in keyof S]: Signal<S[K]> } & { [K in keyof D]: Computed<Values<D>[K]> } & Actions<A>
 
+/**
+ * What is kept, as text and back (D357): a Date in it is a Date when it is read. JSON has none — a
+ * kept Date came back a text, and at the top of the state, where a Date was expected, was not
+ * taken at all. Marked on the way out with a private-use character, as a server's page marks one.
+ */
+const DATE = '\uE000'
+/** @internal */
+export const keep = (v: unknown) =>
+  JSON.stringify(v, function (this: any, k, x) {
+    return this[k] instanceof Date ? DATE + x : x
+  })
+/** @internal */
+export const kept = (text: string) => JSON.parse(text, (_, x) => (typeof x == 'string' && x[0] == DATE ? new Date(x.slice(1)) : x))
+
 export function store<S extends object, D = object, A = object>(def: StoreDef<S, D, A>): Store<S, D, A> {
   const name = def.name ?? 'store'
   const view: any = {}
@@ -85,23 +99,24 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
   let saved: any
   try {
     storage = typeof def.persist == 'string' ? g[def.persist + 'Storage'] : def.persist
-    saved = storage && JSON.parse(storage.getItem(key) || 'null')
+    saved = storage && kept(storage.getItem(key)!)
   } catch {}
   // (nor is it this store's to trust when it parses: a text or a number is no record — `k in
   // saved` threw on it — and a field of another kind than the state's, an older version's, is
   // not taken: an action that pushes to a list would find a record there)
   const kind = (v: unknown) => (Array.isArray(v) ? 1 : typeof v)
   // (null is of every kind: a field may have been set to it, and a field that starts as it takes anything)
-  const kept = (k: string) => saved && typeof saved == 'object' && k in saved && (saved[k] == null || (def.state as any)[k] == null || kind(saved[k]) == kind((def.state as any)[k]))
+  const takes = (k: string) => saved && typeof saved == 'object' && k in saved && (saved[k] == null || (def.state as any)[k] == null || kind(saved[k]) == kind((def.state as any)[k]))
   for (const k in def.state) {
-    const s: any = signal(deep(kept(k) ? saved[k] : def.state[k]))
+    const s: any = signal(deep(takes(k) ? saved[k] : def.state[k]))
     // deep-capable: objects written later are proxied too
     const set = s.set
     s.set = (v: unknown) => set(deep(v))
     field(k, s, s.set)
   }
   for (const k in def.derived) field(k, computed(() => (def.derived as any)[k](view)))
-  const snapshot = () => JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(def.state).map((k) => [k, fields[k]()]))))
+  const state = () => Object.fromEntries(Object.keys(def.state).map((k) => [k, fields[k]()]))
+  const snapshot = () => JSON.parse(JSON.stringify(state()))
   const tools = def.devtools && g.window ? (g.__QAT_DEVTOOLS__ ??= { log: [], stores: {} }) : null
   if (tools) tools.stores[name] = snapshot
   for (const k in def.actions) {
@@ -116,7 +131,30 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
     // (an action is assigned: one named `name` or `length` would meet the function's own, D307)
     fields[k] = view[k] = act
   }
-  if (storage) effect(() => storage!.setItem(key, JSON.stringify(snapshot())))
+  // (another tab's write is this store's state too, D357: the tab that wrote next put back what
+  // it had, and the other's change was gone. Taken as a kept value is, and not written back)
+  let taking = 0
+  const other = (e: StorageEvent) => {
+    // (a key removed is null: no record, and nothing is taken)
+    if (e.key == key)
+      try {
+        saved = kept(e.newValue)
+        taking = 1
+        batch(() => {
+          for (const k in def.state) takes(k) && fields[k].set(saved[k])
+        })
+      } catch {}
+    taking = 0
+  }
+  if (def.persist == 'local' && g.window) addEventListener('storage', other), onCleanup(() => removeEventListener('storage', other))
+  if (storage)
+    effect(() => {
+      const text = keep(state())
+      // (a storage that is full keeps nothing more, and the store goes on: every write was an error, D357)
+      try {
+        taking || storage!.setItem(key, text)
+      } catch {}
+    })
   fields[SIG] = true
   return fields
 }

@@ -829,6 +829,8 @@
    "Store": "type<S, D = object, A = object> = (() => StoreView<S, D, A>) & { set(value: StoreView<S, D, A>): StoreView<S, D, A>; update(fn: (value: StoreView<S, D, A>) => StoreView<S, D, A>): void; readonly [SIG]: unknown; } & { [K in keyof S]: Signal<S[K]>; } & { [K in keyof D]: Computed<Values<D>[K]>; } & Actions<A>",
    "StoreDef": "interface<S, D, A> { name?: string | undefined; state: S; derived?: (D & { [K in keyof D]: (state: S) => unknown; }) | undefined; actions?: (A & { [K in keyof A]: (state: S & Values<D>, ...args: any[]) => unknown; }) | undefined; persist?: \"local\" | Adapter | \"session\" | \"vault\" | undefined; sync?: boolean | undefined; devtools?: boolean | undefined; cold?: boolean | { after?: number | undefined; } | undefined; version?: number | undefined; migrate?: Record<number, (state: any) => any> | undefined; redact?: (keyof S & string)[] | undefined }",
    "StoreView": "type<S, D, A> = S & Values<D> & Actions<A>",
+   "keep": "{ (v: unknown) => string }",
+   "kept": "{ (text: string) => any }",
    "store": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A>; scoped: <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A> }"
   },
   "@qatjs/store/version": {

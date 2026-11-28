@@ -74,6 +74,10 @@ export const cart = store({
   when the store is created and is saved on every change, as JSON, under `qat:<name>`. JSON keeps
   plain data only: a Map, Set or Date field comes back as `{}` or a string. Without a `name` the
   key is `qat:store`, so give every persisted store a name, or two of them overwrite each other.
+  A `Date` in the state is a `Date` when it is read back (a `Map`, a `Set` and a class are not
+  kept as themselves: JSON has none). With `'local'`, a write by another tab of the app is taken
+  as it happens, so two tabs hold one state. A storage that is refused or full keeps nothing, and
+  the store works.
 - **`devtools: true`** logs every action with a snapshot to `window.__QAT_DEVTOOLS__.log`, and
   `window.__QAT_DEVTOOLS__.stores[name]()` returns the current state.
 - **`redact: ['token']`**: those fields' values never leave the page through `@qatjs/devtools`
