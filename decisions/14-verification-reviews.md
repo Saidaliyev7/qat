@@ -1716,3 +1716,70 @@ entry is as it was written.
   - **Still left:** `{for}` over a number says the engine's sentence; `.QX` in capitals is no
     component; a file with `?` in its name in `qatjs dev`; `<Slider value={NaN}>`; a page route
     answers 200 to POST with no form; the rest of D356's list as it stands there.
+- **D358 (2026-11-28) — The nine things D357's report named as still to check (the owner: "do
+  these too").** What could be done on this machine was; what could not is said with its reason.
+  - **The vault, around its cryptography, which is as it was** (the owner's word for the two
+    "simple" ones; the passphrase's normal form stays the audit's):
+    - a recovery code as people keep it — with commas, numbered, with dashes, in quotes — is its
+      12 words: only letters are a code's own, and its checksum still decides;
+    - a server that never answers is waited for 8 s (`configure({ timeout })`), not for ever;
+    - a keys record whose blob is no JSON is no record: the device's own keys stand.
+    Not changed: the passphrase goes to PBKDF2 as typed (NFC and NFD differ); a keys record of a
+    higher version that holds no key; IndexedDB refused leaves the status 'opening'.
+  - **Other engines.** `QAT_BROWSER=webkit|firefox` runs an example's suite in that engine
+    (shop, ui-gallery, ssr, sync, router-cases). Playwright 1.64.1's own WebKit (v2370) and
+    Firefox (v1555) were downloaded for it; the older builds on the machine were another
+    Playwright's and were removed by its installer.
+    - *WebKit:* shop 29 of 29; sync 4 of 4; the form's radios and selects, and two tabs holding
+      one persisted store with a Date in it: pass. ui-gallery 101 of 105, ssr 10 of 13,
+      router-cases 9 of 10 — the eight that fail are the tests', not Qat's, as read from their
+      output and not each proven: five press Tab and expect a button or a link to take the focus
+      (Safari's Tab stops at fields unless the system's keyboard navigation is on), two open a
+      CDP session (Chromium's alone), one reads two responses in the order Chrome reports them.
+    - *Firefox: not run.* Playwright's Firefox does not start on this machine ("Could not find
+      profile folder", with and without the sandbox, on Darwin 27): no Qat code was reached.
+  - **Generators, not lists.** Two seeded fuzz tests:
+    - *the matcher* (`packages/router/test/match-fuzz.test.ts`): 30,000 random tables, paths and
+      params. It found that a `*` inside a route was the expression's own: `/a*b` matched `/b`,
+      and `/x/**/y` did not compile — the app stopped as its table was made. A `*` that is not
+      the whole route or its `/**` end is a character.
+    - *the compiler* (`packages/compiler/test/fuzz.test.ts`): the repository's components broken
+      at random, 4,500 a run (`QAT_FUZZ=20000` for 60,000). It found that a control component
+      without the prop it needs — `<For>` with no `each`, `<Switch>` with no `on`, `<Case>` with
+      no `value` — made `compile()` throw, and the error that says what is missing was never
+      returned. Nothing was found in `.qx`; no compile took 3 s.
+  - **A long session.** The same routes visited again and again in Chrome, the heap, the DOM's
+    nodes and the listeners read after a forced collection: the shop's build over 1,920 visits,
+    the market's over 1,280, the shop under `qatjs dev` over 960. Nodes and listeners stop
+    growing (the market's from the first round, the shop's by the 160th); the heap levels off
+    (the market's last 480 visits: 4 kB). No leak was found. Not looked at: the devtools drawer
+    open for long, and a sync document's log, which grows by design and with `persist: 'local'`
+    is written whole at every write.
+  - **By keyboard alone.** The market's nine pages walked with Tab in Chrome: every stop has a
+    name, every control is a stop (some are one stop for a group), and the focus is shown — a
+    linked card's on a `::after`, which a first reading took for none. A screen reader was not
+    run: nothing here drives VoiceOver, and that reading is still a person's to do.
+    - *Found and not fixed:* the router marks a link to a place in the page, `href="#second"`,
+      `aria-current="page"` — a skip link and every entry of a table of contents are read out as
+      "current page". The fix costs 3 B that the 15,000 B total does not have: the owner's call.
+  - **`qatjs migrate` on React as it is written:** 24 pieces — classes (a simple one is
+    converted, the rest marked), HOCs, children as a function, render props, hooks in conditions
+    and loops, `forwardRef`, context, `Suspense`. Three were converted into what compiles and is
+    no longer what it was, or into what does not compile, with no `TODO:qat`: a state set while
+    rendering (it runs once in Qat), a state given to a Provider (`provide()` takes its value
+    now), hooks after an early return. Each is marked now, with the way.
+  - **What D356 and D357 left:** `{for}` over a number or a record written there is
+    `QX-FOR-NOT-LIST`; `Card.QX` is said by `qatjs check` (`QX-FILE-CASE`); a file whose own name
+    holds a `?` is imported in `qatjs dev`; a slider whose value or ends are no number shows its
+    least; a page answers PUT, DELETE and PATCH with 405.
+  - **The test that failed once under load** (`tasks-app`, its `afterAll`): hooks have 30 s. The
+    cause is taken to be Chrome's exit on a loaded machine — it takes under a second alone — and
+    is not proven.
+  - **Windows and CI: not done.** No run was made (the account's CI is not running) and there is
+    no Windows here. What this session wrote that names files was read for it — paths joined and
+    compared by the platform's own functions, a diagnostic's file with forward slashes,
+    `env.d.ts` in the files' order — and that reading is not a run. Everything since D351 is
+    unseen by CI.
+  - **Bytes.** The first-party total is 15,000 B of 15,000, as D357 left it (the router's
+    matcher changed and did not grow). `@qatjs/server`, the vault, qat/ui and the toolchain are
+    outside it.

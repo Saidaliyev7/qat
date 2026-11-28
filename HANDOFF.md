@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D357): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D358): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -145,7 +145,11 @@ in this way: 0 of 4,695 outputs differed.
     market in Vercel's Edge Runtime. D357 did what D356 left (the store's Date and tabs, a
     derived value that reads itself, null entries in qat/ui's lists) and probed the vault around
     its cryptography without changing it: its findings are in D357, for the owner and the
-    auditor. Each entry lists what was seen and left. `@qatjs/federate` is 2,056 B against the spec's "≤ 2 kB" (budget 2.1 kB): the owner's
+    auditor. Each entry lists what was seen and left. D358 fixed three things around the vault
+    (the recovery code's reading, a timeout, a junk keys record), ran WebKit (`QAT_BROWSER=webkit`
+    on an example's suite; Playwright's Firefox does not start on this machine), added two seeded
+    fuzz tests (the matcher, the compiler; `QAT_FUZZ=20000` for a long run), and left one a11y
+    finding for 3 B the total does not have: `href="#x"` links marked `aria-current="page"`. `@qatjs/federate` is 2,056 B against the spec's "≤ 2 kB" (budget 2.1 kB): the owner's
     file, as the core's and the router's rows are.
   - *From D354, not done:* a core hook for `qat/collections/delta` (a redesign for speed, which
     wants measuring); a chain of derived values first read from its far end still recurses.
