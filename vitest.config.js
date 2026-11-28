@@ -20,5 +20,8 @@ export default defineConfig({
   // check --explore` and Vitest itself on the examples, each a Vitest of its own on the default
   // cache — finding it stale, right after a build, one removed it under the suite: ENOTEMPTY, and a
   // different test lost each time, D345)
-  test: { fsModuleCachePath: new URL('./node_modules/.vitest-suite-cache', import.meta.url).pathname, exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', 'reports/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it; reports: Part D's repros, which pass while the finding stands)
+  // (hooks have 30 s: an afterAll that closes Chrome took more than the default 10 once in five full
+  // runs — tasks-app's, its tests passed — while the suite kept every core busy; alone it takes
+  // under one. The cause is taken to be Chrome's exit on a loaded machine: not proven, D358)
+  test: { hookTimeout: 30_000, fsModuleCachePath: new URL('./node_modules/.vitest-suite-cache', import.meta.url).pathname, exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', 'reports/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it; reports: Part D's repros, which pass while the finding stands)
 })

@@ -108,11 +108,14 @@ it fails closed.
 | `vault.unlock({ passphrase? })` | the passkey (or the passphrase) |
 | `vault.recover(code, { passkey?, passphrase? })` | the recovery code, then a new passkey or passphrase |
 | `vault.lock()` | ends the session; every vault store goes back to its initial state |
-| `configure({ url?, session? })` | the server copy's endpoint (`/__qat/vault`), the session's length (ms) |
+| `configure({ url?, session?, timeout? })` | the server copy's endpoint (`/__qat/vault`), the session's length (ms), how long the server is waited for (8,000 ms: after it the vault opens with what the device has, as offline) |
 | `vaultStore(def)` | what `persist: 'vault'` compiles to |
 
 `@qatjs/vault/sync` has `syncStore(def)`, which `sync: true` compiles to, and `sealed(key, room)`, the
 connection that seals each operation. `@qatjs/vault/escrow` has `release()`. `@qatjs/vault/words` has
+A code is read however it was kept — with commas, numbered, one word a line: only its letters are
+its own, and its checksum says whether the twelve are the code.
+
 `toWords`, `fromWords` and `isWord`: the recovery code's encoding, loaded only when a code is shown or
 typed. The crypto helpers the entries share are exported too, for tests and audits: `seal`, `open`,
 `nonce`, `hkdf`, `derive`, `wrap`, `b64`, `bytes` and `ROUNDS`.

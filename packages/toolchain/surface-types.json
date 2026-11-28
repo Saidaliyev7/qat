@@ -924,7 +924,7 @@
    "ask": "{ (ids?: string[] | undefined) => Promise<[string, CryptoKey]> }",
    "b64": "{ (b: ArrayBuffer | Uint8Array<ArrayBufferLike>) => string }",
    "bytes": "{ (s: string) => Uint8Array<ArrayBufferLike> }",
-   "configure": "{ (options: { url?: string | undefined; session?: number | undefined; }) => void }",
+   "configure": "{ (options: { url?: string | undefined; session?: number | undefined; timeout?: number | undefined; }) => void }",
    "derive": "{ (base: CryptoKey, info: string, use: KeyUsage[]) => Promise<CryptoKey> }",
    "enter": "{ (root: CryptoKey, passphrase?: boolean | undefined) => Promise<void> }",
    "ext": "{ prf: { eval: { first: Uint8Array<ArrayBuffer>; }; } }",

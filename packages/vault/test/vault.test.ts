@@ -528,6 +528,53 @@ describe('@qatjs/vault/words', () => {
   })
 })
 
+describe('what nobody writes on purpose (D358, from the probe of D357; the cryptography as it was)', () => {
+  it('a recovery code as people keep it — with commas, numbered, with dashes, in quotes, a full stop after it — is its 12 words; what is none is said as one sentence', async () => {
+    const { toWords, fromWords } = await import('../src/words')
+    const e = crypto.getRandomValues(new Uint8Array(16))
+    const words = await toWords(e)
+    const forms: (string | string[])[] = [words.join(', '), words.map((w, i) => `${i + 1}. ${w}`).join(' '), words.map((w, i) => `${i + 1}) ${w}`).join('\n'), words.join('-'), `"${words.join(' ')}".`, words.join(' ').toUpperCase(), [...words.slice(0, 6), '', ...words.slice(6)], words.map((w) => ` ${w},`)]
+    for (const f of forms) expect([...(await fromWords(f))]).toEqual([...e])
+    // (a word changed still does not check, and what is no code at all is the same SyntaxError)
+    const wrong = [...words.slice(0, 11), words[11] === 'zoo' ? 'abandon' : 'zoo']
+    await expect(fromWords(wrong)).rejects.toThrow(SyntaxError)
+    for (const none of [null, 5, {}, [1, 2], words.slice(1).join(' ')] as any[]) await expect(fromWords(none)).rejects.toThrow('a recovery code is 12 words of its list')
+  })
+  it('a server that never answers is one that is not there: the vault opens with what this device has (ready() waited for ever, and the status stayed "opening")', async () => {
+    const a = await device()
+    const notes: any = a.v.vaultStore({ ...NOTES })
+    await a.v.vault.ready()
+    await a.v.vault.create({ passphrase: 'correct horse' })
+    notes.title.set('kept')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 1)
+    // (a request that hangs until it is aborted, as a network that swallows it does)
+    G.fetch = (_u: string, init?: RequestInit) => new Promise((_, no) => init?.signal?.addEventListener('abort', () => no(init.signal!.reason)))
+    const again = await device(a.idb)
+    again.v.configure({ timeout: 50 })
+    const n: any = again.v.vaultStore({ ...NOTES })
+    await again.v.vault.ready()
+    await until(() => again.v.vault.status() === 'unlocked')
+    expect(n.title()).toBe('kept')
+  })
+  it('a server whose keys record is no JSON is one that sent none: this device’s keys open the vault (ready() and every unlock() threw a SyntaxError, for good)', async () => {
+    const a = await device()
+    const notes: any = a.v.vaultStore({ ...NOTES })
+    await a.v.vault.ready()
+    await a.v.vault.create({ passphrase: 'correct horse' })
+    notes.title.set('kept')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 1)
+    await a.v.vault.lock()
+    const real = G.fetch
+    G.fetch = async (u: string, init?: RequestInit) => (String(u).endsWith('/keys') && !init?.method ? new Response(JSON.stringify({ version: 99, blob: 'junk' })) : real(u, init))
+    const again = await device(a.idb)
+    const n: any = again.v.vaultStore({ ...NOTES })
+    await again.v.vault.ready()
+    expect(again.v.vault.status()).toBe('locked')
+    await again.v.vault.unlock({ passphrase: 'correct horse' })
+    expect([again.v.vault.status(), n.title()]).toEqual(['unlocked', 'kept'])
+  })
+})
+
 describe('@qatjs/server/vault', () => {
   it('a record moves forward from the version its writer saw; a blob is base64; escrow is written once', async () => {
     const s = server({ owner: () => 'u' })

@@ -144,19 +144,21 @@ export const local = {
   put: (k: string, v: unknown): Promise<unknown> => tx('readwrite', (s) => s.put(v, k)),
   del: (k: string): Promise<unknown> => tx('readwrite', (s) => s.delete(k)),
 }
-const o = { url: '/__qat/vault', session: 12 * 36e5 }
+const o = { url: '/__qat/vault', session: 12 * 36e5, timeout: 8e3 }
 /**
  * Where the server's copy is (default `/__qat/vault`, what `@qatjs/server/vault` answers), and how
  * long an unlocked device stays unlocked across reloads (default 12 hours; 0: until the tab closes).
  */
-export const configure = (options: { url?: string; session?: number }): void => void Object.assign(o, options)
+export const configure = (options: { url?: string; session?: number; /** how long the server's copy is waited for, in ms (8,000): after it the server is not there, as offline */ timeout?: number }): void => void Object.assign(o, options)
 /**
  * @internal the server's record of `id` (null: none, or no server), or — with `put` — store it: the
  * stored record, or `{ moved }` when another device stored a version after `put.base`
  */
 export async function remote(id: string, put?: Blob & { base: number }): Promise<any> {
   try {
-    const r = await fetch(o.url + '/' + encodeURIComponent(id), put && { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(put) })
+    // (a server that never answers is one that is not there: the request ends, and the vault opens
+    // with what this device has — it waited for ever, its status 'opening', D358)
+    const r = await fetch(o.url + '/' + encodeURIComponent(id), { signal: AbortSignal.timeout(o.timeout), ...(put && { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(put) }) })
     return r.status == 409 ? { moved: await r.json() } : r.ok ? await r.json() : null
   } catch {
     return null
@@ -202,7 +204,11 @@ export const start = (): Promise<void> =>
     if (!G.indexedDB) return
     let keys: Keys | null = (await local.get('keys')) ?? null
     const theirs = await remote('keys')
-    if (theirs && theirs.version > (keys?.v ?? 0)) keys = { ...JSON.parse(theirs.blob), v: theirs.version, p: keys?.p }
+    // (a record whose blob is no JSON is no record: the device's own keys stand. It threw here,
+    // and `ready()` and every `unlock()` with it, for good, D358)
+    try {
+      if (theirs && theirs.version > (keys?.v ?? 0)) keys = { ...JSON.parse(theirs.blob), v: theirs.version, p: keys?.p }
+    } catch {}
     K.keys = keys
     const s = await local.get('session')
     if (keys && s && (s.u ? s.u > Date.now() : G.sessionStorage?.getItem('qat-vault'))) return enter(s.r, s.w).catch(() => void status.set('locked'))

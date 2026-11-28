@@ -29,7 +29,10 @@ export async function toWords(entropy: Uint8Array): Promise<string[]> {
  * does not match (a word mistyped or two swapped), throws: nothing is derived from it.
  */
 export async function fromWords(code: string | string[]): Promise<Uint8Array> {
-  const words = typeof code == 'string' ? code.trim().toLowerCase().split(/\s+/) : code.map((w) => w.trim().toLowerCase())
+  // (the words, however the code was kept — with commas, numbered, with dashes, in quotes: what is
+  // between the letters is not the code's, D358. The list's words are a–z; the checksum still
+  // says whether these twelve are the code)
+  const words = (Array.isArray(code) ? code.join(' ') : String(code)).toLowerCase().match(/[a-z]+/g) ?? []
   const at = words.map((w) => W.indexOf(w))
   if (words.length != 12 || at.includes(-1)) throw new SyntaxError('qat vault: a recovery code is 12 words of its list')
   const bits = at.map((i) => i.toString(2).padStart(11, '0')).join('')
