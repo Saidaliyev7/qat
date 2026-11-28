@@ -76,6 +76,12 @@ export function lowerControlFlow(program: Node, src: string, file: string, tsx: 
     if (x.type === 'JSXFragment') return x.children
     return [{ type: 'JSXExpressionContainer', start: e.start, end: e.end, expression: e }]
   }
+  /**
+   * what stands where a prop that is needed was not given, after the error is said: the passes that
+   * follow read a node there, and threw on none — the error that says what is missing was never
+   * returned (`<For>` with no `each`, a `<Switch>` with no `on`: found by the fuzz, D358)
+   */
+  const none = (at: Node): Node => ({ type: 'Literal', start: at.start, end: at.start, value: null, raw: 'null' })
   const meaningful = (c: Node) => !(c.type === 'JSXText' && !c.value.trim()) && !(c.type === 'JSXExpressionContainer' && c.expression.type === 'JSXEmptyExpression')
 
   const lower = (el: Node): Node => {
@@ -87,7 +93,7 @@ export function lowerControlFlow(program: Node, src: string, file: string, tsx: 
       for (let cur: Node | null = el; cur; ) {
         const when = value(attr(cur, 'when'))
         if (!when) error(cur.openingElement, '<If> needs when={…}')
-        node.branches.push({ type: 'QxBranch', start: cur.start, end: cur.end, test: when, children: cur.children } as QxBranch)
+        node.branches.push({ type: 'QxBranch', start: cur.start, end: cur.end, test: when ?? none(cur), children: cur.children } as QxBranch)
         const fb = value(attr(cur, 'fallback'))
         cur = null
         if (fb) {
@@ -101,7 +107,7 @@ export function lowerControlFlow(program: Node, src: string, file: string, tsx: 
     if (k === 'Switch') {
       const on = value(attr(el, 'on'))
       if (!on) error(el.openingElement, '<Switch> needs on={…}')
-      const node: QxSwitch = { type: 'QxSwitch', start: el.start, end: el.end, discriminant: on!, cases: [] }
+      const node: QxSwitch = { type: 'QxSwitch', start: el.start, end: el.end, discriminant: on ?? none(el), cases: [] }
       for (const c of el.children.filter(meaningful)) {
         const ck = c.type === 'JSXElement' && c.openingElement.name.type === 'JSXIdentifier' ? names.get(c.openingElement.name.name) : null
         if (ck !== 'Case' && ck !== 'Default') {
@@ -110,7 +116,7 @@ export function lowerControlFlow(program: Node, src: string, file: string, tsx: 
         }
         const test = ck === 'Case' ? value(attr(c, 'value')) : null
         if (ck === 'Case' && !test) error(c.openingElement, '<Case> needs value={…}')
-        node.cases.push({ type: 'QxBranch', start: c.start, end: c.end, test, children: c.children } as QxBranch)
+        node.cases.push({ type: 'QxBranch', start: c.start, end: c.end, test: ck === 'Case' ? (test ?? none(c)) : null, children: c.children } as QxBranch)
       }
       return node
     }
@@ -132,7 +138,7 @@ export function lowerControlFlow(program: Node, src: string, file: string, tsx: 
         if (!ret) error(fn.body, 'the <For> callback must return JSX directly: (item) => <li>…</li>')
         body = ret
       }
-      const node: QxFor = { type: 'QxFor', start: el.start, end: el.end, item: fn.params[0], index: fn.params[1] ?? null, iterable: each!, children: body ? asChildren(body) : [] }
+      const node: QxFor = { type: 'QxFor', start: el.start, end: el.end, item: fn.params[0], index: fn.params[1] ?? null, iterable: each ?? none(el), children: body ? asChildren(body) : [] }
       ;(node as any).keyFn = key
       return node
     }
