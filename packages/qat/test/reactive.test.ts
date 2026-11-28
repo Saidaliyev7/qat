@@ -581,18 +581,16 @@ describe('a long chain of derived values (D354: it was evaluated and marked by r
 
 describe('derived values that read each other (D357)', () => {
   it('is said — each was the other’s value before it had one: NaN, without a word; and under an effect, when the circle closed later, a million runs', () => {
-    let a: any, b: any
-    a = computed(() => b() + 1)
-    b = computed(() => a() + 1)
+    const a: any = computed(() => b() + 1)
+    const b: any = computed(() => a() + 1)
     expect(() => a()).toThrow('a derived reads itself')
     expect(() => b()).toThrow('a derived reads itself')
     const self: any = computed(() => self() + 1)
     expect(() => self()).toThrow('a derived reads itself')
     // (a circle that closes when a state changes)
     const n = signal(1)
-    let x: any, y: any
-    x = computed(() => (n() > 1 ? y() : 1))
-    y = computed(() => x() + 1)
+    const x: any = computed(() => (n() > 1 ? y() : 1))
+    const y: any = computed(() => x() + 1)
     let runs = 0
     const errors: unknown[] = []
     onError((e) => errors.push(e))

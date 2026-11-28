@@ -138,7 +138,7 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
     // (a key removed is null: no record, and nothing is taken)
     if (e.key == key)
       try {
-        saved = kept(e.newValue)
+        saved = kept(e.newValue!)
         taking = 1
         batch(() => {
           for (const k in def.state) takes(k) && fields[k].set(saved[k])
