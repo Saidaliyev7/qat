@@ -9,27 +9,29 @@
 // (built apart: it shares nothing with @qatjs/load's core and must not move its bytes)
 import { batch } from '@qatjs/core'
 
-type Write = [target: any, key: PropertyKey, before: unknown, had: boolean]
+type Write = [target: any, key: PropertyKey, before: unknown, had: boolean, wrote?: unknown]
 
 /** apply `draft` to `target` now, then `commit()`; undo the draft if it fails or contradicts it; take the server's values when it resolves */
 export async function optimistic<T extends object, R>(target: T, draft: (d: T) => void, commit: () => Promise<R>): Promise<R> {
   const log: Write[] = []
   // (an array's first write records its length first: undone last, it drops what was appended)
-  const note = (o: any, k: PropertyKey) => (Array.isArray(o) && !log.some((w) => w[0] === o) && log.push([o, 'length', o.length, true]), log.push([o, k, o[k], k in o]))
+  const note = (o: any, k: PropertyKey, v?: unknown) => (Array.isArray(o) && !log.some((w) => w[0] === o) && log.push([o, 'length', o.length, true, log]), log.push([o, k, o[k], k in o, v]))
   const wrap = (t: any): any =>
     new Proxy(t, {
       // (a method — an array's push — is called with this proxy as `this`: its writes come through here)
+      // (a record or a list only: a Date's methods want the Date itself, D356)
       get: (o, k) => {
         const v = o[k]
-        return v && typeof v == 'object' ? wrap(v) : v
+        return v && (Array.isArray(v) || v.constructor == Object) ? wrap(v) : v
       },
-      set: (o, k, v) => (note(o, k), (o[k] = v), true),
+      set: (o, k, v) => (note(o, k, v), (o[k] = v), true),
       deleteProperty: (o, k) => (note(o, k), delete o[k]),
     })
-  batch(() => draft(wrap(target)))
-  // (the writes undone in reverse, at once; undone at most once)
-  const undo = () => batch(() => log.reverse().forEach(([o, k, v, had]) => (had ? (o[k] = v) : delete o[k])))
-  const r: any = await commit().catch((e) => {
+  // (the writes undone in reverse, at once; undone at most once. A field written again since — a
+  // later draft's, the user's — is not this draft's to put back, D356)
+  const undo = () => batch(() => log.reverse().forEach(([o, k, v, had, wrote]) => (wrote === log || o[k] === wrote) && (had ? (o[k] = v) : delete o[k])))
+  // (a draft that throws half way, or a commit that throws as it is called, has failed: undone, D356)
+  const r: any = await (async () => (batch(() => draft(wrap(target))), commit()))().catch((e) => {
     undo()
     throw e
   })

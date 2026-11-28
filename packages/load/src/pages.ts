@@ -19,6 +19,9 @@ export interface Page<T, C> {
   prev?: C | null
 }
 
+/** a cursor there is: not null, and not the empty text some servers end a list with (D356: asked with it, they answered the first page again) */
+const has = (cursor: unknown) => cursor != null && cursor !== ''
+
 export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefined, ctx: { signal?: AbortSignal }) => Promise<Page<T, C>>, from?: C) {
   const first = createLoad((ctx) => fetch(from, ctx), { key })
   const items = deep([] as T[])
@@ -33,13 +36,13 @@ export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefine
   /** the page after (1) or before (0); a failure rejects the call (the first page's is `error()`) */
   const more = async (d: 0 | 1) => {
     const a = at()
-    if (a[d] == null || busy()) return
+    if (!has(a[d]) || busy()) return
     busy.set(true)
     // (a later page has no signal: it is the user's to stop, not a key's; `busy` until its items and
     // cursor are in, so a follower woken by it never asks for the same page twice. A page that comes
     // after a new first page — a new key, a reload — belongs to the list before it: dropped)
     try {
-      const p = await fetch(a[d], {})
+      const p = await fetch(a[d] as C, {})
       if (at() != a) return
       items[d ? 'push' : 'unshift'](...p.items)
       const x = [...a]
@@ -54,7 +57,7 @@ export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefine
     ...first,
     items,
     loading: () => first.loading() || busy(),
-    hasNext: () => at()[1] != null,
+    hasNext: () => has(at()[1]),
     next: () => more(1),
     prev: () => more(0),
   }

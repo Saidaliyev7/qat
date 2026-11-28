@@ -100,9 +100,13 @@ if (import.meta.env?.DEV && (globalThis as any).__qat_dev)
 
 const entry = (): Entry => ({ _data: signal(undefined), _error: signal(undefined), _loading: signal(false), _time: 0, _subs: new Set() })
 
-/** structural key: JSON with object keys sorted; a signal anywhere in it counts as its value (and is tracked) */
+/**
+ * structural key: JSON with object keys sorted; a signal anywhere in it counts as its value (and is
+ * tracked). A Set and a Map are their content and a BigInt its digits (D356: JSON has none of them —
+ * every Set was `{}`, one key, and a BigInt threw)
+ */
 export const keyOf = (key: unknown): string =>
-  JSON.stringify(key, (_, v) => ((v = u(v)), v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
+  JSON.stringify(key, (_, v) => ((v = u(v)), typeof v == 'bigint' ? v + 'n' : v instanceof Set || v instanceof Map ? [...v] : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
 
 /** start a request into `e` (aborting the previous one); `force`: loading even with data (reload) */
 function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0, force?: boolean) {
@@ -170,7 +174,9 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
       // (a local load's entry is in no cache: nothing is found)
       const e = held
       // (unref: on a server — a build that prerenders — the timer never holds the process)
-      ;(setTimeout(() => e._subs.size || cache.forEach((x, k) => x == e && cache.delete(k)), stale || 3e5) as any).unref?.()
+      // (a timer takes 2³¹ − 1 ms at most and runs at once past it: `stale: Infinity` — data that
+      // never ages — left the cache the moment its load did, D356)
+      ;(setTimeout(() => e._subs.size || cache.forEach((x, k) => x == e && cache.delete(k)), Math.min(stale || 3e5, 2 ** 31 - 1)) as any).unref?.()
     }
     held = null
   }
@@ -230,7 +236,8 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
       const before = e._data()
       const shown = e._data.set(update(before))
       if (!commit) return
-      return Promise.resolve(typeof commit === 'function' ? commit() : commit).then(
+      // (a commit that throws as it is called has failed like one that rejects, D356)
+      return new Promise((ok) => ok(typeof commit === 'function' ? commit() : commit)).then(
         (v) => (v !== undefined && e._data.set(v), v),
         (x) => {
           // (put back only what this update showed: a later update, or a reload that arrived

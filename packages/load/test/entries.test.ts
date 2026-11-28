@@ -170,3 +170,51 @@ describe('@qatjs/load/pages', () => {
     expect([[...p.items], p.hasNext()]).toEqual([['b-0', 'b-1'], false])
   })
 })
+
+describe('what nobody writes on purpose (D356)', () => {
+  it('optimistic: a draft that throws half way, and a commit that throws as it is called, are undone', async () => {
+    const o = deep({ a: 1, b: 1 })
+    await expect(
+      optimistic(
+        o,
+        (d) => {
+          d.a = 2
+          throw new Error('draft')
+        },
+        async () => {},
+      ),
+    ).rejects.toThrow('draft')
+    expect(o.a).toBe(1)
+    await expect(
+      optimistic(o, (d) => void (d.b = 2), () => {
+        throw new Error('sync')
+      }),
+    ).rejects.toThrow('sync')
+    expect(o.b).toBe(1)
+  })
+  it('optimistic: a Date in the target is a Date in the draft (its methods threw on the proxy)', async () => {
+    const o = deep({ at: new Date(0) })
+    let year = 0
+    await optimistic(o, (d) => void (year = d.at.getFullYear()), async () => {})
+    expect(year).toBe(1970)
+  })
+  it('optimistic: a rejection does not undo a later draft’s write to the same field', async () => {
+    const o = deep({ n: 0, list: [1] })
+    let fail!: (e: Error) => void
+    const first = optimistic(o, (d) => void ((d.n = 1), d.list.push(2)), () => new Promise((_, no) => (fail = no))).catch(() => {})
+    await optimistic(o, (d) => void (d.n = 2), async () => {})
+    fail(new Error('no'))
+    await first
+    expect([o.n, [...o.list]]).toEqual([2, [1]])
+  })
+  it('pages: an empty cursor is no cursor — next: "" asked for the first page again, for ever', async () => {
+    const fetch = vi.fn(async () => ({ items: [1], next: '' }))
+    let p: any
+    const dispose = root((d) => ((p = pages('empty-cursor', fetch)), d))
+    await flush()
+    expect(p.hasNext()).toBe(false)
+    await p.next()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    dispose()
+  })
+})

@@ -470,3 +470,39 @@ describe('pending(): one spinner per page', () => {
     dispose()
   })
 })
+
+describe('what nobody writes on purpose (D356)', () => {
+  it('stale: Infinity keeps a released entry — a timer of more than 2³¹ ms fires at once, and the entry left the cache the moment its load did', async () => {
+    for (const stale of [Infinity, 30 * 864e5]) {
+      const cache = createCache()
+      const fn = vi.fn(async () => 'v')
+      const make = () => root((d) => (provide(LoadCache, cache), createLoad(fn, { key: 'k', stale }), d))
+      const dispose = make()
+      await flush()
+      dispose()
+      await new Promise((r) => setTimeout(r, 20))
+      expect(cache.size).toBe(1)
+      make()
+      await flush()
+      expect(fn).toHaveBeenCalledTimes(1)
+    }
+  })
+  it('a key that holds a Set, a Map or a BigInt is its content: two sets were one key, a BigInt threw', () => {
+    expect(keyOf(['a', new Set([1])])).not.toBe(keyOf(['a', new Set([2])]))
+    expect(keyOf(['a', new Set([1, 2])])).toBe(keyOf(['a', new Set([1, 2])]))
+    expect(keyOf(new Map([['x', 1]]))).not.toBe(keyOf(new Map([['x', 2]])))
+    expect(keyOf(['id', 1n])).not.toBe(keyOf(['id', 2n]))
+  })
+  it('mutate: a commit that throws as it is called is a commit that failed — what it showed is put back', async () => {
+    let r: any
+    const dispose = root((d) => ((r = createLoad(async () => [1])), d))
+    await flush()
+    const p = r.mutate((v: number[]) => [...v, 2], () => {
+      throw new Error('before the request')
+    })
+    expect(r.data()).toEqual([1, 2])
+    await expect(p).rejects.toThrow('before the request')
+    expect([r.data(), r.error().message]).toEqual([[1], 'before the request'])
+    dispose()
+  })
+})
