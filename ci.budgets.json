@@ -1,111 +1,111 @@
 {
-  "$comment": "CI's performance limits (D232, D233): every gate's limit is the formula below of its median_max — the largest of the medians (9 samples each) that 5 calibration runs measured on GitHub runners of that OS (.github/workflows/calibrate.yml). Local limits stay in the tests. Calibrated by run 40006352268.",
+  "$comment": "CI's performance limits (D232, D233): every gate's limit is the formula below of its median_max \u2014 the largest of the medians (9 samples each) that 5 calibration runs measured on GitHub runners of that OS (.github/workflows/calibrate.yml). Local limits stay in the tests. Calibrated by run 46198580973.",
   "limit": "max(median_max * 1.5, median_max + 3)",
   "gates": {
     "compress.10k-loc.ms": {
-      "linux": {
-        "median_max": 1200.6,
+      "linux@node22.12": {
+        "median_max": 1105.7,
         "medians": [
-          1120.3,
-          1093.3,
-          1200.6,
-          1189.8,
-          1115.4
+          1105.7
         ],
-        "measured": "2026-10-23"
+        "measured": "2026-11-28"
+      },
+      "linux": {
+        "median_max": 1093.9,
+        "medians": [
+          1093.9,
+          1068.1,
+          897.7,
+          1080.3,
+          873.3
+        ],
+        "measured": "2026-11-28"
       },
       "win32": {
-        "median_max": 1556.8,
+        "median_max": 1425,
         "medians": [
-          1556.8,
-          1014.8,
-          1539.4,
-          975.6,
-          1534.6
+          1230.3,
+          1079.1,
+          1407.7,
+          1425,
+          795.1
         ],
-        "measured": "2026-10-23"
-      },
-      "linux@node22.12": {
-        "median_max": 928.4,
-        "medians": [
-          928.4
-        ],
-        "measured": "2026-11-07"
+        "measured": "2026-11-28"
       }
     },
     "dev.cold-start.shop-ms": {
-      "linux": {
-        "median_max": 61,
+      "linux@node22.12": {
+        "median_max": 99,
         "medians": [
-          57,
-          46,
-          61,
-          50,
-          59
+          99
         ],
-        "measured": "2026-10-23"
+        "measured": "2026-11-28"
+      },
+      "linux": {
+        "median_max": 70,
+        "medians": [
+          69,
+          63,
+          55,
+          70,
+          55
+        ],
+        "measured": "2026-11-28"
       },
       "win32": {
-        "median_max": 116,
+        "median_max": 142,
         "medians": [
-          116,
-          66,
-          102,
-          59,
-          106
+          100,
+          92,
+          142,
+          115,
+          68
         ],
-        "measured": "2026-10-23"
-      },
-      "linux@node22.12": {
-        "median_max": 67,
-        "medians": [
-          67
-        ],
-        "measured": "2026-11-07"
+        "measured": "2026-11-28"
       }
     },
     "dev.hmr-component.server-ms": {
-      "linux": {
-        "median_max": 2.1,
+      "linux@node22.12": {
+        "median_max": 3.4,
         "medians": [
-          1.6,
-          1.4,
-          2.1,
-          1.6,
-          1.6
+          3.4
         ],
-        "measured": "2026-10-23"
+        "measured": "2026-11-28"
+      },
+      "linux": {
+        "median_max": 3,
+        "medians": [
+          3,
+          2.5,
+          2,
+          2.2,
+          2.2
+        ],
+        "measured": "2026-11-28"
       },
       "win32": {
-        "median_max": 2.6,
+        "median_max": 4.2,
         "medians": [
-          2.4,
-          2.3,
-          2.3,
-          2.1,
-          2.6
+          3.2,
+          3.3,
+          4.2,
+          4,
+          2.4
         ],
-        "measured": "2026-10-23"
-      },
-      "linux@node22.12": {
-        "median_max": 2,
-        "medians": [
-          2
-        ],
-        "measured": "2026-11-07"
+        "measured": "2026-11-28"
       }
     },
     "ssr.prioritized-resume.large": {
       "linux": {
-        "median_max": 99.6,
+        "median_max": 86.3,
         "medians": [
-          97.9,
-          86.1,
-          84.1,
-          99.6,
-          73.6
+          74.9,
+          86.3,
+          74,
+          69.8,
+          79.1
         ],
-        "measured": "2026-10-23"
+        "measured": "2026-11-28"
       }
     }
   }
