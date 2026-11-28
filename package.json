@@ -296,7 +296,7 @@
       "name": "@qatjs/form/contract (form(api.x.y), Standard Schema; over @qatjs/form)",
       "path": "packages/form/dist/min/contract.js",
       "import": "*",
-      "limit": "1.1 kB",
+      "limit": "1.2 kB",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

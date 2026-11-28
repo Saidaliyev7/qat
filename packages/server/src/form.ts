@@ -237,7 +237,11 @@ ext.done = (ctx) => {
       if (f.localName === 'input' && rule.type && !f.hasAttribute('type')) f.setAttribute('type', rule.type)
       const type = constraints(f).type
       const v = r.values[name]
-      if (type === 'checkbox') v ? f.setAttribute('checked', '') : f.removeAttribute('checked')
+      // (radios, D356: the name's inputs are several and `els` holds the last — each one field()
+      // was given keeps its own value, gets the name, and is checked when the field's value is its)
+      if (type === 'radio') {
+        for (const x of el?.querySelectorAll('input') ?? []) if (x.name === name) x.setAttribute('name', name), x.getAttribute('value') == v ? x.setAttribute('checked', '') : x.removeAttribute('checked')
+      } else if (type === 'checkbox') v ? f.setAttribute('checked', '') : f.removeAttribute('checked')
       else if (v != null && v !== '' && type !== 'password' && type !== 'file') setProp(f, 'value', v)
       if (ctx.sub?.id === id) f.setAttribute('aria-invalid', String(!!r.self.errors[name]))
     }

@@ -101,12 +101,15 @@ export function form(schema: any, options: { initial?: any } = {}): any {
     const rule = schema[name]
     if (!el) return
     const custom = rule.validate?.(values[name], values)
+    // (dev: a promise is neither a message nor false — the rule would pass whatever it finds, in silence; 0 B in builds, D356)
+    if (import.meta.env?.DEV && typeof (custom as any)?.then == 'function') console.error(`@qatjs/form: the validate of "${name}" is async, so it always passes: a rule answers at once (check with the server in submit's handler, and say what it finds with setError)`)
     el.setCustomValidity(typeof custom === 'string' ? custom : custom === false ? 'invalid' : '')
     let msg = ''
     if (!el.validity.valid) {
       const m = rule.message
       const flag = FLAGS.find((f) => el.validity[f]) ?? ''
-      msg = typeof custom === 'string' && el.validity.customError ? custom : typeof m === 'string' ? m : m?.[flag as keyof typeof m] || el.validationMessage || 'invalid'
+      // (a message that is '' is no message, not no rule: the browser's own then, D356)
+      msg = typeof custom === 'string' && el.validity.customError ? custom : (typeof m === 'string' ? m : m?.[flag as keyof typeof m]) || el.validationMessage || 'invalid'
     }
     messages[name] = msg
     el.setAttribute('aria-invalid', '' + !!bad(name)) // a server error (setError) counts too
@@ -124,8 +127,14 @@ export function form(schema: any, options: { initial?: any } = {}): any {
     },
     field: (name) => (el) => {
       const rule = schema[name]
+      // (dev: a name the schema has not, said with the names it has; 0 B in builds, D356)
+      if (import.meta.env?.DEV && !rule) throw new Error(`@qatjs/form: field("${name}") is not in this form's schema (it has: ${names.join(', ')})`)
       els.set(name, el)
       const box = el.type === 'checkbox'
+      // (D356: a radio is one of several inputs of the name — the field is the checked one's value,
+      // and each keeps its own; a <select multiple> is the list of what is selected)
+      const radio = el.type === 'radio'
+      const many = (el as HTMLSelectElement).multiple && (el as HTMLSelectElement).options
       if (rule.type && el.localName == 'input' && !el.getAttribute('type')) (el as HTMLInputElement).type = rule.type
       el.name ||= name
       // (a pattern the browser cannot compile is ignored by it — the field is then valid whatever
@@ -142,32 +151,42 @@ export function form(schema: any, options: { initial?: any } = {}): any {
         const v = rule[a]
         if (v !== undefined && v !== false) el.setAttribute(a.toLowerCase(), v instanceof RegExp ? v.source : v === true ? '' : String(v))
       }
-      const read = () => ((el as HTMLInputElement).type === 'checkbox' ? (el as HTMLInputElement).checked : (el as HTMLInputElement).type === 'number' ? (el as HTMLInputElement).valueAsNumber : el.value)
+      const read = () => ((el as HTMLInputElement).type === 'checkbox' ? (el as HTMLInputElement).checked : (el as HTMLInputElement).type === 'number' ? (el as HTMLInputElement).valueAsNumber : many ? [...many].filter((o) => o.selected).map((o) => o.value) : el.value)
       const onInput = () => {
+        if (radio && !(el as HTMLInputElement).checked) return
         const v = read()
         values[name] = v !== v ? undefined : v // (NaN, an empty number field: no value)
         forced[name] = ''
       }
       const onBlur = () => (touched[name] = true)
       // (resumed: what the user typed before the page resumed is kept)
-      if (box ? (el as HTMLInputElement).checked != (el as HTMLInputElement).defaultChecked : el.value != ((el as HTMLInputElement).defaultValue ?? el.value)) onInput()
-      const type = box || el.tagName === 'SELECT' ? 'change' : 'input'
+      if (box || radio ? (el as HTMLInputElement).checked != (el as HTMLInputElement).defaultChecked : el.value != ((el as HTMLInputElement).defaultValue ?? el.value)) onInput()
+      const type = box || radio || el.tagName === 'SELECT' ? 'change' : 'input'
       el.addEventListener(type, onInput)
       el.addEventListener('blur', onBlur)
       // values → element, and validity whenever any value changes (rules may compare fields)
-      effect(() => {
+      const show = () => {
         const v = values[name]
         if (box) (el as HTMLInputElement).checked = !!v
+        else if (radio) (el as HTMLInputElement).checked = el.value == v
+        else if (many) for (const o of many) o.selected = [].concat(v ?? []).includes(o.value as never)
         else if (read() !== v) el.value = v ?? ''
+      }
+      effect(() => {
+        show()
         for (const k of names) void values[k]
         check(name)
       })
+      // (a select's options that come after it — a load's: the value it could not show, shown, D356)
+      const late = (el as HTMLSelectElement).options && new MutationObserver(show)
+      late && late.observe(el, { childList: true, subtree: true })
       onCleanup(() => {
+        late && late.disconnect()
         el.removeEventListener(type, onInput)
         el.removeEventListener('blur', onBlur)
-        els.delete(name)
-        // (a field no longer on the page holds no error: it cannot keep the form invalid)
-        messages[name] = ''
+        // (a field no longer on the page holds no error: it cannot keep the form invalid — unless
+        // another input has the name by now: a second layout's, D356)
+        if (els.get(name) == el) els.delete(name), (messages[name] = '')
       })
     },
     // (the handler is kept for the server: it runs there when the form is posted without JavaScript)

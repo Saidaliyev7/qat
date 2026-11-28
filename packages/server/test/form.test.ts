@@ -84,6 +84,21 @@ describe('progressive forms (no JavaScript)', () => {
     expect((globalThis as any).__saved).toEqual({ q: 'kettle' })
   })
 
+  it('radios (D356): each keeps its value and gets the name, the field’s one is checked — the last was given the field’s value, the others no name', async () => {
+    const g = build({ 'plan.qx': `import { form } from '@qatjs/form'\nexport default function P() { let f = form({ plan: { value: 'free', required: true }, who: { required: true } }); return <form on:submit={f.submit((v) => (globalThis.__saved = v))}><input type="radio" value="free" ref={f.field('plan')} /><input type="radio" value="pro" ref={f.field('plan')} /><input ref={f.field('who')} /></form> }` })
+    const handler = await server(g.server)
+    const html = await (await handler(new Request('http://localhost/plan'))).text()
+    expect(html).toContain('<input type="radio" value="free" required name="plan" checked>')
+    expect(html).toContain('<input type="radio" value="pro" required name="plan">')
+    const res = await post(handler, 'http://localhost/plan?qat-form=0', { plan: 'pro' })
+    expect(res.status).toBe(422)
+    const again = await res.text()
+    expect(again).toMatch(/<input type="radio" value="free" required name="plan"(?! checked)/)
+    expect(again).toMatch(/<input type="radio" value="pro" required name="plan" checked/)
+    const ok = await post(handler, 'http://localhost/plan?qat-form=0', { plan: 'pro', who: 'Ada' })
+    expect([ok.status, (globalThis as any).__saved]).toEqual([303, { plan: 'pro', who: 'Ada' }])
+  })
+
   it('a cross-site post is refused (403); a post that is not a form is 415', async () => {
     const f = build({ 'apply.qx': APPLY })
     const handler = await server(f.server)

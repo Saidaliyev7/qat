@@ -1,19 +1,19 @@
 {
   "note": "The measured gzip sizes of the main entries, as `pnpm size:record` last wrote them: a record the docs site reads, not a gate (D353). The budgets are package.json#size-limit.",
   "sizes": {
-    "qat core (entry every component loads)": 4545,
-    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6909,
+    "qat core (entry every component loads)": 4656,
+    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 7008,
     "@qatjs/head": 397,
-    "@qatjs/router": 3275,
-    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2656,
-    "@qatjs/resume + /later (prioritized resume, islands)": 3199,
-    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3200,
-    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2653,
-    "@qatjs/server (server-only: never shipped to the browser)": 8013,
-    "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6045,
-    "@qatjs/load": 1417,
-    "@qatjs/store": 588,
-    "@qatjs/form": 1349,
+    "@qatjs/router": 3360,
+    "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2810,
+    "@qatjs/resume + /later (prioritized resume, islands)": 3352,
+    "@qatjs/resume + /delta (delta navigation between server-rendered routes)": 3348,
+    "@qatjs/resume/element (Declarative Shadow DOM), over @qatjs/resume": 2805,
+    "@qatjs/server (server-only: never shipped to the browser)": 8395,
+    "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)": 6407,
+    "@qatjs/load": 1475,
+    "@qatjs/store": 646,
+    "@qatjs/form": 1533,
     "@qatjs/federate": 1988
   }
 }

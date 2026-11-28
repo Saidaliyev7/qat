@@ -3,7 +3,7 @@
 // each constraint kind as native validation, nested fields as a nested body, the submit calling the
 // operation, 422 problem details mapped back to fields by path, and zod and valibot schemas.
 import { root } from '@qatjs/core'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
 import { z } from 'zod'
 import { type Contract, formFor, problems } from '../src/contract'
@@ -167,5 +167,38 @@ describe('Standard Schema: zod and valibot', () => {
     type(el.name, 'x')
     // (the contract's own rule, minLength 2: native)
     expect(f.errors.name).not.toBe('')
+  })
+  describe('what nobody writes on purpose (D356)', () => {
+    it('an issue of the whole form (zod’s refine() with no path) is not swallowed: the submit rejects with it — it returned, and nothing was said or sent', async () => {
+      const S = z.object({ password: z.string(), again: z.string() }).refine((d) => d.password === d.again, 'The passwords differ')
+      const f = formFor(null, null, { schema: S as any })
+      const el = mount(f, ['password', 'again'])
+      type(el.password, 'a')
+      type(el.again, 'b')
+      const handler = vi.fn()
+      await expect(f.submit(handler)()).rejects.toThrow('The passwords differ')
+      expect(handler).not.toHaveBeenCalled()
+      type(el.again, 'a')
+      await f.submit(handler)()
+      expect(handler).toHaveBeenCalledTimes(1)
+    })
+    it('problems(): a body that is not what its shape promised gives what it can, and never throws (the 422 itself was lost behind a TypeError)', () => {
+      for (const body of [{ errors: [null] }, { detail: [null] }, { detail: [{ loc: 'body', msg: 'm' }] }, { 'invalid-params': [{}] }, { 'invalid-params': [null] }]) expect(() => problems(body)).not.toThrow()
+      expect(problems({ errors: { email: [], name: null, city: { message: 'Unknown city' }, zip: ['Bad zip', 'x'] } })).toEqual([
+        ['city', 'Unknown city'],
+        ['zip', 'Bad zip'],
+      ])
+      expect(problems({ detail: [{ loc: 'email', msg: 'm' }] })).toEqual([['email', 'm']])
+    })
+    it('a field named __proto__.x writes no prototype', async () => {
+      const f = formFor(null, { op: 'x', body: 'X', fields: { '__proto__.polluted': {}, name: {} }, skipped: [] })
+      const el = mount(f, ['__proto__.polluted', 'name'])
+      type(el['__proto__.polluted'], 'yes')
+      type(el.name, 'n')
+      let got: any
+      await f.submit((b) => (got = b))()
+      expect([({} as any).polluted, got]).toEqual([undefined, { name: 'n' }])
+      delete (Object.prototype as any).polluted
+    })
   })
 })

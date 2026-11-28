@@ -32,6 +32,9 @@ export default function Signup() {
 - **`f.field(name)` is a `ref`**: it sets the schema's attributes on the element (`type`, `name`,
   `required`, `min`/`max`/`step`, `minlength`/`maxlength`, `pattern`), and keeps the element and
   `f.values[name]` in sync both ways (numbers for `type: 'number'`, booleans for checkboxes).
+  Radios take the same `f.field(name)` each, and the field is the checked one's `value`; a
+  `<select multiple>` is the list of what is selected (in the browser: a post without JavaScript
+  gives its first). A select shows the field's value also when its options come after it.
 - **Errors** are the element's native validity, as a message: the schema's `message` (one string,
   or one per validity flag: `valueMissing`, `typeMismatch`, `patternMismatch`, `tooShort`,
   `tooLong`, `rangeUnderflow`, `rangeOverflow`, `stepMismatch`, `badInput`), else the browser's own

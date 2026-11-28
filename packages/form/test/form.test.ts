@@ -153,4 +153,71 @@ describe('form()', () => {
     done()
     await third
   })
+  describe('what nobody writes on purpose (D356)', () => {
+    const html = (h: string) => {
+      document.body.insertAdjacentHTML('beforeend', h)
+      return document.body.lastElementChild as any
+    }
+    it('dev: a field the schema has not, and a validate that is async, are said', () => {
+      const f = form({ email: {}, name: { validate: (async () => 'never shown') as any } })
+      expect(() => (f as any).field('emial')(input())).toThrow('field("emial") is not in this form\'s schema (it has: email, name)')
+      const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+      root(() => f.field('name')(input()))
+      expect(String(said.mock.calls[0]?.[0])).toContain('the validate of "name" is async')
+      said.mockRestore()
+    })
+    it('radios: one name, several inputs — each keeps its own value, the checked one is the field’s', () => {
+      const f = form({ plan: { value: 'free' } })
+      const [free, pro] = [...html('<p><input type="radio" value="free"><input type="radio" value="pro"></p>').children] as HTMLInputElement[]
+      root(() => (f.field('plan')(free), f.field('plan')(pro)))
+      // (every radio was given the field's value: the group could only say '')
+      expect([free.value, pro.value, free.checked, pro.checked, free.name, pro.name]).toEqual(['free', 'pro', true, false, 'plan', 'plan'])
+      pro.checked = true
+      pro.dispatchEvent(new Event('change'))
+      expect(f.values.plan).toBe('pro')
+      f.values.plan = 'free'
+      expect([free.checked, pro.checked, free.value, pro.value]).toEqual([true, false, 'free', 'pro'])
+      f.reset()
+      expect([free.checked, pro.checked]).toEqual([true, false])
+    })
+    it('a name on two inputs (a layout for the phone, one for the desk): the one that leaves does not take the other’s rules with it', async () => {
+      const f = form({ name: { required: true } })
+      const a = input()
+      const b = input()
+      const leave = root((d) => (f.field('name')(a), d))
+      root(() => f.field('name')(b))
+      leave()
+      const handler = vi.fn()
+      await f.submit(handler)()
+      expect([f.valid, handler.mock.calls.length]).toEqual([false, 0])
+    })
+    it('message: "" is no message, not no rule — the field was valid whatever it held', async () => {
+      const f = form({ name: { required: true, message: '' } })
+      root(() => f.field('name')(input()))
+      const handler = vi.fn()
+      await f.submit(handler)()
+      expect([f.valid, handler.mock.calls.length, f.errors.name === '']).toEqual([false, 0, false])
+    })
+    it('a select whose options come after it (a load’s): it shows the field’s value once they are there', async () => {
+      const f = form({ country: { value: 'az' } })
+      const el = html('<select></select>') as HTMLSelectElement
+      const leave = root((d) => (f.field('country')(el), d))
+      el.insertAdjacentHTML('beforeend', '<option value="tr">TR</option><option value="az">AZ</option>')
+      await new Promise((r) => setTimeout(r, 0))
+      expect([el.value, f.values.country]).toEqual(['az', 'az'])
+      leave()
+    })
+    it('<select multiple>: the field is the list of what is selected (it was the first one alone)', () => {
+      const f = form({ tags: { value: ['b'] } })
+      const el = html('<select multiple><option value="a">A</option><option value="b">B</option><option value="c">C</option></select>') as HTMLSelectElement
+      root(() => f.field('tags')(el))
+      const selected = () => [...el.options].filter((o) => o.selected).map((o) => o.value)
+      expect(selected()).toEqual(['b'])
+      el.options[2].selected = true
+      el.dispatchEvent(new Event('change'))
+      expect([...f.values.tags]).toEqual(['b', 'c'])
+      f.values.tags = ['a']
+      expect(selected()).toEqual(['a'])
+    })
+  })
 })

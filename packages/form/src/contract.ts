@@ -83,6 +83,8 @@ const nest = (values: Record<string, unknown>) => {
   for (const [k, v] of entries(values)) {
     const path = k.split('.')
     let o = out
+    // (a name that would write the prototype of every object is no field, D356)
+    if (path.includes('__proto__')) continue
     for (const p of path.slice(0, -1)) o = o[p] ??= {}
     if (v !== '' && v !== undefined) o[path[path.length - 1]] = v
   }
@@ -98,11 +100,15 @@ const shapeOf = (s: any): Record<string, boolean> => {
 /** a 422 body's errors as `[path, message]`, whatever the backend's shape */
 export function problems(body: any): [string, string][] {
   const out: [string, string][] = []
-  const map = (m: any) => m && typeof m === 'object' && !Array.isArray(m) && entries(m).forEach(([k, v]) => out.push([k, String(Array.isArray(v) ? v[0] : v)]))
-  if (Array.isArray(body?.detail)) for (const d of body.detail) out.push([(d.loc ?? []).filter((x: any) => x !== 'body').join('.'), d.msg ?? String(d)])
-  else if (Array.isArray(body?.errors)) for (const e of body.errors) out.push([String(e.pointer ?? e.source?.pointer ?? e.name ?? e.field ?? '').replace(/^#?\/(data\/attributes\/)?/, '').replaceAll('/', '.'), e.detail ?? e.message ?? e.reason ?? ''])
+  // (D356: a body is the server's, and not always what its shape promises — an entry that is null,
+  // a `loc` that is one name, a message that is a list of none or a record: each gives what it can)
+  const text = (v: any): string => (Array.isArray(v) ? text(v[0]) : v && typeof v === 'object' ? text(v.message ?? v.detail ?? v.msg) : v == null ? '' : String(v))
+  const push = (path: unknown, message: unknown) => text(message) && out.push([String(path ?? ''), text(message)])
+  const map = (m: any) => m && typeof m === 'object' && !Array.isArray(m) && entries(m).forEach(([k, v]) => push(k, v))
+  if (Array.isArray(body?.detail)) for (const d of body.detail) push([].concat(d?.loc ?? []).filter((x: any) => x !== 'body').join('.'), d?.msg ?? d)
+  else if (Array.isArray(body?.errors)) for (const e of body.errors) push(String(e?.pointer ?? e?.source?.pointer ?? e?.name ?? e?.field ?? '').replace(/^#?\/(data\/attributes\/)?/, '').replaceAll('/', '.'), e?.detail ?? e?.message ?? e?.reason)
   else if (body?.errors) map(body.errors)
-  else if (Array.isArray(body?.['invalid-params'])) for (const e of body['invalid-params']) out.push([e.name, e.reason])
+  else if (Array.isArray(body?.['invalid-params'])) for (const e of body['invalid-params']) push(e?.name, e?.reason)
   else if (body && typeof body === 'object' && entries(body).length && entries(body).every(([, v]) => Array.isArray(v))) map(body)
   return out.map(([p, m]) => [p.replace(/\[(\d+)\]/g, '.$1'), m])
 }
@@ -142,7 +148,14 @@ export function formFor(op: Op, contract: Contract | null, options: ContractOpti
       // (an async Standard Schema validator: checked here, its issues shown on their fields)
       if (std) {
         const r = (await std.validate(body)) as any
-        if (r?.issues?.length) return void r.issues.forEach((i: any) => names.includes(issuePath(i)) && f.setError(issuePath(i), i.message))
+        if (r?.issues?.length) {
+          // (an issue of no field — zod's refine() with no path, "the passwords differ" — has
+          // nowhere to show: the submit rejects with it, as with a 422 that names no field. It
+          // returned, and nothing was said or sent, D356)
+          const lost = r.issues.filter((i: any) => !(names.includes(issuePath(i)) && (f.setError(issuePath(i), i.message), 1)))
+          if (lost.length == r.issues.length) throw Object.assign(new Error(lost[0].message), { issues: r.issues })
+          return
+        }
       }
       try {
         return await (handler ? handler(body) : op?.({ ...options.params?.(), body }))
