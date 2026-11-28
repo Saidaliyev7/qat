@@ -1,7 +1,7 @@
 {
   "name": "@qatjs/core",
   "version": "0.9.0-rc.2",
-  "description": "React, finished. Runtime core: signals, templates, blocks, custom elements.",
+  "description": "Qat's runtime core: signals, templates, blocks, custom elements. A component function runs once.",
   "type": "module",
   "sideEffects": [
     "./dist/deep-collections.js",

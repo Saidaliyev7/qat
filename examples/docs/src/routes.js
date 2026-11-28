@@ -1,7 +1,7 @@
 // The site's routes: the landing page at /, one route per docs page (README at /docs, every other
 // docs/<slug>.md at /<slug>), qat/ui's pages (/ui, and /ui/<folder>: the folder's live example in
-// the qat/ui layout, which shows its props, events and keys), the two playgrounds, the benchmark
-// pages and 404. The site layout holds the top bar and the sidebar; the docs layout inside it
+// the qat/ui layout, which shows its props, events and keys), the two playgrounds
+// and 404. The site layout holds the top bar and the sidebar; the docs layout inside it
 // (keyed '': it adds no path) holds the table of contents and the previous/next links. Every page
 // is 'static': `qatjs compress --static` renders it at build (each docs page through `paths`), and
 // the browser resumes it.
@@ -28,8 +28,6 @@ export default router({
       '/': page('./pages/home.qx', { mode: 'static', load: () => import('~docs/home').then((m) => m.default) }),
       '/play': page('./pages/play.qx', { mode: 'static' }),
       '/play/migrate': page('./pages/migrate.qx', { mode: 'static' }),
-      '/benchmark': page('./pages/benchmark.qx', { mode: 'static' }),
-      '/agents': page('./pages/agents.qx', { mode: 'static' }),
       '/ui': page('./pages/ui.qx', { mode: 'static' }),
       '/ui/button': layout('./layouts/ui.qx', { '/': page('./ui-examples/button.qx', { mode: 'static' }) }, { load: () => component('button') }),
       '/ui/link': layout('./layouts/ui.qx', { '/': page('./ui-examples/link.qx', { mode: 'static' }) }, { load: () => component('link') }),

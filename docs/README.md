@@ -1,46 +1,9 @@
 # Qat
 
-**React, finished.** The JSX you know, without hooks, re-renders, dependency arrays or memo.
-A component function runs once; updates go straight to the DOM nodes that depend on them.
-
-## React → Qat
-
-| React | Qat |
-|---|---|
-| `useState` | `state` (`setX(v)` → `x = v`) |
-| `useMemo` | `derived` |
-| `useCallback`, `memo`, `forwardRef` | removed |
-| `useEffect(fn, [])` / `useLayoutEffect` | `mount` |
-| `useEffect(fn, [a])` | `effect` or `watch(a, ...)` |
-| `useRef` | `let x` + `ref={x}` |
-| `useContext` / Provider | `inject` / `provide` |
-| `useReducer` | `store()` or plain function + `state` |
-| ErrorBoundary | `{try}{catch}{/try}` |
-| `Suspense` + `use()` | `load` + `{if (x.loading)}` |
-| `useTransition` | `transition()` / `defer()` |
-| `{a && <B/>}`, `? :` | `{if}{else}{/if}` |
-| `.map(... key)` | `{for}{/for}` + `key` |
-| `className`, `htmlFor`, `onClick` | `class`, `for`, `on:click` (`onClick` is accepted on elements too) |
-| `value` + `onChange` | `bind:value` |
-
-**Reserved in `.qx` files** (compiler globals — they cannot be imported, declared or shadowed):
-`state derived load effect watch mount unmount idle visible resize lazy emits emit expose provide
-inject raw shallow ref untrack batch defer transition invariant static`. (`lazy` is reserved, not an API: a component that renders only in a closed
-`{if}` is loaded on first render, automatically — [compress](compress.md#on-first-render).)
-
-## Getting started
-
-```sh
-npm create qatjs my-app     # a new app: package.json, index.html, routes, two pages
-cd my-app && npm install
-npx qatjs dev               # the dev server; qatjs compress builds, qatjs check checks
-```
-
-Nothing is on npm yet (0.9.0-rc.2 is in this repository only). Inside it,
-`node packages/toolchain/bin/qatjs.js init examples/my-app` does the same, and `examples/` resolves
-the workspace's packages without an install. The rest is in [dev.md](./dev.md).
-
-## A component
+A frontend framework in which a component function runs once. What changes afterwards goes
+straight to the DOM nodes that depend on it: there is no render pass to repeat and nothing to
+memoize. You write JSX; state, derived values, data loading, routing, forms and stores are words
+of the language and packages of the framework, typed together.
 
 ```jsx
 // counter.qx
@@ -59,6 +22,37 @@ export default function Counter({ start = 0 }) {
 
 `Counter` runs once. Clicking updates one text node.
 
+## Getting started
+
+```sh
+npm create qatjs my-app     # a new app: package.json, index.html, routes, two pages
+cd my-app && npm install
+npx qatjs dev               # the dev server; qatjs compress builds, qatjs check checks
+```
+
+Nothing is on npm yet (0.9.0-rc.2 is in this repository only). Inside it,
+`node packages/toolchain/bin/qatjs.js init examples/my-app` does the same, and `examples/` resolves
+the workspace's packages without an install. The rest is in [dev.md](./dev.md).
+
+## The words
+
+| Word | What it is |
+|---|---|
+| `state(init)` | a value that changes: read it as a variable, assign to it |
+| `derived(expr)` | a value computed from others, kept up to date |
+| `load(fn)` | data from a promise: `loading`, `data`, `error`, `reload()` |
+| `effect(fn)` | runs after mount and when what it reads changes |
+| `watch(src, fn)` | runs when `src` changes, with the value before |
+| `mount(fn)` / `unmount(fn)` | when the component's DOM is in the document, and when it leaves |
+| `{if}` `{for}` `{switch}` `{try}` | blocks in the markup: conditions, keyed lists, error boundaries |
+| `class`, `for`, `on:click`, `bind:value` | attributes as HTML names them; events and two-way bindings |
+| `provide` / `inject` | a value for the components below |
+
+**Reserved in `.qx` files** (compiler globals — they cannot be imported, declared or shadowed):
+`state derived load effect watch mount unmount idle visible resize lazy emits emit expose provide
+inject raw shallow ref untrack batch defer transition invariant static`. (`lazy` is reserved, not an API: a component that renders only in a closed
+`{if}` is loaded on first render, automatically — [compress](compress.md#on-first-render).)
+
 ## The one rule to remember
 
 Inside a closure, a `state` variable is read **live**. Passed to a function, it passes its current
@@ -66,25 +60,23 @@ Inside a closure, a `state` variable is read **live**. Passed to a function, it 
 gave (`const q = query('q', '')`), reads the same way in the JSX and in a function beside it.
 Details: [reactivity.md](./reactivity.md).
 
-## Status
+## What is in it
 
-| Piece | State |
+| Piece | Where |
 |---|---|
-| Runtime core (`qat`) — signals, templates, blocks, keyed lists, events, custom elements | Phase 1 ✓ |
-| `.qx` compiler (`@qatjs/compiler`) and `qatjs check` | Phase 2 ✓ |
-| Router, store, load, form, head | Phase 3 ✓ |
-| Toolchain (`qatjs init`, `qatjs dev` with HMR, `qatjs compress`, `qatjs preview`), federation, React bridge, migrate | Phase 4 ✓ |
-| Scale, browser playground compiler, Angular bridge, env across deployments | Phase 5 ✓ |
-| Security, accessibility, agents (`qatjs mcp`, `qatjs explain`), editor and lint plugins, `npm create qatjs`, launch polish | Phase 6 ✓ |
-| Render modes: server rendering, resume, static and edge builds | Phase 7 ✓ |
-| Devtools: snapshot, replay, repro | Phase 8 ✓ |
-| Ecosystem: i18n, policy, vitals, backend contracts | Phase 9 ✓ |
-| Bridges (Vue, Angular) and migration | Phase 10 ✓ (10b's timed gates not yet measured) |
-| Governance: versions, upgrades, live builds | Phase 11 ✓ |
-| Collaboration: `@qatjs/core/sync`, live loads | Phase 12 ✓ |
-| Secrets and the vault | Phase 13 ✓ |
-| Verification of every claim | Phase 14, in progress |
-| Version `0.9.0-rc.2` in the repository (nothing published) | [CHANGELOG.md](../CHANGELOG.md) |
+| The runtime: signals, templates, blocks, keyed lists, events, custom elements | `@qatjs/core` |
+| The `.qx` language and its checks | `@qatjs/compiler`, `qatjs check` |
+| Router, data, stores, forms, the document head | `@qatjs/router`, `@qatjs/load`, `@qatjs/store`, `@qatjs/form`, `@qatjs/head` |
+| The toolchain, with no configuration file | `qatjs init`, `dev`, `compress`, `preview`, `test` |
+| Rendering on a server: server, static, island and edge builds, resumed in the browser | `@qatjs/server`, `@qatjs/resume` |
+| Federation, and bridges for components written for React, Vue or Angular | `@qatjs/federate`, `@qatjs/bridge-*` |
+| Moving an existing React app | `qatjs migrate` |
+| Components, copied into your app | `@qatjs/ui`, `qatjs add` |
+| Devtools: snapshot, replay, repro | `@qatjs/devtools` |
+| Collaboration, secrets, device-encrypted stores | `@qatjs/core/sync`, `/secret`, `@qatjs/vault` |
+
+Version `0.9.0-rc.2` is in this repository; nothing is published. [CHANGELOG.md](../CHANGELOG.md)
+has each release.
 
 The language: [`packages/compiler/SPEC.md`](../packages/compiler/SPEC.md). The runtime is also
 usable directly from JavaScript: [runtime.md](./runtime.md).
@@ -128,7 +120,7 @@ and may change in a minor version: use it, and expect to adapt.
 
 ## More
 
-- [why.md](./why.md) — the measured numbers: size, speed against Solid, dev, migrate, federation, scale
+- [why.md](./why.md) — the measured numbers: size, dev, migrate, federation, scale
 - [reactivity.md](./reactivity.md) — signals, deep state, the closure rule, lifecycle guarantees
 - [runtime.md](./runtime.md) — every runtime function with an example
 - [components.md](./components.md) — children, slots, compound components
@@ -144,13 +136,13 @@ and may change in a minor version: use it, and expect to adapt.
 - [testing.md](./testing.md) — what one action updates, golden states, invariants and exploration, impact in pull requests
 - [debug.md](./debug.md) — a bug end to end: explain, snapshot, replay, test
 - [compress.md](./compress.md) — `qatjs compress`, `qatjs preview`
-- [virtual.md](./virtual.md) — 100,000 rows with nodes only for those in view; against TanStack Virtual
-- [datagrid.md](./datagrid.md) — DataGrid's options (reorder, pin, group, facets, CSV…); against TanStack Table
-- [load.md](./load.md) — `load`, paged lists, optimistic stores, retries, a TanStack QueryClient; against TanStack Query
+- [virtual.md](./virtual.md) — 100,000 rows with nodes only for those in view
+- [datagrid.md](./datagrid.md) — DataGrid's options (reorder, pin, group, facets, CSV…)
+- [load.md](./load.md) — `load`, paged lists, optimistic stores, retries, a TanStack QueryClient
 - [optimization.md](./optimization.md) — what the build does on its own, from a profile, and what you ask for
 - [server.md](./server.md) — server rendering: render modes, `load` on the server, deploying
 - [federation.md](./federation.md) — shells, remotes, React remotes, developing a remote
-- [migrate.md](./migrate.md) — `qatjs migrate` and `--audit`
+- [migrate.md](./migrate.md) — `qatjs migrate` and `--audit`; what each React construct becomes
 - [collaboration.md](./collaboration.md) — shared documents, the relay, live loads
 - [secrets.md](./secrets.md) and [vault.md](./vault.md) — secrets in the page, device-encrypted stores
 - [security.md](./security.md) and [threat-model.md](./threat-model.md) — what the build enforces, what Qat claims and does not

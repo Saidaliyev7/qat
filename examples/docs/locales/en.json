@@ -1,5 +1,5 @@
 {
-  "tagline": "React, finished",
+  "tagline": "Setup runs once",
   "skip": "Skip to the content",
   "home": "Qat home",
   "menu": "Menu",
@@ -64,8 +64,6 @@
     "scale": "Scale",
     "play": "Playground",
     "migratePlay": "Migrate playground",
-    "benchmark": "Benchmark",
-    "agents": "Agent benchmark",
     "docs": "Docs",
     "ui": "Components",
     "start": "Get started"
@@ -83,42 +81,6 @@
   "sample": {
     "label": "Sample data.",
     "text": "Placeholder numbers, not measurements: the real file replaces this one."
-  },
-  "bench": {
-    "title": "Benchmark",
-    "intro": "The js-framework-benchmark table (keyed implementations), read from data/benchmark.json.",
-    "framework": "Framework",
-    "test": "Test",
-    "mean": "mean",
-    "factor": "× fastest",
-    "geomean": "Geometric mean",
-    "source": "Source",
-    "machine": "Machine",
-    "date": "Date"
-  },
-  "agents": {
-    "title": "Agent benchmark",
-    "intro": "Pass rates of coding agents on the same tasks, written in React and in Qat, read from data/agents.json.",
-    "pending": "Results pending",
-    "pendingBody": "No model has been run yet. The harness writes data/agents.json when it has results.",
-    "harness": "The harness",
-    "method": "Method",
-    "generated": "Generated",
-    "leaderboard": "Leaderboard",
-    "rank": "Rank",
-    "model": "Model",
-    "agent": "Agent",
-    "framework": "Framework",
-    "passed": "Passed",
-    "delta": "Qat − React",
-    "failures": "Failure breakdown",
-    "category": "Category",
-    "perCategory": "By task category",
-    "ablation": "Ablation: AGENTS.md",
-    "ablationIntro": "The same model on {n} tasks, with and without the AGENTS.md that qatjs init writes.",
-    "withAgents": "With AGENTS.md",
-    "withoutAgents": "Without",
-    "tasks": "{n} tasks"
   },
   "play": {
     "title": "Playground",

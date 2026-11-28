@@ -1,5 +1,5 @@
 {
-  "tagline": "React, tamamlanmış",
+  "tagline": "Quraşdırma bir dəfə işləyir",
   "skip": "Məzmuna keç",
   "home": "Qat ana səhifəsi",
   "menu": "Menyu",
@@ -64,8 +64,6 @@
     "scale": "Miqyas",
     "play": "Sınaq meydançası",
     "migratePlay": "Köçürmə meydançası",
-    "benchmark": "Performans testi",
-    "agents": "Agentlərin testi",
     "docs": "Sənədlər",
     "ui": "Komponentlər",
     "start": "Başla"
@@ -83,42 +81,6 @@
   "sample": {
     "label": "Nümunə məlumat.",
     "text": "Ölçmə nəticəsi deyil, yer tutan rəqəmlərdir: real fayl bunu əvəz edəcək."
-  },
-  "bench": {
-    "title": "Performans testi",
-    "intro": "js-framework-benchmark cədvəli (açarlı tətbiqlər), data/benchmark.json faylından oxunur.",
-    "framework": "Freymvork",
-    "test": "Test",
-    "mean": "orta",
-    "factor": "× ən sürətli",
-    "geomean": "Həndəsi orta",
-    "source": "Mənbə",
-    "machine": "Kompüter",
-    "date": "Tarix"
-  },
-  "agents": {
-    "title": "Agentlərin testi",
-    "intro": "Kodlaşdırma agentlərinin React və Qat ilə yazılmış eyni tapşırıqlar üzrə uğur faizi, data/agents.json faylından oxunur.",
-    "pending": "Nəticələr gözlənilir",
-    "pendingBody": "Hələ heç bir model sınanmayıb. Test sistemi nəticələr olanda data/agents.json faylını yazacaq.",
-    "harness": "Test sistemi",
-    "method": "Metodika",
-    "generated": "Yaradılıb",
-    "leaderboard": "Reytinq cədvəli",
-    "rank": "Yer",
-    "model": "Model",
-    "agent": "Agent",
-    "framework": "Freymvork",
-    "passed": "Keçdi",
-    "delta": "Qat − React",
-    "failures": "Uğursuzluqların bölgüsü",
-    "category": "Kateqoriya",
-    "perCategory": "Tapşırıq kateqoriyaları üzrə",
-    "ablation": "Ablyasiya: AGENTS.md",
-    "ablationIntro": "Eyni model {n} tapşırıqda, qatjs init-in yazdığı AGENTS.md faylı ilə və onsuz.",
-    "withAgents": "AGENTS.md ilə",
-    "withoutAgents": "Onsuz",
-    "tasks": "{n} tapşırıq"
   },
   "play": {
     "title": "Sınaq meydançası",

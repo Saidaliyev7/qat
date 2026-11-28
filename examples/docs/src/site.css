@@ -883,42 +883,6 @@ mark {
   color: var(--error);
 }
 
-/* ---------------------------------------------------------------- benchmark pages */
-/* (on the colored bands the factor keeps the text color: muted text would drop under 4.5:1) */
-.band-none .ci,
-.band-none .factor {
-  color: var(--muted);
-}
-.bar {
-  display: inline-block;
-  width: 5rem;
-  height: 0.5rem;
-  margin-right: 0.5rem;
-  border-radius: 0.25rem;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  vertical-align: middle;
-}
-.bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: 0.25rem;
-}
-.bar-fill.qat {
-  background: var(--accent);
-}
-.bar-fill.react {
-  background: var(--muted);
-}
-.up {
-  color: var(--good);
-}
-.down {
-  color: var(--error);
-}
-.zero {
-  color: var(--muted);
-}
 .not-found {
   max-width: 40rem;
   margin: 4rem auto;

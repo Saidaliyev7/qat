@@ -10,7 +10,6 @@
 //   ~docs/play         the URLs of the playgrounds' worker, compilers and parser .wasm
 //   ~docs/samples      the playgrounds' samples with their output, compiled here (Node), so a
 //                      playground shows it before its compiler has loaded
-//   ~docs/data/<name>  data/benchmark.json, data/agents.json (the benchmark pages)
 //   ~docs/home         the landing page's numbers and code, every one read or computed here: the
 //                      runtime's size (scripts/size/sizes.json), the server render's p95 (the
 //                      scale benchmark's result file), migrate's coverage (examples/docs/data/launch.json),
@@ -124,19 +123,6 @@ export function archives(command, dir = join(DOCS, 'archive')) {
 /** the search index: one entry per section (a page's intro, each h2/h3), text capped */
 export function searchIndex(pages) {
   return pages.flatMap((p) => p.sections.map((s) => ({ slug: p.slug, page: p.title, id: s.id, heading: s.heading, text: s.text.slice(0, 1200) })))
-}
-
-/**
- * A data file of the benchmark pages: data/<name>.json (QAT_DOCS_DATA=<dir> reads another
- * directory: the e2e suite's fixtures). agents.json is written by the agent benchmark's report
- * script; until then the page shows "results pending".
- */
-export function readData(name) {
-  const dir = process.env.QAT_DOCS_DATA ? join(site, process.env.QAT_DOCS_DATA) : join(site, 'data')
-  if (!/^(benchmark|agents)$/.test(name)) throw new Error(`~docs/data/${name}: no such data file (benchmark, agents)`)
-  const file = join(dir, name + '.json')
-  if (!existsSync(file)) return name === 'agents' ? { models: [] } : { groups: [], frameworks: [] }
-  return JSON.parse(readFileSync(file, 'utf8'))
 }
 
 /** the playgrounds' files: [published name, file on disk] */
@@ -361,7 +347,6 @@ export default function docs() {
         return data && `export default ${JSON.stringify(data)}\n`
       }
       if (what === 'samples') return `export default ${JSON.stringify(await samples())}\n`
-      if (what.startsWith('data/')) return `export default ${JSON.stringify(readData(what.slice(5)))}\n`
       if (what === 'search' || what === 'play') {
         if (command !== 'build') {
           if (what === 'search') return `export default '/@docs/search.json'\n`

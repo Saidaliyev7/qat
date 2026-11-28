@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test'
 import { SITE, fileOf, routes } from '../prerender.mjs'
 import { COMPONENTS } from '../src/data/components.js'
 
-/** the sidebar's links: every docs/*.md, qat/ui's index (its pages too, on a qat/ui page), the two playgrounds, the benchmark and the agents pages */
-const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 1 + 4
+/** the sidebar's links: every docs/*.md, qat/ui's index (its pages too, on a qat/ui page), the two playgrounds */
+const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 1 + 2
 
 const list = routes()
 
@@ -22,7 +22,7 @@ test.describe('without JavaScript', () => {
       expect(await page.title()).toMatch(/Qat/)
       expect(await page.locator('meta[name="description"]').getAttribute('content')).toMatch(/\w{4}/)
       // the navigation works as plain links (the landing page has the top bar's instead)
-      if (route === '/') expect(await page.locator('.top-nav a').count()).toBe(5)
+      if (route === '/') expect(await page.locator('.top-nav a').count()).toBe(4)
       else expect(await page.locator('nav.sidebar a').count()).toBe(LINKS + (route.startsWith('/ui') ? COMPONENTS.length : 0))
       const html = readFileSync(fileOf(route), 'utf8')
       expect(html).toContain('<h1')

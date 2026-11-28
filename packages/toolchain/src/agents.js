@@ -6,9 +6,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { RESERVED } from '@qatjs/compiler'
 
-/** the dictionary table from the docs' first page (shipped with the package, or the repository's) */
+/** the dictionary table from the docs' page on migrating (shipped with the package, or the repository's) */
 function dictionary() {
-  const readme = [join(import.meta.dirname, '../docs/README.md'), join(import.meta.dirname, '../../../docs/README.md')].find(existsSync)
+  const readme = [join(import.meta.dirname, '../docs/migrate.md'), join(import.meta.dirname, '../../../docs/migrate.md')].find(existsSync)
   const text = readme ? readFileSync(readme, 'utf8') : ''
   return /\| React \| Qat \|[\s\S]*?\n(?=\n)/.exec(text)?.[0].trim() ?? '| React | Qat |\n|---|---|\n| `useState` | `state` |'
 }

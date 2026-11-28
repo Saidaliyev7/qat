@@ -20,8 +20,6 @@ const COMPONENTS = _qstat(() => ALL)
 const TOOLS = [
   ['play', '/play'],
   ['migratePlay', '/play/migrate'],
-  ['benchmark', '/benchmark'],
-  ['agents', '/agents'],
 ] as const
 const GITHUB = 'https://github.com/Saidaliyev7/qat'
 const pageHref = (slug: string): `/${string}` => (slug === 'README' ? '/docs' : `/${slug}`)
@@ -156,7 +154,6 @@ export default function Site() {
         <nav class="top-nav" aria-label={t('sections')}>
           <a href="/docs">{t('nav.docs')}</a>
           <a href="/play">{t('nav.play')}</a>
-          <a href="/benchmark">{t('nav.benchmark')}</a>
           <a href="/ui">{t('nav.ui')}</a>
           <a i18n-ignore href={GITHUB} rel="noopener">
             GitHub

@@ -1,11 +1,11 @@
 // The site passes axe (WCAG 2.1 AA) in both schemes: the landing page, a docs page, qat/ui's index
-// and a component page, the playground and the benchmark — and the palette open, and the phone's
+// and a component page, the playground — and the palette open, and the phone's
 // sheet open.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 const WCAG21AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
-const ROUTES = ['/', '/docs', '/reactivity', '/ui', '/ui/select', '/ui/date', '/play', '/benchmark']
+const ROUTES = ['/', '/docs', '/reactivity', '/ui', '/ui/select', '/ui/date', '/play']
 
 /** axe's violations, readable in a failure (once the entrances have played) */
 async function violations(page) {

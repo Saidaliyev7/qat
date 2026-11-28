@@ -4,8 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { COMPONENTS } from '../src/data/components.js'
 
-/** the sidebar's links: every docs/*.md, qat/ui's index (its pages too, on a qat/ui page), the two playgrounds, the benchmark and the agents pages */
-const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 1 + 4
+/** the sidebar's links: every docs/*.md, qat/ui's index (its pages too, on a qat/ui page), the two playgrounds */
+const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 1 + 2
 const json = (f) => JSON.parse(readFileSync(new URL('../../../' + f, import.meta.url), 'utf8'))
 
 /** the app has taken over the prerendered page (one copy of it, the router live) */
@@ -20,8 +20,8 @@ test('navigation: sidebar, previous/next, a table-of-contents link — client-si
   await page.goto('/docs')
   await ready(page)
   await expect(page.locator('h1')).toHaveText('Qat')
-  // the dictionary comes first on page one
-  await expect(page.locator('article h2').first()).toHaveText('React → Qat')
+  // how to start comes first on page one
+  await expect(page.locator('article h2').first()).toHaveText('Getting started')
   await page.evaluate(() => (globalThis.__spa = 1))
   await page.locator('nav.sidebar a', { hasText: 'Routing' }).click()
   await expect(page).toHaveURL(/\/router$/)
@@ -59,8 +59,9 @@ test('nested layouts: the site layout survives every navigation, the docs layout
   await page.locator('nav.sidebar a[href="/load"]').click()
   await expect(page.locator('h1')).toHaveText('Loading data: load')
   expect(await page.evaluate(() => [document.querySelector('header.top').__mark, document.querySelector('.doc').__mark])).toEqual(['site', 'doc'])
-  await page.locator('nav.sidebar a[href="/benchmark"]').click()
-  await expect(page.locator('h1')).toHaveText('Benchmark')
+  await page.locator('nav.sidebar a[href="/ui"]').click()
+  await expect(page).toHaveURL(/\/ui$/)
+  await expect(page.locator('.doc')).toHaveCount(0)
   expect(await page.evaluate(() => [document.querySelector('header.top').__mark, !!document.querySelector('.doc')])).toEqual(['site', false])
   await page.locator('nav.sidebar a[href="/router"]').click()
   await expect(page.locator('h1')).toHaveText('Routing')
@@ -72,7 +73,7 @@ test('every docs page and every qat/ui page is in the sidebar, in reading order,
   await ready(page)
   const hrefs = await page.locator('nav.sidebar a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
   expect(hrefs.slice(0, 6)).toEqual(['/docs', '/reactivity', '/components', '/events', '/styling', '/tsx'])
-  expect(hrefs).toEqual(expect.arrayContaining(['/runtime', '/security', '/browsers', '/scale', '/ui', '/play', '/play/migrate', '/benchmark', '/agents']))
+  expect(hrefs).toEqual(expect.arrayContaining(['/runtime', '/security', '/browsers', '/scale', '/ui', '/play', '/play/migrate']))
   expect(new Set(hrefs).size).toBe(hrefs.length)
   expect(hrefs.length).toBe(LINKS)
   // on a qat/ui page, the set's pages are listed under its index, the current one marked

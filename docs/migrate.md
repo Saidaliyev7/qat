@@ -7,13 +7,36 @@ qatjs migrate react-checkout
 qatjs migrate react-checkout --to qx
 ```
 
-`qatjs migrate <dir>` rewrites a React app in place, with the [React → Qat dictionary](README.md#react--qat).
+`qatjs migrate <dir>` rewrites a React app in place, with the [React → Qat dictionary](#react--qat).
 The default target is standard `.tsx` — the smaller diff, and your `tsc`, Prettier and ESLint keep
 working ([tsx.md](tsx.md)); `--to qx` goes all the way. `--dry` reports without writing; `--json`
 prints the report as data.
 
 What it cannot convert stays visible: a `// TODO:qat` line saying what to do, with the original
 code in the comment. Every React construct it meets is counted, so you know how much was automatic.
+
+## React → Qat
+
+What each React construct becomes — the table `qatjs migrate` works from, and the one
+`qatjs init` gives coding agents (`AGENTS.md`):
+
+| React | Qat |
+|---|---|
+| `useState` | `state` (`setX(v)` → `x = v`) |
+| `useMemo` | `derived` |
+| `useCallback`, `memo`, `forwardRef` | removed |
+| `useEffect(fn, [])` / `useLayoutEffect` | `mount` |
+| `useEffect(fn, [a])` | `effect` or `watch(a, ...)` |
+| `useRef` | `let x` + `ref={x}` |
+| `useContext` / Provider | `inject` / `provide` |
+| `useReducer` | `store()` or plain function + `state` |
+| ErrorBoundary | `{try}{catch}{/try}` |
+| `Suspense` + `use()` | `load` + `{if (x.loading)}` |
+| `useTransition` | `transition()` / `defer()` |
+| `{a && <B/>}`, `? :` | `{if}{else}{/if}` |
+| `.map(... key)` | `{for}{/for}` + `key` |
+| `className`, `htmlFor`, `onClick` | `class`, `for`, `on:click` (`onClick` is accepted on elements too) |
+| `value` + `onChange` | `bind:value` |
 
 ## On an app we did not write
 

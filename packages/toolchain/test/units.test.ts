@@ -116,7 +116,7 @@ describe('qatjs compress: the trimmed core', () => {
   it('a static landing page: ≤ 2 kB of core, no list, branch, events or binders; --analyze says why', async () => {
     const root = app('landing', {
       'src/main.js': `import { render } from '@qatjs/core'\nimport Landing from './landing.qx'\nrender(Landing, document.getElementById('app'))\n`,
-      'src/landing.qx': `export default function Landing() {\n  return <main>\n    <h1>Qat</h1>\n    <p>React, finished.</p>\n    <a href="/docs">Docs</a>\n  </main>\n}\n`,
+      'src/landing.qx': `export default function Landing() {\n  return <main>\n    <h1>Qat</h1>\n    <p>Setup runs once.</p>\n    <a href="/docs">Docs</a>\n  </main>\n}\n`,
     })
     const logs: string[] = []
     const r = await compress({ root, log: (m: string) => logs.push(m), analyze: true })

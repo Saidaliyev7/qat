@@ -20,8 +20,8 @@ const qat = join(dirname(createRequire(join(here, 'package.json')).resolve('@qat
 /** the base URL the e2e suite serves the site on: its sitemap.xml points there (no host exists yet, D153) */
 export const SITE = 'http://localhost:4196'
 
-/** every route of the site: the landing page, one per docs page (README at /docs), qat/ui's pages, the playgrounds, the benchmark pages */
-export const routes = () => ['/', ...readDocs().map((p) => (p.slug === 'README' ? '/docs' : '/' + p.slug)), '/ui', ...COMPONENTS.map((c) => '/ui/' + c.slug), '/play', '/play/migrate', '/benchmark', '/agents']
+/** every route of the site: the landing page, one per docs page (README at /docs), qat/ui's pages, the playgrounds */
+export const routes = () => ['/', ...readDocs().map((p) => (p.slug === 'README' ? '/docs' : '/' + p.slug)), '/ui', ...COMPONENTS.map((c) => '/ui/' + c.slug), '/play', '/play/migrate']
 
 /** the file a route is written to */
 export const fileOf = (route) => join(here, 'dist', route === '/' ? 'index.html' : route.slice(1) + '/index.html')

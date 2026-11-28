@@ -8,7 +8,7 @@ import { Head } from '@qatjs/head'
 export default function Doc({ data }) {
   return (
     <Head>
-      <title>{data.slug === 'README' ? 'Qat — React, finished' : data.title + ' · Qat'}</title>
+      <title>{data.slug === 'README' ? 'Qat — setup runs once' : data.title + ' · Qat'}</title>
       <meta name="description" content={data.description} />
       {if (data.slug === 'README')}
         <link rel="canonical" href="/docs" />

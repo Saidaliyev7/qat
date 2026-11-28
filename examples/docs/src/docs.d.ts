@@ -46,14 +46,6 @@ declare module '~docs/samples' {
   }
   export default samples
 }
-declare module '~docs/data/benchmark' {
-  const data: any
-  export default data
-}
-declare module '~docs/data/agents' {
-  const data: any
-  export default data
-}
 /** qat/ui's pages (/ui/<slug>) */
 declare module '~docs/ui' {
   export interface UIComponent {

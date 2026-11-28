@@ -2,40 +2,8 @@
 export {}
 declare module '@qatjs/core/i18n' {
   interface Messages {
-    "agents.ablation": void
-    "agents.ablationIntro": { n: string | number }
-    "agents.agent": void
-    "agents.category": void
-    "agents.delta": void
-    "agents.failures": void
-    "agents.framework": void
-    "agents.generated": void
-    "agents.harness": void
-    "agents.intro": void
-    "agents.leaderboard": void
-    "agents.method": void
-    "agents.model": void
-    "agents.passed": void
-    "agents.pending": void
-    "agents.pendingBody": void
-    "agents.perCategory": void
-    "agents.rank": void
-    "agents.tasks": { n: string | number }
-    "agents.title": void
-    "agents.withAgents": void
-    "agents.withoutAgents": void
     "archived.current": void
     "archived.note": { minor: string | number }
-    "bench.date": void
-    "bench.factor": void
-    "bench.framework": void
-    "bench.geomean": void
-    "bench.intro": void
-    "bench.machine": void
-    "bench.mean": void
-    "bench.source": void
-    "bench.test": void
-    "bench.title": void
     "breadcrumb": void
     "closeMenu": void
     "editPage": void
@@ -125,9 +93,7 @@ declare module '@qatjs/core/i18n' {
     "migratePlay.tsx": void
     "migratePlay.verdict": void
     "nav.README": void
-    "nav.agents": void
     "nav.backend": void
-    "nav.benchmark": void
     "nav.browsers": void
     "nav.components": void
     "nav.compress": void

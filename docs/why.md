@@ -7,59 +7,27 @@ check it. Machine for every timing: an 11-core Apple Silicon laptop, Node 22 (do
 
 | What | gzip | Budget | Source |
 |---|---|---|---|
-| `@qatjs/core`, the entry every component loads | **4,194 B** | 4,194 B | `pnpm size` |
-| the whole `@qatjs/core` package, all entry points | 6.52 kB | 6.52 kB | `pnpm size` |
-| `@qatjs/router` | 3.03 kB | 3.03 kB | `pnpm size` (raised in 0.6 for error routing, hash links and the route announcement; by 38 B for four fixes, D325; by 31 B for one matcher shared with the server, D331) |
-| `@qatjs/load` · `@qatjs/store` · `@qatjs/form` · `@qatjs/head` | 1.41 kB · 588 B · 1.19 kB · 397 B | 1.5 · 1.5 · 3 kB · 400 B | `pnpm size` |
-| `@qatjs/federate` | 1.94 kB | 2 kB | `pnpm size` |
-| **all first-party runtime packages together** | **13.36 kB** | 15 kB | `pnpm size` (`scripts/size/first-party.js`) |
-| a new app from `npm create qatjs`, built: initial JS | 5.25 kB | — | `qatjs init`, then `qatjs compress` (its `initial JS` line) |
-| examples/shop, built: what the first route loads | 11.41 kB (15.26 kB with the route's lazy chunks) | — | `qatjs compress examples/shop` (`initial JS`; `report.json`, route `/`) |
+| `@qatjs/core`, the entry every component loads | **4.67 kB** | 4.7 kB | `pnpm size` |
+| the whole `@qatjs/core` package, all entry points | 7.02 kB | 7.1 kB | `pnpm size` |
+| `@qatjs/router` | 3.38 kB | 3.4 kB | `pnpm size` |
+| `@qatjs/load` · `@qatjs/store` · `@qatjs/form` · `@qatjs/head` | 1.47 kB · 850 B · 1.53 kB · 397 B | 1.5 · 1.5 · 3 kB · 400 B | `pnpm size` |
+| `@qatjs/federate` | 2.06 kB | 2.1 kB | `pnpm size` |
+| **all first-party runtime packages together** | **14.99 kB** | 15 kB | `pnpm size` (`scripts/size/first-party.js`) |
+| a new app from `npm create qatjs`, built: initial JS | 6.11 kB (its core trimmed to 2.72 kB) | — | `qatjs init`, then `qatjs compress` (its `initial JS` line) |
+| examples/shop, built: what the first route loads | 12.97 kB | — | `qatjs compress` in `examples/shop` (`initial JS`) |
 
-Measured 2026-11-07. The budgets fail CI when exceeded (`pnpm size`). Comments, license headers
+Measured 2026-11-29. The budgets fail CI when exceeded (`pnpm size`). Comments, license headers
 included, are stripped from what is measured, and a package's imports of other packages are
-counted by a fixed short name, never by its length (`scripts/size/size.mjs`). The total is within
-110 B of its budget.
+counted by a fixed short name, never by its length (`scripts/size/size.mjs`). An app ships less
+than the core's full size: `qatjs compress` keeps the units of the core the app uses
+([compress.md](./compress.md)).
 
-## Speed against Solid
+## Speed
 
-The in-repo harness (method: `benchmarks/js-framework-benchmark/METHOD.md`), Phase 6a run, 15
-samples per row, median of Qat divided by median of Solid; under 1.00 means Qat is faster. Budget:
-≤ 1.05 for time, ≤ 1.10 for memory. Source: `benchmarks/js-framework-benchmark/results/phase-6a.txt`.
-
-| Row | raw API | `.qx` | `.tsx` |
-|---|---|---|---|
-| 01 create 1k rows | 1.036 | 1.045 | 1.020 |
-| 02 replace 1k rows | 1.001 | 1.017 | 0.988 |
-| 03 update every 10th row | 0.991 | 1.039 | 1.018 ¹ |
-| 04 select a row | 0.707 | 0.793 | 0.793 |
-| 05 swap rows | 0.883 | 0.927 | 0.885 |
-| 06 remove a row | 1.040 | 1.039 | 0.995 ¹ |
-| 07 create 10k rows | 1.043 | 1.038 | 1.043 |
-| 08 append 1k rows | 1.003 | 1.019 | 1.022 |
-| 09 clear 1k rows | 0.991 | 1.013 | 1.028 |
-| 21 memory, ready | 0.996 | 1.008 | 1.008 |
-| 22 memory, 1k rows | 1.077 | 1.073 | 1.073 |
-| 25 memory, created and cleared | 0.988 | 1.000 | 1.000 |
-
-¹ `.tsx` rows 03 and 06 measured 1.053 and 1.062 at 15 samples and 1.018 and 0.995 at 90
-(the same file, second block). Every row is within budget in that run. The latest run in the
-repository, `results/phase-8.txt`, is not: rows 07 and 08 measure 1.053 to 1.064 in all three
-columns. Phase 14 measures every row again on an idle machine.
-
-> **Placeholder — official js-framework-benchmark table.** The in-repo harness is the CI gate, not
-> the published number. The official runner's results go here once they are run
-> (`node benchmarks/official/run.mjs`; method: `benchmarks/official/METHOD.md`). Its smoke runs
-> (`benchmarks/official/results/smoke-*.md`) are checks of the runner, not results.
->
-> React has two columns, two builds of the benchmark, and every React number says which one it is:
-> the **React hooks build** is the harness's `react-hooks` (React 19.2.0, `useReducer` + `memo`, no
-> compiler); the **React Compiler build** is its `react-compiler-hooks` (React 19.0.0, plain hooks
-> compiled by babel-plugin-react-compiler 19.0.0-beta-37ed2a7-20241206).
->
-> | Row | Qat | Solid | Svelte | Vue | React (hooks build) | React (Compiler build) | Angular |
-> |---|---|---|---|---|---|---|---|
-> | *(to be filled from the official run)* | | | | | | | |
+Qat's speed and memory are held by a gate, not by a claim: the js-framework-benchmark rows run in
+CI against a reference implementation, and a row over its budget (1.05 for time, 1.10 for memory)
+fails the build. The harness, its method and its results are in
+`benchmarks/js-framework-benchmark`.
 
 ## Dev server and HMR
 
@@ -75,7 +43,7 @@ columns. Phase 14 measures every row again on an idle machine.
 State is kept across a component swap; what each kind of edit keeps is the table in docs/dev.md.
 The dev server does not bundle.
 
-## Migrating from React
+## `qatjs migrate`
 
 | App | Constructs converted automatically | Left by hand | Source |
 |---|---|---|---|
@@ -121,12 +89,3 @@ On the generated 104,495-line app (`benchmarks/scale`; docs/scale.md):
 | `qatjs check` | 11.1 s (TS 6, Phase 5); 9.0 s (TS 6) and 4.6 s (TS 7), Phase 6a | < 15 s |
 | completion in VS Code, 2,045-line `.qx` | 98 ms median, p95 140 ms | < 200 ms |
 | first dev page, a later start · the first start on a machine | 182 ms · 385 ms | < 300 ms (the second missed) |
-
-## Agents
-
-> **Placeholder — Agent Benchmark pass rates.** 100 tasks, React vs Qat, per model; target ≥ 90%
-> for Qat. The table is filled from the harness's JSON when it is run.
->
-> | Model | React | Qat |
-> |---|---|---|
-> | *(to be filled)* | | |

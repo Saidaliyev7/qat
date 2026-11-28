@@ -52,7 +52,7 @@ export default function Home({ data }: { data: typeof Landing }) {
 
   return (
     <Head>
-      <title i18n-ignore>Qat — React, finished</title>
+      <title i18n-ignore>Qat — setup runs once</title>
       <meta
         name="description"
         content="Qat: the JSX you know, without hooks, re-renders, dependency arrays or memo. A component runs once; updates go straight to the DOM."
@@ -267,7 +267,6 @@ export default function Home({ data }: { data: typeof Landing }) {
           <a i18n-ignore href={GITHUB} rel="noopener">
             GitHub
           </a>
-          <a href="/benchmark">{t('nav.benchmark')}</a>
           <a href="/ui">{t('nav.ui')}</a>
         </nav>
       </footer>

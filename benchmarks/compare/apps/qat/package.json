@@ -1,8 +1,0 @@
-{
-  "name": "compare-qat",
-  "private": true,
-  "type": "module",
-  "scripts": { "dev": "qatjs dev", "build": "qatjs compress" },
-  "dependencies": { "@qatjs/core": "0.9.0-rc.2", "@qatjs/form": "0.9.0-rc.2", "@qatjs/load": "0.9.0-rc.2", "@qatjs/router": "0.9.0-rc.2", "@qatjs/store": "0.9.0-rc.2" },
-  "devDependencies": { "@qatjs/toolchain": "0.9.0-rc.2" }
-}
