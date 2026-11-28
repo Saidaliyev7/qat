@@ -72,8 +72,12 @@ How concurrent writes merge:
   editing your original afterwards changes nothing.
 
 The CRDT is Qat's own. Yjs 13.6.33 is 28.1 kB gzip, minified and bundled whole; Loro and
-Automerge ship their CRDT as WASM, over 1 MB. `@qatjs/core/sync` is 2.66 kB gzip with its CRDT
-(896 B of that; `pnpm size`).
+Automerge ship their CRDT as WASM, over 1 MB. `@qatjs/core/sync` is 2.85 kB gzip with its CRDT
+(918 B of that; `pnpm size`).
+
+A document made in a component leaves with it: its connection closes when the component is
+disposed. One made in a module lives as long as the page. A list takes a write at an index or to
+its `length`; any other property (`list.total = 1`) is a `TypeError`.
 
 ### Options
 
@@ -82,7 +86,7 @@ Automerge ship their CRDT as WASM, over 1 MB. `@qatjs/core/sync` is 2.66 kB gzip
 | `room` | the room's name: everyone who opens it shares one document |
 | `version` | the document's version (default 1); see below |
 | `migrate` | `{ 2: (doc) => … }`: run by one client of that version, its writes sent as one migration |
-| `persist: 'local'` | keep the document and its queued writes in localStorage, so a reload offline keeps them |
+| `persist: 'local'` | keep the document and its queued writes in localStorage, so a reload offline keeps them. The room open in two tabs shares that record: each tab holds the other's unsent writes too, and they see each other offline. A storage that is full or refused is not written to; the document goes on |
 | `url` | the relay, if not this origin's `/__qat/sync` |
 
 ### Versions

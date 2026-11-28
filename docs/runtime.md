@@ -662,7 +662,7 @@ check(status.state, 'running') // (until a newer build is seen)
 ### `shared(initial, { room })` · `room(doc)`
 
 A deep store that everyone in `room` shares, through the app's relay, and that merges after time
-offline (opt-in, 2.66 kB with its CRDT, `pnpm size`). `room(doc)` gives its `status`, its `pending` writes, and
+offline (opt-in, 2.85 kB with its CRDT, `pnpm size`). `room(doc)` gives its `status`, its `pending` writes, and
 presence (`present`, `others`, `me`). `replica(initial)` is the CRDT on its own: a document's
 replica, applying operations in any order (for tests and tools). The guide:
 [Collaboration](collaboration.md).

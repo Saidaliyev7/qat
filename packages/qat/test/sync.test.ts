@@ -26,9 +26,10 @@ class FakeSocket {
   onmessage?: (m: { data: string }) => void
   onclose?: (e: { code: number }) => void
   conn: ReturnType<typeof R.join> | null = null
+  room = ''
   constructor(url: string | URL) {
     urls.add(String(url))
-    const name = new URL(url).searchParams.get('room')!
+    const name = (this.room = new URL(url).searchParams.get('room')!)
     sockets.add(this)
     setTimeout(() => {
       if (!online) return this.drop(1006)
@@ -40,6 +41,9 @@ class FakeSocket {
   send(d: string) {
     const c = this.conn
     setTimeout(() => c?.message(d))
+  }
+  close() {
+    this.drop(1000)
   }
   drop(code: number) {
     if (this.readyState == 3) return
@@ -202,6 +206,73 @@ describe('@qatjs/core/sync: shared()', () => {
     const other = shared([] as string[], { room: 'kept' })
     await settle()
     expect([...other]).toEqual(['x'])
+  })
+})
+
+describe('what nobody writes on purpose (D356)', () => {
+  it("persist: 'local' — the room open twice (two tabs, or two components) and offline: each keeps the other's writes too; the last to save kept only its own, and a reload lost the rest", async () => {
+    online = false
+    const a = shared([] as string[], { room: 'tabs', persist: 'local' })
+    const b = shared([] as string[], { room: 'tabs', persist: 'local' })
+    a.push('a1')
+    b.push('b1')
+    await settle()
+    // (they see each other without the relay)
+    expect([[...a].sort(), [...b].sort()]).toEqual([['a1', 'b1'], ['a1', 'b1']])
+    const again = shared([] as string[], { room: 'tabs', persist: 'local' })
+    expect([[...again].sort(), JSON.parse(localStorage.getItem('qat:sync:tabs')!)[2].length]).toEqual([['a1', 'b1'], 2])
+    online = true
+    await tick(1500)
+    await settle()
+    const other = shared([] as string[], { room: 'tabs' })
+    await settle()
+    expect([[...other].sort(), room(a).pending(), room(b).pending()]).toEqual([['a1', 'b1'], 0, 0])
+  })
+  it('a storage that is full, or refused, does not stop the document: every write threw QuotaExceededError, and shared() itself where localStorage is denied', () => {
+    const full = shared([] as string[], { room: 'full', persist: { getItem: () => null, setItem: () => { throw new DOMException('full', 'QuotaExceededError') } } })
+    full.push('x')
+    expect([...full]).toEqual(['x'])
+    const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { throw new DOMException('denied', 'SecurityError') } })
+    try {
+      const doc = shared([] as string[], { room: 'denied', persist: 'local' })
+      doc.push('x')
+      expect([...doc]).toEqual(['x'])
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', real)
+    }
+  })
+  it("persist: 'local' — what was kept reads but is of another shape: not taken (the first write threw)", () => {
+    for (const kept of ['[[],"x",null,""]', '[[["1.a",0,"0.","k",1]],0,{},""]', '"text"', '[1,2,3]']) {
+      localStorage.setItem('qat:sync:shape', kept)
+      const doc = shared(['i'] as string[], { room: 'shape', persist: 'local' })
+      doc.push('y')
+      expect([[...doc], room(doc).pending()]).toEqual([['i', 'y'], 1])
+    }
+  })
+  it('keys with / or : in them are their own places: { "a/b": {…}, a: { b: {…} } } were one node, and a write to one landed in the other', () => {
+    const doc = shared({} as any, { room: 'slash' })
+    doc.x = { 'a/b': { v: 1 }, a: { b: { v: 2 } }, 'l:0': { v: 3 }, l: [{ v: 4 }] }
+    doc.x['a/b'].v = 10
+    doc.x['l:0'].v = 30
+    expect(JSON.parse(JSON.stringify(doc.x))).toEqual({ 'a/b': { v: 10 }, a: { b: { v: 2 } }, 'l:0': { v: 30 }, l: [{ v: 4 }] })
+  })
+  it('a list takes a write at an index or to its length: list.total = 1 appended 1, list[-1] threw of an undefined', () => {
+    const doc = shared(['a'] as any, { room: 'index' })
+    expect(() => (doc.total = 1)).toThrow(TypeError)
+    expect(() => (doc[-1] = 'x')).toThrow(TypeError)
+    expect([...doc]).toEqual(['a'])
+  })
+  it('a document made in a component leaves with it: its socket stayed, and reconnected for ever', async () => {
+    const { root } = await import('@qatjs/core')
+    const open = () => [...sockets].filter((s) => s.room == 'component').length
+    const dispose = root((d) => (shared([] as string[], { room: 'component' }), d))
+    await settle()
+    expect(open()).toBe(1)
+    dispose()
+    await tick(1500)
+    await settle()
+    expect(open()).toBe(0)
   })
 })
 

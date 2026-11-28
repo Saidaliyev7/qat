@@ -20,7 +20,7 @@
  * @example const todos = shared([], { room: 'todos' }); todos.push({ text: 'Milk', done: false })
  */
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { type Signal, batch, signal } from '@qatjs/core'
+import { type Signal, batch, onCleanup, signal } from '@qatjs/core'
 import { deep, raw } from '@qatjs/core/deep'
 
 /**
@@ -85,7 +85,9 @@ function replica(init: unknown) {
     const r: any = Array.isArray(v) ? [] : {}
     const n: Node = { r }
     if (Array.isArray(v)) n.l = v.map((x, k) => ({ i: id + ':' + k, c: id, t: id, v: (r[k] = make(x, id + ':' + k)) }))
-    else for (const k in (n.t = new Map()), v) k != '__proto__' && (n.t.set(k, id), (r[k] = make(v[k], id + '/' + k)))
+    // (a key's own / and : are escaped in its node's id: `{ 'a/b': {…}, a: { b: {…} } }` were one
+    // node, and a write to one landed in the other, D356)
+    else for (const k in (n.t = new Map()), v) k != '__proto__' && (n.t.set(k, id), (r[k] = make(v[k], id + '/' + k.replace(/[\\/:]/g, '\\$&'))))
     nodes.set(id, n)
     ids.set(r, id)
     return r
@@ -183,19 +185,32 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   let mine: unknown = null
   let ws: WebSocket | undefined
   const send = (m: unknown[]) => ws?.readyState == 1 && ws.send(JSON.stringify(m))
-  const keep = o.persist == 'local' ? G.localStorage : o.persist
+  // (a storage that is refused — reading `localStorage` itself throws there — or full does not stop
+  // the document: it lives on, unsaved, D356)
+  let keep: Exclude<SharedOptions['persist'], 'local'>
+  try {
+    keep = o.persist == 'local' ? G.localStorage : o.persist
+  } catch {}
   const save = () => {
     pending.set(out.length)
-    // (and what waits: the cursor is past it, a reload must not lose it)
-    keep?.setItem(key, JSON.stringify([[...d.log, ...d.held()], from, out, epoch]))
+    try {
+      // (and what waits: the cursor is past it, a reload must not lose it)
+      keep?.setItem(key, JSON.stringify([[...d.log, ...d.held()], from, out, epoch]))
+    } catch {}
   }
+  // (the room open twice in this browser — two tabs, two components — keeps one record: each tells
+  // the others its writes, and holds theirs as its own until the relay has them. The last to save
+  // kept only its own, and a reload offline lost the rest, D356. localStorage's alone: an adapter's
+  // record is its own — a vault's is sealed, and its operations are not said aloud)
+  const tabs: BroadcastChannel | undefined = o.persist == 'local' && keep && G.BroadcastChannel ? new BroadcastChannel(key) : undefined
+  if (tabs) (tabs as any).unref?.(), (tabs.onmessage = (e) => d.seen.has(e.data[0]) || (d.recv([e.data]), out.push(e.data), send(['o', [e.data]]), save()))
   const local = (k: Op[1], nid: string, a?: unknown, b?: unknown): string => {
     // (a removal has no value: JSON would make `undefined` a null)
     const op = [d.tick() + '.' + me, k, nid, a] as Op
     if (b !== undefined) op.push(plain(b))
     d.recv([op], steps)
     if (steps) steps.push(op)
-    else out.push(op), send(['o', [op]]), save()
+    else out.push(op), send(['o', [op]]), tabs?.postMessage(op), save()
     return op[0]
   }
   /**
@@ -214,6 +229,7 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
     d.recv([m])
     out.push(m)
     send(['o', [m]])
+    tabs?.postMessage(m)
     save()
   }
   // ---- the view: reads through `deep` (tracked), writes as operations
@@ -259,6 +275,8 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
             if (!Array.isArray(r)) return local(0, d.ids.get(r)!, k, v), true
             const vs = visible(r)
             const i = +k
+            // (a list takes a write at an index or to its length: `list.total = 1` appended 1, D356)
+            if (k != 'length' && !(i >= 0 && i % 1 == 0)) return false
             k == 'length' ? splice(r, v) : i < vs.length ? local(3, d.ids.get(r)!, vs[i].i, v) : splice(r, vs.length, 0, v)
             return true
           },
@@ -293,10 +311,8 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   else
     try {
       const [log, at, queued, ep] = JSON.parse(keep!.getItem(key)!)
-      d.recv(log)
-      from = at
-      out = queued
-      epoch = ep
+      // (what reads but is of another shape is not taken either: the first write threw, D356)
+      if (Array.isArray(log) && Array.isArray(queued)) d.recv(log), (from = at), (out = queued), (epoch = ep)
     } catch {
       // (nothing kept — or what was kept does not read, written by something else or cut short:
       // the document starts from its initial state and the relay's copy, as on a new device)
@@ -306,6 +322,9 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
     // (a browser: no server mirror comes — its entry leaves the list, which would keep every document)
     G.__qat_sync_wait?.splice(G.__qat_sync_wait.indexOf(waiting) >>> 0, 1)
     let delay = 500
+    let gone: unknown
+    // (made in a component, it leaves with it: its socket stayed, and reconnected for ever, D356)
+    onCleanup(() => ((gone = 1), ws?.close(), tabs?.close()))
     const open = () => {
       const url = new URL(o.url ?? '/__qat/sync', location.href)
       url.protocol = url.protocol.replace('http', 'ws')
@@ -347,7 +366,7 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
         // (4009: a newer version holds the room; 4003, 4013: onJoin refused, the room is full)
         if (e.code > 4e3) return status.set(e.code == 4009 ? 'outdated' : 'denied')
         status.set('offline')
-        setTimeout(open, (delay = Math.min(delay * 2, 1e4)) * (0.5 + Math.random() / 2))
+        gone || setTimeout(open, (delay = Math.min(delay * 2, 1e4)) * (0.5 + Math.random() / 2))
       }
     }
     open()
