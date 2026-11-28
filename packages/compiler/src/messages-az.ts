@@ -73,6 +73,7 @@ export const AZ: Record<string, [string, string]> = {
   'QX-EVENT-UNDEBOUNCED': ['Bu on:{event} handler-i hər düymə basılışında işləyir ({what}), freymvork isə özü debounce etmir', '|debounce:<ms> əlavə edin'],
   'QX-EVENT-UNTHROTTLED': ['Bu on:{event} handler-i hər hadisədə işləyir ({what}), freymvork isə özü throttle etmir', '|throttle:<ms> əlavə edin'],
   'QX-TRANSITION': ['`{name}` Qat-ın tanıdığı keçid deyil', '`fade`, `slide` və ya scope-dakı keçid funksiyasını işlədin'],
+  'QX-FOR-NOT-LIST': ['{for} siyahı üzərində gedir, `{what}` isə siyahı deyil', 'Say üçün `Array.from({ length: n }, (_, i) => i)`, obyekt üçün `Object.entries(record)` yazın'],
   'QX-FOR-HEAD': ['{for}-un başlığı oxunmur', '`const item of list` və ya `const [i, item] of entries(list)` yazın'],
   'QX-CHILDREN-TWICE': ['`children` bir dəfədən çox qoyulur, uşaqları isə bir dəfə qoymaq olar', 'Onları render prop ilə təkrarlayın'],
   'QX-CLASS-UNKNOWN': ['`{name}` sinfini nə burada, nə qlobal stil fayllarında, nə də Tailwind-də heç bir qayda təyin etmir', 'Onu təyin edin, ya da adı düzəldin'],

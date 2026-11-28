@@ -720,6 +720,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   diagnostics = [...diagnostics, ...(await import('./i18n.js')).checkUntranslated(dir, lintConfig(dir))]
   // and a message ICU cannot read, or a file of locales/ that is not named as a locale is (D356)
   diagnostics = [...diagnostics, ...(await import('./i18n.js')).checkMessages(dir)]
+  // a component file whose extension is in capitals is not compiled (QX-FILE-CASE, D358)
+  diagnostics = [...diagnostics, ...(await import('./check-names.js')).checkFileCase(dir)]
   // forms bound to a generated client's operations (package.json#qat.api): a field the operation's
   // body does not have (QX-FORM-UNKNOWN-FIELD), from the program graph
   if (existsSync(join(dir, 'package.json')) && JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.api) {

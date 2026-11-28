@@ -138,6 +138,12 @@ describe('markup that cannot be what it says: said at compile time, not found on
     expect(errors(`let w = state('t'); return <p textContent={w}></p>`)).toEqual([])
     expect(errors(`let w = state('t'); return <p textContent={w}>\n</p>`)).toEqual([])
   })
+  it('{for} over what is written there and is no list — a number, a record — is said (D358: the page said "(each || []) is not iterable", or drew nothing)', () => {
+    expect(errors(`return <ul>{for (const i of 3)}<li>{i}</li>{/for}</ul>`)).toEqual(['QX-FOR-NOT-LIST'])
+    expect(errors(`return <ul>{for (const [k, v] of { a: 1 })}<li>{k}</li>{/for}</ul>`)).toEqual(['QX-FOR-NOT-LIST'])
+    expect(errors(`return <ul>{for (const [i, x] of entries(5))}<li>{x}</li>{/for}</ul>`)).toEqual(['QX-FOR-NOT-LIST'])
+    expect(errors(`return <ul>{for (const c of 'abc')}<li>{c}</li>{/for}{for (const x of props.rows)}<li>{x}</li>{/for}{for (const x of [1, 2])}<li>{x}</li>{/for}</ul>`)).toEqual([])
+  })
   it('style:--x={…}: a custom property has its way of being written, and the error says it (D356: it was "Unexpected token")', () => {
     expect(errors(`return <p style:--gap={props.gap}>x</p>`)).toEqual(['QX-STYLE-CUSTOM'])
     expect(errors(`return <p style:--gap-size="4px" style:color="red">x</p>`)).toEqual(['QX-STYLE-CUSTOM'])

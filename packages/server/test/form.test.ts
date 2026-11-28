@@ -99,6 +99,16 @@ describe('progressive forms (no JavaScript)', () => {
     expect([ok.status, (globalThis as any).__saved]).toEqual([303, { plan: 'pro', who: 'Ada' }])
   })
 
+  it('a page answers GET, HEAD and its own form’s POST: PUT, DELETE and PATCH are 405 with what it allows (D358: each was the page, 200)', async () => {
+    const f = build({ 'apply.qx': APPLY })
+    const handler = await server(f.server)
+    for (const method of ['PUT', 'DELETE', 'PATCH']) {
+      const r = await handler(new Request('http://localhost/apply', { method, headers: { origin: 'http://localhost' } }))
+      expect([method, r.status, r.headers.get('allow')]).toEqual([method, 405, 'GET, HEAD, POST'])
+    }
+    expect((await handler(new Request('http://localhost/apply', { method: 'HEAD' }))).status).toBe(200)
+  })
+
   it('a cross-site post is refused (403); a post that is not a form is 415', async () => {
     const f = build({ 'apply.qx': APPLY })
     const handler = await server(f.server)

@@ -5,16 +5,19 @@ import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { dev } from '../src/dev.js'
+import { checkFileCase } from '../src/check-names.js'
 
 const root = join(process.cwd(), 'packages/toolchain/test/.out/dev-names')
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
 const FILES: Record<string, string> = {
   'package.json': JSON.stringify({ name: 'dev-names', private: true, type: 'module', dependencies: { '@qatjs/core': '*' } }),
   'index.html': '<!doctype html><html lang="en"><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-  'src/main.js': `import { a } from './a#b.js'\nimport { p } from './50% off.js'\nimport icon from './icon #1.svg'\nimport Card from './kart #2.qx'\nexport { x } from './a#b.js'\nconst later = () => import('./gec #3.js')\nconsole.log(a, p, icon, Card, later)\n`,
+  'src/main.js': `import { a } from './a#b.js'\nimport { a as q } from './nece?.js'\nimport { p } from './50% off.js'\nimport icon from './icon #1.svg'\nimport Card from './kart #2.qx'\nexport { x } from './a#b.js'\nconst later = () => import('./gec #3.js')\nconsole.log(a, p, icon, Card, later)\n`,
   'src/a#b.js': 'export const a = "a#b"\nexport const x = 1\n',
   'src/50% off.js': 'export const p = "50% off"\n',
   'src/gec #3.js': 'export const g = "gec #3"\n',
+  // (D358: a `?` that is the file's own — the file is there under that name — and not a query's)
+  'src/nece?.js': 'export const a = "nece?"\n',
   'src/icon #1.svg': SVG,
   'src/kart #2.qx': 'export default function Card() {\n  return <p>kart</p>\n}\n',
   // (names every URL already reads as written: unchanged)
@@ -39,7 +42,7 @@ const ask = async (spec: string, from = '/src/main.js') => {
 it('every import of main.js, asked for as the browser asks, is its file', async () => {
   const [, , main] = await ask('/src/main.js')
   const specs = [...main.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.\/[^"']+)["']/g)].map((m) => m[1])
-  expect(specs.length).toBe(6)
+  expect(specs.length).toBe(7)
   for (const spec of specs) {
     const [status, type, body] = await ask(spec)
     expect([spec, status, type], spec).toEqual([spec, 200, 'text/javascript'])
@@ -56,4 +59,11 @@ it('an imported image’s URL names the image', async () => {
 it('a name any URL reads as written is not touched', async () => {
   const [status, , body] = await ask('./səbət faylı.js')
   expect([status, body]).toEqual([200, FILES['src/səbət faylı.js']])
+})
+it('a component file whose extension is in capitals is said by qatjs check (D358: it was not compiled, and nothing said why)', () => {
+  mkdirSync(join(root, 'src/parts'), { recursive: true })
+  writeFileSync(join(root, 'src/parts/Card.QX'), 'export default function Card() {\n  return <p>kart</p>\n}\n')
+  expect(checkFileCase(root).map((d) => [d.file, d.code, d.severity, d.message])).toEqual([['src/parts/Card.QX', 'QX-FILE-CASE', 'error', "Card.QX is not read as a component: its extension is written .QX, and a component's is .qx (rename it to Card.qx)"]])
+  rmSync(join(root, 'src/parts'), { recursive: true })
+  expect(checkFileCase(root)).toEqual([])
 })

@@ -108,6 +108,18 @@ for (const surface of ['qx', 'tsx']) {
       const p = await quiet(`progress/progress.${surface}`, 'Progress', { label: 'Sent', value: 5, max: 20 })
       expect([p.t.q('.ui-progress-value').textContent?.replace(/\s+/g, ' ').trim(), p.t.q('[role=progressbar]').getAttribute('aria-valuenow')]).toEqual(['25 %', '5'])
     })
+    it('a slider whose value, or whose ends, are no number shows none of them: its least, and never "NaN" (D358)', async () => {
+      for (const props of [{ value: NaN }, { value: Infinity }, { min: NaN }, { max: NaN }, { value: 'x' }]) {
+        const s = await quiet(`slider/slider.${surface}`, 'Slider', { label: 'Volume', ...props })
+        expect([props, s.errors, /NaN|Infinity/.test(s.t.html())]).toEqual([props, [], false])
+      }
+      for (const value of [[NaN, 5], [1], 'x', NaN]) {
+        const r = await quiet(`slider/slider.${surface}`, 'RangeSlider', { label: 'Price', value })
+        expect([value, r.errors, /NaN|undefined/.test(r.t.html())]).toEqual([value, [], false])
+      }
+      const ok = await quiet(`slider/slider.${surface}`, 'Slider', { label: 'Volume', value: 30 })
+      expect(ok.t.q('[role=slider]').getAttribute('aria-valuenow')).toBe('30')
+    })
     it('a count that is no count draws none, or its most: no array no engine makes', async () => {
       const cases: [string, string, Record<string, unknown>][] = [
         ['otp/otp', 'default', { label: 'Code', length: Infinity }],

@@ -312,6 +312,10 @@ function restructure(program: Node, src: string, scanned: ScanResult, file: stri
           pattern = pattern.elements[1]
           iterable = iterable.arguments[0]
         }
+        // (D358) a number or a record written there is no list: the page said the engine's own
+        // sentence of the runtime's own names, "(each || []) is not iterable", or drew nothing
+        if ((iterable.type === 'Literal' && typeof iterable.value !== 'string') || iterable.type === 'ObjectExpression')
+          diagnostics.push(diag('QX-FOR-NOT-LIST', src, file, iterable.start, iterable.end, { what: src.slice(iterable.start, iterable.end) }))
         node.item = pattern
         node.iterable = iterable
         return [node]

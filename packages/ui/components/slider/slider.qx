@@ -7,13 +7,20 @@
 //   <Slider label="Volume" bind:value={volume} />
 //   <RangeSlider label="Price" min={0} max={500} step={10} ticks={5} bind:value={range} />
 //   <Rating label="Delivery" half bind:value={stars} />
-import { count, uid, say } from '../_core/core.ts'
+import { count, finite, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './slider.css'
 
 /** `v` on the grid of `step` from `min`, inside [min, max] */
 export const snap = (v: number, min: number, max: number, step: number) =>
   Math.min(max, Math.max(min, Math.round((v - min) / step) * step + min))
+
+/**
+ * a range's two values when they are two numbers, else undefined (D358: a value that is NaN — a
+ * number not yet known, 0 of 0 — was drawn, and said to a screen reader, as "NaN")
+ */
+const pair = (v: unknown) =>
+  Array.isArray(v) && finite(v[0]) !== undefined && finite(v[1]) !== undefined ? (v as [number, number]) : undefined
 
 /** the track and its thumbs (one, or two for a range): keys, pointer, the value over a thumb */
 function Rail(props: {
@@ -126,14 +133,14 @@ export function Slider(props: {
   disabled?: boolean
 }) {
   let emit = emits<{ 'update:value': number }>()
-  let v = state(props.value ?? props.min ?? 0)
-  watch(props.value, (x) => (v = x ?? v))
+  let v = state(finite(props.value) ?? finite(props.min) ?? 0)
+  watch(props.value, (x) => (v = finite(x) ?? v))
   return (
     <Rail
       label={props.label}
       values={[v]}
-      min={props.min ?? 0}
-      max={props.max ?? 100}
+      min={finite(props.min) ?? 0}
+      max={finite(props.max) ?? 100}
       step={props.step ?? 1}
       ticks={props.ticks}
       text={props.text}
@@ -156,8 +163,8 @@ export function RangeSlider(props: {
   disabled?: boolean
 }) {
   let emit = emits<{ 'update:value': number[] }>()
-  let v = shallow<[number, number]>(props.value ?? [props.min ?? 0, props.max ?? 100])
-  watch(props.value, (x) => (v = x ?? v))
+  let v = shallow<[number, number]>(pair(props.value) ?? [finite(props.min) ?? 0, finite(props.max) ?? 100])
+  watch(props.value, (x) => (v = pair(x) ?? v))
   const set = (i: number, x: number) => {
     const next: [number, number] = i ? [v[0], Math.max(x, v[0])] : [Math.min(x, v[1]), v[1]]
     if (next[0] === v[0] && next[1] === v[1]) return
@@ -168,8 +175,8 @@ export function RangeSlider(props: {
     <Rail
       label={props.label}
       values={v}
-      min={props.min ?? 0}
-      max={props.max ?? 100}
+      min={finite(props.min) ?? 0}
+      max={finite(props.max) ?? 100}
       step={props.step ?? 1}
       ticks={props.ticks}
       text={props.text}
@@ -183,8 +190,8 @@ export function RangeSlider(props: {
 /** stars as diamonds: 1 to `max` (5), in halves with `half`; a slider ("3.5 of 5"); `bind:value` */
 export function Rating(props: { label: string; value?: number; max?: number; half?: boolean; disabled?: boolean }) {
   let emit = emits<{ 'update:value': number }>()
-  let v = state(props.value ?? 0)
-  watch(props.value, (x) => (v = x ?? v))
+  let v = state(finite(props.value) ?? 0)
+  watch(props.value, (x) => (v = finite(x) ?? v))
   const max = `${count(props.max ?? 5, 100) || 5}` // (a template literal: a string, not a signal)
   const step = () => (props.half ? 0.5 : 1)
   const set = (x: number) => {

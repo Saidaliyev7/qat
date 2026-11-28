@@ -62,6 +62,9 @@ export function createHandler(o: HandlerOptions): Handler {
   async function serve(request: Request): Promise<Response> {
     const asset = await o.assets?.(request)
     if (asset) return asset
+    // (a page is read, and its own form posted: any other method is not the page's. Each was
+    // answered with the page, 200 — to a client that had asked to delete something, D358)
+    if (!/^(GET|HEAD|POST|OPTIONS)$/.test(request.method)) return new Response(null, { status: 405, headers: { allow: 'GET, HEAD, POST' } })
     const url = new URL(request.url)
     // a 'client' route: the shell, and nothing of it runs here
     // (a path that is no route's is a 404 here too: the browser's router shows its `*` page)

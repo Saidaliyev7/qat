@@ -241,6 +241,11 @@ QX-FOR-KEY-FOCUS This {for} keys its rows by their value (\`‹item›\`), so a 
 QX-FOR-KEY-FOCUS Bu {for} sətirlərini dəyərlərinə görə key-ləyir (\`‹item›\`), ona görə dəyər dəyişəndə sətir yenidən çəkilir və içindəki ‹what› focus-u itirir
 → Sətirləri index ilə key-ləyin: {for}-da \`entries()\`, key olaraq index
 
+QX-FOR-NOT-LIST {for} goes over a list, and \`‹what›\` is none
+→ For a count write \`Array.from({ length: n }, (_, i) => i)\`; for a record, \`Object.entries(record)\`
+QX-FOR-NOT-LIST {for} siyahı üzərində gedir, \`‹what›\` isə siyahı deyil
+→ Say üçün \`Array.from({ length: n }, (_, i) => i)\`, obyekt üçün \`Object.entries(record)\` yazın
+
 QX-FRAGMENT A fragment wraps the roots, and Qat needs none
 → Return the elements directly
 QX-FRAGMENT Kökləri fragment bürüyür, Qat-a bu lazım deyil

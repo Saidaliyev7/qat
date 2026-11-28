@@ -64,12 +64,17 @@ export const isModule = (/** @type {string} */ file) => JS.has(extname(file)) ||
  * for a fragment and asked for `./icon `, and the page did not start, while `qatjs compress`, which
  * resolves paths, built the same app (D355). (`?` stays a query's: `./a.css?inline`.)
  */
-const spelled = (/** @type {string} */ code) =>
-  code.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"\n]*?[#%][^'"\n]*)\2/g, (/** @type {any} */ _m, /** @type {string} */ pre, /** @type {string} */ q, /** @type {string} */ spec) => pre + q + spec.replace(/[#%]/g, (c) => (c === '#' ? '%23' : '%25')) + q)
+const spelled = (/** @type {string} */ code, /** @type {string} */ dir = '') =>
+  code.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"\n]*?[#%?][^'"\n]*)\2/g, (/** @type {any} */ _m, /** @type {string} */ pre, /** @type {string} */ q, /** @type {string} */ spec) => {
+    // (a `?` is the file's own when a file of that whole name is there — `./necə?.js` — and a
+    // query's otherwise: it was always a query's, and the file was not found, D358)
+    const own = dir && spec.includes('?') && existsSync(join(dir, spec))
+    return pre + q + spec.replace(own ? /[#%?]/g : /[#%]/g, (c) => (c === '#' ? '%23' : c === '%' ? '%25' : '%3F')) + q
+  })
 
 /** `import x from './a.css'` and friends: non-JS imports get `?import` (served as JS modules) */
-export function rewriteImports(/** @type {string} */ code) {
-  return spelled(code).replace(/(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bimport\s*\(\s*)(['"])([^'"\n]+?\.(?:css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt))\2/g, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => `${pre}${q}${spec}?import${q}`)
+export function rewriteImports(/** @type {string} */ code, /** @type {string} */ dir = '') {
+  return spelled(code, dir).replace(/(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bimport\s*\(\s*)(['"])([^'"\n]+?\.(?:css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt))\2/g, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => `${pre}${q}${spec}?import${q}`)
 }
 
 /** the `import.meta.env` a module sees (only when it reads it); with runtime variables, the page's (env.js bootstrap) */
@@ -298,7 +303,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (result.code.includes('Worker')) result.code = (await import('./workers.js')).devWorkers(result.code)
     // (qat/ui's language modules, for the languages the app is configured for, D241)
     if (!file.includes('node_modules')) result.code = intlImports(result.code, intlLocales(root))
-    const body = rewriteImports(result.code)
+    const body = rewriteImports(result.code, dirname(file))
     result.code = envPrelude(body, self.env.client, self.env.runtime)
     // a component's source map, inline: the browser's stacks and devtools (and @qatjs/report-*) show
     // the .qx line; its source is the file's served path (the prelude, one line, shifts it by one)
