@@ -1744,7 +1744,7 @@ entry is as it was written.
       and `/x/**/y` did not compile — the app stopped as its table was made. A `*` that is not
       the whole route or its `/**` end is a character.
     - *the compiler* (`packages/compiler/test/fuzz.test.ts`): the repository's components broken
-      at random, 4,500 a run (`QAT_FUZZ=20000` for 60,000). It found that a control component
+      at random, 1,500 a run in the suite (`QAT_FUZZ=20000` for 60,000, run once). It found that a control component
       without the prop it needs — `<For>` with no `each`, `<Switch>` with no `on`, `<Case>` with
       no `value` — made `compile()` throw, and the error that says what is missing was never
       returned. Nothing was found in `.qx`; no compile took 3 s.
@@ -1775,6 +1775,10 @@ entry is as it was written.
   - **The test that failed once under load** (`tasks-app`, its `afterAll`): hooks have 30 s. The
     cause is taken to be Chrome's exit on a loaded machine — it takes under a second alone — and
     is not proven.
+  - **A timing gate that failed in the full suite, twice:** "1,000 concurrent operations merge
+    in ≤ 50 ms" read 51 and 94 ms beside the suite's other files (the two fuzz tests among them,
+    new that day) and 14 to 16 alone. It takes the least of three merges now, and the compiler's
+    fuzz runs 500 of each kind in the suite.
   - **Windows and CI: not done.** No run was made (the account's CI is not running) and there is
     no Windows here. What this session wrote that names files was read for it — paths joined and
     compared by the platform's own functions, a diagnostic's file with forward slashes,

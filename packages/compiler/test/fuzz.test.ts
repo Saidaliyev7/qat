@@ -42,7 +42,8 @@ const broken = (src: string, r: () => number): string => {
   return src.slice(0, i) + String.fromCodePoint(Math.floor(r() * 0x30)) + src.slice(i + 1)
 }
 
-const RUNS = Number(process.env.QAT_FUZZ ?? 1500)
+// (500 of each in the suite, beside its other files; QAT_FUZZ=20000 for a long run alone)
+const RUNS = Number(process.env.QAT_FUZZ ?? 500)
 for (const [ext, root] of [['.qx', 'packages/ui/components'], ['.tsx', 'packages/ui/components'], ['.qx', 'examples/shop/src']] as const)
   describe(`compile() answers whatever it is given: ${RUNS} broken ${ext} files of ${root} (D358)`, () => {
     const sources = files(join(process.cwd(), root), ext).sort().map((f) => [f, readFileSync(f, 'utf8')] as const)

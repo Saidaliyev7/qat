@@ -296,14 +296,22 @@ describe('@qatjs/core/sync: the CRDT', () => {
     const a = writes('a', 500, 7)
     const b = writes('b', 500, 11)
     const init = { list: ['s0', 's1', 's2'], map: {} }
-    const one = replica(init)
-    const two = replica(init)
-    one.recv(a)
-    two.recv(b)
-    const t0 = performance.now()
-    one.recv(b)
-    two.recv(a)
-    const ms = (performance.now() - t0) / 2
+    // (the merge timed three times, on fresh replicas, and its least taken: the time the merge
+    // needs, not the time the suite left it — beside the suite's other files it read 51 and 94 ms
+    // where alone it is 14 to 16, D358)
+    let one!: ReturnType<typeof replica>
+    let two!: ReturnType<typeof replica>
+    let ms = Infinity
+    for (let run = 0; run < 3; run++) {
+      one = replica(init)
+      two = replica(init)
+      one.recv(a)
+      two.recv(b)
+      const t0 = performance.now()
+      one.recv(b)
+      two.recv(a)
+      ms = Math.min(ms, (performance.now() - t0) / 2)
+    }
     // (a map's keys in one order: they arrive in different orders, and the document is the same)
     const canon = (v: any): string => JSON.stringify(v, (_, x) => (x && typeof x == 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x))
     expect(canon(one.root)).toBe(canon(two.root))
