@@ -22,7 +22,7 @@ describe('create-qatjs', () => {
       expect(existsSync(join(tmp, 'my-app', f)), f).toBe(true)
     for (const f of ['qat.federate.js', 'qat.config.js', 'vite.config.js']) expect(existsSync(join(tmp, 'my-app', f)), f).toBe(false)
     expect(pkg('my-app')).toMatchObject({ name: 'my-app', private: true, type: 'module', scripts: { dev: 'qatjs dev' } })
-    expect(Object.keys(pkg('my-app').devDependencies)).toEqual(['@qatjs/toolchain'])
+    expect(Object.keys(pkg('my-app').devDependencies)).toEqual(['@qatjs/toolchain', 'typescript'])
     expect(out).toContain(`created in ${join(tmp, 'my-app')}`)
     expect(out).toContain('Next:\n  cd my-app\n  npm install\n  npm run dev\n')
   })

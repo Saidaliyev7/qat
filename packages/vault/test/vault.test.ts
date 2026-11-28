@@ -531,7 +531,9 @@ describe('@qatjs/vault/words', () => {
 describe('what nobody writes on purpose (D358, from the probe of D357; the cryptography as it was)', () => {
   it('a recovery code as people keep it — with commas, numbered, with dashes, in quotes, a full stop after it — is its 12 words; what is none is said as one sentence', async () => {
     const { toWords, fromWords } = await import('../src/words')
-    const e = crypto.getRandomValues(new Uint8Array(16))
+    // (bytes of the test's own: with random ones the changed word below passed the code's four
+    // check bits one run in sixteen, and the test failed that often — D362)
+    const e = Uint8Array.from({ length: 16 }, (_, i) => (i * 37 + 11) & 255)
     const words = await toWords(e)
     const forms: (string | string[])[] = [words.join(', '), words.map((w, i) => `${i + 1}. ${w}`).join(' '), words.map((w, i) => `${i + 1}) ${w}`).join('\n'), words.join('-'), `"${words.join(' ')}".`, words.join(' ').toUpperCase(), [...words.slice(0, 6), '', ...words.slice(6)], words.map((w) => ` ${w},`)]
     for (const f of forms) expect([...(await fromWords(f))]).toEqual([...e])
