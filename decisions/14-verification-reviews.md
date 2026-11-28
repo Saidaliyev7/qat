@@ -1655,3 +1655,64 @@ entry is as it was written.
     (**budget 2 → 2.1 kB**: the spec's "≤ 2 kB" row is behind it, as the core's and the router's
     are, on the owner's word); `qat/i18n` 601 → 757 B (of 780); `qat/sync` 2.66 → 2.85 kB (of 3).
     The first-party total is **14.81 kB of 15**: 190 B are left.
+- **D357 (2026-11-28) — What D356 left, done; the vault probed and not changed (the owner: "check
+  these and do them … if the bytes grow, that is all right").**
+  - **`env.d.ts` is the repository's.** It was written from the files *and* the process: a name
+    only `QAT_PUBLIC_X` gave on this machine, in this run, was typed too, and federation's suites
+    rewrote a tracked file at every run. From the `.env` files alone now, in their order. A name
+    only the process gives is declared with no value (`PUBLIC_X=`): typed, and the process's value
+    stays its value (an empty value in a file no longer hides one the process gives).
+    `examples/federation/shell/.env` declares `PUBLIC_QAT_REMOTE_PAYMENTS` so.
+  - **compress's cache knows a component by the frameworks of what it imports.** A `.ts` that
+    became an Angular component while its importer stayed as it was gave the importer's old
+    compile (D351's finding). The import sources are kept by the importer's digest and each local
+    file's "is it Angular" by that file's: `bridges` is in the key, and nothing unchanged is read.
+  - **A derived value that reads itself** — alone, or through the values it reads — throws where
+    it is read (`qat: a derived reads itself`). Each was the other's value before it had one: NaN
+    without a word; and a circle that closed under an effect, when a state changed, ran it a
+    million times. A derived value is RUNNING while its function runs (D355 left it for bytes).
+  - **A persisted store** (`@qatjs/store`, `/version`): a Date that was kept is a Date when it is
+    read (at the top of the state it was not taken at all — a text where a Date is — and below it
+    it was a text; a migration is given one); `persist: 'local'` follows another tab's write — the
+    tab that wrote next put back what it had, and the other's change was gone; a storage that is
+    full reported an error at every write; a storage that is refused stopped a versioned store
+    being made (D355 had fixed `store()` alone).
+  - **qat/ui:** a list with an entry that is nothing — `[first, admin && settings]`, a `find()`
+    that missed — draws the others, in fourteen components on both surfaces (one helper,
+    `listOf`, reads a list prop: none yet is none, what is no list is none).
+  - **Confirmed, not changed:** the form's radios, a select whose options come after it and a
+    multiple select, in Chrome under `qatjs dev` (D356 had them in happy-dom alone): a test.
+    `outputs.mjs --against` for D356's scanner change: 0 of 4,665 outputs differ.
+  - **The vault, probed around its cryptography and left as it is** (it awaits its audit, and its
+    source is what the auditor is handed: nothing in `packages/vault/src` was changed). For the
+    owner and the auditor:
+    - *A recovery code as people keep it* — with commas, numbered (`1. legal 2. winner`), with
+      dashes, in quotes, with a full stop after it — is refused ("12 words of its list"); only
+      spaces, tabs, new lines and capitals are forgiven. `null` or a number is a `TypeError`.
+    - *A passphrase typed in another normal form does not open the vault*: `şəhər gözəl` made
+      composed (NFC) and typed decomposed (NFD: another keyboard, another system) is "wrong key".
+      The passphrase goes to PBKDF2 as it is typed; BIP-39 and most password KDFs normalize
+      (NFKD) first. An empty passphrase is accepted by `create`.
+    - *A server that sends what is no record:* `keys` with a blob that is no JSON rejects
+      `ready()` and every `unlock()` with a `SyntaxError`, for good (the start is kept), though
+      the device's own keys are right; `keys` of a higher version that hold no key replace the
+      device's in memory, and nothing opens it ("wrong key"); a store's record that is not
+      base64, or too short, fails the unlock with the platform's own error and no `code`.
+    - *A server that never answers* keeps `ready()` — and the vault's status, 'opening' — waiting
+      for ever: `remote()` has no timeout, and a device with its keys cannot unlock offline-ish.
+    - *IndexedDB refused* (a sandboxed frame, a private window of some browsers): `ready()`
+      rejects with the platform's error and the status stays 'opening'.
+    - Two `create()` at once: one makes the vault, the other is "wrong key", not "exists". A
+      write made while the vault is locked is replaced by the saved state at unlock, in silence.
+      A BigInt or a cycle in a vault store is reported at every write and never saved.
+    - Held: a record older than the one last agreed on is refused and said ('rolled-back'); a
+      text where a version is; an answer that is HTML, `{}` or a list; 2 MB in one field.
+  - **Bytes.** `@qatjs/store` 646 → 850 B (of 1.5 kB); the core 4,656 → 4,688 B (its budget back
+    at 4.7 kB after the sentence was shortened); `@qatjs/load` 1,48x → 1,47x B. **The first-party
+    total is 15,000 B of 15,000**: it stood 40 B over with these fixes as first written, and was
+    brought back by shortening (the core's sentence, the store's reads, a timer's bound written
+    `2e9`). The owner's word was that the bytes may grow; the 15 kB line is the product's claim
+    (D3) and was kept — the next fix to a first-party package crosses it, and is the owner's call.
+  - **Still left:** `{for}` over a number says the engine's sentence; `.QX` in capitals is no
+    component; a file with `?` in its name in `qatjs dev`; `<Slider value={NaN}>`; a page route
+    answers 200 to POST with no form; the rest of D356's list as it stands there.
