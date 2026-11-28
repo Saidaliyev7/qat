@@ -1,6 +1,6 @@
 // <Checkbox> and <RadioGroup> (qat/ui, 9b B2), the .tsx twin of checkbox.qx: the same components, the same output.
 import { For, If, effect, emits, state, watch, type Events, type QatNode } from '@qatjs/core'
-import { uid } from '../_core/core.ts'
+import { uid, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import './checkbox.css'
 
@@ -98,7 +98,7 @@ export function RadioGroup(
   return (
     <fieldset class={`ui-radio-group ui-radio-${props.variant ?? 'list'}`} disabled={props.disabled}>
       <legend class="ui-field-label">{props.label}</legend>
-      <For each={props.options} key={(o) => o.value}>
+      <For each={listOf(props.options)} key={(o) => o.value}>
         {(o) => (
           <label class="ui-check ui-radio" class:ui-disabled={o().disabled}>
             <input

@@ -2,7 +2,7 @@
 import { For, If, derived, type QatHref } from '@qatjs/core'
 import { Menu } from '../menu/menu.tsx'
 import './breadcrumb.css'
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 
 export interface Crumb {
   label: string
@@ -26,9 +26,9 @@ const chevron = () => (
 
 export default function Breadcrumb(props: { items: Crumb[]; max?: number; label?: string; moreLabel?: string }) {
   // (collapsed: the first level, the menu, the last two)
-  const hidden = derived(() => ((props.items ?? []).length > (props.max ?? 4) ? (props.items ?? []).slice(1, -2) : []))
+  const hidden = derived(() => (listOf(props.items).length > (props.max ?? 4) ? listOf(props.items).slice(1, -2) : []))
   const shown = derived(() =>
-    hidden().length ? [(props.items ?? [])[0], ...(props.items ?? []).slice(-2)] : (props.items ?? []),
+    hidden().length ? [listOf(props.items)[0], ...listOf(props.items).slice(-2)] : listOf(props.items),
   )
   return (
     <nav class="ui-breadcrumb" aria-label={props.label ?? say('breadcrumb', 'Breadcrumb')}>

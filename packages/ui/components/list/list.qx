@@ -11,7 +11,7 @@
 import type { QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import './list.css'
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 
 export interface ListItem {
   id: string
@@ -35,8 +35,8 @@ export function List(props: {
   grabLabel?: (item: ListItem) => string
 }) {
   let emit = emits<{ 'update:items': ListItem[]; reorder: [number, number] }>()
-  let order = shallow<ListItem[]>(props.items)
-  watch(props.items, (v) => (order = v))
+  let order = shallow<ListItem[]>(listOf(props.items))
+  watch(listOf(props.items), (v) => (order = v))
   // (by keyboard: the row held and where it was; by pointer: the row dragged and the gap it is over)
   let held = state(-1)
   let start = 0
@@ -149,7 +149,7 @@ export function List(props: {
 export function DescriptionList(props: { items: { term: QatNode; detail: QatNode; mono?: boolean }[] }) {
   return (
     <dl class="ui-dl">
-      {for (const it of props.items)}
+      {for (const it of listOf(props.items))}
         <dt>{it.term}</dt>
         <dd class:ui-mono={it.mono}>{it.detail}</dd>
       {/for}

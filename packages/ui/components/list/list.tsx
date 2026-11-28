@@ -2,7 +2,7 @@
 import { For, If, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from '@qatjs/core'
 import '../_core/core.css'
 import './list.css'
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 
 export interface ListItem {
   id: string
@@ -28,9 +28,9 @@ export function List(
   } & Events<{ 'update:items': ListItem[]; reorder: [number, number] }>,
 ) {
   const emit = emits<{ 'update:items': ListItem[]; reorder: [number, number] }>()
-  const order = shallow<ListItem[]>(props.items)
+  const order = shallow<ListItem[]>(listOf(props.items))
   watch(
-    () => props.items,
+    () => listOf(props.items),
     (v) => order.set(v),
   )
   // (by keyboard: the row held and where it was; by pointer: the row dragged and the gap it is over)
@@ -151,7 +151,7 @@ export function List(
 export function DescriptionList(props: { items: { term: QatNode; detail: QatNode; mono?: boolean }[] }) {
   return (
     <dl class="ui-dl">
-      <For each={props.items}>
+      <For each={listOf(props.items)}>
         {(it) => (
           <>
             <dt>{it.term}</dt>

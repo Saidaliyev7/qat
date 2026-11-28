@@ -899,6 +899,7 @@
    "finite",
    "float",
    "keepFocus",
+   "listOf",
    "pageLang",
    "say",
    "step",

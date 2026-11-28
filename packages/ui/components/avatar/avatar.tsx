@@ -1,6 +1,6 @@
 // <Avatar>, <AvatarGroup> (qat/ui, 9b B2 wave 2), the .tsx twin of avatar.qx: the same components, the same output.
 import { For, If } from '@qatjs/core'
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 import './avatar.css'
 
 /** a status in the page's words */
@@ -48,22 +48,22 @@ export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 
     <span
       class="ui-avatar-group"
       role="group"
-      aria-label={props.label ?? say('people', '{n} people', { n: (props.names ?? []).length })}
+      aria-label={props.label ?? say('people', '{n} people', { n: listOf(props.names).length })}
     >
-      <For each={(props.names ?? []).slice(0, props.max ?? 3)}>
+      <For each={listOf(props.names).slice(0, props.max ?? 3)}>
         {(n) => (
           <span class={`ui-avatar ui-avatar-${props.size ?? 32}`} role="img" aria-label={n}>
             {initials(n)}
           </span>
         )}
       </For>
-      <If when={(props.names ?? []).length > (props.max ?? 3)}>
+      <If when={listOf(props.names).length > (props.max ?? 3)}>
         <span
           class={`ui-avatar ui-avatar-${props.size ?? 32}`}
           role="img"
-          aria-label={say('andMore', 'and {n} more', { n: (props.names ?? []).length - (props.max ?? 3) })}
+          aria-label={say('andMore', 'and {n} more', { n: listOf(props.names).length - (props.max ?? 3) })}
         >
-          +{(props.names ?? []).length - (props.max ?? 3)}
+          +{listOf(props.names).length - (props.max ?? 3)}
         </span>
       </If>
     </span>

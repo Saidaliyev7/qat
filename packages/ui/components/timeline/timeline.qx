@@ -4,6 +4,7 @@
 //
 //   <Timeline items={[{ title: 'Delivered', time: '11:12', tone: 'success' }, { title: 'Placed', time: '09:41' }]} />
 import type { QatNode } from '@qatjs/core'
+import { listOf } from '../_core/core.ts'
 import './timeline.css'
 
 export interface TimelineItem {
@@ -17,7 +18,7 @@ export interface TimelineItem {
 export default function Timeline(props: { items: TimelineItem[]; label?: string }) {
   return (
     <ol class="ui-timeline" aria-label={props.label}>
-      {for (const it of props.items)}
+      {for (const it of listOf(props.items))}
         <li class="ui-timeline-item">
           <span class={`ui-timeline-dot ui-tone-${it.tone ?? 'neutral'}`} aria-hidden="true"></span>
           <span class="ui-timeline-text">

@@ -137,3 +137,14 @@ export function keepFocus(): () => void {
   const was = document.activeElement as HTMLElement | null
   return () => was?.isConnected && was.focus()
 }
+
+/**
+ * A list a component draws, from a prop (D356, D357): the list when it is one, without the entries
+ * that are nothing — `[first, admin && settings]` holds a `false`, a `find()` that missed an
+ * `undefined` — and no list when it is not there yet (a load's). The same array when it has no
+ * such entry: nothing is copied.
+ */
+export const listOf = <T,>(list: readonly T[] | null | undefined): T[] => {
+  const hole = (x: unknown) => x == null || x === false
+  return Array.isArray(list) ? (list.some(hole) ? list.filter((x) => !hole(x)) : (list as T[])) : []
+}

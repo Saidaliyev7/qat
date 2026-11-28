@@ -72,7 +72,7 @@ export const cart = store({
   `cart.items.set([...])` writes; `const { items } = cart` takes out the underlying signal.
 - **`persist`**: `'local'`, `'session'`, or any object with `getItem`/`setItem`. The state hydrates
   when the store is created and is saved on every change, as JSON, under `qat:<name>`. JSON keeps
-  plain data only: a Map, Set or Date field comes back as `{}` or a string. Without a `name` the
+  plain data only: a Map or a Set field comes back as `{}`. Without a `name` the
   key is `qat:store`, so give every persisted store a name, or two of them overwrite each other.
   A `Date` in the state is a `Date` when it is read back (a `Map`, a `Set` and a class are not
   kept as themselves: JSON has none). With `'local'`, a write by another tab of the app is taken

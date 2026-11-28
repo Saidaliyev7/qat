@@ -1,6 +1,6 @@
 // <Listbox> (qat/ui, 9b B2), the .tsx twin of listbox.qx: the same component, the same output.
 import { For, If, derived, effect, mount, withModifiers } from '@qatjs/core'
-import { float, say } from '../_core/core.ts'
+import { float, say, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import '../menu/menu.css'
 import './listbox.css'
@@ -42,9 +42,9 @@ export default function Listbox(props: {
   let list!: HTMLUListElement
   // (the rows: a group's header before its first option)
   const rows = derived(() =>
-    (props.options ?? []).flatMap((o, i): { o?: SelectOption; i: number; group?: string; p?: string[] }[] => {
+    listOf(props.options).flatMap((o, i): { o?: SelectOption; i: number; group?: string; p?: string[] }[] => {
       const row = { o, i, p: parts(o.label, props.query ?? '') }
-      return o.group && o.group !== (props.options ?? [])[i - 1]?.group ? [{ group: o.group, i: -1 }, row] : [row]
+      return o.group && o.group !== listOf(props.options)[i - 1]?.group ? [{ group: o.group, i: -1 }, row] : [row]
     }),
   )
   mount(() => !props.inline && float(list, props.anchor, { gap: 4 }))
@@ -63,7 +63,7 @@ export default function Listbox(props: {
       <If
         when={props.loading}
         fallback={
-          <If when={!(props.options ?? []).length && !props.create}>
+          <If when={!listOf(props.options).length && !props.create}>
             <li role="presentation" class="ui-option-note">
               {props.empty ?? say('noMatch', 'No match')}
             </li>
@@ -123,14 +123,14 @@ export default function Listbox(props: {
       </For>
       <If when={props.create}>
         <li
-          id={`${props.id}-${(props.options ?? []).length}`}
+          id={`${props.id}-${listOf(props.options).length}`}
           role="option"
           aria-selected="false"
           class="ui-menu-item ui-option-create"
-          class:ui-after={(props.options ?? []).length > 0}
-          data-active={props.active === (props.options ?? []).length ? '' : undefined}
-          on:click={() => props.pick((props.options ?? []).length)}
-          on:pointermove={() => props.hover((props.options ?? []).length)}
+          class:ui-after={listOf(props.options).length > 0}
+          data-active={props.active === listOf(props.options).length ? '' : undefined}
+          on:click={() => props.pick(listOf(props.options).length)}
+          on:pointermove={() => props.hover(listOf(props.options).length)}
         >
           <svg
             viewBox="0 0 20 20"

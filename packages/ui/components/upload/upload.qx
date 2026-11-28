@@ -7,7 +7,7 @@
 //
 //   <FileUpload label="Invoices" accept=".pdf,image/*" maxSize={10e6} multiple items={uploads} on:add={upload} on:remove={drop} on:retry={upload} />
 import type { QatNode } from '@qatjs/core'
-import { uid, say } from '../_core/core.ts'
+import { uid, say, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import './upload.css'
 
@@ -118,9 +118,9 @@ export default function FileUpload(props: {
           }}
         />
       </div>
-      {if ((props.items ?? []).length || refused.length)}
+      {if (listOf(props.items).length || refused.length)}
         <ul class="ui-files" aria-label={say('filesOf', '{label}: files', { label: props.label })}>
-          {for (const f of [...(props.items ?? []), ...refused])}
+          {for (const f of [...listOf(props.items), ...refused])}
             <li key={f.id} class="ui-file">
               <span class="ui-file-name">{f.name}</span>
               <span class="ui-file-size">{bytes(f.size)}</span>

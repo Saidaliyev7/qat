@@ -1,6 +1,6 @@
 // <FileUpload> (qat/ui, 9b B2 wave 3), the .tsx twin of upload.qx: the same component, the same output.
 import { For, If, emits, shallow, state, withModifiers, type Events, type QatNode } from '@qatjs/core'
-import { uid, say } from '../_core/core.ts'
+import { uid, say, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import './upload.css'
 
@@ -116,9 +116,9 @@ export default function FileUpload(
           }}
         />
       </div>
-      <If when={(props.items ?? []).length || refused().length}>
+      <If when={listOf(props.items).length || refused().length}>
         <ul class="ui-files" aria-label={say('filesOf', '{label}: files', { label: props.label })}>
-          <For each={[...(props.items ?? []), ...refused()]} key={(f) => f.id}>
+          <For each={[...listOf(props.items), ...refused()]} key={(f) => f.id}>
             {(f) => (
               <li class="ui-file">
                 <span class="ui-file-name">{f().name}</span>

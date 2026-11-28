@@ -6,7 +6,7 @@
 //   <Checkbox label="Show archived" bind:checked={archived} />
 //   <RadioGroup label="Delivery" options={[{ value: 'std', label: 'Standard, 2–3 days' }, …]} bind:value={speed} />
 import type { QatNode } from '@qatjs/core'
-import { uid } from '../_core/core.ts'
+import { uid, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import './checkbox.css'
 
@@ -94,7 +94,7 @@ export function RadioGroup(props: {
   return (
     <fieldset class={`ui-radio-group ui-radio-${props.variant ?? 'list'}`} disabled={props.disabled}>
       <legend class="ui-field-label">{props.label}</legend>
-      {for (const o of props.options)}
+      {for (const o of listOf(props.options))}
         <label key={o.value} class="ui-check ui-radio" class:ui-disabled={o.disabled}>
           <input
             type="radio"

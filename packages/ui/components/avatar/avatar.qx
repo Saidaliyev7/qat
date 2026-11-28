@@ -4,7 +4,7 @@
 // the status is said in words too.
 //
 //   <Avatar name="Leyla Məmmədova" size={40} status="online" />  <AvatarGroup names={team} max={2} />
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 import './avatar.css'
 
 /** a status in the page's words */
@@ -49,20 +49,20 @@ export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 
     <span
       class="ui-avatar-group"
       role="group"
-      aria-label={props.label ?? say('people', '{n} people', { n: (props.names ?? []).length })}
+      aria-label={props.label ?? say('people', '{n} people', { n: listOf(props.names).length })}
     >
-      {for (const n of (props.names ?? []).slice(0, props.max ?? 3))}
+      {for (const n of listOf(props.names).slice(0, props.max ?? 3))}
         <span class={`ui-avatar ui-avatar-${props.size ?? 32}`} role="img" aria-label={n}>
           {initials(n)}
         </span>
       {/for}
-      {if ((props.names ?? []).length > (props.max ?? 3))}
+      {if (listOf(props.names).length > (props.max ?? 3))}
         <span
           class={`ui-avatar ui-avatar-${props.size ?? 32}`}
           role="img"
-          aria-label={say('andMore', 'and {n} more', { n: (props.names ?? []).length - (props.max ?? 3) })}
+          aria-label={say('andMore', 'and {n} more', { n: listOf(props.names).length - (props.max ?? 3) })}
         >
-          +{(props.names ?? []).length - (props.max ?? 3)}
+          +{listOf(props.names).length - (props.max ?? 3)}
         </span>
       {/if}
     </span>

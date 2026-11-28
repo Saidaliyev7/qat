@@ -1,5 +1,6 @@
 // <Timeline> (qat/ui, 9b B2 wave 2), the .tsx twin of timeline.qx: the same component, the same output.
 import { For, If, type QatNode } from '@qatjs/core'
+import { listOf } from '../_core/core.ts'
 import './timeline.css'
 
 export interface TimelineItem {
@@ -13,7 +14,7 @@ export interface TimelineItem {
 export default function Timeline(props: { items: TimelineItem[]; label?: string }) {
   return (
     <ol class="ui-timeline" aria-label={props.label}>
-      <For each={props.items}>
+      <For each={listOf(props.items)}>
         {(it) => (
           <li class="ui-timeline-item">
             <span class={`ui-timeline-dot ui-tone-${it.tone ?? 'neutral'}`} aria-hidden="true"></span>

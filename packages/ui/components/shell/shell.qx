@@ -11,7 +11,7 @@ import type { QatHref, QatNode } from '@qatjs/core'
 import Tooltip from '../tooltip/tooltip.qx'
 import '../_core/core.css'
 import './shell.css'
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 
 export interface NavItem {
   label: string
@@ -36,7 +36,7 @@ export function TopBar(props: {
       </a>
       {if (props.nav)}
         <nav class="ui-topbar-nav" aria-label={props.label ?? say('main', 'Main')}>
-          {for (const it of props.nav)}
+          {for (const it of listOf(props.nav))}
             <a href={it.href} aria-current={it.current ? 'page' : undefined}>
               {it.label}
             </a>
@@ -63,12 +63,12 @@ export function Sidebar(props: {
   watch(props.collapsed, (v) => (narrow = !!v))
   return (
     <nav class="ui-sidebar" class:ui-narrow={narrow} aria-label={props.label}>
-      {for (const g of props.groups)}
+      {for (const g of listOf(props.groups))}
         <div class="ui-side-group">
           {if (g.label && !narrow)}
             <span class="ui-side-heading">{g.label}</span>
           {/if}
-          {for (const it of g.items)}
+          {for (const it of listOf(g.items))}
             {if (narrow)}
               <Tooltip text={it.label}>
                 <a class="ui-side-item" href={it.href} aria-current={it.current ? 'page' : undefined}>

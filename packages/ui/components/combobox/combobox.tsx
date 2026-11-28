@@ -1,6 +1,6 @@
 // <Combobox> (qat/ui, 9b B2), the .tsx twin of combobox.qx: the same component, the same output.
 import { For, If, derived, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from '@qatjs/core'
-import { step, uid, say } from '../_core/core.ts'
+import { step, uid, say, listOf } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import Listbox, { type SelectOption } from '../listbox/listbox.tsx'
 import '../_core/core.css'
@@ -42,7 +42,7 @@ export function Combobox(
     () => props.values,
     (v) => many.set(v ?? []),
   )
-  const labelOf = (v: string | undefined) => (props.options ?? []).find((o) => o.value === v)?.label ?? v ?? ''
+  const labelOf = (v: string | undefined) => listOf(props.options).find((o) => o.value === v)?.label ?? v ?? ''
   const query = state(props.multiple ? '' : labelOf(props.value))
   // (the field shows the chosen one's label. When that changes under it — the options arrived after
   // the value, the value was set from outside or taken away — the field follows, unless the user
@@ -60,8 +60,8 @@ export function Combobox(
   const typed = derived(() => (props.multiple || query() !== labelOf(chosen()) ? query().trim() : ''))
   const shown = derived(() =>
     typed()
-      ? (props.options ?? []).filter((o) => o.label.toLowerCase().includes(typed().toLowerCase()))
-      : (props.options ?? []),
+      ? listOf(props.options).filter((o) => o.label.toLowerCase().includes(typed().toLowerCase()))
+      : listOf(props.options),
   )
   const create = derived(() =>
     props.creatable && typed() && !shown().some((o) => o.label.toLowerCase() === typed().toLowerCase()) ? typed() : '',

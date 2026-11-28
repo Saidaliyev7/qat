@@ -37,6 +37,33 @@ for (const surface of ['qx', 'tsx']) {
         expect([file, typeof mod[name], errors]).toEqual([file, 'function', []])
       }
     })
+    it('a list with an entry that is nothing — [first, admin && settings], a find() that missed — draws the others (D357: it threw of a null)', async () => {
+      const item = { id: 'a', label: 'A', value: 'a', title: 'A', href: '/a', term: 'A', detail: 'a', name: 'a.txt', size: 1 }
+      const lists: [string, string, Record<string, unknown>, string][] = [
+        ['avatar/avatar', 'AvatarGroup', { names: ['Ada Lovelace', null, undefined] }, 'names'],
+        ['breadcrumb/breadcrumb', 'default', { items: [item, null, false] }, 'items'],
+        ['checkbox/checkbox', 'RadioGroup', { label: 'Plan', options: [item, null, false] }, 'options'],
+        ['disclosure/disclosure', 'Accordion', { items: [item, null, false] }, 'items'],
+        ['disclosure/disclosure', 'Tree', { label: 'Files', items: [item, null] }, 'items'],
+        ['list/list', 'List', { label: 'L', items: [item, null, false] }, 'items'],
+        ['list/list', 'DescriptionList', { items: [item, null] }, 'items'],
+        ['segmented/segmented', 'default', { label: 'View', options: [item, null, false] }, 'options'],
+        ['select/select', 'Select', { label: 'City', options: [item, null] }, 'options'],
+        ['shell/shell', 'TopBar', { nav: [item, null, false] }, 'nav'],
+        ['shell/shell', 'Sidebar', { label: 'Nav', groups: [{ items: [item, null] }, null] }, 'groups'],
+        ['stepper/stepper', 'default', { label: 'Steps', steps: ['One', null, 'Two'] }, 'steps'],
+        ['tabs/tabs', 'default', { label: 'Order', items: [item, null, false], children: (id: string) => id }, 'items'],
+        ['timeline/timeline', 'default', { label: 'T', items: [item, null] }, 'items'],
+        ['upload/upload', 'default', { label: 'Files', items: [item, null] }, 'items'],
+        ['combobox/combobox', 'Combobox', { label: 'City', options: [item, null] }, 'options'],
+      ]
+      for (const [file, name, props, prop] of lists) {
+        const { errors, mod } = await quiet(`${file}.${surface}`, name, props)
+        expect([file, name, typeof mod[name], errors]).toEqual([file, name, 'function', []])
+        // (and one that is no list at all is none)
+        expect([file, (await quiet(`${file}.${surface}`, name, { ...props, [prop]: { a: 1 } })).errors]).toEqual([file, []])
+      }
+    })
     it('a name, keys and a date that are not there yet: the element, and no word in it', async () => {
       const a = await quiet(`avatar/avatar.${surface}`, 'Avatar', {})
       const k = await quiet(`kbd/kbd.${surface}`, 'default', {})

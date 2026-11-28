@@ -1,6 +1,6 @@
 // <Accordion>, <Tree>, <Disclosure> (qat/ui, 9b B2 wave 2), the .tsx twin of disclosure.qx: the same components, the same output.
 import { For, If, derived, emits, shallow, state, watch, type Events, type QatNode } from '@qatjs/core'
-import { step, typeahead, uid, say } from '../_core/core.ts'
+import { listOf, step, typeahead, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './disclosure.css'
 
@@ -50,7 +50,7 @@ export function Accordion(
   }
   return (
     <div ref={root} class="ui-accordion" on:keydown={key}>
-      <For each={props.items ?? []}>
+      <For each={listOf(props.items)}>
         {(it) => (
           <div class="ui-accordion-item">
             <div role="heading" aria-level={props.level ?? 3} class="ui-accordion-heading">
@@ -121,7 +121,7 @@ export function Tree(
   const active = state('')
   let tree!: HTMLUListElement
   const find = typeahead()
-  const rows = derived(() => shownRows(props.items ?? [], open()))
+  const rows = derived(() => shownRows(listOf(props.items), open()))
   // (the one Tab stop: the active row, else the selected one, else the first)
   const focusable = derived(() =>
     rows().some((r) => r.n.id === active())

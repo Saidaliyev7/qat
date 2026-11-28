@@ -1,6 +1,6 @@
 // <Stepper> (qat/ui, 9b B2 wave 2), the .tsx twin of stepper.qx: the same component, the same output.
 import { For, If, emits, type Events } from '@qatjs/core'
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import './stepper.css'
 
@@ -12,7 +12,7 @@ export default function Stepper(
   const emit = emits<{ step: number }>()
   return (
     <ol class="ui-stepper" aria-label={props.label}>
-      <For each={props.steps}>
+      <For each={listOf(props.steps)}>
         {(s, i) => (
           <>
             <If when={i() > 0}>

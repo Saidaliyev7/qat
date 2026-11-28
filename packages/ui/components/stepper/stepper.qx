@@ -4,7 +4,7 @@
 // in text-2. With `navigable`, the done steps are buttons that go back to them.
 //
 //   <Stepper label="Checkout" steps={['Recipient', 'Delivery', 'Payment']} current={1} navigable on:step={(i) => (at = i)} />
-import { say } from '../_core/core.ts'
+import { say, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import './stepper.css'
 
@@ -18,7 +18,7 @@ export default function Stepper(props: {
   let emit = emits<{ step: number }>()
   return (
     <ol class="ui-stepper" aria-label={props.label}>
-      {for (const [i, s] of entries(props.steps))}
+      {for (const [i, s] of entries(listOf(props.steps)))}
         {if (i > 0)}
           <li class="ui-step-line" class:ui-done={i <= props.current} aria-hidden="true"></li>
         {/if}

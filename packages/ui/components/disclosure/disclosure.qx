@@ -9,7 +9,7 @@
 //   <Tree label="Files" items={files} bind:selected={file} />
 //   <Disclosure>They are kept for seven years, then deleted.</Disclosure>
 import type { QatNode } from '@qatjs/core'
-import { step, typeahead, uid, say } from '../_core/core.ts'
+import { listOf, step, typeahead, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './disclosure.css'
 
@@ -54,7 +54,7 @@ export function Accordion(props: {
   }
   return (
     <div ref={root} class="ui-accordion" on:keydown={key}>
-      {for (const it of props.items ?? [])}
+      {for (const it of listOf(props.items))}
         <div class="ui-accordion-item">
           <div role="heading" aria-level={props.level ?? 3} class="ui-accordion-heading">
             <button
@@ -112,7 +112,7 @@ export function Tree(props: { label: string; items: TreeNode[]; selected?: strin
   let active = state('')
   let tree
   const find = typeahead()
-  let rows = derived(shownRows(props.items ?? [], open))
+  let rows = derived(shownRows(listOf(props.items), open))
   // (the one Tab stop: the active row, else the selected one, else the first)
   let focusable = derived(
     rows.some((r) => r.n.id === active) ? active : rows.some((r) => r.n.id === chosen) ? chosen : rows[0]?.n.id,

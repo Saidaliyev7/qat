@@ -3,7 +3,7 @@
 // (WAI-APG radio group): ←/→ (and ↑/↓) move and choose, Home/End jump; one Tab stop.
 //
 //   <Segmented label="Target" options={[{ value: 'static', label: 'Static' }, …]} bind:value={target} />
-import { step } from '../_core/core.ts'
+import { step, listOf } from '../_core/core.ts'
 import '../_core/core.css'
 import './segmented.css'
 
@@ -20,20 +20,20 @@ export default function Segmented(props: {
   disabled?: boolean
 }) {
   let emit = emits<{ 'update:value': string }>()
-  let chosen = state(props.value ?? (props.options ?? [])[0]?.value)
+  let chosen = state(props.value ?? listOf(props.options)[0]?.value)
   watch(props.value, (v) => (chosen = v ?? chosen))
   let group
   const choose = (i: number) => {
-    chosen = (props.options ?? [])[i].value
+    chosen = listOf(props.options)[i].value
     emit('update:value', chosen)
     ;(group.children[i] as HTMLElement | undefined)?.focus()
   }
   const move = (e: KeyboardEvent) => {
-    const at = (props.options ?? []).findIndex((o) => o.value === chosen)
-    const skip = (i: number) => !!(props.options ?? [])[i].disabled
+    const at = listOf(props.options).findIndex((o) => o.value === chosen)
+    const skip = (i: number) => !!listOf(props.options)[i].disabled
     const next =
-      step(e.key, at, (props.options ?? []).length, skip, 'x') ??
-      step(e.key, at, (props.options ?? []).length, skip, 'y')
+      step(e.key, at, listOf(props.options).length, skip, 'x') ??
+      step(e.key, at, listOf(props.options).length, skip, 'y')
     if (next !== null && !props.disabled) (e.preventDefault(), choose(next))
   }
   return (
@@ -45,7 +45,7 @@ export default function Segmented(props: {
       class="ui-segmented"
       on:keydown={move}
     >
-      {for (const o of props.options ?? [])}
+      {for (const o of listOf(props.options))}
         <button
           key={o.value}
           type="button"
@@ -54,7 +54,7 @@ export default function Segmented(props: {
           aria-checked={o.value === chosen ? 'true' : 'false'}
           tabindex={o.value === chosen ? 0 : -1}
           disabled={props.disabled || o.disabled}
-          on:click={() => choose((props.options ?? []).findIndex((x) => x.value === o.value))}
+          on:click={() => choose(listOf(props.options).findIndex((x) => x.value === o.value))}
         >
           {o.label}
         </button>
