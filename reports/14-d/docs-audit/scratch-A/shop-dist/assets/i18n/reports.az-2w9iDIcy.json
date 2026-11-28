@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/messages/v1.json","version":1,"locale":"az","messages":{"reports.heading":"Satış hesabatları","reports.week":["Bu həftə ",["count","cardinal",{"one":[["#"]," sifariş"],"other":[["#"]," sifariş"]}],"."],"title.reports":"Hesabatlar · Qat Shop"}}

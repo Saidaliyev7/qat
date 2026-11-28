@@ -1,8 +1,0 @@
-node_modules
-dist
-env.d.ts
-glob.d.ts
-remotes.d.ts
-src/routes.d.ts
-.env.local
-.env.*.local

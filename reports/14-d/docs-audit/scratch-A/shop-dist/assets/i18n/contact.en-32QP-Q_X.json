@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/messages/v1.json","version":1,"locale":"en","messages":{"contact.email":"Email","contact.heading":"Contact us","contact.message":"Message","contact.open":["Open ",["hours"]],"contact.queued":[["count"]," queued: sent when you are back online"],"contact.send":"Send","title.contact":"Contact · Qat Shop"}}

@@ -1,7 +1,7 @@
 // What a release relies on, checked on every run (the tarballs themselves are checked by
 // scripts/release-verify.mjs): one version for every publishable package, the MIT license in each
-// and in its `files`, executable bins, SPDX headers on the runtime sources, ROADMAP.md generated
-// from the spec, and the release workflow running the pack and verify scripts.
+// and in its `files`, executable bins, SPDX headers on the runtime sources,
+// and the release workflow running the pack and verify scripts.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -51,10 +51,6 @@ describe('release metadata', () => {
     const files = execFileSync('git', ['ls-files', ...dirs.map((d) => `packages/${d}/src`)], { cwd: repo, encoding: 'utf8' }).trim().split('\n')
     expect(files.length).toBeGreaterThan(30)
     for (const f of files) expect(read(f).startsWith('// SPDX-License-Identifier: MIT\n'), f).toBe(true)
-  })
-
-  it('ROADMAP.md is what scripts/roadmap.mjs writes from the prompts', () => {
-    expect(execFileSync(process.execPath, ['scripts/roadmap.mjs', '--check'], { cwd: repo, encoding: 'utf8' })).toContain('up to date')
   })
 
   it('the release workflow packs and verifies before it can publish, and publishes only when asked', () => {

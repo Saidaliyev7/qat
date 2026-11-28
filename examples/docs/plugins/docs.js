@@ -13,7 +13,7 @@
 //   ~docs/data/<name>  data/benchmark.json, data/agents.json (the benchmark pages)
 //   ~docs/home         the landing page's numbers and code, every one read or computed here: the
 //                      runtime's size (scripts/size/sizes.json), the server render's p95 (the
-//                      scale benchmark's result file), migrate's coverage (launch/out/numbers.json),
+//                      scale benchmark's result file), migrate's coverage (examples/docs/data/launch.json),
 //                      Bill.qx compiled, the .qx/.tsx pair compiled, a real `qatjs check` finding
 //   ~docs/archive      the docs by minor: the previous one's (docs/archive/<minor>/, written by
 //                      scripts/docs/archive-docs.mjs when a minor starts) and the current one's,
@@ -224,7 +224,7 @@ export async function homeData() {
   const size = (prefix) => Object.entries(sizes).find(([k]) => k.startsWith(prefix))[1]
   const ssr = JSON.parse(read(SSR_RESULT))
   const lines = /generated app of \*\*([\d,]+) lines/.exec(read('docs/scale.md'))?.[1]
-  const numbers = JSON.parse(read('launch/out/numbers.json'))
+  const numbers = JSON.parse(read('examples/docs/data/launch.json'))
   // Bill.qx, the hero's component: its compiled output, gzip
   const bill = sample('src/home/Bill.qx')
   const billCode = compile(bill, { filename: 'Bill.qx' }).code
@@ -252,7 +252,7 @@ export async function homeData() {
     resume: size('@qatjs/resume (server'),
     later: size('@qatjs/resume + /later'),
     ssr: { p95: ssr.p95, p50: ssr.p50, requests: ssr.requests, lines, file: SSR_RESULT },
-    migrate: { ...numbers.qat.migrate, file: 'launch/out/numbers.json' },
+    migrate: { ...numbers.qat.migrate, file: 'examples/docs/data/launch.json' },
     bill: { html: renderCode(bill, 'jsx Bill.qx'), gzip: gz(billCode) },
     account: { qx: renderCode(qx, 'jsx Account.qx'), tsx: renderCode(tsx, 'tsx Account.tsx'), same: norm(qxCode) === norm(tsxCode), gzip: gz(norm(qxCode)), tsxGzip: gz(norm(tsxCode)) },
     check: { html: renderCode(check, 'sh Terminal'), findings: found.length },

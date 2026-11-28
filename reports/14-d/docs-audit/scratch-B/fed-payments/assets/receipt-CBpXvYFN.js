@@ -1,1 +1,0 @@
-import{insert as e,template as t}from"qat";const n=/*#__PURE__*/ t(`<section class="receipt"><h1>Receipt <!></h1><p>Total $<!></p></section>`);function r(t){return(()=>{let r=n(),i=r.firstChild,a=i.firstChild.nextSibling,o=i.nextSibling,s=o.firstChild.nextSibling;return e(i,()=>t.data.id,a),e(o,()=>t.data.total,s),r})()}r.props=[`data`];export{r as default};

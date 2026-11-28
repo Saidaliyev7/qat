@@ -1,4 +1,0 @@
-export default function B() {
-  let n = state(0)
-  return <button onClick={() => n++} className="x">{n}</button>
-}

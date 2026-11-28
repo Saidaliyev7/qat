@@ -29,11 +29,10 @@ pnpm build
 | `pnpm --filter federation-example e2e` | the federation apps end to end |
 | `node scripts/release-pack.mjs <version>` | packs every publishable package into `release/<version>/` |
 | `node scripts/release-verify.mjs` | installs those tarballs into a fresh project and runs it |
-| `node scripts/roadmap.mjs` | regenerates ROADMAP.md from the spec's roadmap sections |
 
 ## The rules
 
-These come from the project's working rules (CLAUDE.md §13) and apply to every change.
+These are the project's working rules, and apply to every change.
 
 1. **Tests first.** Every guarantee and every grammar rule has a test, written before the code
    that makes it pass. A bug fix comes with the test that failed before it.

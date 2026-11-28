@@ -1,5 +1,0 @@
-export default function C() {
-let rows = shallow<Row[]>([])        // the idiom for a list you replace rather than mutate
-let tags = state<string[]>([])       // a deep list you push into
-return <div />
-}

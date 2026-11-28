@@ -1,6 +1,0 @@
-import { Filters } from './tokens.js'
-
-export default function SearchBox() {
-  const filters = inject(Filters)
-  return <input bind:value={filters.query} />
-}

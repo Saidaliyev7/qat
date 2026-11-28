@@ -1,7 +1,7 @@
 // heap after N requests of /p500 (forced GC), island vs server: retained or growing?
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-const app = '/Users/saidaliyev/Desktop/qat/benchmarks/scale/app', mode = process.argv[2]
+const app = new URL('../app', import.meta.url).pathname, mode = process.argv[2]
 process.env.QAT_MODE = mode
 const { execFileSync } = await import('node:child_process')
 execFileSync(process.execPath, [join(app, '../../../packages/toolchain/bin/qatjs.js'), 'compress', app], { env: { ...process.env, QAT_MODE: mode }, stdio: 'ignore' })

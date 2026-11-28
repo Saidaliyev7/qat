@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/graph/v2.json","version":2,"slice":"src/routes.js#/apply/done","nodes":[{"id":"src/routes.js#/apply/done","kind":"route"},{"id":"chunk:applied","kind":"chunk"},{"id":"chunk:main","kind":"chunk"},{"id":"chunk:qat","kind":"chunk"},{"id":"chunk:qat-index","kind":"chunk"},{"id":"chunk:routes","kind":"chunk"}],"edges":[]}

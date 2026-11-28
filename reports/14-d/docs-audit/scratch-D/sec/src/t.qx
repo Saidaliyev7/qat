@@ -1,2 +1,0 @@
-import { token } from './session.js'
-export default function T() { return <p title={token}>{token} <a href={'/u/' + token}>x</a></p> }

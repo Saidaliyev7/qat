@@ -1,1 +1,0 @@
-var e=/* @__PURE__ */ new Set;function t(t,n){if(e.has(t))return;e.add(t);let r=new CSSStyleSheet;r.replaceSync(n),document.adoptedStyleSheets=[...document.adoptedStyleSheets,r]}export{t as css};

@@ -1,9 +1,0 @@
-export default function S({ c }) {
-  let size = state('l')
-  return <div><p style="color: red; margin: 0">a</p><p style={{ color: c, marginTop: 4 }}>b</p><p style:color={c} class:size={size}>c</p></div>
-}
-<style>
-.size-l { font-size: 2em }
-p { outline: none }
-.gone { color: red }
-</style>

@@ -1,9 +1,0 @@
-// children as a function: the parent decides what the remaining seconds look like
-export default function Countdown({ from, children }) {
-  let left = state(from)
-  mount(() => {
-    const t = setInterval(() => (left = left > 0 ? left - 1 : 0), 1000)
-    return () => clearInterval(t)
-  })
-  return () => (children(left))
-}

@@ -160,4 +160,4 @@ and may change in a minor version: use it, and expect to adapt.
 - [browsers.md](./browsers.md) — browser support
 - [`packages/qat/DESIGN.md`](../packages/qat/DESIGN.md) — how the reactive graph works
 - [`DECISIONS.md`](../DECISIONS.md) — every open spec point and how it was resolved
-- [`ROADMAP.md`](../ROADMAP.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md)
+- [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md)

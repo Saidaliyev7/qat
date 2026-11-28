@@ -1,9 +1,0 @@
-// report.qx
-import { sortBy, sum } from 'qat/collections'
-
-export default function Report() {
-  let rows = state([]) // a deep store, filled by a load or a store action
-  let total = derived(rows.filter((r) => r.qty > 0).map((r) => r.price * r.qty).reduce(sum, 0), { incremental: true })
-  let cheapest = derived(sortBy(rows.filter((r) => r.open), (r) => r.price), { incremental: true })
-  return <p>{total} · {cheapest[0]?.name}</p>
-}

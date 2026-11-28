@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/messages/v1.json","version":1,"locale":"en","messages":{"reports.heading":"Sales reports","reports.week":[["count","cardinal",{"one":[["#"]," order this week"],"other":[["#"]," orders this week"]}],"."],"title.reports":"Reports · Qat Shop"}}

@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/graph/v2.json","version":2,"slice":"chunk:main","nodes":[{"id":"chunk:main","kind":"chunk"},{"id":"src/main.js","kind":"module"}],"edges":[["src/main.js","imports","src/i18n.js"],["src/main.js","imports","src/routes.js"]],"modules":["src/main.js"]}

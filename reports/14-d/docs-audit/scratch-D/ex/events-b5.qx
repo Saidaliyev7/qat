@@ -1,3 +1,0 @@
-export default function Button(props) {
-  return <button class="btn" on:*={props}>{props.label}</button>
-}

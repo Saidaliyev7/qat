@@ -1,1 +1,0 @@
-export default function A() { return <main><button></button><div tabindex="2">t</div></main> }

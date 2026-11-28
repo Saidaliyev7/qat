@@ -1,1 +1,0 @@
-qat check --json=0: the v0 array is deprecated and removed in 0.10.0; read { $schema, version, diagnostics } from --json (packages/toolchain/upgrade-ledger.json: check-json-envelope)

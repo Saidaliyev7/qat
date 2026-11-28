@@ -1,7 +1,7 @@
 # The `.qx` language — specification
 
-Normative for `@qatjs/compiler`. Sources: main spec §4, fix prompt (`SPEC-FIX.md`) B1/B4/B5/B6/B9 and
-A1–A7/A9, owner decisions D1–D10 in `DECISIONS.md`. Decisions made here are recorded there as D11+.
+Normative for `@qatjs/compiler`. Sources: the project's specification (§4), its corrections (B1/B4/B5/B6/B9 and
+A1–A7/A9), and the owner's decisions D1–D10 in `DECISIONS.md`. Decisions made here are recorded there as D11+.
 
 ## 1. Files
 

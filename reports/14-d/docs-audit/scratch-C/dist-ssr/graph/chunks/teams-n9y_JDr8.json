@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/graph/v2.json","version":2,"slice":"chunk:teams","nodes":[{"id":"chunk:teams","kind":"chunk"},{"id":"src/layouts/teams.qx","kind":"module"},{"id":"src/layouts/teams.qx#Teams","kind":"component"}],"edges":[],"modules":["src/layouts/teams.qx"]}

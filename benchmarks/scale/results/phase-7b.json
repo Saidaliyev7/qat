@@ -1,5 +1,5 @@
 {
-  "toolchain": "/Users/saidaliyev/Desktop/qat/.claude/worktrees/agent-ae64660c07b5b6987/packages/toolchain/bin/qat.js",
+  "toolchain": "packages/toolchain/bin/qat.js",
   "runs": 5,
   "invalidation": [
     {

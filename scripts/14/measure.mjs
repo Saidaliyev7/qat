@@ -35,7 +35,7 @@ const json = (f) => {
 
 /**
  * The steps: an id, the gates it measures, where it runs, its command, and the file its script
- * writes (read after it ran). Each gate's target and origin are in qat-phase14-prompt.md's table.
+ * writes (read after it ran). Each gate's target and origin are in the phase's own table.
  */
 const steps = [
   {

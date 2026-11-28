@@ -1,7 +1,0 @@
-export default function R() {
-  let n = state<number | null>(null)
-  let user = state<{ name: string } | null>(null)
-  let picked = state(null)
-  let rows = shallow<number[]>([])
-  return <p on:click={() => { n = 1; user = { name: 'x' }; picked = { a: 1 }; rows = [1] }}>{n}{user?.name}{picked}{rows.length}</p>
-}

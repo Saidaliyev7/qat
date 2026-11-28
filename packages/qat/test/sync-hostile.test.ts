@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // A hostile participant of a @qatjs/core/sync room against everyone else in it (Phase 14 D, H3 and a medium:
-// the outside review's reproductions, reports/14-d/security/sync-attacks.test.ts, each now refused).
+// the outside security review's reproductions, each now refused).
 // The real shared() client and the real @qatjs/sync-server relay, in process, over a WebSocket stand-in.
 import { afterEach, describe, expect, it } from 'vitest'
 import { relay } from '../../sync-server/src/index'

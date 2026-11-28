@@ -1,1 +1,0 @@
-import{A as e,D as t}from"./qat-index.js";const n=/*#__PURE__*/ t(`<p class="oops">Could not load: <!></p>`);function r(t){return(()=>{let r=n(),i=r.firstChild.nextSibling;return e(r,()=>t.error.message,i),r})()}r.props=[`error`],r.qp=1;export{r as default};

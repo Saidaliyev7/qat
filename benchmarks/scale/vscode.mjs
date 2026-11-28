@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 const here = import.meta.dirname
 const ext = join(here, '../../packages/vscode')
-const code = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? process.env.VSCODE_EXECUTABLE ?? '/Users/saidaliyev/Desktop/Visual Studio Code.app/Contents/MacOS/Code'
+const code = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? process.env.VSCODE_EXECUTABLE ?? '/Applications/Visual Studio Code.app/Contents/MacOS/Code'
 const ws = join(here, 'app-vscode')
 const tmp = join(process.env.TMPDIR ?? tmpdir(), 'qat-vscode-scale')
 rmSync(ws, { recursive: true, force: true })

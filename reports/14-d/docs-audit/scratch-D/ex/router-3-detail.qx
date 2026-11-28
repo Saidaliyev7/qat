@@ -1,4 +1,0 @@
-// pages/users/detail.qx
-export default function Detail({ data }) {
-  return <h1>{data.name}</h1>
-}

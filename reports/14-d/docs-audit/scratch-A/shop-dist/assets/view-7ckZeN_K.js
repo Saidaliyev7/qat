@@ -1,1 +1,0 @@
-import{r as e}from"./qat.js";const t=Symbol(`view`),n=()=>e.scoped({name:`view`,state:{mode:`grid`},actions:{toggle(e){e.mode=e.mode===`grid`?`list`:`grid`}}});export{n,t};

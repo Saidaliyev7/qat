@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/messages/v1.json","version":1,"locale":"en","messages":{"nav.cart":["Cart (",["count"],")"],"nav.contact":"Contact","nav.language":"Language","nav.products":"Products","shell.description":"A small shop built with Qat"}}

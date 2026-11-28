@@ -1,6 +1,0 @@
-export default function C() {
-let n = state<number | null>(null)   // 1. only primitives fit: a plain signal, no proxy code at all
-let user = state<User | null>(null)  // 2. an object type: writes go through deep()
-let picked = state(null)             // 3. untyped: also deep-capable, to be safe
-return <div />
-}

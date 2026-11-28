@@ -1,1 +1,0 @@
-import{D as e}from"./qat-index.js";const t=/*#__PURE__*/ e(`<main><h1>Not found</h1></main>`);function n(){return t()}n.qp=1;export{n as default};

@@ -1,5 +1,5 @@
 {
-  "toolchain": "/Users/saidaliyev/Desktop/qat/packages/toolchain/bin/qat.js",
+  "toolchain": "packages/toolchain/bin/qat.js",
   "runs": 5,
   "invalidation": [
     {

@@ -1,6 +1,0 @@
-// nav.qx
-import { to } from './routes.js'
-
-export default function Nav({ id }) {
-  return <a href={to.users.detail({ id })}>Profile</a>
-}

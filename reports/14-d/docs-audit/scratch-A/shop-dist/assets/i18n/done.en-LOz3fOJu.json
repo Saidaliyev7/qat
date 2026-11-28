@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/messages/v1.json","version":1,"locale":"en","messages":{"done.heading":"Thank you","done.order":["Order ",["id"]," is on its way to ",["email"],"."],"title.done":"Thank you · Qat Shop"}}

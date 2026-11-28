@@ -1,1 +1,0 @@
-var e=(e,t)=>e+t,t=e=>e+1,n=(e,t,n,r)=>e+t/r.length,r=(e,t)=>e<t?-1:+(e>t),i=(e,t)=>e.map((e,n)=>[t(e),n,e]).sort((e,t)=>r(e[0],t[0])||e[1]-t[1]).map(e=>e[2]),a=(e,t)=>{let n=/* @__PURE__ */ Object.create(null);for(let r of e)(n[t(r)]??=[]).push(r);return n};export{n as avg,r as cmp,t as count,a as groupBy,i as sortBy,e as sum};

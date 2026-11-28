@@ -1,1 +1,0 @@
-{"$schema":"https://qat.dev/schema/messages/v1.json","version":1,"locale":"en","messages":{"cart.checkout":"Checkout","cart.empty":"Your cart is empty.","cart.heading":"Cart","cart.remove":"Remove","cart.total":["Total: $",["total"]],"title.cart":"Cart · Qat Shop"}}

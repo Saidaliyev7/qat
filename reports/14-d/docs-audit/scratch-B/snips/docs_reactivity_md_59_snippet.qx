@@ -1,8 +1,0 @@
-export default function C() {
-let todos = state([{ text: 'milk', done: false }])
-
-todos[0].done = true          // re-runs only what read todos[0].done
-todos.push({ text: 'eggs' })  // in place; notifies `length` and the new index
-todos = []                    // replaces the whole value; everything that read todos updates
-return <div />
-}

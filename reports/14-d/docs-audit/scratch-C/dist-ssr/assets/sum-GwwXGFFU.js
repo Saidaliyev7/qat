@@ -1,1 +1,0 @@
-self.onmessage=e=>{let t=0;for(let n=1;n<=e.data;n++)t+=n;self.postMessage(t)};

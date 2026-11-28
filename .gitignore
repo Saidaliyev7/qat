@@ -98,3 +98,12 @@ examples/everything/src/ui
 examples/everything/dist
 examples/everything/test-results
 examples/everything/playwright-report
+
+# the owner's working files: the build prompts and their notes, outside reviews, the launch recording
+/CLAUDE.md
+/HANDOFF.md
+/SPEC-FIX.md
+/ROADMAP.md
+/qat-*-prompt.md
+/reports/
+/launch/

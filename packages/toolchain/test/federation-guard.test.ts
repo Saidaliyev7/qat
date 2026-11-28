@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The shell's guard over the import map its boot makes (Phase 14 D, H2): the outside review's two
-// reproductions (reports/14-d/security/federation-plan.test.ts) through @qatjs/federate's own plan()
+// reproductions through @qatjs/federate's own plan()
 // and then the guard qatjs compress writes around the boot — what the page gets is the shell's.
 import { afterEach, describe, expect, it } from 'vitest'
 import { plan } from '@qatjs/federate'
