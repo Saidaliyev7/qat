@@ -50,6 +50,9 @@ async function withDevtools(/** @type {string} */ page, /** @type {string} */ ou
   return /<script\b[^>]*type=["']module["']/i.test(page) ? page.replace(/<script\b[^>]*type=["']module["']/i, (m) => tag + m) : page.replace(/<\/head>/i, tag + '</head>')
 }
 
+/** a stylesheet of index.html of at most this many bytes, minified, is written into the page (D362) */
+const INLINE_SHEET = 4096
+
 /** the module scripts and stylesheets of index.html */
 function htmlEntries(/** @type {string} */ html) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>/gi)].map((m) => ({ tag: m[0], src: m[1] }))
@@ -600,9 +603,11 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // built at boot), chunks addressed through the import map (bundle/address.js)
   // (a module's size is found by what identifies its code when nothing changed it after the load)
   const codeKeyOf = (/** @type {string} */ id) => (factsInLoad && !aud && !shake && !locale && !changedLater.has(id) ? codeKeys.get(id) : undefined)
-  // (a page comes with its layouts — where the browser renders every route: a resumed page loads its
-  // handlers' chunks alone, and what a layout shares with it stays a chunk of its own there)
-  const chunker = chunking({ root, sizes: /** @type {any} */ (inc.sizes()), cache: inc.cache, codeKeyOf, under: resumable ? undefined : () => layoutsOver(routeTables) })
+  // (a page comes with its layouts — where the browser renders a route, and where it resumes one
+  // whole: setup runs again for the layouts and the page alike, D362. Not where a page resumes in
+  // parts (`resume: […]`, islands): a part's chunk is loaded alone there, and what a layout shares
+  // with it stays a chunk of its own; nor in a remote, whose pages are another app's)
+  const chunker = chunking({ root, sizes: /** @type {any} */ (inc.sizes()), cache: inc.cache, codeKeyOf, under: resumable === 'later' || remoteSSR ? undefined : () => layoutsOver(routeTables) })
   const addressed = !fed
   const build = async (/** @type {Record<string, string>} */ flags) => {
     chunkCSS.clear()
@@ -767,12 +772,18 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     // pattern. As one, it put the page's own HTML into the <style>)
     // (and the route's own files, by the path: D359. Not in a federated shell, whose modules wait for its import map)
     const ahead = boot ? '' : routePreloads(chunks, routeTables, base)
-    const inlined = `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`
+    // (the entry and what it imports are named in the head — D362. A page rendered ahead of time
+    // is long, and the script at its end was found when the last of it had arrived: its file and
+    // its imports' were a round trip that could have run beside the page's own)
+    const first = boot ? '' : `${preload}<link rel="modulepreload" href="${urlOf(base, 'assets/' + chunk.fileName)}">`
+    const script = `<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`
+    const inlined = `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${script}`
     page = page.replace(s.tag, () => inlined)
     // (before the page's first stylesheet: a script after one waits for it to arrive — a round
-    // trip in which the files it asks for could have been on their way)
-    const sheet = /<link\b[^>]*\brel=["']?stylesheet/i.exec(page)
-    if (ahead) page = sheet ? page.slice(0, sheet.index) + ahead + page.slice(sheet.index) : page.replace(inlined, () => ahead + inlined)
+    // trip in which the files it asks for could have been on their way; with no sheet, at the
+    // head's end; in a page with no head, before the script)
+    const sheet = /<link\b[^>]*\brel=["']?stylesheet/i.exec(page) ?? /<\/head>/i.exec(page)
+    if (ahead || first) page = sheet ? page.slice(0, sheet.index) + ahead + first + page.slice(sheet.index) : page.replace(inlined, () => ahead + first + inlined)
   }
   // (a preload of a package's file — a theme's font — points at the same hashed file its sheet does)
   for (const [tag, spec] of preloadsOf(page)) page = page.replace(tag, tag.replace(spec, urlOf(base, emitAsset(createRequire(join(root, 'package.json')).resolve(spec)))))
@@ -782,8 +793,22 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     if (!existsSync(file)) continue
     // (its @imports inlined — a package's theme too, 9b B1 — and the files their url()s name emitted, hashed)
     const { css: inlined, assets: urls } = inlineImports(readFileSync(file, 'utf8'), file, root)
-    let css = await finishCSS(await processCSS(inlined, file, { root, build: true, plugins: user }))
-    urls.forEach((f, i) => (css = css.replaceAll(`__QAT_ASSET_${i}__`, urlOf(base, emitAsset(f)))))
+    const made = await processCSS(inlined, file, { root, build: true, plugins: user })
+    const assets = (/** @type {string} */ text) => urls.reduce((/** @type {string} */ t, /** @type {string} */ f, /** @type {number} */ i) => t.replaceAll(`__QAT_ASSET_${i}__`, urlOf(base, emitAsset(f))), text)
+    // A small sheet is written into the page (D362): as a file it is a round trip before anything
+    // is painted — 150 ms on a slow connection, for a few hundred bytes — and the page is not
+    // shown without it either way. A large one stays a file, cached apart from the page; so does
+    // one for another medium, and one whose text would end the element.
+    // (nor with --pwa: the offline page is a file with no inline style, and names the sheet's)
+    if (made.length <= INLINE_SHEET && !pwa && !/\bmedia=/i.test(st.tag)) {
+      // (its public/ URLs from the page, not from assets/: as the entry's own styles)
+      const own = assets(await finishCSS(made, ''))
+      if (own.length <= INLINE_SHEET && !/<\/style/i.test(own)) {
+        page = page.replace(st.tag, () => `<style>${own}</style>`)
+        continue
+      }
+    }
+    const css = assets(await finishCSS(made))
     const name = `assets/${basename(file, extname(file))}-${hash8(css)}.css`
     writeFileSync(join(outDir, name), css)
     page = page.replace(st.tag, st.tag.replace(st.href, urlOf(base, name)))

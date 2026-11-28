@@ -78,8 +78,11 @@ describe('qatjs compress --pwa on examples/shop', () => {
     const html = readFileSync(join(plain, 'index.html'), 'utf8')
     expect(html).not.toContain('serviceWorker')
     expect(html).not.toContain('rel="manifest"')
-    // the same page, but for the two additions
-    expect(read('index.html').replace('<link rel="manifest" href="/app.webmanifest">', '').replace(`<script nonce="__QAT_CSP_NONCE__">${REGISTER}</script>`, '')).toBe(html)
+    // the same page, but for the two additions — and its small global sheet, which is in the page
+    // here and a file with --pwa (the offline page names it, and holds no inline style: D362)
+    const sheets = (/** @type {string} */ page: string) => page.replace(/<link rel="stylesheet"[^>]*>|<style[^>]*>[\s\S]*?<\/style>/g, '')
+    expect(sheets(read('index.html').replace('<link rel="manifest" href="/app.webmanifest">', '').replace(`<script nonce="__QAT_CSP_NONCE__">${REGISTER}</script>`, ''))).toBe(sheets(html))
+    expect(html).not.toContain('rel="stylesheet"')
   })
 })
 

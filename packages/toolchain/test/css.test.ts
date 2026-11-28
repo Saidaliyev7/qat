@@ -166,8 +166,8 @@ describe('a package’s theme: its CSS imported, its fonts emitted, a preload of
     expect(fonts).toHaveLength(1)
     expect(fonts[0]).toMatch(/^t-[\w-]{8}\.woff2$/)
     expect(readFileSync(join(at, 'dist/assets', fonts[0])).equals(font)).toBe(true)
-    const sheet = readdirSync(join(at, 'dist/assets')).find((f) => /^app-.*\.css$/.test(f))!
-    const css = readFileSync(join(at, 'dist/assets', sheet), 'utf8')
+    // (a small sheet: in the page — D362)
+    const css = /<style[^>]*>([\s\S]*?)<\/style>/.exec(readFileSync(join(at, 'dist/index.html'), 'utf8'))![1]
     expect(css).not.toContain('@import')
     expect(css).toContain(`url(/assets/${fonts[0]})`)
     expect(css).toContain('--accent')

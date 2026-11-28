@@ -55,11 +55,13 @@ describe('qatjs compress on examples/shop', () => {
     expect(manifest['src/main.js'].imports).toEqual(expect.arrayContaining([expect.stringMatching(/^assets\/qat-/)]))
   })
 
-  it('index.html: the hashed entry, modulepreload for its imports, the entry CSS inlined, global sheets hashed', () => {
+  it('index.html: the hashed entry, modulepreload for its imports, the entry CSS inlined, a small global sheet in the page', () => {
     const html = readFileSync(join(dist, 'index.html'), 'utf8')
     expect(html).toMatch(/<script type="module" src="\/assets\/main-[\w-]{8}\.js" integrity="sha384-[\w+\/=]+"><\/script>/)
     expect(html).toMatch(/<link rel="modulepreload" href="\/assets\/qat-[\w-]{8}\.js" integrity="sha384-[\w+\/=]+">/)
-    expect(html).toMatch(/<link rel="stylesheet" href="\/assets\/global-[\w-]{8}\.css"/)
+    // (the shop's global.css is 2 kB: written into the page, not one more request before the first paint — D362)
+    expect(html).not.toMatch(/rel="stylesheet"/)
+    expect(readdirSync(join(dist, 'assets')).filter((f) => /^global-.*\.css$/.test(f))).toEqual([])
     expect(html).not.toContain('/src/')
   })
 

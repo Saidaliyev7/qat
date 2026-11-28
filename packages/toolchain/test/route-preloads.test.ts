@@ -12,7 +12,8 @@ const root = join(process.cwd(), 'packages/toolchain/test/.out/route-preloads')
 const FILES: Record<string, string> = {
   'package.json': JSON.stringify({ name: 'route-preloads', private: true, type: 'module', dependencies: { '@qatjs/core': '*', '@qatjs/router': '*' } }),
   'index.html': '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>t</title><link rel="stylesheet" href="/src/app.css"></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-  'src/app.css': 'body { margin: 0 }\n',
+  // (a sheet large enough to stay a file: a small one is written into the page, D362)
+  'src/app.css': Array.from({ length: 400 }, (_, i) => `.c${i} { color: rgb(${i % 255}, 0, 0) }`).join('\n'),
   'src/main.js': "import { render } from '@qatjs/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
   'src/routes.js': "import { layout, page, router } from '@qatjs/router'\nexport default router({ '/': layout('./shell.qx', { '/': page('./home.qx'), '/item/:id': page('./item.qx'), '/docs/**': page('./docs.qx'), '*': page('./missing.qx') }) })\n",
   'src/shared.js': 'export const words = ["shared", "by", "two", "pages"]\n',
@@ -58,4 +59,16 @@ it('before the page’s stylesheet (a script after one waits for it), and after 
   if (at('type="importmap"') >= 0) expect(at('type="importmap"')).toBeLessThan(at('(location.pathname,'))
   // (what the entry imports is still named as it was: those are every route's)
   expect(html).toMatch(/<link rel="modulepreload" href="\/assets\/routes-/)
+})
+it('the entry and what it imports are asked for from the head, where its script is at the end of the body (D362)', () => {
+  // (a page of 500 rows is a long way to its last line: the script there was found when the last
+  // of the page had arrived, and its file — 95 bytes — was a round trip nothing could start before)
+  const head = html.slice(0, html.indexOf('</head>'))
+  expect(head).toMatch(/<link rel="modulepreload" href="\/assets\/main-[\w-]{8}\.js"/)
+  expect(head).toMatch(/<link rel="modulepreload" href="\/assets\/routes-/)
+  expect(head).toMatch(/<link rel="modulepreload" href="\/assets\/qat-/)
+  // (each once, and the script where it was written)
+  expect(html.match(/rel="modulepreload" href="\/assets\/routes-/g)).toHaveLength(1)
+  expect(html.indexOf('<script type="module" src="/assets/main-')).toBeGreaterThan(html.indexOf('<body'))
+  if (html.includes('type="importmap"')) expect(html.indexOf('type="importmap"')).toBeLessThan(html.indexOf('rel="modulepreload"'))
 })
