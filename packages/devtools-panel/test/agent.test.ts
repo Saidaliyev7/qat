@@ -155,6 +155,22 @@ describe('the agent', () => {
     expect(agent.call('actions').filter((a: any) => a.signal === 'src/counter.qx#Counter.n')).toHaveLength(1)
   })
 
+  it('a logged state still answers what it was given: `a = b = 0` is a.set(b.set(0)), and with the devtools on the page a became undefined (D356)', () => {
+    const r = rec('Chain')
+    let a: any
+    let b: any
+    mount(r, (inst) => {
+      a = signal(1)
+      b = signal(2)
+      for (const [name, s] of [['a', a], ['b', b]] as const) {
+        const entry = { tag: 'number', value: s, history: [] }
+        inst.states.set(name, entry)
+        agent.state(inst, name, entry)
+      }
+    })
+    expect([a.set(b.set(0)), untrack(a), b.update((n: number) => n + 7), a.set(a.update((n: number) => n + 2))]).toEqual([0, 0, 7, 2])
+  })
+
   it('a state with no JSON — a cycle, a BigInt — is named in the snapshot; the others are there', () => {
     const r = rec('Odd')
     mount(r, (inst) => {

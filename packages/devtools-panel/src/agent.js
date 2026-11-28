@@ -478,8 +478,19 @@
     const set = s.set
     const update = s.update
     const id = idOf(inst) + '.' + name
-    s.set = (/** @type {any} */ v) => (set(v), logEntry({ signal: id, component: idOf(inst), value: summary(v) }))
-    if (update) s.update = (/** @type {any} */ fn) => (update(fn), logEntry({ signal: id, component: idOf(inst), value: summary(q.untrack(s)) }))
+    // (each answers what the signal's own answers: `a = b = 0` compiles to `a.set(b.set(0))`, and a
+    // wrapper that answered nothing made `a` undefined on a page with the devtools — and only there, D356)
+    s.set = (/** @type {any} */ v) => {
+      const r = set(v)
+      logEntry({ signal: id, component: idOf(inst), value: summary(v) })
+      return r
+    }
+    if (update)
+      s.update = (/** @type {any} */ fn) => {
+        const r = update(fn)
+        logEntry({ signal: id, component: idOf(inst), value: summary(q.untrack(s)) })
+        return r
+      }
     s.__qatLogged = true
   }
 

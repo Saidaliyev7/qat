@@ -42,6 +42,8 @@ class Drawer extends HTMLElement {
       .pin button { all: unset; cursor: pointer; float: right; color: #8a90a2; margin-left: 8px; }
     </style><div class="dock"><button class="size keys" data-action="keys" aria-pressed="false" title="Message keys (@qatjs/core/i18n): hover a text to see its key, click to pin its links" aria-label="Message keys">Aa</button><button class="size" data-action="min" title="Smaller" aria-label="Smaller">–</button><button class="size" data-action="max" title="Larger" aria-label="Larger">+</button><button part="toggle" data-action="toggle" title="Qat devtools (Alt+Shift+D)">qat devtools</button></div><div class="hl"></div><div class="shield"></div><div class="tip" data-keys="tip"></div><div class="pin" data-keys="pin"></div><div class="drawer" part="drawer"><div class="grip" data-action="resize" title="Drag to resize"></div></div>`
     /** @type {any} */ this.panel = null
+    /** the panel's code is on its way */
+    this.loading = false
     /** the message-key overlay: on, and its window listeners */
     this.keysOn = false
     /** @type {[string, (e: any) => void][]} */ this.keyListeners = []
@@ -156,9 +158,16 @@ class Drawer extends HTMLElement {
     this.setAttribute('open', '')
     remember(true)
     if (this.panel) return this.panel.refresh()
-    // (the panel's code and the graph load now)
-    const { mountPanel } = await import('./panel.js')
-    this.panel = mountPanel(this.drawer, pageBridge(G.__qat_devtools_agent, { pick: () => this.pick(), base: BASE }))
+    // (the panel's code and the graph load now — once: opened again while they load, Alt+Shift+D
+    // twice, the drawer held two panels, D356)
+    if (this.loading) return
+    this.loading = true
+    try {
+      const { mountPanel } = await import('./panel.js')
+      this.panel = mountPanel(this.drawer, pageBridge(G.__qat_devtools_agent, { pick: () => this.pick(), base: BASE }))
+    } finally {
+      this.loading = false
+    }
     this.dispatchEvent(new CustomEvent('qat-devtools-open'))
   }
   close() {
