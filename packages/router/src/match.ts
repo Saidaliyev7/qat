@@ -43,10 +43,10 @@ export function flatten(table: Table, prefix = '', chain: Def[] = [], out: Compi
     const keys: string[] = []
     // (as the browser spells it: a path's letters outside ASCII are percent-encoded in
     // `location.pathname`, always — `/haqqımızda`, written so, was a route nobody could open, D355)
-    const source = spelled(path)
-      // (what is not a word character, a slash or a param's or wildcard's own mark is literal)
-      .replace(/[^\w/:*-]/g, '\\$&')
-      .replace(/:(\w+)|\/\*\*$|^\*$/g, (_, name) => (keys.push(name ?? 'rest'), name ? '([^/]+)' : '(?:/(.*))?'))
+    // (what is not a word character, a slash, a param or the wildcard is literal — a `*` too, where
+    // it is not the whole route or its `/**` end: `/a*b` was the expression a*b, and `/x/**/y` one
+    // that does not compile, thrown as the table was made, D358)
+    const source = spelled(path).replace(/:(\w+)|\/\*\*$|^\*$|[^\w/-]/g, (m, name) => (name ? (keys.push(name), '([^/]+)') : m[1] == '*' || path == '*' ? (keys.push('rest'), '(?:/(.*))?') : '\\' + m))
     out.push({ _path: path, _re: RegExp('^' + source + '/?$'), _keys: keys, _chain: [...chain, def] })
   }
   return out
