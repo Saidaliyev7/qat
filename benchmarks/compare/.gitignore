@@ -1,0 +1,5 @@
+.svelte-kit
+.angular
+apps/qwik/server
+apps/qwik/tmp
+test-results

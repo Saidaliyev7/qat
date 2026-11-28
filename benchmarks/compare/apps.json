@@ -1,0 +1,26 @@
+{
+  "qat": {
+    "dist": "dist"
+  },
+  "react": {
+    "dist": "dist"
+  },
+  "preact": {
+    "dist": "dist"
+  },
+  "solid": {
+    "dist": "dist"
+  },
+  "vue": {
+    "dist": "dist"
+  },
+  "svelte": {
+    "dist": "dist"
+  },
+  "angular": {
+    "dist": "dist"
+  },
+  "qwik": {
+    "dist": "dist"
+  }
+}
