@@ -440,6 +440,27 @@ describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
     await settle()
     expect(cur()).toEqual(['page', null, null, 'step'])
   })
+  it('a link the app marked itself — its section\'s, on a page below it — keeps its mark: the router takes back only its own (D360)', async () => {
+    // (the header of a layout: there on every page; "Team" is current on /team and on /team/ada)
+    const team = Object.assign(document.createElement('a'), { href: '/team', id: 'team' })
+    team.setAttribute('aria-current', 'page')
+    document.body.append(team)
+    try {
+      start(router({ '/': page(text('<p>home</p>')), '/team': page(text('<p>team</p>')), '/team/:name': page(text('<p>one</p>')) }))
+      await settle()
+      await navigate('/team/ada')
+      await settle()
+      expect(team.getAttribute('aria-current')).toBe('page')
+      // (through the page it is a link to, where the router would have marked it too)
+      await navigate('/team')
+      await settle()
+      await navigate('/team/ada')
+      await settle()
+      expect(team.getAttribute('aria-current')).toBe('page')
+    } finally {
+      team.remove()
+    }
+  })
   it('a link that comes later — a list that arrives, a menu that opens — is marked when it comes (D354)', async () => {
     start(router({ '/': page(text('<p>home</p>')), '/a': page(text('<nav id="menu"></nav><p>a</p>')) }))
     await settle()

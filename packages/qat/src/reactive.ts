@@ -611,7 +611,7 @@ export function component<P, R>(Comp: (props: P) => R, props: P): R {
     try {
       const r: any = runWithOwner(new Owner(), () => Comp(props || ({} as P)))
       // (compiled code is refused before it runs, QX-ASYNC-SETUP; this is a component written by hand)
-      if (r?.then) throw Error('qat: a component returned a promise. Setup cannot wait: use load().')
+      if (r?.then) throw Error('qat: a component returned a promise: use load()')
       Mounts!.push(...hooks)
       return r
     } finally {

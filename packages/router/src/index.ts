@@ -314,11 +314,13 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   }
 
   /** a link in the document: watched for the viewport (prefetch), and marked when it is to the page being shown */
-  const link = (el: HTMLAnchorElement, url: URL | Location) => {
+  const link = (el: HTMLAnchorElement & { _mine?: unknown }, url: URL | Location) => {
     io?.observe(el)
     // (the attribute, not `el.ariaCurrent`: every browser and every DOM has it)
-    if (el.host == url.host && el.pathname == url.pathname) el.setAttribute('aria-current', 'page')
-    else if (el.getAttribute('aria-current') == 'page') el.removeAttribute('aria-current')
+    // (and what the router takes back is its own mark: a link the app marked itself — its
+    // section's, on a page below it — was unmarked at the next navigation, D360)
+    if (el.host == url.host && el.pathname == url.pathname) el.getAttribute('aria-current') == 'page' || (el.setAttribute('aria-current', 'page'), (el._mine = 1))
+    else if (el._mine) el._mine = el.removeAttribute('aria-current')
   }
   // (and the links that come later — a list that arrives, a menu that opens: only as each page was
   // shown, they were neither marked nor prefetched until the next navigation, D354)
