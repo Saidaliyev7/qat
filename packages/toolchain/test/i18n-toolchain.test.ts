@@ -37,6 +37,19 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     writeFileSync(join(copy, 'package.json'), JSON.stringify({ ...pkg, qat: { ...pkg.qat, lint: { 'i18n-untranslated': 'off' } } }))
     expect(diags().filter((x) => x.code === 'QX-I18N-UNTRANSLATED')).toEqual([])
   }, 120_000)
+  it('a message ICU cannot read is QX-I18N-SYNTAX at its line, and a file not named as a locale is said (D356: both were silent, and the message’s source was what its users read)', () => {
+    fresh()
+    const az = readFileSync(join(copy, 'locales/az.json'), 'utf8')
+    const at = az.split('\n').findIndex((l) => l.includes('"place"'))
+    writeFileSync(join(copy, 'locales/az.json'), az.replace(/("place": )"[^"]*"/, '$1"{n, plural, one {# sifariş}}"'))
+    writeFileSync(join(copy, 'locales/az_AZ.json'), '{}')
+    const d = diags().filter((x) => x.code === 'QX-I18N-SYNTAX' || x.code === 'QX-I18N-LOCALE-NAME')
+    expect(d.map((x) => [x.file, x.line, x.severity, x.message])).toEqual([
+      ['locales/az_AZ.json', 1, 'warning', `locales/az_AZ.json is not read: a locale's file is named as the locale is written, with a hyphen (az-AZ.json)`],
+      ['locales/az.json', at + 1, 'error', expect.stringContaining(`'checkout.place': {n, plural} needs an 'other' case`)],
+    ])
+    expect(run(['check', '--no-types']).status).not.toBe(0)
+  }, 120_000)
   it('a key one locale lacks: QX-I18N-MISSING-KEY naming it; every locale lacking it: both named, and extract fills them', () => {
     fresh()
     const az = JSON.parse(readFileSync(join(copy, 'locales/az.json'), 'utf8'))

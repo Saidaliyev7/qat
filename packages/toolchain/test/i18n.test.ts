@@ -23,7 +23,7 @@ describe('compileMessage: ICU to the runtime form', () => {
   it('a malformed message: QX-I18N-SYNTAX with where; compileDictionary collects instead of throwing', () => {
     expect(() => compileMessage('{count, plural, one {# item}}', 'cart.items')).toThrow(/QX-I18N-SYNTAX 'cart\.items': \{count, plural\} needs an 'other' case/)
     expect(() => compileMessage('{a, plural, other {x}', 'k')).toThrow(/QX-I18N-SYNTAX 'k': an unclosed/)
-    const d = compileDictionary({ ok: 'fine', bad: '{x, wat}', n: 3 })
+    const d = compileDictionary({ ok: 'fine', bad: '{x, wat}' })
     expect(d.messages.ok).toBe('fine')
     expect(d.errors).toEqual([{ key: 'bad', message: expect.stringMatching(/unknown argument type 'wat'/) }])
   })
@@ -66,5 +66,74 @@ describe('the runtime: t(), the locale, plural rules', () => {
     expect(new Intl.PluralRules('ru').resolvedOptions().pluralCategories.sort()).toEqual(['few', 'many', 'one', 'other'])
     expect(new Intl.PluralRules('tr').resolvedOptions().pluralCategories.sort()).toEqual(['one', 'other'])
     vi.unstubAllGlobals()
+  })
+})
+
+describe('what nobody writes on purpose (D356)', () => {
+  const start = async (catalog: Record<string, unknown>, lang = 'en') => {
+    vi.resetModules()
+    document.documentElement.lang = lang
+    document.documentElement.removeAttribute('dir')
+    vi.stubGlobal('fetch', async () => ({ json: async () => ({ messages: compileDictionary(catalog).messages }) }))
+    const m = (await import('../../qat/src/i18n')) as any
+    await m.ready
+    return m
+  }
+  it('{d, date}, {d, time} and a number’s style are compiled, not dropped: a date was shown as its milliseconds, a percent as its fraction', async () => {
+    expect(compileMessage('{d, date, long}')).toEqual([['d', 'd', { dateStyle: 'long' }]])
+    expect(compileMessage('{d, date}')).toEqual([['d', 'd', { dateStyle: 'medium' }]])
+    expect(compileMessage('{d, time, short}')).toEqual([['d', 'd', { timeStyle: 'short' }]])
+    expect(compileMessage('{n, number}')).toEqual([['n', 'n']])
+    expect(compileMessage('{n, number, percent}')).toEqual([['n', 'n', { style: 'percent' }]])
+    expect(compileMessage('{n, number, integer}')).toEqual([['n', 'n', { maximumFractionDigits: 0 }]])
+    expect(compileMessage('{n, number, ::currency/AZN}')).toEqual([['n', 'n', { style: 'currency', currency: 'AZN' }]])
+    // (a style this compiler does not know is said: it was accepted, and ignored)
+    expect(() => compileMessage('{n, number, ::scale/100}', 'k')).toThrow(/QX-I18N-SYNTAX 'k': unknown number style '::scale\/100'/)
+    expect(() => compileMessage('{d, date, ::yMMMd}', 'k')).toThrow(/unknown date style/)
+    expect(argsOf(compileMessage('{d, date} {n, number, percent}'))).toEqual({ d: 'Date | number | string', n: 'number' })
+    const { t } = await start({ on: 'On {d, date, long}', at: '{d, time, short}', pct: '{n, number, percent}', price: '{n, number, ::currency/USD}' })
+    const d = new Date(Date.UTC(2026, 10, 28, 9, 5))
+    expect(t('on', { d })).toBe('On November 28, 2026')
+    expect(t('on', { d: d.getTime() })).toBe('On November 28, 2026')
+    expect(t('on', { d: d.toISOString() })).toBe('On November 28, 2026')
+    expect(t('at', { d })).toBe(new Intl.DateTimeFormat('en', { timeStyle: 'short' }).format(d))
+    expect([t('pct', { n: 0.5 }), t('price', { n: 5 })]).toEqual(['50%', '$5.00'])
+    // (a date that is not there yet — a load's — is no text, and no RangeError in the page)
+    expect([t('on', { d: undefined }), t('on', { d: null }), t('on', { d: 'soon' })]).toEqual(['On ', 'On ', 'On '])
+    vi.unstubAllGlobals()
+  })
+  it('a select’s value, and a key, that every object has (constructor, toString, __proto__) is a value like another: it threw "m is not iterable" in the page', async () => {
+    const { t } = await start({ who: '{role, select, admin {Admin} other {User}}', n: '{n, plural, one {one} other {many}}' })
+    for (const role of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(t('who', { role })).toBe('User')
+    for (const key of ['constructor', 'toString', '__proto__']) expect(t(key)).toBe(key)
+    expect(t('n', { n: 'constructor' })).toBe('many')
+    vi.unstubAllGlobals()
+  })
+  it('a locale written en_US is en-US, and one that is none is refused before the page changes: every plural and number threw a RangeError after it', async () => {
+    const { t, locale, setLocale } = await start({ items: '{count, plural, one {# item} other {# items}}' }, 'en_GB')
+    expect([locale(), t('items', { count: 2 })]).toEqual(['en-GB', '2 items'])
+    await setLocale('en_US')
+    expect([locale(), document.documentElement.lang, t('items', { count: 1 })]).toEqual(['en-US', 'en-US', '1 item'])
+    await expect(setLocale('not a locale')).rejects.toThrow(RangeError)
+    expect([locale(), t('items', { count: 1 })]).toEqual(['en-US', '1 item'])
+    vi.unstubAllGlobals()
+  })
+  it('a switch to a language written from the right turns the page: dir follows lang', async () => {
+    const { setLocale } = await start({})
+    await setLocale('ar-EG')
+    expect(document.documentElement.dir).toBe('rtl')
+    await setLocale('az')
+    expect(document.documentElement.dir).toBe('ltr')
+    for (const l of ['he', 'fa', 'ur']) {
+      await setLocale(l)
+      expect(document.documentElement.dir).toBe('rtl')
+    }
+    document.documentElement.removeAttribute('dir')
+    vi.unstubAllGlobals()
+  })
+  it('compileDictionary: a message that is no text (a number, a list, null) is an error, not a key that shows itself', () => {
+    const d = compileDictionary({ year: 2026, list: ['a'], none: null, ok: 'fine' } as any)
+    expect(d.errors.map((e) => e.key)).toEqual(['year', 'list', 'none'])
+    expect(d.errors[0].message).toMatch(/QX-I18N-SYNTAX 'year': a message is a text, not a number/)
   })
 })

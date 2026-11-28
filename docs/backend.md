@@ -195,7 +195,7 @@ qatjs check --policy
 ## Messages: `@qatjs/core/i18n`
 
 `locales/<locale>.json` per language, flat or nested; ICU plural and select, compiled at build so
-the runtime (601 B) has no parser. `t()` is typed from the catalogs: its keys, and each message's
+the runtime (757 B) has no parser. `t()` is typed from the catalogs: its keys, and each message's
 params.
 
 ```json
@@ -225,7 +225,17 @@ A message's params come after the key, or after the default text:
 `t('cart.items', { count })`, `t('cart.items', 'Your cart', { count })`. `setLocale(l)` returns a
 promise, settled once that locale's messages are in. The chosen locale is not kept: a reload starts
 from `<html lang>` again, so store the choice yourself (a persisted store) and call `setLocale` with
-it at startup.
+it at startup. `setLocale` also sets `<html lang>` and its `dir` (`rtl` for Arabic, Hebrew,
+Persian, Urdu and the other languages written from the right); `en_US` is read as `en-US`, and a
+name that is no locale rejects with a `RangeError`.
+
+Besides `plural`, `selectordinal` and `select`, a message formats numbers and dates with the
+platform's `Intl`: `{n, number}`, `{n, number, integer}`, `{n, number, percent}`,
+`{n, number, ::currency/AZN}`, `{n, number, ::compact-short}`; `{d, date}` and `{d, time}` with
+`short`, `medium` (the default), `long` or `full`. A date is a `Date`, its milliseconds or its ISO
+text; one that is not there yet is no text. A message ICU cannot read, a style not in this list,
+or a value that is not a text is `QX-I18N-SYNTAX` in `qatjs check`, an error at its line of the
+catalog; a file of `locales/` not named as a locale is (`az_AZ.json`) is `QX-I18N-LOCALE-NAME`.
 
 A key a locale lacks is `QX-I18N-MISSING-KEY`, naming the locale; prose in JSX that is not a `t()`
 call is `QX-I18N-BARE-TEXT` (mark an element `i18n-ignore` to say it is not prose). It checks text

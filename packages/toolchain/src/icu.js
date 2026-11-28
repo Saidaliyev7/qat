@@ -11,7 +11,23 @@
 //
 // A part is a string, `[name]` (the argument as text), `["#"]` (the plural's number), or
 // `[name, kind, cases, offset?]` with kind "cardinal" (plural), "ordinal" (selectordinal) — the
-// Intl.PluralRules type, as the runtime passes it — "s" (select) or "n" (number). Quoting follows ICU: '' is a quote, '{…}' is literal text.
+// Intl.PluralRules type, as the runtime passes it — "s" (select), `[name, "n", options?]` (a number,
+// with Intl.NumberFormat's options for its style) or `[name, "d", options]` (a date or a time, with
+// Intl.DateTimeFormat's). Quoting follows ICU: '' is a quote, '{…}' is literal text.
+//
+//   "{n, number, percent}"                      → [["n", "n", { style: "percent" }]]
+//   "{d, date, long}"                           → [["d", "d", { dateStyle: "long" }]]
+
+/**
+ * A number's style as Intl.NumberFormat's options: null for none, undefined for one not known here
+ * (D356: every style was accepted and dropped — a percent showed its fraction, a date its milliseconds).
+ * @param {string} style
+ */
+const numberStyle = (style) => {
+  const currency = /^::currency\/([A-Za-z]{3})$/.exec(style)
+  return !style ? null : style === 'integer' ? { maximumFractionDigits: 0 } : style === 'percent' || style === '::percent' ? { style: 'percent' } : currency ? { style: 'currency', currency: currency[1].toUpperCase() } : style === '::compact-short' ? { notation: 'compact' } : style === '::compact-long' ? { notation: 'compact', compactDisplay: 'long' } : undefined
+}
+const DATE_STYLES = ['short', 'medium', 'long', 'full']
 
 /**
  * @typedef {string | (string | any[])[]} Message
@@ -73,11 +89,18 @@ export function compileMessage(/** @type {string} */ src, /** @type {string} */ 
     i++
     const kind = ident()
     if (kind === 'number' || kind === 'date' || kind === 'time') {
-      // (a style is accepted and left to Intl's defaults)
+      const from = src[i] === ',' ? i + 1 : i
       while (i < src.length && src[i] !== '}') i++
       if (src[i] !== '}') fail(`an unclosed {${name}, ${kind}}`)
+      const style = src.slice(from, i).trim()
       i++
-      return /** @type {Part} */ ([name, 'n'])
+      if (kind === 'number') {
+        const options = numberStyle(style)
+        if (options === undefined) fail(`unknown number style '${style}' (integer, percent, ::currency/USD, ::compact-short, ::compact-long)`)
+        return /** @type {Part} */ (options ? [name, 'n', options] : [name, 'n'])
+      }
+      if (style && !DATE_STYLES.includes(style)) fail(`unknown ${kind} style '${style}' (${DATE_STYLES.join(', ')})`)
+      return /** @type {Part} */ ([name, 'd', { [kind + 'Style']: style || 'medium' }])
     }
     if (kind !== 'plural' && kind !== 'selectordinal' && kind !== 'select') fail(`unknown argument type '${kind}'`)
     if (src[i] !== ',') fail(`',' expected after ${kind}`)
@@ -124,9 +147,10 @@ export function argsOf(m) {
       if (typeof p === 'string' || p[0] === '#') continue
       const [name, kind, cases] = /** @type {any[]} */ (p)
       if (kind === 'cardinal' || kind === 'ordinal' || kind === 'n') out[name] = 'number'
+      else if (kind === 'd') out[name] ??= 'Date | number | string'
       else if (kind === 's') out[name] ??= [...Object.keys(cases).filter((c) => c !== 'other').map((c) => JSON.stringify(c)), 'string'].join(' | ')
       else out[name] ??= 'string | number'
-      if (cases) for (const c of Object.values(cases)) walk(c)
+      if (cases && kind !== 'n' && kind !== 'd') for (const c of Object.values(cases)) walk(c)
     }
   }
   walk(m)
@@ -138,7 +162,11 @@ export function compileDictionary(/** @type {Record<string, unknown>} */ dict) {
   /** @type {Record<string, Message>} */ const messages = {}
   /** @type {{ key: string, message: string }[]} */ const errors = []
   for (const [k, v] of Object.entries(dict)) {
-    if (typeof v !== 'string') continue
+    // (D356: a message that is no text had no word said of it, and its key showed itself in the page)
+    if (typeof v !== 'string') {
+      errors.push({ key: k, message: `QX-I18N-SYNTAX '${k}': a message is a text, not ${v === null ? 'null' : Array.isArray(v) ? 'a list' : `a ${typeof v}`}` })
+      continue
+    }
     try {
       messages[k] = compileMessage(v, k)
     } catch (e) {

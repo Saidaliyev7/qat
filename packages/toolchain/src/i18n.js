@@ -71,6 +71,37 @@ export function checkUntranslated(root, lint = {}) {
   return out
 }
 
+/**
+ * QX-I18N-SYNTAX and QX-I18N-LOCALE-NAME (D356). A message ICU cannot read (`{count, plural, one
+ * {# item}}` with no `other`, an unclosed brace, a style not known here) or that is no text was
+ * compiled as its own source and shown to its users so, and no command said a word: an error at
+ * its line of locales/<locale>.json. A file of locales/ that is not named as a locale is (az_AZ.json:
+ * az-AZ.json) is not read, and is said.
+ * @param {string} root
+ * @returns {ReturnType<typeof checkUntranslated>}
+ */
+export function checkMessages(root) {
+  /** @type {ReturnType<typeof checkUntranslated>} */ const out = []
+  const dir = join(root, 'locales')
+  if (!existsSync(dir)) return out
+  const dicts = readLocales(root) ?? {}
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.json') && !(f.slice(0, -5) in dicts)).sort())
+    out.push({ file: `locales/${f}`, line: 1, col: 1, endLine: 1, endCol: 1, start: 0, end: 0, code: 'QX-I18N-LOCALE-NAME', severity: 'warning', message: `locales/${f} is not read: a locale's file is named as the locale is written, with a hyphen (${f.slice(0, -5).replace(/_/g, '-')}.json)` })
+  for (const [locale, d] of Object.entries(dicts)) {
+    const { errors } = compileDictionary(d)
+    if (!errors.length) continue
+    const file = `locales/${locale}.json`
+    const lines = readFileSync(join(root, file), 'utf8').split('\n')
+    for (const { key, message } of errors) {
+      const on = (/** @type {string} */ k) => lines.findIndex((l) => l.includes(JSON.stringify(k) + ':'))
+      const i = Math.max(0, on(key) >= 0 ? on(key) : on(/** @type {string} */ (key.split('.').at(-1))))
+      const col = Math.max(1, (lines[i] ?? '').search(/\S/) + 1)
+      out.push({ file, line: i + 1, col, endLine: i + 1, endCol: (lines[i] ?? '').length + 1, start: 0, end: 0, code: 'QX-I18N-SYNTAX', severity: 'error', message: message.replace(/^QX-I18N-SYNTAX /, '') })
+    }
+  }
+  return out
+}
+
 /** i18n.d.ts: every key of the catalogs, with the params its messages take (written when it changes) */
 export function writeI18nTypes(/** @type {string} */ root) {
   const dicts = readLocales(root)
