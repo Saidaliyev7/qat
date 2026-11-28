@@ -3,6 +3,9 @@
   "version": "0.9.0-rc.2",
   "description": "The JSON Schemas of every machine-readable file Qat writes (qat.json, env.json, csp.json, audit.json, core.json, report.json, proof.json, the server build's files, qatjs check --json, the vitals beacon, the bundle files: shake.json, audience.json, i18n.json and its message files, a library's qat.shake.json, --static's static.json, a federation remote's fragment, the qatjs upgrade ledger, and the program graph), and readManifest(): any version in, the current shape out.",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/schemas" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"

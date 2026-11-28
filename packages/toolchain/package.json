@@ -1,8 +1,11 @@
 {
   "name": "@qatjs/toolchain",
   "version": "0.9.0-rc.2",
-  "description": "The qat CLI: dev, compress, preview, check, init, federate, migrate, dts, lsp. Optional: sass-embedded (<style lang=\"scss\">), postcss (<style lang=\"postcss\">), tailwindcss (@apply in <style>).",
+  "description": "The qatjs command: dev, compress, preview, check, init, federate, migrate, dts, lsp. Optional: sass-embedded (<style lang=\"scss\">), postcss (<style lang=\"postcss\">), tailwindcss (@apply in <style>).",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/toolchain" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"

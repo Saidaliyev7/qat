@@ -3,6 +3,9 @@
   "version": "0.9.0-rc.2",
   "description": "An error's stack, source-mapped to the .qx line: frames from V8, Firefox and Safari stacks, read through each script's source map (qatjs dev's inline maps, qatjs compress --sourcemap); what @qatjs/report-sentry and @qatjs/report-otel send.",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/stack" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"

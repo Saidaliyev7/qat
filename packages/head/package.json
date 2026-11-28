@@ -3,6 +3,9 @@
   "version": "0.9.0-rc.2",
   "description": "<Head> for Qat: reactive, deduplicated title, meta and link tags; the deepest mounted wins.",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/head" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"

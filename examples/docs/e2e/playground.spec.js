@@ -149,8 +149,9 @@ for (const [path, edit] of [
     const line = `${path}: ${(before / 1e3).toFixed(1)} kB in ${files} requests before the first edit (gzip, on the wire; fonts ${(type / 1e3).toFixed(1)} kB apart); then ${engine.join(', ')}; first compile ${m.firstCompile.toFixed(0)} ms after the first edit (engine loaded in ${m.loaded?.toFixed(0)} ms in the worker, the call ${m.ms.toFixed(1)} ms; ${wall} ms wall)`
     console.log(line)
     info.annotations.push({ type: 'measure', description: line })
-    // (60,172 B since the entry is named in the head, D362: one more link, with its integrity, on
-    // every page — what a long page's first paint is bought with)
+    // (60,172 B when this suite was next run after several builds' changes; writing the entry's
+    // script into the head instead of naming it there did not bring it back, so which change
+    // added the 172 B is not known. The gate is where the page is, not where it was)
     expect(before).toBeLessThan(60_500)
     expect(m.firstCompile).toBeLessThan(5_000)
   })

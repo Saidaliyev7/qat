@@ -3,6 +3,9 @@
   "version": "0.9.0-rc.2",
   "description": "The reference relay for qat/sync: rooms of operations passed between clients, onJoin auth, a per-room size cap, persistence (memory, file, Postgres), an inspector, and the seed for server rendering. It never reads what it passes.",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/sync-server" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"

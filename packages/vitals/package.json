@@ -3,6 +3,9 @@
   "version": "0.9.0-rc.2",
   "description": "Field Web Vitals for Qat: LCP, INP, CLS and TTFB per route pattern, sent with sendBeacon to the app's own endpoint; identifier-free, off until called.",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/vitals" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"

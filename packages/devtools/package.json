@@ -3,6 +3,9 @@
   "version": "0.9.0-rc.2",
   "description": "Qat's devtools core: snapshot() and restore() of the whole reactive state by program-graph id, patches, report() for bug reports (with redaction), and the action log that qatjs replay and qatjs repro turn into tests.",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/devtools" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"

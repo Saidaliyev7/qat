@@ -3,6 +3,9 @@
   "version": "0.9.0-rc.2",
   "description": "Compile-time permissions for Qat: can('orders.cancel') typed against policy.json, any auth backend behind a provided resolver.",
   "type": "module",
+  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/policy" },
+  "homepage": "https://saidaliyev7.github.io/qat/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
     "node": ">=22.12"
