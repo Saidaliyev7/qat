@@ -1825,3 +1825,59 @@ entry is as it was written.
     @sveltejs/adapter-static 4.0.1, @sveltejs/vite-plugin-svelte 7.3.1; @angular/* 22.2.6,
     @angular/cli and @angular/build 22.2.7, rxjs 7.8.2, tslib 2.9.1, typescript 6.0.3;
     @builder.io/qwik and qwik-city 1.20.4; vite 8.3.8 (7.3.8 for Qwik).
+
+- **D360 (2026-11-28) — What D359 named as behind, taken up before the server-render comparison
+  (the owner: "everything before the server render, then a report").** Four things: the many
+  small files, the cold build, what the toolchain installs, the core's size. And one defect, found
+  by checking the agent benchmark's references against today's build.
+  - **Files: a page comes with its layouts, and the chunk plan knows it** (`bundle/plan.js`,
+    `PLAN_VERSION` 4). A module's route set was the split points whose static imports reach it,
+    and a layout was one split point among its pages: what the shell and two of its three pages
+    shared was a chunk for exactly that group, what the shell and all three shared another. The
+    route table says which pages are under which layouts (`layoutsOver`, `bundle/graph.js`):
+    - `under` — a module a layout holds is of the layout's set, whichever of its pages use it too;
+    - `always` — a layout around every route of the table is loaded whatever the route, as the
+      entry is: what it holds is of the entry's set (its `@qatjs/*` modules join the one `qat`
+      chunk).
+    No route loads code it did not load before. Not used where routes are rendered on a server
+    (a resumed page loads its handlers alone), nor for a page that something besides the route
+    table imports (`lazy()`). Nothing merges into a split point's own chunk when other chunks
+    import the module: Rolldown moves what chunks share out of it, and the plan would not be what
+    is built (tried: "shell.qx is split over favs.js, shell.js"). The same app: 9 → 7 files of
+    JavaScript a route, 15 → 13 requests on a first visit, 16.0 → 15.1 kB (small files compress
+    worse). First paint on a slow 4G: 476 → 472 ms — nothing: over HTTP/2, preloaded together, two
+    files fewer cost no time this measurement sees. Preact, React and Vue make 4 requests; the
+    rest of the distance is the entry (nothing merges into an entry: commit f8f562f0, a top-level
+    await), `api.js` (three pages use it, the 404 page does not: exact sets keep it apart) and a
+    package of 3 kB or more keeping its own name for the cache. Left so.
+  - **The build:** every command loaded a YAML parser that `qatjs api` alone uses (12 ms, through
+    `versions.js` → `api.js`): loaded for a YAML document now. `bin/qatjs.js` turns on Node's
+    compile cache (22.1 and later; `NODE_DISABLE_COMPILE_CACHE` turns it off). The same app, 15
+    runs each: nothing kept 261 → 237 ms, with its cache 124 → 100 (in the comparison's own run
+    235 and 99; Vite's three are 166–182). What is left of a cold build was measured by phase:
+    the app's components compiled for the static-props plan (31 ms), the scan pass (45), the build
+    (31), the stylesheet through Lightning CSS (24) — the compiler's and the parsers' first run,
+    not work done twice (the plan's compiles are the build's). That is the Rust port's.
+  - **What is installed was miscounted in D359.** 273 was `pnpm ls --prod` in the workspace, which
+    follows a package into what only its tests use (Vue, Angular, Vitest). Packed and installed
+    from the tarballs, as the others' lockfiles are read: **124** names (Preact 124, Solid 107,
+    React 58), of which 72 are the platform builds of four native tools (esbuild 26, oxc-parser
+    19, Rolldown 16, Lightning CSS 11) and 15 Qat's own; one machine gets 57 packages, 88 MB
+    (the five Vite apps: 49–58 MB) — TypeScript for `qatjs check` is 24 of them. `measure/code.mjs`
+    counts it this way now. Not done: esbuild out of the toolchain (seven files use it — the dev
+    transform, CommonJS conversion, federation; −27 names, −11 MB), a change of its own.
+  - **The core: 13 B, not the 200–300 I had said.** Read whole, minified: what is left is a
+    feature or a message each. One message was shortened ("a component returned a promise: use
+    load()"); 4,680 → 4,667 B. What an app ships is the trimmed core (4.05 kB in the comparison's).
+    The lever that is left is the router trimmed to what an app uses, as the core is — not begun.
+  - **Found: the router unmarked links the app had marked.** A link not to the very page lost
+    `aria-current="page"` at each navigation — so a section's link ("Team", on `/team/ada`),
+    marked by the app, was unmarked by the router (D351's marking, 2026-11-27). The agent
+    benchmark's reference for `route-07-active-link` failed its hidden test on today's build. The
+    router takes back only the mark it made. `verify-references`: 114 of 114 after it (twelve
+    other failures in the first pass were the machine asleep: 400–990 s a test; all pass alone).
+  - **Bytes:** router 3,36x → 3,38x B (of 3.4 kB), core −13 B; the first-party total 14.99 kB of 15.
+  - **An accident, repaired:** vitest started from `packages/toolchain` ran the fixtures' own
+    tests, wrote `packages/toolchain/packages/` and left the root `node_modules` without its
+    `vitest` (a fixture's install). The folder removed, `pnpm install --frozen-lockfile`; the
+    lockfile did not change.

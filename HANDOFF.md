@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D359): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D360): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -123,6 +123,14 @@ in this way: 0 of 4,695 outputs differed.
   measurements and their reading in its README. Its numbers are one machine's, in use; the agent
   benchmark was not run. `bash benchmarks/official/run.sh` works again (it packs every `@qatjs`
   package the toolchain needs).
+- **After the comparison** (D360): the chunk plan reads the route table (a page comes with its
+  layouts), the build is 20–25 ms shorter, the install count is 124 names and 88 MB. Left, each a
+  change of its own: esbuild out of the toolchain (−27 names), the router trimmed to what an app
+  uses (the lever for bytes that the core no longer is), 13 requests on a first visit against
+  Vite's 4. Next, on the owner's word: the agent benchmark (`scripts/drive.mjs` is written; every
+  reference passes today's build), then rendering on a server beside the others.
+- **Run vitest from the repository root, one run at a time.** From a package's folder it runs the
+  fixtures' tests and a fixture's install prunes the root `node_modules` (D360).
 
 - **Windows:** the two bugs this list held are fixed (`58e7a897`, 2026-10-23): `packageOf` goes
   by a module's real path (Rolldown's ids there are node_modules' links, so every `@qatjs/*`
