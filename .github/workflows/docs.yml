@@ -35,6 +35,8 @@ jobs:
       # the suites drive the installed Chrome (channel: 'chrome')
       - run: npx playwright install --with-deps chrome
       # compiler diagnostics + TypeScript on the site (ci.yml runs it on every push as well)
+      # (qat/ui's components, copied in as the build's plugin copies them: check loads no plugin)
+      - run: node -e "import('./copy-ui.js').then((m) => m.copyUI())"
       - run: node ../../packages/toolchain/bin/qatjs.js check .
       # qatjs compress --static: every route rendered at build to dist/<route>/index.html, with resume state
       - run: node prerender.mjs
