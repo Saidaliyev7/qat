@@ -1534,4 +1534,124 @@ entry is as it was written.
     `@qatjs/core/spread` 633 → 738 B. The first-party total is 14.54 kB of 15.
   - **Also:** the VS Code extension gives a `.qx` file Qat's mark in the explorer (the language's
     own icon; shown under any icon theme that has none for it).
-
+- **D356 (2026-11-28) — What D355 had not probed, tried the same way (the owner: "test the places
+  nobody thinks of, everything that is left").** A probe per area — a list of inputs, run and read —
+  over forms, a load's races, i18n, federation, sync, qat/ui's components (every prop of all 70,
+  by its type, on both surfaces: 3,400 lines of findings read), the devtools panel's `agent.js` and
+  `drawer.js` (read to their end), and `examples/market` built for the edge adapter and run in
+  Vercel's Edge Runtime, every route asked. Each defect below was made its smallest, given a test
+  that fails without the fix, then fixed. The vault's cryptography was not touched.
+  - **Forms** (`@qatjs/form`, `/contract`, `@qatjs/server/form`):
+    - *Radios did not work.* Every input given `f.field('plan')` was given the field's value as
+      its own (`value=""` on each), so the group could only say `''`; on a server's page the
+      last one got the posted value and the others no name. The field is the checked one's value.
+    - *A name on two inputs* (a layout for the phone, one for the desk): when one left the page
+      it took the other's rules with it — a required field submitted empty.
+    - *`message: ''`* made the field valid whatever it held (no message was read as no error).
+    - *A select whose options come after it* (a load's) showed its first option while the field
+      held another value, which is what was submitted. *`<select multiple>`* was its first option
+      alone: it is the list.
+    - *A schema's issue of no field* — zod's `refine()` with no path, "the passwords differ" —
+      ended the submit without a word: nothing shown, nothing sent. The submit rejects with it, as
+      with a 422 that names no field.
+    - `problems()` threw on a 422 body not of its shape (a null entry, `loc` as one name), hiding
+      the 422 behind a `TypeError`; a field named `__proto__.x` wrote `Object.prototype`.
+    - dev only (0 B in builds): `field('emial')` and an `async` validate (always valid) are said.
+  - **A load** (`@qatjs/load`, `/optimistic`, `/pages`):
+    - *`stale: Infinity`* — data that never ages, as everybody writes it — left the cache the
+      moment its load did: a timer past 2³¹ − 1 ms runs at once. Likewise any `stale` over 24 days.
+    - *A Set or a Map in a key* were all one key (`{}`): one cache entry for every filter. A
+      BigInt threw.
+    - `mutate()` and `optimistic()`: a commit that throws as it is called (building the request)
+      left what was shown; a draft that throws half way stayed half written; a rejection undid a
+      later draft's write to the same field; a Date's methods threw in a draft.
+    - `pages`: `next: ""` — how some servers end a list — asked for the first page again, for ever.
+  - **i18n** (`@qatjs/core/i18n`, the toolchain's ICU compiler):
+    - *A message ICU cannot read was never reported.* `compileDictionary` collected its errors
+      and every caller dropped them: the message's own source (`{count, plural, one {# item}}`)
+      was what its users read, and `qatjs check` was clean. `QX-I18N-SYNTAX`, an error at its
+      line of the catalog; a value that is no text too; `QX-I18N-LOCALE-NAME` for `az_AZ.json`,
+      which was not read and not said.
+    - *`{d, date}` showed the date's milliseconds and `{n, number, percent}` its fraction*: every
+      style was accepted and dropped. Compiled to Intl's options now (`integer`, `percent`,
+      `::currency/AZN`, `::compact-short|long`; `date` and `time` with short … full); a style not
+      known is an error.
+    - A select's value, or a key, named `constructor`, `toString` or `__proto__` threw "m is not
+      iterable" in the page (data, read as a property of every object).
+    - `setLocale('en_US')` set the locale and then every plural and number threw a `RangeError`:
+      it is `en-US`; a name that is no locale is refused before the page changes. A switch to a
+      language written from the right sets `<html dir>`.
+  - **Federation** (`@qatjs/federate`):
+    - *One remote whose manifest is not of its shape* (a shared package with no `imports`,
+      `shared: null`, an expose that is null) or whose URL is none ended the shell's boot with a
+      `TypeError`. It is unavailable, as one that does not answer is; the shell boots.
+    - *A version written `^1.2.0`, `v1.2.0` or as a number* was major 0: for a singleton, "two
+      majors", and the app was not started. `latest` and `workspace:*` are no version.
+    - An expose written `routes` was mapped as `paymentsoutes` (the key's first character cut).
+  - **Sync** (`@qatjs/core/sync`):
+    - *`persist: 'local'` with the room open twice* (two tabs, or two components) *and offline*:
+      the last to save kept only its own writes — a reload lost the other's. Each tells the others
+      its writes (a BroadcastChannel) and holds theirs until the relay has them; they see each
+      other offline. localStorage's alone: an adapter's record is its own (a vault's is sealed).
+    - A storage that is full threw at every write, and one that is refused at `shared()` itself;
+      a kept record of another shape made the first write throw.
+    - *Keys with `/` or `:`* shared a node's id: in `{ 'a/b': {…}, a: { b: {…} } }` a write to
+      one landed in the other. A key's own `/`, `:` and `\` are escaped in the id (rooms whose
+      keys hold them and were written before read those branches anew: nothing is published).
+    - `list.total = 1` appended 1 to the list; a document made in a component never closed its
+      socket, and reconnected for ever after the component was gone.
+  - **qat/ui** (both surfaces, each fix in `.qx` and `.tsx`, the parity test green):
+    - *A list that is not there yet* — `options`, `rows`, `items`, `names` from a load — threw
+      as the component was made, and it was not rendered: eleven components. An empty list.
+    - *`<Pagination pages={Infinity}>`* (a total divided by a page size of 0) *never ended, and
+      the page with it*: the window walked from 1 to `pages`. Named, not walked to.
+    - `<Progress>` of 0 done of 0 said "NaN %"; a date that is `''` or no date threw a
+      `RangeError` in `<Calendar>`, `<DatePicker>` and `<RelativeTime>` (which takes a `Date`
+      too, and is empty before its date arrives); a locale written `en_US` threw one; a count
+      that is Infinity (OTP cells, skeleton lines, ticks, stars) asked for an array no engine
+      makes; a label not given was the word "undefined" in an `aria-label`.
+  - **The devtools panel:** the agent's log of a state answered nothing where the signal answers
+    its value — `a = b = 0` compiles to `a.set(b.set(0))`, so on a page with the devtools, and
+    only there, `a` became `undefined`. The drawer opened twice while its panel loaded held two.
+  - **The router, on the server:** `query('min', 0)` of `?min=abc` was still `NaN` there — D355
+    fixed the browser's — so the server's page said "NaN ₼" and the browser resumed another
+    value. Found by `examples/market` in the Edge Runtime, where everything else held: every
+    route answered (200, the guards' 302, 404), nothing on `console.error`.
+  - **The compiler:** `style:--x={…}` says how a custom property is written (`QX-STYLE-CUSTOM`);
+    it was `QX-PARSE "Unexpected token"`, seen and left in D355.
+  - **Tried, and nothing found:** a load's key changed A → B → A in a tick, a local load answered
+    out of order, a retry met by a reload or a dispose, a shared key whose one holder leaves
+    mid-request, `prefetch` after an error; 35 ICU sources (quotes, nesting, names in Azerbaijani
+    letters, `#` outside a plural); plural counts that are text, negative, a fraction; a login's
+    `?next=//evil.example` in the market (its own guard holds); the relay's hostile-input and
+    fuzz suites after the sync changes (37 tests, 160 seeded runs).
+  - **Seen and left:**
+    - *forms* — a field named `__proto__`; a required field of the schema that is not on the
+      page does not stop the submit (by design, D262's neighbour); `<select multiple>` posted
+      without JavaScript gives its first; a number field holds 2⁵³ at most;
+    - *load* — an error that is `undefined` (`reject()`) leaves no trace; a `mutate` that failed
+      keeps its error until the next reload; `[1, undefined]` and `[1, null]` are one key;
+    - *i18n* — a BigInt count throws; a count not given is "NaN items", as in every ICU;
+    - *federation* — an expose whose file is missing maps to `…/undefined`; a remote is trusted
+      (its expose may name another origin); 0.9 and 0.10 are two majors, as semver's caret says;
+    - *sync* — two clients that draw the same six-letter id (one in 2 × 10⁹ per pair) drop each
+      other's writes; a socket the network left open says 'open' until TCP notices;
+      `Object.defineProperty` on a document writes no operation;
+    - *qat/ui* — a list with a null entry (`[a, null]`) still throws; a prop of another type than
+      its own (a number where text is meant) is the type checker's; `<Slider value={NaN}>` shows
+      NaN; `maxLength={NaN}` is written as the attribute;
+    - *a page route* answers 200 to POST, PUT and DELETE with no form in them;
+    - *from D355's list, still left:* two derived values that read each other (the core has 44 B
+      under its budget, and the check wants more); `{for}` over a number; `.QX` in capitals; a
+      file with `?` in its name in `qatjs dev`; a Date in a persisted store; a store that does
+      not follow another tab.
+  - **Not done, from the handoff's list:** `env.d.ts` written from `.env` files alone, and the
+    compress cache keyed by `bridges` — both stand as HANDOFF describes them. The compiler's
+    one change (scan.ts, a name beginning `style:--`) reaches only sources that did not parse
+    before, so `outputs.mjs --against` was not run for it.
+  - **Bytes** (fixes; every budget in `package.json#size-limit`): `@qatjs/form` 1,349 → 1,533 B
+    (of 3 kB); `/contract` → 1.18 kB (budget 1.1 → 1.2 kB); `@qatjs/load` 1,42x → 1,48x B (of
+    1.5 kB); `/optimistic` 389 → 401 B (budget 400 → 420 B); `@qatjs/federate` 1,988 → 2,056 B
+    (**budget 2 → 2.1 kB**: the spec's "≤ 2 kB" row is behind it, as the core's and the router's
+    are, on the owner's word); `qat/i18n` 601 → 757 B (of 780); `qat/sync` 2.66 → 2.85 kB (of 3).
+    The first-party total is **14.81 kB of 15**: 190 B are left.

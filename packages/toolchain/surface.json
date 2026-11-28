@@ -893,6 +893,8 @@
    "virtual"
   ],
   "@qatjs/ui:_core/core.ts": [
+   "count",
+   "finite",
    "float",
    "keepFocus",
    "pageLang",
@@ -1009,6 +1011,7 @@
    "extra",
    "format",
    "iso",
+   "moment",
    "parse"
   ],
   "@qatjs/ui:date/date.tsx": [
@@ -1024,6 +1027,7 @@
    "extra",
    "format",
    "iso",
+   "moment",
    "parse"
   ],
   "@qatjs/ui:date/days.ts": [
@@ -1036,6 +1040,7 @@
    "format",
    "iso",
    "pad",
+   "real",
    "today"
   ],
   "@qatjs/ui:dialog/dialog.qx": [
