@@ -4,7 +4,7 @@
   "description": "The program graph's reader: dist/graph.json (qatjs compress), .qat/graph.json (qatjs dev) and the route slices — nodes, edges, readers, writers, reach and diff, for every tool that needs the app's structure; and the route budget table (@qatjs/graph/budget) qatjs budget and the devtools share.",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/graph" },
-  "homepage": "https://saidaliyev7.github.io/qat/",
+  "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {

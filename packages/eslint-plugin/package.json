@@ -4,7 +4,7 @@
   "description": "ESLint (flat config) plugin: the Qat compiler's own diagnostics and fix-its as one rule, qat/check, for .qx files and for .tsx/.jsx files that import qat.",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/eslint-plugin" },
-  "homepage": "https://saidaliyev7.github.io/qat/",
+  "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {

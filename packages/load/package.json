@@ -4,7 +4,7 @@
   "description": "Async data for Qat: `load()` with a shared keyed cache, stale-while-revalidate, dedupe, retry and optimistic mutate.",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/load" },
-  "homepage": "https://saidaliyev7.github.io/qat/",
+  "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {

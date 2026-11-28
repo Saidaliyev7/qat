@@ -4,7 +4,7 @@
   "description": "The Qat router: nested layouts, route load with abort and parallel chains, keep, typed routes, prefetch, view transitions.",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/router" },
-  "homepage": "https://saidaliyev7.github.io/qat/",
+  "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {

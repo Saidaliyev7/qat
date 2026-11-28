@@ -4,7 +4,7 @@
   "description": "The qatjs command: dev, compress, preview, check, init, federate, migrate, dts, lsp. Optional: sass-embedded (<style lang=\"scss\">), postcss (<style lang=\"postcss\">), tailwindcss (@apply in <style>).",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/toolchain" },
-  "homepage": "https://saidaliyev7.github.io/qat/",
+  "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {

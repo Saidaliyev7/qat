@@ -4,7 +4,7 @@
   "description": "The Qat devtools panel: signals, element-first explain, resources, stores, loads, federation and routes, over the program graph. In the page with `qatjs dev --devtools`, and as a browser extension (packaged locally).",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/devtools-panel" },
-  "homepage": "https://saidaliyev7.github.io/qat/",
+  "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {

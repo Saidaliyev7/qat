@@ -4,7 +4,7 @@
   "description": "Rich text for qat/sync: a Yjs document carried by the same relay (@qatjs/sync-server, qatjs dev), its texts and maps as signals. Optional; qat/sync covers lists and maps.",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/sync-yjs" },
-  "homepage": "https://saidaliyev7.github.io/qat/",
+  "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
   "engines": {
