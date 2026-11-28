@@ -54,7 +54,8 @@ export const BUILDS = {
 const CPU_WEIGHTS = [0.64280248137063, 0.5607178150466176, 0.5643800750716564, 0.1925635870170522, 0.13200612879341714, 0.5277091212292658, 0.5644449600965534, 0.5508359820582848, 0.4225836631419211]
 // runtime + what `qatjs compress` needs: the toolchain depends on @qatjs/server and @qatjs/resume, and they
 // on @qatjs/load and @qatjs/router (peers), so every @qatjs package comes from here, never from a registry
-const QAT_PACKAGES = ['qat', 'compiler', 'language', 'toolchain', 'server', 'resume', 'load', 'router']
+// (and what the toolchain itself depends on, since the packages became @qatjs/*: its panel, graph, schemas, relay and qat/ui, and the server's form)
+const QAT_PACKAGES = ['qat', 'compiler', 'language', 'toolchain', 'server', 'resume', 'load', 'router', 'devtools-panel', 'graph', 'sync-server', 'schemas', 'ui', 'form']
 
 const here = import.meta.dirname
 const repo = resolve(here, '../..')
@@ -128,7 +129,7 @@ function buildQat() {
   // published (`pnpm pack` writes workspace:* as the versions), and installed from the tarballs
   mkdirSync(join(fw, 'vendor'))
   for (const p of QAT_PACKAGES) run('pnpm', ['pack', '--pack-destination', join(fw, 'vendor')], join(repo, 'packages', p))
-  // (named without their version, `vendor/qat-compiler.tgz`: package.json does not change with a release)
+  // (named without their version, `vendor/qatjs-compiler.tgz`: package.json does not change with a release)
   for (const f of readdirSync(join(fw, 'vendor'))) {
     const m = /^(.+?)-\d+\.\d+\.\d+(?:-[\w.]+)?\.tgz$/.exec(f)
     if (m) renameSync(join(fw, 'vendor', f), join(fw, 'vendor', m[1] + '.tgz'))
