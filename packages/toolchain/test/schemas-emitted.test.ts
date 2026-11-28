@@ -164,10 +164,10 @@ describe('every JSON file in the outputs', () => {
     // (static.json: the docs site, and the node --static and static adapter builds)
     expect(seen.static).toBe(3)
     // (each audience build has its audience.json; the fixture's ten message files per full build, five chunks × two locales; the shop's 26 in each of
-    // its three builds, thirteen chunks × en and az; the docs' 26, B5's landing and qat/ui pages among them, 9c's /ui/form,
-    // 11b B3's archived page)
+    // its three builds, thirteen chunks × en and az; the docs' 22: the landing, qat/ui's pages, /ui/form and the
+    // archived page among them)
     expect(seen.audience).toBe(2)
-    expect(seen.messages).toBe(10 + 8 + 10 + 3 * 26 + 26)
+    expect(seen.messages).toBe(10 + 8 + 10 + 3 * 26 + 22)
   })
 
   it("the deploy adapters' outputs: what each wrote, and the edge worker's JSON inside it", () => {

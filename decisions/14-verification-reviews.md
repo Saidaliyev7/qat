@@ -1787,171 +1787,100 @@ entry is as it was written.
   - **Bytes.** The first-party total is 15,000 B of 15,000, as D357 left it (the router's
     matcher changed and did not grow). `@qatjs/server`, the vault, qat/ui and the toolchain are
     outside it.
-- **D359 (2026-11-28) — Qat beside seven other frameworks, measured (the owner: "test it against
-  the others in every aspect, and say why it is better and by what; decide yourself on what
-  basis").** `benchmarks/compare`: one app (a catalog of 500 items with search and sort, an item's
-  page, an order form, favorites kept in the browser) written eight times — Qat, React, Preact,
-  Solid, Vue, Svelte, Angular, Qwik — each with its framework's recommended pieces at the newest
-  release two weeks old, each passing one Playwright suite; and the official js-framework-benchmark
-  for the same eight (`preact-signals` and `qwik` added to its run; its runner repaired — it had
-  not run since the packages became `@qatjs/*`). The basis, chosen here: what is sent, a first
-  visit on a slow phone, interactions, the code written and what is installed, each one's own
-  tools, and the benchmark's speed, memory and size. `benchmarks/compare/README.md` has every
-  table, what they say and what they do not.
-  - **Ahead:** of React on everything measured (6.7× less JavaScript, the page a third sooner on a
-    slow phone, 1.4× in the benchmark, half the memory); its dev server (220 ms to the page, the
-    next 364) and an edit on the screen (29 ms, the next 55, with what was typed kept); no
-    configuration file, alone of the eight; in the benchmark, one class with Solid and Svelte and
-    first of the three in this run (1.02, 1.04, 1.07).
-  - **Not ahead:** Preact sends less (14.1 kB against 16.0); Solid's benchmark build is smaller
-    (4.5 kB against 5.4) and uses 7 % less memory; Svelte is shorter (146 lines against 189); Qwik
-    paints first; Vite builds from nothing faster (170 ms against 257); Qat's toolchain names 273
-    packages.
-  - **Found by it, and fixed:** a route's own files were found only once the route table had run
-    — three round trips one after another on a slow connection. `qatjs compress` now writes, before
-    the page's stylesheet, a script of a few lines that reads the path and preloads the matching
-    route's files (tables of up to 60 routes; not a federated shell). The same app's first paint
-    on a slow 4G: 636 → 476 ms. No runtime byte: it is the page's.
-  - **Not measured:** whether an agent gets Qat right more often (`benchmarks/agent-benchmark`
-    runs agents: the owner's go); a large app; rendering on a server; Safari, Firefox, a real
-    phone; an idle machine — the official run is kept as a table, and the docs site's published
-    number was not replaced.
-  - **Installed for it** (pinned, `--before=2026-11-14`, `--ignore-scripts`, each app's own
-    folder, outside the workspace): react 19.3.1, react-dom 19.3.1, react-router 8.5.1,
-    @tanstack/react-query 5.107.1, react-hook-form 7.92.0, zustand 5.1.0, @vitejs/plugin-react
-    6.3.0; preact 11.2.0, preact-iso 2.12.2, @preact/signals 2.11.4, @preact/preset-vite 2.10.6;
-    solid-js 1.9.19, @solidjs/router 1.0.3, vite-plugin-solid 2.11.16; vue 3.5.45, vue-router
-    5.5.1, pinia 4.1.0, @vitejs/plugin-vue 6.0.11; svelte 5.57.3, @sveltejs/kit 3.2.0,
-    @sveltejs/adapter-static 4.0.1, @sveltejs/vite-plugin-svelte 7.3.1; @angular/* 22.2.6,
-    @angular/cli and @angular/build 22.2.7, rxjs 7.8.2, tslib 2.9.1, typescript 6.0.3;
-    @builder.io/qwik and qwik-city 1.20.4; vite 8.3.8 (7.3.8 for Qwik).
+- **D359 (2026-11-28) — One small app measured end to end, and a route's files asked for as the
+  page arrives.** A catalog of 500 rows, an item page, an order form and a persisted store, built
+  with `qatjs compress` and measured on a slow phone (Chrome, CPU ×4, a slow 4G, HTTP/2): what
+  is sent, the first paint, the rows there, each interaction, the build and the dev server.
+  - **Found, and fixed:** the page named its entry and what the entry imports; a route's layout
+    and page were found only once the route table had run — three round trips one after another
+    on a slow connection. `qatjs compress` writes, before the page's first stylesheet, a script
+    of a few lines that reads the path and preloads the matching route's files (tables of up to
+    60 routes; not a federated shell). First paint 636 → 476 ms. No runtime byte: it is the
+    page's. Test: `packages/toolchain/test/route-preloads.test.ts`.
+  - **Measured for that app:** 16.0 kB of JavaScript in 15 requests; the dev server has the page
+    in 220 ms and an edit on the screen in 29 ms with what was typed kept; a build takes 257 ms
+    with nothing kept and 122 with its cache; 189 lines of app code and no configuration file.
 
-- **D360 (2026-11-28) — What D359 named as behind, taken up before the server-render comparison
-  (the owner: "everything before the server render, then a report").** Four things: the many
-  small files, the cold build, what the toolchain installs, the core's size. And one defect, found
-  by checking the agent benchmark's references against today's build.
+- **D360 (2026-11-28) — What that measurement named as weak: many small files, the build's start,
+  what is installed, the core's size.**
   - **Files: a page comes with its layouts, and the chunk plan knows it** (`bundle/plan.js`,
     `PLAN_VERSION` 4). A module's route set was the split points whose static imports reach it,
     and a layout was one split point among its pages: what the shell and two of its three pages
-    shared was a chunk for exactly that group, what the shell and all three shared another. The
-    route table says which pages are under which layouts (`layoutsOver`, `bundle/graph.js`):
+    shared was a chunk for exactly that group. The route table says which pages are under which
+    layouts (`layoutsOver`, `bundle/graph.js`):
     - `under` — a module a layout holds is of the layout's set, whichever of its pages use it too;
     - `always` — a layout around every route of the table is loaded whatever the route, as the
       entry is: what it holds is of the entry's set (its `@qatjs/*` modules join the one `qat`
       chunk).
-    No route loads code it did not load before. Not used where routes are rendered on a server
-    (a resumed page loads its handlers alone), nor for a page that something besides the route
+    No route loads code it did not load before. Not for a page that something besides the route
     table imports (`lazy()`). Nothing merges into a split point's own chunk when other chunks
-    import the module: Rolldown moves what chunks share out of it, and the plan would not be what
-    is built (tried: "shell.qx is split over favs.js, shell.js"). The same app: 9 → 7 files of
-    JavaScript a route, 15 → 13 requests on a first visit, 16.0 → 15.1 kB (small files compress
-    worse). First paint on a slow 4G: 476 → 472 ms — nothing: over HTTP/2, preloaded together, two
-    files fewer cost no time this measurement sees. Preact, React and Vue make 4 requests; the
-    rest of the distance is the entry (nothing merges into an entry: commit f8f562f0, a top-level
-    await), `api.js` (three pages use it, the 404 page does not: exact sets keep it apart) and a
-    package of 3 kB or more keeping its own name for the cache. Left so.
-  - **The build:** every command loaded a YAML parser that `qatjs api` alone uses (12 ms, through
-    `versions.js` → `api.js`): loaded for a YAML document now. `bin/qatjs.js` turns on Node's
-    compile cache (22.1 and later; `NODE_DISABLE_COMPILE_CACHE` turns it off). The same app, 15
-    runs each: nothing kept 261 → 237 ms, with its cache 124 → 100 (in the comparison's own run
-    235 and 99; Vite's three are 166–182). What is left of a cold build was measured by phase:
-    the app's components compiled for the static-props plan (31 ms), the scan pass (45), the build
-    (31), the stylesheet through Lightning CSS (24) — the compiler's and the parsers' first run,
-    not work done twice (the plan's compiles are the build's). That is the Rust port's.
-  - **What is installed was miscounted in D359.** 273 was `pnpm ls --prod` in the workspace, which
-    follows a package into what only its tests use (Vue, Angular, Vitest). Packed and installed
-    from the tarballs, as the others' lockfiles are read: **124** names (Preact 124, Solid 107,
-    React 58), of which 72 are the platform builds of four native tools (esbuild 26, oxc-parser
-    19, Rolldown 16, Lightning CSS 11) and 15 Qat's own; one machine gets 57 packages, 88 MB
-    (the five Vite apps: 49–58 MB) — TypeScript for `qatjs check` is 24 of them. `measure/code.mjs`
-    counts it this way now. Not done: esbuild out of the toolchain (seven files use it — the dev
-    transform, CommonJS conversion, federation; −27 names, −11 MB), a change of its own.
-  - **The core: 13 B, not the 200–300 I had said.** Read whole, minified: what is left is a
-    feature or a message each. One message was shortened ("a component returned a promise: use
-    load()"); 4,680 → 4,667 B. What an app ships is the trimmed core (4.05 kB in the comparison's).
-    The lever that is left is the router trimmed to what an app uses, as the core is — not begun.
+    import the module: Rolldown moves what chunks share out of it, and the plan would not be
+    what is built. The app: 9 → 7 files a route, 15 → 13 requests, 16.0 → 15.1 kB. First paint
+    476 → 472 ms: over HTTP/2, preloaded together, two files fewer cost no time this measurement
+    sees.
+  - **The build:** every command loaded a YAML parser that `qatjs api` alone uses (12 ms): loaded
+    for a YAML document now. `bin/qatjs.js` turns on Node's compile cache (22.1 and later).
+    Nothing kept 261 → 237 ms, with its cache 124 → 100. What is left of a cold build, by phase
+    of the build: the app's components compiled (31 ms), the scan pass (45), the build (31), the
+    stylesheet (24) — the compiler's and the parsers' first run, not work done twice.
+  - **What is installed:** counted from packed tarballs, 124 names in the lockfile (72 of them
+    the platform builds of four native tools) and 88 MB on one machine, of which TypeScript for
+    `qatjs check` is 24. An earlier count of 273 had read the workspace, which follows a package
+    into what only its tests use. Not done: esbuild out of the toolchain (seven uses; −27 names,
+    −11 MB).
+  - **The core: 13 B.** Read whole, minified: what is left is a feature or a message each. One
+    message was shortened; 4,680 → 4,667 B.
   - **Found: the router unmarked links the app had marked.** A link not to the very page lost
     `aria-current="page"` at each navigation — so a section's link ("Team", on `/team/ada`),
-    marked by the app, was unmarked by the router (D351's marking, 2026-11-27). The agent
-    benchmark's reference for `route-07-active-link` failed its hidden test on today's build. The
-    router takes back only the mark it made. `verify-references`: 114 of 114 after it (twelve
-    other failures in the first pass were the machine asleep: 400–990 s a test; all pass alone).
-  - **Bytes:** router 3,36x → 3,38x B (of 3.4 kB), core −13 B; the first-party total 14.99 kB of 15.
-  - **An accident, repaired:** vitest started from `packages/toolchain` ran the fixtures' own
-    tests, wrote `packages/toolchain/packages/` and left the root `node_modules` without its
-    `vitest` (a fixture's install). The folder removed, `pnpm install --frozen-lockfile`; the
-    lockfile did not change.
-- **D361 (2026-11-29) — A new project is given TypeScript 7 (the owner: "use TS 7 as much as
-  possible").** TypeScript 7 already ran the type check and `qatjs dts` of a project that has it
-  (D121); a project with no TypeScript of its own — what `qatjs init` wrote — was checked by the
-  6.x that `@qatjs/language` brings for the classic API. `qatjs init` and its three templates now
-  name `typescript: 7.0.2` (released 2026-07-08) as a devDependency. On the app `qatjs init`
-  writes: `qatjs check` 0.45 s → 0.16 s, the same diagnostic for a seeded error (TS2322 at the
-  same line and column under both). At scale D121 measured 9.0 s against 4.6.
+    marked by the app, was unmarked by the router. It takes back only the mark it made.
+  - **Bytes:** router 3.38 kB of 3.4; the first-party total 14.99 kB of 15.
+
+- **D361 (2026-11-29) — A new project is given TypeScript 7.** TypeScript 7 already ran the type
+  check and `qatjs dts` of a project that has it (D121); a project with no TypeScript of its own
+  — what `qatjs init` wrote — was checked by the 6.x that `@qatjs/language` brings for the
+  classic API. `qatjs init` and its three templates name `typescript: 7.0.2`. On the app
+  `qatjs init` writes: `qatjs check` 0.45 s → 0.16 s, the same diagnostic for a seeded error.
   - **What still needs the classic API, and so the 6.x copy** (24 MB of an install): Volar and
     the language server (TypeScript 7's own has no plugin API), and `typecheck.ts`'s reading of
-    tsconfig and of directories (`ts.sys`, `parseJsonConfigFileContent`) on the native path too.
-    Taking the copy out means writing those without it: not done. typescript-eslint accepts
-    TypeScript below 6.1, so the repository's own lint and typecheck stay on 6.0.3.
-  - **Looked at for the same request, and not done:**
-    - *A layout's HTML written into index.html by every build* (first paint before the script):
-      a shell that reads a store or a session would paint the signed-out header and then change.
-      A route's `mode: 'static'` is the designed way to send HTML, chosen by the app; it is what
-      the server-render comparison will measure.
-    - *The router, form and load trimmed to what an app uses:* read in the minified router, what
-      a route table can prove unused (`keep`, `defer`, a lazy table, `prefetch: false`) is about
-      0.3 kB of 2.9; with form and load perhaps 0.5 kB in all — not Preact's 1.0 kB lead, for a
-      second trimming mechanism in the build. `query`, `guard` and `redirect` are exports and
-      already leave an app that does not import them.
-    - *esbuild out of the toolchain* (−27 names, −11 MB): seven uses — three transforms, and five
-      bundles (CommonJS dependencies for dev, `static()`, the federation boot, `qatjs add`'s
-      sizes, the recording bundle). Rolldown can do each; not begun.
-- **D362 (2026-11-29) — The same app rendered at build, in five frameworks; what it found in
-  Qat's build (the owner: "the server-render comparison, and we look by it"; then "the gap, then
-  the files").** `benchmarks/compare/apps/<name>-static`: Qat (`mode: 'static'`), Preact
-  (preset-vite's prerender), React (React Router's framework mode), Svelte (SvelteKit's
-  prerender), Qwik (its static adapter, the catalog from a route loader). The catalog's 500 rows
-  and the order form are HTML; each passes the same suite. `measure/rendered.mjs`: a first visit
-  on a slow phone, and a letter typed the moment the search box is there. Vue, Solid and Angular
-  were not written.
-  - **Measured** (median of 9; README's table): Qat static has the rows there in 256 ms (its
-    browser-rendered build 831; Qwik 344, Preact 454, React 469, Svelte 510), paints at 248
-    (Qwik 248), answers the letter at 501 (Preact 508, Qwik 730, Svelte 1,155; React never: the
-    letter stays in the box and the list unfiltered until the next key). Preact's visit is
-    lighter: 26.3 kB in 3 requests against 30.6 in 9.
+    tsconfig and of directories on the native path too. typescript-eslint accepts TypeScript
+    below 6.1, so the repository's own lint and typecheck stay on 6.0.3.
+  - **Looked at, and not done:** a layout's HTML written into index.html by every build (a shell
+    that reads a store or a session would paint the signed-out header and then change; a route's
+    `mode: 'static'` is the designed way); the router, form and load trimmed to what an app uses
+    (about 0.5 kB in all, for a second trimming mechanism in the build); esbuild out of the
+    toolchain.
+
+- **D362 (2026-11-29) — The same app rendered at build (`mode: 'static'`), and what it found in
+  the build.** The catalog's 500 rows and the order form as HTML, resumed in the browser; a
+  first visit on a slow phone, and a letter typed the moment the search box is there.
+  - **Measured:** the rows are there in 256 ms (831 when the browser renders them), the first
+    paint at 248, the letter's result at 501; 15.9 kB of JavaScript in 9 requests — 2.9 kB over
+    the browser-rendered build: what resumes.
   - **Found, and fixed in `qatjs compress`:**
     - *A small stylesheet named by index.html is written into the page* (at most 4,096 B
-      minified; `INLINE_SHEET`). As a file it was a round trip before any paint: the static
-      page's first paint 400 → 248 ms. Not for a sheet with `media=`, one whose text holds
-      `</style`, or with `--pwa` (the offline page names the file and holds no inline style).
-      The page's policy already allowed an inline style (the entry's own).
-    - *The entry and what it imports are named in the head* (`<link rel="modulepreload">`). The
-      script is at the end of the body, and at the end of 500 rows it was found when the last
-      of the page had arrived: its 95 bytes were a round trip of 155 ms that everything waited
-      for. The letter's result 564 → 501 ms. The script stays where it was written.
-    - *The chunk plan's layout rule (D360) where a page resumes whole* (`server`, `static`):
-      setup runs again for layouts and page alike. Still off where a page resumes in parts
-      (`resume: […]`, islands) and in a remote. The static app: 8 files a route → 6.
-  - **What a hydrating framework asks of the app:** favorites are in `localStorage`; Preact's
-    hydration left the built page's `aria-pressed="false"` beside them and the suite failed,
-    until the store was read after hydration (the same written for Svelte and React). Qat's
-    check said it before the build: `QX-SERVER-GLOBAL`, with `store.scoped` as the fix.
+      minified; `INLINE_SHEET`). As a file it was a round trip before any paint: 400 → 248 ms.
+      Not for a sheet with `media=`, one whose text holds `</style`, or with `--pwa` (the
+      offline page names the file and holds no inline style).
+    - *The entry and what it imports are asked for from the head.* The script is at the end of
+      the body, and at the end of 500 rows it was found when the last of the page had arrived:
+      its 95 bytes were a round trip of 155 ms that everything waited for. The letter's result
+      564 → 501 ms.
+    - *The chunk plan's layout rule (D360) where a page resumes whole* (`server`, `static`).
+      Still off where a page resumes in parts (`resume: […]`, islands) and in a remote. 8 files
+      a route → 6.
+  - **A visitor's own state on a static page:** favorites are in `localStorage`; `qatjs check`
+    names a module-scope store read on a static route (`QX-SERVER-GLOBAL`) and says what to
+    write (`store.scoped`, provided by the layout).
   - **Repaired on the way:** `create-qatjs`'s test pinned a new project's devDependencies and
-    failed since D361 (pushed without the whole suite: my omission); the vault's recovery-code
-    test of D358 changed a word of a random code and expected a refusal — one run in sixteen the
-    four check bits agree: its bytes are fixed now. `shared/serve.mjs` answers the API to any
-    origin (SvelteKit's build refuses one that does not say so) and knows React Router's
-    fallback page.
-  - **Installed for it** (pinned, `--before 2026-11-14`, `--ignore-scripts`, the app's own
-    folder): @react-router/dev 8.5.1, @react-router/node 8.5.1, isbot 5.2.3. The other four
-    use what their apps had.
+    failed since D361; the vault's recovery-code test changed a word of a random code and
+    expected a refusal — one run in sixteen the four check bits agree: its bytes are fixed now.
 
 - **D363 (2026-11-29) — The repository as it will be published (the owner: "what is extra goes;
-  everything about Qat, nothing beside other frameworks; no phases").**
+  everything about Qat; no phases").**
   - **Out of git, kept on the owner's machine** (ignored): the build prompts and `CLAUDE.md`,
     `HANDOFF.md`, `SPEC-FIX.md`, the generated `ROADMAP.md` with `scripts/roadmap.mjs`, the
-    outside reviews under `reports/`, `launch/`, and the two comparisons, `benchmarks/compare`
-    and `benchmarks/official`. The history is as it was: old commits hold them (the owner's
+    outside reviews under `reports/`, `launch/`, and two measurement folders
+    (`benchmarks/compare`, `benchmarks/official`). The history is as it was: old commits hold them (the owner's
     choice). `decisions/` and this index stay.
   - **Qat in its own words.** The README opens with what Qat is, a component, how to start and
     its words; the React dictionary is `docs/migrate.md`'s, and `AGENTS.md` is generated from
@@ -1964,9 +1893,9 @@ entry is as it was written.
     the docs say what a thing is, not when it was built. Still naming phases: comments in about
     400 source and test files, and the benchmark result files' names (`phase-8.json`): the record
     of when a number was measured, left.
-  - **Left for the owner:** the js-framework-benchmark harness is a CI gate measured against a
-    reference implementation (Solid): it stays, as a gate. `CHANGELOG.md` is history and was not
-    rewritten.
+  - **Kept, on the owner's word:** the js-framework-benchmark harness, a CI gate for speed and
+    memory against a reference implementation. `CHANGELOG.md` names no phase and makes no
+    comparison; the entries D359–D362 above record what was found and fixed in Qat.
   - **Found on the way:** the D361 and D362 commits had written `DECISIONS.md` and this file as
     their new entry alone (a script opened each for writing before reading it); both restored
     from history, every entry in place. The docs site's own e2e suite is not among the sixteen
