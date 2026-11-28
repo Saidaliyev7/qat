@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D358): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D359): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -118,6 +118,11 @@ output as it was, `--against <file>` says which differ. Build the compiler first
 in this way: 0 of 4,695 outputs differed.
 
 ## Open issues
+
+- **Qat beside other frameworks** (D359): `benchmarks/compare` — one app in eight frameworks, the
+  measurements and their reading in its README. Its numbers are one machine's, in use; the agent
+  benchmark was not run. `bash benchmarks/official/run.sh` works again (it packs every `@qatjs`
+  package the toolchain needs).
 
 - **Windows:** the two bugs this list held are fixed (`58e7a897`, 2026-10-23): `packageOf` goes
   by a module's real path (Rolldown's ids there are node_modules' links, so every `@qatjs/*`

@@ -1787,3 +1787,41 @@ entry is as it was written.
   - **Bytes.** The first-party total is 15,000 B of 15,000, as D357 left it (the router's
     matcher changed and did not grow). `@qatjs/server`, the vault, qat/ui and the toolchain are
     outside it.
+- **D359 (2026-11-28) — Qat beside seven other frameworks, measured (the owner: "test it against
+  the others in every aspect, and say why it is better and by what; decide yourself on what
+  basis").** `benchmarks/compare`: one app (a catalog of 500 items with search and sort, an item's
+  page, an order form, favorites kept in the browser) written eight times — Qat, React, Preact,
+  Solid, Vue, Svelte, Angular, Qwik — each with its framework's recommended pieces at the newest
+  release two weeks old, each passing one Playwright suite; and the official js-framework-benchmark
+  for the same eight (`preact-signals` and `qwik` added to its run; its runner repaired — it had
+  not run since the packages became `@qatjs/*`). The basis, chosen here: what is sent, a first
+  visit on a slow phone, interactions, the code written and what is installed, each one's own
+  tools, and the benchmark's speed, memory and size. `benchmarks/compare/README.md` has every
+  table, what they say and what they do not.
+  - **Ahead:** of React on everything measured (6.7× less JavaScript, the page a third sooner on a
+    slow phone, 1.4× in the benchmark, half the memory); its dev server (220 ms to the page, the
+    next 364) and an edit on the screen (29 ms, the next 55, with what was typed kept); no
+    configuration file, alone of the eight; in the benchmark, one class with Solid and Svelte and
+    first of the three in this run (1.02, 1.04, 1.07).
+  - **Not ahead:** Preact sends less (14.1 kB against 16.0); Solid's benchmark build is smaller
+    (4.5 kB against 5.4) and uses 7 % less memory; Svelte is shorter (146 lines against 189); Qwik
+    paints first; Vite builds from nothing faster (170 ms against 257); Qat's toolchain names 273
+    packages.
+  - **Found by it, and fixed:** a route's own files were found only once the route table had run
+    — three round trips one after another on a slow connection. `qatjs compress` now writes, before
+    the page's stylesheet, a script of a few lines that reads the path and preloads the matching
+    route's files (tables of up to 60 routes; not a federated shell). The same app's first paint
+    on a slow 4G: 636 → 476 ms. No runtime byte: it is the page's.
+  - **Not measured:** whether an agent gets Qat right more often (`benchmarks/agent-benchmark`
+    runs agents: the owner's go); a large app; rendering on a server; Safari, Firefox, a real
+    phone; an idle machine — the official run is kept as a table, and the docs site's published
+    number was not replaced.
+  - **Installed for it** (pinned, `--before=2026-11-14`, `--ignore-scripts`, each app's own
+    folder, outside the workspace): react 19.3.1, react-dom 19.3.1, react-router 8.5.1,
+    @tanstack/react-query 5.107.1, react-hook-form 7.92.0, zustand 5.1.0, @vitejs/plugin-react
+    6.3.0; preact 11.2.0, preact-iso 2.12.2, @preact/signals 2.11.4, @preact/preset-vite 2.10.6;
+    solid-js 1.9.19, @solidjs/router 1.0.3, vite-plugin-solid 2.11.16; vue 3.5.45, vue-router
+    5.5.1, pinia 4.1.0, @vitejs/plugin-vue 6.0.11; svelte 5.57.3, @sveltejs/kit 3.2.0,
+    @sveltejs/adapter-static 4.0.1, @sveltejs/vite-plugin-svelte 7.3.1; @angular/* 22.2.6,
+    @angular/cli and @angular/build 22.2.7, rxjs 7.8.2, tslib 2.9.1, typescript 6.0.3;
+    @builder.io/qwik and qwik-city 1.20.4; vite 8.3.8 (7.3.8 for Qwik).

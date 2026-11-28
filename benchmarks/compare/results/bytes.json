@@ -1,19 +1,19 @@
 {
   "qat": {
     "first": {
-      "total": 18242,
+      "total": 18476,
       "js": 16042,
       "css": 632,
-      "html": 1385,
+      "html": 1619,
       "other": 183,
       "jsRaw": 30154,
       "requests": 15
     },
     "all": {
-      "total": 18242,
+      "total": 18476,
       "js": 16042,
       "css": 632,
-      "html": 1385,
+      "html": 1619,
       "other": 183,
       "jsRaw": 30154,
       "requests": 15
@@ -141,19 +141,19 @@
   },
   "qwik": {
     "first": {
-      "total": 199267,
+      "total": 199269,
       "js": 38496,
       "css": 0,
-      "html": 2663,
+      "html": 2665,
       "other": 158108,
       "jsRaw": 84311,
       "requests": 526
     },
     "all": {
-      "total": 202209,
+      "total": 202211,
       "js": 40214,
       "css": 0,
-      "html": 2663,
+      "html": 2665,
       "other": 159332,
       "jsRaw": 86139,
       "requests": 533
