@@ -44,7 +44,7 @@ const ask = async (spec: string, from = '/src/main.js') => {
 it('every import of main.js, asked for as the browser asks, is its file', async () => {
   const [, , main] = await ask('/src/main.js')
   const specs = [...main.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.\/[^"']+)["']/g)].map((m) => m[1])
-  expect(specs.length).toBe(7)
+  expect(specs.length).toBe(WINDOWS ? 6 : 7)
   for (const spec of specs) {
     const [status, type, body] = await ask(spec)
     expect([spec, status, type], spec).toEqual([spec, 200, 'text/javascript'])
