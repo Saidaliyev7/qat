@@ -1,16 +1,16 @@
-# Phase 14 A's CI rows (scripts/14/ci-rows.mjs): `qatjs dev` cold start on each OS (Windows ≤ 100 ms,
+# Rows measured on CI's own runners (scripts/measure/ci-rows.mjs): `qatjs dev` cold start on each OS (Windows ≤ 100 ms,
 # with a CPU profile when over it), qat/sync's merge of 1,000 operations on the runner (≤ 50 ms), and
 # `qatjs check --explore` per component on the Linux runner (≤ 15 s). The calibrated perf gates —
 # Node 22.12's included — are calibrate.yml's (run it with `all`). Run by hand only, on the
 # owner's go (it spends Actions minutes); the results are each OS's artifact.
-name: measure-14
+name: measure
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   rows:
-    name: measure-14 · ${{ matrix.os }}
+    name: measure · ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +30,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && node scripts/ci/built.mjs
-      - run: node scripts/14/ci-rows.mjs --out ci-rows-${{ matrix.os }}.json ${{ runner.os == 'Linux' && '--explore' || '' }}
+      - run: node scripts/measure/ci-rows.mjs --out ci-rows-${{ matrix.os }}.json ${{ runner.os == 'Linux' && '--explore' || '' }}
       # (dev's own gates on this OS — transform, HMR — as CI times them, D233)
       - run: pnpm exec vitest run packages/toolchain/test/dev.test.ts
         env:
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: measure-14-${{ matrix.os }}
+          name: measure-${{ matrix.os }}
           path: |
             ci-rows-${{ matrix.os }}.json
             calibration-${{ matrix.os }}.ndjson

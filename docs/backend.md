@@ -259,7 +259,7 @@ text on the page.
 
 What no `{try}` catches goes to `onError`. The adapters send it with every frame at its `.qx` line —
 `qatjs dev` has the source maps inline, a build has them with `qatjs compress --sourcemap`. With
-`report: true` and @qatjs/devtools in the page, Phase 8's `report()` (snapshot, action log, recent
+`report: true` and @qatjs/devtools in the page, the devtools' `report()` (snapshot, action log, recent
 errors) goes with it. It is off by default: the report is the page's state, and Sentry is a third
 party.
 

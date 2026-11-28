@@ -1,11 +1,11 @@
-// Phase 14 A's rows only a CI runner gives (.github/workflows/measure-14.yml runs it on each OS):
+// Phase 14 A's rows only a CI runner gives (.github/workflows/measure.yml runs it on each OS):
 //   cold   — `qatjs dev` cold start on examples/shop: the median of 9 new processes (each prints its
 //            own time); ≤ 100 ms on Windows (9a). Over it, one more start runs with --cpu-prof and the
 //            profile is kept, to find where the time goes;
-//   merge  — @qatjs/core/sync's merge of 1,000 operations (scripts/14/crdt-merge.mjs): ≤ 50 ms (12);
+//   merge  — @qatjs/core/sync's merge of 1,000 operations (scripts/measure/crdt-merge.mjs): ≤ 50 ms (12);
 //   explore — `qatjs check --explore` on examples/shop and examples/admin: seconds per component
 //            explored, ≤ 15 s (9c) — Linux only, as the gate is the CI runner's.
-//   node scripts/14/ci-rows.mjs [--out ci-rows.json] [--explore]
+//   node scripts/measure/ci-rows.mjs [--out ci-rows.json] [--explore]
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { cpus, loadavg, platform, tmpdir } from 'node:os'
@@ -42,7 +42,7 @@ if (platform() === 'win32' && result.cold.ms > 100) {
 console.log(`qatjs dev cold start (examples/shop): ${result.cold.ms} ms, median of 9`)
 
 const merged = join(tmpdir(), `qat-crdt-merge-${process.pid}.json`)
-execFileSync(process.execPath, [join(repo, 'scripts/14/crdt-merge.mjs'), '--runs', '5', '--out', merged], { stdio: 'inherit' })
+execFileSync(process.execPath, [join(repo, 'scripts/measure/crdt-merge.mjs'), '--runs', '5', '--out', merged], { stdio: 'inherit' })
 result.merge = JSON.parse(readFileSync(merged, 'utf8'))
 
 if (process.argv.includes('--explore')) {

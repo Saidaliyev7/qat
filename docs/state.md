@@ -122,7 +122,7 @@ A field of a `cold` store that nothing has read for `after` milliseconds goes **
 - Rows still referenced elsewhere (a derived's filtered list) come back as the same objects, with
   what was written to them.
 
-What it saves is measured by `node scripts/10b/cold.mjs`: a store holding 50 pages of data (50 ×
+What it saves is measured by `node scripts/measure/cold.mjs`: a store holding 50 pages of data (50 ×
 400 rows), the data's share of the heap after 5 minutes without a read, with `cold` and without,
 on a CPU slowed 4×. The target is 60 % lower; a 25-second run measured 85 % lower, and the full
 5-minute run has not been made yet.

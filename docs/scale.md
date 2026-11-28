@@ -17,11 +17,11 @@ file: a clean `compress` is 3.00 s there, not 2.8 s.
 | `qatjs check` (compiler + TypeScript) | **11.1 s** (compiler checks alone: 2.3 s) | < 15 s |
 | completion in VS Code on a 2,045-line `.qx`, after an edit | **98 ms** (p95 140 ms; first 68 ms) | < 200 ms |
 
-## The first page in dev (Phase 6)
+## The first page in dev
 
-Phase 5 measured the first page at 870 ms: it loads the header's 300-component subtree as about 300
+The first run measured the first page at 870 ms: it loads the header's 300-component subtree as about 300
 separate modules, each compiled on its first request. Now (median of 5; "in page" is navigation
-to the page's `<h1>` in the DOM, "with driver" adds Playwright's round trips, as in Phase 5):
+to the page's `<h1>` in the DOM, "with driver" adds Playwright's round trips, as in the first run):
 
 | First page (`/p500`) | in page | with driver | target |
 |---|---|---|---|
@@ -50,8 +50,8 @@ bundled.
 
 ## Compress
 
-Phase 7b (`benchmarks/scale/compress.mjs`; medians of 5 on the same laptop, while other builds ran
-on it). The scale app ships 1,106 chunks: 1,000 pages, about 100 chunks of components (each
+Measured with `benchmarks/scale/compress.mjs` (medians of 5 on the same laptop, while other builds
+ran on it). The scale app ships 1,106 chunks: 1,000 pages, about 100 chunks of components (each
 component under 3 kB is merged into its most common requester of the same route set, so the
 300-component tree becomes subtrees of 3–8 kB), the runtime, the route table.
 
@@ -68,10 +68,10 @@ to the entry. The price: index.html carries the import map (81 kB gzip instead o
 the one file always downloaded), and all the JavaScript is 1,371 kB instead of 1,257 kB gzip
 (+9 %: smaller chunks compress a little less well, and each dynamic import names its route's set).
 
-**Incremental builds** (the time `compress` reports; the process adds about 60 ms). Phase 8
-(results/phase-8-a1.json; the Phase 7b toolchain measured in the same session for "before"):
+**Incremental builds** (the time `compress` reports; the process adds about 60 ms), before and
+after the incremental cache (results/phase-8-a1.json; both measured in one session):
 
-| build | Phase 7b | Phase 8 | target |
+| build | before | after | target |
 |---|---|---|---|
 | clean (`--no-cache`) | 3.22 s (3.17 s when first measured) | **3.00 s** | not slower than 3.17 s + 5 % ✔ |
 | nothing changed | 0.68 s | **0.39 s** | — |
@@ -131,15 +131,15 @@ Rust (Rolldown); the compiler, `check`, the language server and the browser play
 TypeScript. In one line: *Rust bundler, TypeScript compiler.* Rust stays reserved for a hot spot
 that profiling attributes to the compiler itself, ported alone through napi.
 
-## Server rendering at scale (Phase 7b)
+## Server rendering at scale
 
 The same app rendered on the server (`node generate.js --ssr`, `QAT_MODE=server|island qat
 compress`, `node measure-ssr.js`). Every page renders the header's 300-component tree (about
 330 kB of HTML); `/big` adds 2,000 rows of route data, and `/big/fixed` is the remedy
 `QX-RESUME-LARGE-SEED` suggests (100 rows of route data, the rest a `stream: 'deferred'` load).
-`/big/async` (Phase 8) is the same with the load resolving after a timer. `/r/…` are the same pages
+`/big/async` is the same with the load resolving after a timer. `/r/…` are the same pages
 with `resume: ['.search']`. Node 22, the same laptop; Chrome for resume (median of 3). The table
-below is Phase 7b's run; Phase 8's follows it.
+below is the first run; a later one follows it.
 
 | | server | island | target |
 |---|---|---|---|
@@ -168,7 +168,7 @@ below is Phase 7b's run; Phase 8's follows it.
 - Island mode runs the same components here (every one has state or handlers: none is pure), so it
   only differs by noise and its markers.
 
-### Seeds with data that arrives later (Phase 8)
+### Seeds with data that arrives later
 
 `/big/fixed`'s deferred load reads rows from memory (`Promise.resolve`). It is resolved before the
 page is written, so it is in the markup and in the seed, and `stream: 'deferred'` has nothing to

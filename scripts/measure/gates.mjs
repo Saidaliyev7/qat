@@ -2,12 +2,12 @@
 // measured, or pending Phase 14, measured once, each step 5 runs (median), the machine's load
 // printed before and after every step and kept in its result. Run on an idle machine only — the
 // owner restarts it, closes everything, and keeps the repository out of Spotlight — through
-// scripts/14/measure.sh. Each step's own script writes its own file; this one collects them, with
-// the command, the load, the time and the exit status, into benchmarks/14/results.json (schema 1).
-//   node scripts/14/measure.mjs [--only id,id] [--smoke]
+// scripts/measure/gates.sh. Each step's own script writes its own file; this one collects them, with
+// the command, the load, the time and the exit status, into benchmarks/gates/results.json (schema 1).
+//   node scripts/measure/gates.mjs [--only id,id] [--smoke]
 // --smoke: one run of each, shortest settings — to check the steps run; its numbers are not results.
 // The rows only CI can give (the CI runner's explore and merge times, Windows' dev cold start,
-// Node 22.12's calibrated gates, dev on every OS) are .github/workflows/measure-14.yml's.
+// Node 22.12's calibrated gates, dev on every OS) are .github/workflows/measure.yml's.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { cpus, loadavg, platform, release, totalmem } from 'node:os'
@@ -88,7 +88,7 @@ const steps = [
     run: () => [
       [node, ['benchmarks/scale/generate.js']],
       [node, ['benchmarks/scale/compress.mjs', '--runs', String(R), '--label', LABEL, '--only', 'incremental']],
-      [node, ['scripts/10a/scale.mjs', '--runs', String(R), '--label', LABEL, '--only', 'plan']],
+      [node, ['scripts/measure/scale.mjs', '--runs', String(R), '--label', LABEL, '--only', 'plan']],
     ],
     result: () => ({ compress: json(newest(join(repo, 'benchmarks/scale/results'), new RegExp(`^${LABEL}(-compress)?\\.json$`))), plan: json(newest(join(repo, 'benchmarks/scale/results'), new RegExp(`^10a-${LABEL}.*\\.json$|^${LABEL}-plan.*\\.json$`))) }),
   },
@@ -96,21 +96,21 @@ const steps = [
     id: 'cold-store',
     gates: ['B3 cold store heap after 5 min idle ≥ 60 % lower (10b)'],
     cwd: '.',
-    run: () => [[node, ['scripts/10b/cold.mjs', '--idle', smoke ? '5' : '300', '--label', LABEL]]],
+    run: () => [[node, ['scripts/measure/cold.mjs', '--idle', smoke ? '5' : '300', '--label', LABEL]]],
     result: () => json(newest(join(repo, 'benchmarks/scale/results'), new RegExp(`cold.*${LABEL}.*\\.json$|${LABEL}.*cold.*\\.json$`))),
   },
   {
     id: 'incremental',
     gates: ['B6 incremental, 10k rows: one change ≤ 0.1 ms; first compute ≤ 1.1× (10b)'],
     cwd: '.',
-    run: () => [[node, ['scripts/10b/collections.mjs', '--runs', String(R), '--label', LABEL]]],
+    run: () => [[node, ['scripts/measure/collections.mjs', '--runs', String(R), '--label', LABEL]]],
     result: () => json(newest(join(repo, 'benchmarks/scale/results'), new RegExp(`collections.*${LABEL}.*\\.json$|${LABEL}.*collections.*\\.json$`))),
   },
   {
     id: 'island-inp',
     gates: ['10b B5: admin /orders, island against server — resume time, INP, JS (deferred window, reported)'],
     cwd: '.',
-    run: () => [[node, ['scripts/10b/island.mjs', '--runs', String(R), '--label', LABEL]]],
+    run: () => [[node, ['scripts/measure/island.mjs', '--runs', String(R), '--label', LABEL]]],
     result: () => json(newest(join(repo, 'benchmarks/scale/results'), new RegExp(`island.*${LABEL}.*\\.json$|${LABEL}.*island.*\\.json$`))),
   },
   {
@@ -122,9 +122,9 @@ const steps = [
   },
   {
     id: 'crdt-merge',
-    gates: ['CRDT merge of 1,000 ops ≤ 50 ms (12; the CI runner too: measure-14.yml)'],
+    gates: ['CRDT merge of 1,000 ops ≤ 50 ms (12; the CI runner too: measure.yml)'],
     cwd: '.',
-    run: () => [[node, ['scripts/14/crdt-merge.mjs', '--runs', String(R), '--out', join(outDir, 'crdt-merge.json')]]],
+    run: () => [[node, ['scripts/measure/crdt-merge.mjs', '--runs', String(R), '--out', join(outDir, 'crdt-merge.json')]]],
     result: () => json(join(outDir, 'crdt-merge.json')),
   },
   {
@@ -138,7 +138,7 @@ const steps = [
     id: 'lighthouse-everything',
     gates: ['examples/everything, its entry route: Lighthouse ≥ 95 in all four categories, light and dark (14 C)'],
     cwd: '.',
-    run: () => [[node, ['scripts/14/lighthouse-everything.mjs', '--out', join(outDir, 'lighthouse-everything.json')]]],
+    run: () => [[node, ['scripts/measure/lighthouse-everything.mjs', '--out', join(outDir, 'lighthouse-everything.json')]]],
     result: () => json(join(outDir, 'lighthouse-everything.json')),
   },
   {
@@ -160,7 +160,7 @@ const steps = [
   },
   {
     id: 'dev-scale',
-    gates: ['dev transform, HMR, cold start — this OS (the others: measure-14.yml), the D233 formula (8)'],
+    gates: ['dev transform, HMR, cold start — this OS (the others: measure.yml), the D233 formula (8)'],
     cwd: 'benchmarks/scale',
     run: () => [
       [node, ['generate.js']],

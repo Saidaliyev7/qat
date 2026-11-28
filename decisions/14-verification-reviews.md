@@ -1945,3 +1945,30 @@ entry is as it was written.
   - **Installed for it** (pinned, `--before 2026-11-14`, `--ignore-scripts`, the app's own
     folder): @react-router/dev 8.5.1, @react-router/node 8.5.1, isbot 5.2.3. The other four
     use what their apps had.
+
+- **D363 (2026-11-29) — The repository as it will be published (the owner: "what is extra goes;
+  everything about Qat, nothing beside other frameworks; no phases").**
+  - **Out of git, kept on the owner's machine** (ignored): the build prompts and `CLAUDE.md`,
+    `HANDOFF.md`, `SPEC-FIX.md`, the generated `ROADMAP.md` with `scripts/roadmap.mjs`, the
+    outside reviews under `reports/`, `launch/`, and the two comparisons, `benchmarks/compare`
+    and `benchmarks/official`. The history is as it was: old commits hold them (the owner's
+    choice). `decisions/` and this index stay.
+  - **Qat in its own words.** The README opens with what Qat is, a component, how to start and
+    its words; the React dictionary is `docs/migrate.md`'s, and `AGENTS.md` is generated from
+    there. The slogan is gone from the docs, the site and the core's package description; the
+    site's benchmark and agents pages, their data and tests are removed. `docs/why.md` has
+    today's sizes, no table against another framework and no placeholder. What names React, Vue
+    or Angular now is what works with them: `qatjs migrate`, the bridges, federation.
+  - **No phase in a path or in the docs:** `scripts/10a`, `10b` and `14` are `scripts/measure`,
+    `benchmarks/14` is `benchmarks/gates`, the workflow `measure.yml`; the size budgets' names and
+    the docs say what a thing is, not when it was built. Still naming phases: comments in about
+    400 source and test files, and the benchmark result files' names (`phase-8.json`): the record
+    of when a number was measured, left.
+  - **Left for the owner:** the js-framework-benchmark harness is a CI gate measured against a
+    reference implementation (Solid): it stays, as a gate. `CHANGELOG.md` is history and was not
+    rewritten.
+  - **Found on the way:** the D361 and D362 commits had written `DECISIONS.md` and this file as
+    their new entry alone (a script opened each for writing before reading it); both restored
+    from history, every entry in place. The docs site's own e2e suite is not among the sixteen
+    runs: it failed on the playground's weight (60,172 B of 60,000, since D362's link in the
+    head); its budget is 60,500 now.

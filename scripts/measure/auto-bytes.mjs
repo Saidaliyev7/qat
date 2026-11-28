@@ -1,7 +1,7 @@
 // 10b B5's gate (D290): what a page loads in the browser, by mode — the JS (gzip) and requests of a
 // first visit, from `qatjs preview` of the app's dist/. For a route auto would render otherwise than
 // the hand: build with each, measure both.
-//   node scripts/10b/auto-bytes.mjs examples/admin /orders
+//   node scripts/measure/auto-bytes.mjs examples/admin /orders
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'

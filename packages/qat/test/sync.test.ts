@@ -317,7 +317,7 @@ describe('@qatjs/core/sync: the CRDT', () => {
     expect(canon(one.root)).toBe(canon(two.root))
     expect(one.root.list.length).toBeGreaterThan(0)
     // (the 50 ms gate, everywhere but a Windows CI runner, where it measured 57 ms twice (runs
-    // 42404366095, 42408347174): carried over to Part E, Windows named; Part A's measure-14.yml
+    // 42404366095, 42408347174): carried over to Part E, Windows named; Part A's measure.yml
     // measures it on each runner. The document checks above run on every OS, D324)
     if (!(process.env.CI && process.platform === 'win32')) expect(ms).toBeLessThan(50)
     ;(globalThis as any).__mergeMs = ms

@@ -7,7 +7,7 @@
 //             the in-memory index): ≤ 20 ms; and from IndexedDB after a GC (reported, not gated).
 // On a throttled device (CDP CPU ×4). The app is benchmarks/scale/app (`node generate.js` first),
 // copied with the store and the page added, built, served. Run on an idle machine.
-//   node scripts/10b/cold.mjs [--idle 300] [--after 60000] [--label x]
+//   node scripts/measure/cold.mjs [--idle 300] [--after 60000] [--label x]
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'

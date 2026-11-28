@@ -3,7 +3,7 @@
 // replica in a shuffled order (an operation whose element has not arrived waits for it), timed
 // from the first delivery to the last. Gate: ≤ 50 ms, here and on the CI runner. Median of --runs,
 // each a new seed; the documents are checked equal to one built in order.
-//   node scripts/14/crdt-merge.mjs [--runs 5] [--ops 1000] [--out benchmarks/14/crdt-merge.json]
+//   node scripts/measure/crdt-merge.mjs [--runs 5] [--ops 1000] [--out benchmarks/gates/crdt-merge.json]
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { loadavg } from 'node:os'

@@ -3,8 +3,8 @@
 // optimization; compare after it: a module whose output changed must be one where the compiler says
 // it used that optimization (`meta.optimized`) — anything else is a change outside the corpus.
 //
-//   node scripts/10a/untouched.mjs snapshot <file.json>
-//   node scripts/10a/untouched.mjs compare <file.json> <optimization>
+//   node scripts/measure/untouched.mjs snapshot <file.json>
+//   node scripts/measure/untouched.mjs compare <file.json> <optimization>
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'

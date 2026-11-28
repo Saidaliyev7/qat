@@ -4,7 +4,7 @@
 // resumed page claims the server's nodes instead of creating them: the count is 0. What a page adds
 // on purpose after its first paint (a deferred load streaming in, a client-only branch) is listed
 // with its route, so a non-zero row says which.
-//   node scripts/14/resume-claims.mjs [--only shop,admin] [--json benchmarks/14/resume-claims.json]
+//   node scripts/measure/resume-claims.mjs [--only shop,admin] [--json benchmarks/gates/resume-claims.json]
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

@@ -8,7 +8,7 @@
 //   heap   — the JS heap after a GC, the graph built (the spec's ≈ 2× the collection).
 // The app is benchmarks/scale/app (`node generate.js` first), copied with the two pages added, built,
 // served, measured in installed Chrome. Run on an idle machine (the end-of-10b window).
-//   node scripts/10b/collections.mjs [--runs 7] [--label x]
+//   node scripts/measure/collections.mjs [--runs 7] [--label x]
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'

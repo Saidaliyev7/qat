@@ -2,8 +2,8 @@
 // in packages/compiler/src/secrets.ts) removed in turn — that report made a no-op — and the corpus
 // (packages/compiler/test/corpus/secrets.test.ts: 87 flows, the clean cases, the examples) run
 // against the mutant. A mutant the corpus does not kill (no test fails) is a sink no case covers:
-// the case is added. Writes benchmarks/14/secret-mutation.json.
-//   node scripts/14/secret-mutation.mjs [--only <index,…>]
+// the case is added. Writes benchmarks/gates/secret-mutation.json.
+//   node scripts/measure/secret-mutation.mjs [--only <index,…>]
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -21,7 +21,7 @@ try {
     writeFileSync(mutant, src.slice(0, s.at) + '(() => {})' + src.slice(s.at + 'report'.length))
     const out = join(repo, `node_modules/.qat/mutation-${s.i}.json`)
     mkdirSync(join(repo, 'node_modules/.qat'), { recursive: true })
-    spawnSync(process.execPath, [join(repo, 'node_modules/vitest/vitest.mjs'), 'run', '--config', 'scripts/14/mutation.config.mjs', 'packages/compiler/test/corpus/secrets.test.ts', '--reporter=json', `--outputFile=${out}`], { cwd: repo, env: { ...process.env, QAT_MUTANT: mutant }, encoding: 'utf8' })
+    spawnSync(process.execPath, [join(repo, 'node_modules/vitest/vitest.mjs'), 'run', '--config', 'scripts/measure/mutation.config.mjs', 'packages/compiler/test/corpus/secrets.test.ts', '--reporter=json', `--outputFile=${out}`], { cwd: repo, env: { ...process.env, QAT_MUTANT: mutant }, encoding: 'utf8' })
     const r = JSON.parse(readFileSync(out, 'utf8'))
     const failed = r.testResults.flatMap((t) => t.assertionResults).filter((a) => a.status === 'failed').map((a) => a.title)
     results.push({ ...s, killed: failed.length > 0, failed: failed.length, by: failed.slice(0, 3) })
@@ -33,5 +33,5 @@ try {
 }
 const survived = results.filter((r) => !r.killed)
 mkdirSync(join(repo, 'benchmarks/14'), { recursive: true })
-if (!only) writeFileSync(join(repo, 'benchmarks/14/secret-mutation.json'), JSON.stringify({ schema: 1, sites: results.length, killed: results.length - survived.length, survived: survived.map((s) => ({ i: s.i, line: s.line, sink: s.sink })), results }, null, 2) + '\n')
+if (!only) writeFileSync(join(repo, 'benchmarks/gates/secret-mutation.json'), JSON.stringify({ schema: 1, sites: results.length, killed: results.length - survived.length, survived: survived.map((s) => ({ i: s.i, line: s.line, sink: s.sink })), results }, null, 2) + '\n')
 console.log(`\n${results.length - survived.length} of ${results.length} mutants killed${survived.length ? `; survived: ${survived.map((s) => `#${s.i} (line ${s.line}, ${s.sink})`).join(', ')}` : ''}`)

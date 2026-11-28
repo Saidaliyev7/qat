@@ -248,7 +248,7 @@ client and observer (8.8 kB gzip) plus 1.1 kB.
 ## Against TanStack Query
 
 TanStack Query 5.104 (`@tanstack/query-core`), its features as its docs list them, against `load`
-and its three entries. "Gap closed" marks what Phase 11a added.
+and its three entries. "Gap closed" marks what was added after the first comparison.
 
 | Feature | Qat | TanStack Query 5.104 |
 |---|---|---|

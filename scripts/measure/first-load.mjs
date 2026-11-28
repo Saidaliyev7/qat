@@ -6,7 +6,7 @@
 // Headless Chrome; '/' until the network is idle, then 1.5 s more; files sorted by path. It also
 // searches every fetched body and every built file for the runtime's package names.
 //
-//   node scripts/14/first-load.mjs [--tree <checkout>] [--json <out.json>]
+//   node scripts/measure/first-load.mjs [--tree <checkout>] [--json <out.json>]
 // (--tree: another checkout — a worktree of an older commit — built and served with its own
 // toolchain, bin/qatjs.js or, before the @qatjs scope, bin/qat.js)
 import { execFileSync, spawn } from 'node:child_process'

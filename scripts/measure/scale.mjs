@@ -6,7 +6,7 @@
 //   plan   — `qatjs compress` cold (--no-cache) and warm: what (f)'s plan costs a build.
 // The app is HEAD's generated scale app (benchmarks/scale/app: `node generate.js` first), copied into
 // the tree's benchmarks/scale/ (its packages resolve the imports), built there, served, measured.
-//   node scripts/10a/scale.mjs [--tree <checkout>] [--label x] [--runs 7] [--only select|create|plan]
+//   node scripts/measure/scale.mjs [--tree <checkout>] [--label x] [--runs 7] [--only select|create|plan]
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'

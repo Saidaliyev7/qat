@@ -6,13 +6,13 @@
 #   2. keep the repository out of Spotlight (System Settings → Siri & Spotlight → Spotlight Privacy);
 #   3. plug in the power; wait until `uptime` shows a load under 1.
 #
-#   sh scripts/14/measure.sh            all steps (a few hours), → benchmarks/14/results.json
-#   sh scripts/14/measure.sh --smoke    each step once, shortest settings: that it runs (not results)
-#   sh scripts/14/measure.sh --only crdt-merge,explore
+#   sh scripts/measure/gates.sh            all steps (a few hours), → benchmarks/gates/results.json
+#   sh scripts/measure/gates.sh --smoke    each step once, shortest settings: that it runs (not results)
+#   sh scripts/measure/gates.sh --only crdt-merge,explore
 set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$REPO"
 echo "load before: $(uptime)"
 pnpm build > /dev/null
-node scripts/14/measure.mjs "$@"
+node scripts/measure/gates.mjs "$@"
 echo "load after: $(uptime)"

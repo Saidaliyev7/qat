@@ -2,9 +2,9 @@
 // and dark, as scripts/templates/lighthouse.mjs measures the templates (the local Chrome, Lighthouse's
 // default mobile profile, simulated throttling). The app is served as its e2e suite serves it
 // (e2e/serve.mjs: the three remotes, the shell built in QAT_MODE's mode, the notes); server mode by
-// default. A measurement-day step (scripts/14/measure.mjs): an idle machine, the owner's rule.
+// default. A measurement-day step (scripts/measure/gates.mjs): an idle machine, the owner's rule.
 //
-//   node scripts/14/lighthouse-everything.mjs [--mode server|client|island] [--out file.json]
+//   node scripts/measure/lighthouse-everything.mjs [--mode server|client|island] [--out file.json]
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -16,7 +16,7 @@ const repo = join(import.meta.dirname, '../..')
 const app = join(repo, 'examples/everything')
 const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
 const mode = arg('--mode', 'server')
-const out = arg('--out', join(repo, 'benchmarks/14/lighthouse-everything.json'))
+const out = arg('--out', join(repo, 'benchmarks/gates/lighthouse-everything.json'))
 const docs = createRequire(join(repo, 'examples/docs/package.json'))
 const { chromium } = docs('@playwright/test')
 const lighthouse = (await import(docs.resolve('lighthouse'))).default

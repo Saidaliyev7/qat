@@ -1,7 +1,7 @@
 // Records a dev profile of the shop (10b B4's gate, D289): `qatjs dev --count`, then a session — the
 // home page, a product, the cart, the checkout, back home — and the counters it posted, in
 // examples/shop/qat.profile.json (copied to the toolchain's test fixtures).
-//   node scripts/10b/profile-shop.mjs
+//   node scripts/measure/profile-shop.mjs
 import { spawn } from 'node:child_process'
 import { copyFileSync, existsSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'

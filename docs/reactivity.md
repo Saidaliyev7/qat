@@ -268,7 +268,7 @@ The chain then compiles to `incremental(…)` from `@qatjs/core/collections/delt
   - `sum`, `count`, `avg` and a literal `(a, b) => a + b`: an inverse;
   - `max`, `min` and other reducers: the records folded again, without rerunning a callback.
 - On a 10,000-row report, one price change costs about 0.02 ms against about 3 ms for the chain
-  as written (`node scripts/10b/collections.mjs`: 0.018 ms against 2.87 ms in a short run; its
+  as written (`node scripts/measure/collections.mjs`: 0.018 ms against 2.87 ms in a short run; its
   full timed run is still to be made).
 - A signal read inside a callback (`r.price > threshold`) reruns every element when it changes.
   That is the chain as written.

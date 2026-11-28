@@ -69,8 +69,8 @@ error of the output (docs/migrate.md, "On an app we did not write").
 
 | Project | TypeScript 6 | TypeScript 7 | Source |
 |---|---|---|---|
-| the 103,472-line app, 1,301 files, compiler + types | 9.0 s | 4.6 s | `node benchmarks/scale/measure.js` (Phase 6a; not run again since) |
-| the same in Phase 5 (TypeScript 6) | 11.1 s (compiler checks alone: 2.3 s) | — | docs/scale.md |
+| the 103,472-line app, 1,301 files, compiler + types | 9.0 s | 4.6 s | `node benchmarks/scale/measure.js` (an earlier run; not run again since) |
+| the same in the first run (TypeScript 6) | 11.1 s (compiler checks alone: 2.3 s) | — | docs/scale.md |
 | a new app from `npm create qatjs` (2 files) | 1.0–1.4 s over 4 runs, with `npx` and Node's start | — | `node scripts/release-verify.mjs` (the timestamps around `npx qatjs check`) |
 
 Under TypeScript 6 and 7 the 100-file corpus gives the same file, line, column and code for every
@@ -86,6 +86,6 @@ On the generated 104,495-line app (`benchmarks/scale`; docs/scale.md):
 | HMR, leaf · shared header | 18 ms · 38 ms | < 50 ms |
 | `qatjs compress`, 1,000 route chunks | 2.8 s | < 5 s |
 | `qatjs compress`, 10,000 lines (100 routes) | 0.35–0.5 s on a laptop (docs/compress.md); the CI runners' medians 1.09–1.20 s on Linux, 0.98–1.56 s on Windows (`ci.budgets.json`, `gates.compress.10k-loc.ms`), over the target | < 1 s |
-| `qatjs check` | 11.1 s (TS 6, Phase 5); 9.0 s (TS 6) and 4.6 s (TS 7), Phase 6a | < 15 s |
+| `qatjs check` | 11.1 s (TS 6, the first run); 9.0 s (TS 6) and 4.6 s (TS 7) since | < 15 s |
 | completion in VS Code, 2,045-line `.qx` | 98 ms median, p95 140 ms | < 200 ms |
 | first dev page, a later start · the first start on a machine | 182 ms · 385 ms | < 300 ms (the second missed) |

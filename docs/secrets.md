@@ -73,7 +73,7 @@ The analysis does not follow the order in which code runs, and it does not tell 
 function from another. A binding that ever holds a secret counts as one everywhere, and so does a
 parameter that any call fills with one. That can report a flow that never happens (a false
 positive). A flow that misses its sink in the test corpus blocks a release. The corpus is not every
-flow there is, though. Phase 14's outside review found sinks it lacked (an element's `src` set in
+flow there is, though. An outside review found sinks it lacked (an element's `src` set in
 code, `XMLHttpRequest`, a cross-origin form, a style's `url()`, `xlink:href`, `document.title`).
 They are in it now, and no claim of zero misses is made beyond it. It does not follow:
 

@@ -1,7 +1,7 @@
 // 10b B5's gate (D290): on docs, shop, admin and the scale app, every route as `mode: 'auto'` — what
 // auto picks, beside the mode written by hand (or the app's default), and whether the pick fails the
 // render-mode checks (it never may).
-//   node scripts/10b/auto-modes.mjs
+//   node scripts/measure/auto-modes.mjs
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'

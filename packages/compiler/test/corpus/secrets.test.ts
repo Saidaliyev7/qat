@@ -113,7 +113,7 @@ const FLOWS: Case[] = [
   // ---- reveal: the exit, and it says so
   ['reveal, then sent', `const t = secret('x')\nfetch('/me', { headers: { authorization: 'Bearer ' + reveal(t) } })`, [REV]],
   ['reveal, then logged', `const t = secret('x')\nconst v = reveal(t)\nconsole.log(v)`, [REV]],
-  // ---- Phase 14 B: the sinks the mutation test found no case for (scripts/14/secret-mutation.mjs)
+  // ---- Phase 14 B: the sinks the mutation test found no case for (scripts/measure/secret-mutation.mjs)
   ['form() given it', `import { form } from '@qatjs/form'\nconst t = secret('x')\nexport const f = form({ fields: { token: t } })`, [TO]],
   ['indexedDB.open with it', `const t = secret('x')\nindexedDB.open('db-' + t)`, [STORE]],
   ['a cold store field written', `import { store } from '@qatjs/store'\nconst t = secret('x')\nconst s = store({ state: { a: '' }, cold: true })\ns.a = t`, [STORE]],

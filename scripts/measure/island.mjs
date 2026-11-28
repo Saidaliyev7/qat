@@ -7,7 +7,7 @@
 //   js      — the JS a first visit loads (gzip).
 // Each mode is a copy of examples/admin (same depth, its node_modules linked) built by `qatjs compress`
 // and served by `qatjs preview`. Run on an idle machine (the end-of-10b window).
-//   node scripts/10b/island.mjs [--runs 7] [--label x]
+//   node scripts/measure/island.mjs [--runs 7] [--label x]
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
