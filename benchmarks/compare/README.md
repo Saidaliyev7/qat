@@ -36,7 +36,7 @@ are at their best in.
 |  | JavaScript, first visit | JavaScript, whole app | everything, whole app | requests, first visit | JavaScript to parse |
 |---|--:|--:|--:|--:|--:|
 | Preact | 12.7 kB | 14.1 kB | 15.3 kB | 4 | 36.5 kB |
-| **Qat** | 16.0 kB | 16.0 kB | 18.5 kB | 15 | 30.2 kB |
+| **Qat** | 15.1 kB | 15.1 kB | 17.4 kB | 13 | 29.9 kB |
 | Solid | 17.3 kB | 20.3 kB | 21.5 kB | 5 | 53.1 kB |
 | Vue | 36.3 kB | 38.0 kB | 39.2 kB | 4 | 106.0 kB |
 | Svelte | 36.7 kB | 38.9 kB | 40.4 kB | 16 | 97.4 kB |
@@ -48,14 +48,14 @@ are at their best in.
 
 |  | first paint | largest paint | 500 rows there | main thread blocked |
 |---|--:|--:|--:|--:|
-| Preact | 436 (428–440) | 856 (844–868) | 813 (805–829) | 0 (0–0) |
-| Solid | 468 (460–468) | 856 (848–864) | 818 (809–823) | 0 (0–0) |
-| **Qat** | 476 (468–488) | 880 (872–884) | 835 (828–841) | 0 (0–0) |
-| Vue | 576 (572–584) | 988 (980–992) | 947 (940–950) | 16 (12–18) |
-| Qwik | 220 (212–232) | 1088 (1080–1100) | 1044 (1039–1057) | 40 (38–43) |
-| Angular | 776 (768–784) | 1228 (1216–1232) | 1186 (1175–1191) | 44 (39–85) |
-| Svelte | 1344 (1336–1356) | 1344 (1336–1356) | 1268 (1261–1283) | 52 (50–57) |
-| React | 876 (868–1132) | 1320 (1304–1580) | 1279 (1265–1538) | 1 (1–4) |
+| Preact | 432 (428–448) | 844 (844–868) | 806 (804–827) | 0 (0–0) |
+| Solid | 468 (456–476) | 856 (848–876) | 816 (809–838) | 0 (0–0) |
+| **Qat** | 472 (456–476) | 868 (856–876) | 824 (811–834) | 0 (0–0) |
+| Vue | 576 (568–588) | 988 (972–1004) | 947 (932–964) | 12 (10–19) |
+| Qwik | 220 (212–236) | 1084 (1068–1088) | 1041 (1028–1048) | 40 (35–42) |
+| Angular | 768 (764–776) | 1212 (1212–1228) | 1174 (1173–1188) | 39 (37–73) |
+| Svelte | 1332 (1320–1340) | 1332 (1320–1340) | 1260 (1250–1267) | 48 (47–48) |
+| React | 880 (868–1132) | 1316 (1304–1576) | 1275 (1263–1531) | 0 (0–1) |
 
 ### Using the catalog (4x slowdown; from the event to the frame that shows its result; median of 15, ms)
 
@@ -74,30 +74,30 @@ are at their best in.
 
 |  | lines of app code | characters | files | configuration | direct dependencies | packages installed | node_modules |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| Svelte | 146 | 3972 | 10 | 5 lines in 2 files | 5 | 79 | 41 MB |
-| **Qat** | 189 | 4299 | 10 | none | 6 | 273 ¹ | — |
-| Vue | 200 | 5563 | 10 | 3 lines in 1 files | 5 | 112 | 56 MB |
+| Svelte | 146 | 3972 | 10 | 5 lines in 2 files | 5 | 79 | 49 MB |
+| **Qat** | 189 | 4299 | 10 | none | 6 | 124 ¹ | 88 MB |
+| Vue | 200 | 5563 | 10 | 3 lines in 1 files | 5 | 112 | 58 MB |
 | Solid | 201 | 5020 | 7 | 3 lines in 1 files | 4 | 107 | 53 MB |
 | Preact | 218 | 5721 | 8 | 3 lines in 1 files | 5 | 124 | 54 MB |
 | Qwik | 219 | 6151 | 8 | 21 lines in 4 files | 4 | 239 | 109 MB |
 | Angular | 224 | 6384 | 9 | 25 lines in 2 files | 12 | 363 | 231 MB |
-| React | 227 | 5561 | 9 | 3 lines in 1 files | 8 | 58 | 53 MB |
+| React | 227 | 5561 | 9 | 3 lines in 1 files | 8 | 58 | 58 MB |
 
-¹ Qat is not installed from a registry here: the count is what its packages name in this workspace.
+¹ Qat is not on a registry: its packages are packed as they would be published and installed from the tarballs. "Packages installed" is what each lockfile names, every platform's build of a native tool among them (72 of Qat's 124); `node_modules` is what one machine gets.
 
 
 ### Each one's own tools (median of 5, ms)
 
 |  | build, nothing kept | build, again | dev server to the page, first | again | an edit shows in | what was typed is kept | the page reloads |
 |---|--:|--:|--:|--:|--:|--:|--:|
-| **Qat** | 257 | 122 | 220 | 202 | 29 | yes | no |
-| Vue | 185 | 184 | 364 | 312 | 146 | yes | no |
-| Preact | 175 | 173 | 411 | 341 | 55 | no | no |
-| React | 168 | 168 | 412 | 368 | 64 | yes | no |
-| Solid | 263 | 264 | 441 | 366 | 60 | no | no |
-| Qwik | 1825 | 1762 | 819 | 806 | 220 | no | yes |
-| Svelte | 1401 | 1377 | 988 | 873 | 161 | no | no |
-| Angular | 1220 | 1013 | 1382 | 1140 | 214 | yes | no |
+| **Qat** | 235 | 99 | 208 | 197 | 29 | yes | no |
+| Vue | 182 | 181 | 363 | 309 | 142 | yes | no |
+| Preact | 171 | 169 | 407 | 339 | 144 | no | no |
+| React | 166 | 166 | 415 | 365 | 47 | yes | no |
+| Solid | 258 | 250 | 435 | 366 | 162 | no | no |
+| Qwik | 1738 | 1713 | 799 | 807 | 257 | no | yes |
+| Svelte | 1335 | 1330 | 983 | 846 | 161 | no | no |
+| Angular | 1210 | 984 | 1374 | 1130 | 214 | yes | no |
 
 <!-- /measured -->
 
@@ -120,13 +120,14 @@ repository's. One run, the harness's default iterations, on a machine that was i
 
 **Where Qat is ahead**
 
-- *Against React, on everything measured.* 6.7 times less JavaScript for the same app (16.0 kB
-  against 107.9), the catalog there a third sooner on a slow phone (835 ms against 1,279), 1.4
+- *Against React, on everything measured.* 7.1 times less JavaScript for the same app (15.1 kB
+  against 107.9), the catalog there a third sooner on a slow phone (824 ms against 1,275), 1.4
   times faster in the benchmark and 6.7 times in its row swap, half the memory, an edit on the
-  screen in 29 ms against 64, and 17 % fewer lines with no configuration file.
-- *Its own tools.* The dev server has the page in Chrome in 220 ms; the next is Vue's at 364. An
-  edit shows in 29 ms; the next is Preact's at 55 — and what was typed in the page is still there,
-  which it is not after an edit in Preact, Solid, Svelte or Qwik.
+  screen in 29 ms against 47, and 17 % fewer lines with no configuration file.
+- *Its own tools.* The dev server has the page in Chrome in 208 ms; the next is Vue's at 363. An
+  edit shows in 29 ms; the next is React's at 47 — and what was typed in the page is still there,
+  which it is not after an edit in Preact, Solid, Svelte or Qwik. A build with its cache takes
+  99 ms; nothing else builds this app in under 166.
 - *No configuration.* It is the only one of the eight with no file of configuration at all.
 - *Speed, with Solid and Svelte.* First in the benchmark's weighted mean in this run (1.02
   against Solid's 1.04, Svelte's 1.07), first in five of its nine rows. Those three are one
@@ -137,8 +138,8 @@ repository's. One run, the harness's default iterations, on a machine that was i
 
 **Where Qat is not ahead**
 
-- *Preact sends less.* 14.1 kB against Qat's 16.0 for this app, and its first paint on a slow
-  phone is 40 ms sooner (436 against 476). Qat's 16 kB hold a router with typed routes, a cache
+- *Preact sends less.* 14.1 kB against Qat's 15.1 for this app, and its first paint on a slow
+  phone is 40 ms sooner (432 against 472). Qat's 15 kB hold a router with typed routes, a cache
   for data, constraint validation and a persisted store; Preact's 14 hold a router and signals,
   and the rest was written by hand. Smaller is still smaller.
 - *Solid's benchmark build is smaller.* 4.5 kB against 5.4, and its memory is 7 % less. In
@@ -148,10 +149,16 @@ repository's. One run, the harness's default iterations, on a machine that was i
 - *Qwik paints first.* 220 ms: its page arrives as HTML. (It then takes the longest to answer a
   key — 44 ms against 11 — and asked for 526 files, one for each row's link.) Qat has server
   modes that send HTML too; they were not what was measured.
+- *More files.* A first visit is 13 requests (15 before D360); Preact, React and Vue make 4. Over
+  HTTP/2, asked for together, they cost no time that this measurement can see — the two files
+  fewer moved the first paint by nothing — but they are there.
 - *A cold build.* Vite 8 builds the React, Preact and Vue apps in about 170 ms; `qatjs compress`
-  takes 257 with nothing kept (122 with its cache).
-- *What it installs.* 273 packages for Qat's toolchain, counted in this workspace; React's app
-  installs 58.
+  takes 235 with nothing kept (257 before D360). What is left is the compiler's own first run,
+  in JavaScript.
+- *What it installs.* Qat's lockfile names 124 packages — Preact's names 124, React's 58 — and
+  one machine gets 88 MB of them, against 49 to 58 for the five Vite apps: the toolchain brings
+  its own TypeScript for `qatjs check` (24 MB) and four native tools. (The first count here said
+  273: it had read the workspace, which follows packages into what only their tests use.)
 - *In an app of this size, nobody is slow.* A letter typed into the search box is on the screen
   in 11 to 15 ms in six of the eight. The benchmark's differences are real and are a thousand
   rows at a time.
@@ -163,6 +170,14 @@ Vue, with fewer bytes than two of them. The build named, in the page, the entry 
 imports; a route's layout and page were found only when the route table had run: three round
 trips one after another. The build now asks for the route's own files as the page arrives
 (D359): 636 → 476 ms, and the catalog there in 835 instead of 999.
+
+The second pass (D360) took what the first had named as behind. *Files:* the build planned a
+layout's chunks as if a page could be shown without it, so what the shell and its pages shared
+was a file for every group of pages that used it; a page comes with its layouts, and a route
+loads 7 files of JavaScript instead of 9, 0.9 kB less in all. *The build:* a YAML parser loaded
+by every command and used by one, and Node's compile cache: 257 → 235 ms cold, 122 → 99 with
+its cache. *The install count* was a miscount, above. The core gave back 13 B, not the 200 hoped
+for: what is left in it is a feature or a message each.
 
 ## What this does not show
 

@@ -1,22 +1,22 @@
 {
   "qat": {
     "first": {
-      "total": 18476,
-      "js": 16042,
+      "total": 17415,
+      "js": 15113,
       "css": 632,
-      "html": 1619,
+      "html": 1487,
       "other": 183,
-      "jsRaw": 30154,
-      "requests": 15
+      "jsRaw": 29938,
+      "requests": 13
     },
     "all": {
-      "total": 18476,
-      "js": 16042,
+      "total": 17415,
+      "js": 15113,
       "css": 632,
-      "html": 1619,
+      "html": 1487,
       "other": 183,
-      "jsRaw": 30154,
-      "requests": 15
+      "jsRaw": 29938,
+      "requests": 13
     }
   },
   "react": {

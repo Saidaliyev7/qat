@@ -5,42 +5,42 @@
     "qat": {
       "build": {
         "cold": {
-          "median": 257,
-          "min": 254,
-          "max": 312,
+          "median": 235,
+          "min": 235,
+          "max": 285,
           "runs": 5
         },
         "warm": {
-          "median": 122,
-          "min": 121,
-          "max": 124,
+          "median": 99,
+          "min": 98,
+          "max": 101,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 220,
-          "min": 212,
-          "max": 291,
+          "median": 208,
+          "min": 202,
+          "max": 277,
           "runs": 5
         },
         "again": {
-          "median": 202,
-          "min": 201,
-          "max": 218,
+          "median": 197,
+          "min": 193,
+          "max": 198,
           "runs": 5
         },
         "answered": {
-          "median": 85,
-          "min": 84,
-          "max": 92,
+          "median": 77,
+          "min": 76,
+          "max": 77,
           "runs": 5
         }
       },
       "edit": {
         "median": 29,
         "min": 28,
-        "max": 74,
+        "max": 75,
         "runs": 5,
         "stateKept": true,
         "pageReloaded": false
@@ -49,42 +49,42 @@
     "react": {
       "build": {
         "cold": {
-          "median": 168,
-          "min": 167,
-          "max": 243,
+          "median": 166,
+          "min": 165,
+          "max": 267,
           "runs": 5
         },
         "warm": {
-          "median": 168,
-          "min": 167,
-          "max": 171,
+          "median": 166,
+          "min": 165,
+          "max": 168,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 412,
-          "min": 410,
-          "max": 415,
+          "median": 415,
+          "min": 394,
+          "max": 431,
           "runs": 5
         },
         "again": {
-          "median": 368,
+          "median": 365,
           "min": 361,
-          "max": 424,
+          "max": 370,
           "runs": 5
         },
         "answered": {
-          "median": 112,
-          "min": 111,
-          "max": 171,
+          "median": 111,
+          "min": 109,
+          "max": 111,
           "runs": 5
         }
       },
       "edit": {
-        "median": 64,
-        "min": 48,
-        "max": 161,
+        "median": 47,
+        "min": 45,
+        "max": 147,
         "runs": 5,
         "stateKept": true,
         "pageReloaded": false
@@ -93,29 +93,29 @@
     "preact": {
       "build": {
         "cold": {
-          "median": 175,
-          "min": 172,
-          "max": 310,
+          "median": 171,
+          "min": 168,
+          "max": 362,
           "runs": 5
         },
         "warm": {
-          "median": 173,
-          "min": 171,
-          "max": 180,
+          "median": 169,
+          "min": 169,
+          "max": 181,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 411,
+          "median": 407,
           "min": 401,
-          "max": 433,
+          "max": 414,
           "runs": 5
         },
         "again": {
-          "median": 341,
-          "min": 334,
-          "max": 343,
+          "median": 339,
+          "min": 335,
+          "max": 351,
           "runs": 5
         },
         "answered": {
@@ -126,9 +126,9 @@
         }
       },
       "edit": {
-        "median": 55,
-        "min": 39,
-        "max": 168,
+        "median": 144,
+        "min": 48,
+        "max": 160,
         "runs": 5,
         "stateKept": false,
         "pageReloaded": false
@@ -137,29 +137,29 @@
     "solid": {
       "build": {
         "cold": {
-          "median": 263,
-          "min": 254,
-          "max": 394,
+          "median": 258,
+          "min": 249,
+          "max": 436,
           "runs": 5
         },
         "warm": {
-          "median": 264,
-          "min": 262,
-          "max": 265,
+          "median": 250,
+          "min": 249,
+          "max": 257,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 441,
-          "min": 431,
-          "max": 458,
+          "median": 435,
+          "min": 429,
+          "max": 443,
           "runs": 5
         },
         "again": {
           "median": 366,
-          "min": 362,
-          "max": 375,
+          "min": 364,
+          "max": 367,
           "runs": 5
         },
         "answered": {
@@ -170,9 +170,9 @@
         }
       },
       "edit": {
-        "median": 60,
+        "median": 162,
         "min": 45,
-        "max": 162,
+        "max": 177,
         "runs": 5,
         "stateKept": false,
         "pageReloaded": false
@@ -181,42 +181,42 @@
     "vue": {
       "build": {
         "cold": {
-          "median": 185,
-          "min": 184,
-          "max": 289,
+          "median": 182,
+          "min": 180,
+          "max": 300,
           "runs": 5
         },
         "warm": {
-          "median": 184,
-          "min": 182,
-          "max": 186,
+          "median": 181,
+          "min": 180,
+          "max": 183,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 364,
-          "min": 360,
-          "max": 367,
+          "median": 363,
+          "min": 359,
+          "max": 407,
           "runs": 5
         },
         "again": {
-          "median": 312,
-          "min": 311,
-          "max": 317,
+          "median": 309,
+          "min": 307,
+          "max": 313,
           "runs": 5
         },
         "answered": {
-          "median": 145,
+          "median": 144,
           "min": 143,
-          "max": 146,
+          "max": 147,
           "runs": 5
         }
       },
       "edit": {
-        "median": 146,
-        "min": 46,
-        "max": 151,
+        "median": 142,
+        "min": 64,
+        "max": 146,
         "runs": 5,
         "stateKept": true,
         "pageReloaded": false
@@ -225,41 +225,41 @@
     "svelte": {
       "build": {
         "cold": {
-          "median": 1401,
-          "min": 1371,
-          "max": 1548,
+          "median": 1335,
+          "min": 1333,
+          "max": 1613,
           "runs": 5
         },
         "warm": {
-          "median": 1377,
-          "min": 1356,
-          "max": 1415,
+          "median": 1330,
+          "min": 1327,
+          "max": 1353,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 988,
-          "min": 964,
-          "max": 1028,
+          "median": 983,
+          "min": 967,
+          "max": 1002,
           "runs": 5
         },
         "again": {
-          "median": 873,
-          "min": 848,
-          "max": 919,
+          "median": 846,
+          "min": 826,
+          "max": 881,
           "runs": 5
         },
         "answered": {
-          "median": 619,
-          "min": 598,
-          "max": 664,
+          "median": 594,
+          "min": 574,
+          "max": 615,
           "runs": 5
         }
       },
       "edit": {
         "median": 161,
-        "min": 130,
+        "min": 134,
         "max": 163,
         "runs": 5,
         "stateKept": false,
@@ -269,42 +269,42 @@
     "angular": {
       "build": {
         "cold": {
-          "median": 1220,
-          "min": 1207,
-          "max": 1663,
+          "median": 1210,
+          "min": 1201,
+          "max": 1664,
           "runs": 5
         },
         "warm": {
-          "median": 1013,
-          "min": 994,
-          "max": 1035,
+          "median": 984,
+          "min": 980,
+          "max": 997,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 1382,
-          "min": 1344,
-          "max": 2273,
+          "median": 1374,
+          "min": 1340,
+          "max": 1434,
           "runs": 5
         },
         "again": {
-          "median": 1140,
-          "min": 1138,
+          "median": 1130,
+          "min": 1118,
           "max": 1159,
           "runs": 5
         },
         "answered": {
-          "median": 937,
-          "min": 934,
-          "max": 953,
+          "median": 926,
+          "min": 915,
+          "max": 955,
           "runs": 5
         }
       },
       "edit": {
         "median": 214,
-        "min": 213,
-        "max": 254,
+        "min": 197,
+        "max": 264,
         "runs": 5,
         "stateKept": true,
         "pageReloaded": false
@@ -313,42 +313,42 @@
     "qwik": {
       "build": {
         "cold": {
-          "median": 1825,
-          "min": 1730,
-          "max": 2042,
+          "median": 1738,
+          "min": 1701,
+          "max": 2052,
           "runs": 5
         },
         "warm": {
-          "median": 1762,
-          "min": 1731,
-          "max": 1798,
+          "median": 1713,
+          "min": 1700,
+          "max": 1764,
           "runs": 5
         }
       },
       "dev": {
         "first": {
-          "median": 819,
-          "min": 780,
-          "max": 924,
+          "median": 799,
+          "min": 795,
+          "max": 812,
           "runs": 5
         },
         "again": {
-          "median": 806,
-          "min": 761,
-          "max": 855,
+          "median": 807,
+          "min": 784,
+          "max": 814,
           "runs": 5
         },
         "answered": {
-          "median": 565,
-          "min": 520,
-          "max": 586,
+          "median": 553,
+          "min": 551,
+          "max": 555,
           "runs": 5
         }
       },
       "edit": {
-        "median": 220,
-        "min": 181,
-        "max": 263,
+        "median": 257,
+        "min": 222,
+        "max": 261,
         "runs": 5,
         "stateKept": false,
         "pageReloaded": true

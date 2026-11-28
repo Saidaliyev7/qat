@@ -21,9 +21,9 @@
         "@qatjs/store",
         "@qatjs/toolchain"
       ],
-      "installed": 273,
-      "megabytes": null,
-      "note": "counted in the workspace (pnpm ls --prod of each package): Qat is not installed from a registry here"
+      "installed": 124,
+      "megabytes": 88,
+      "note": "packed from this workspace and installed from the tarballs (npm install --ignore-scripts --before 2026-11-14): Qat is not on a registry"
     }
   },
   "react": {
@@ -53,7 +53,7 @@
         "vite"
       ],
       "installed": 58,
-      "megabytes": 53
+      "megabytes": 58
     }
   },
   "preact": {
@@ -133,7 +133,7 @@
         "vite"
       ],
       "installed": 112,
-      "megabytes": 56
+      "megabytes": 58
     }
   },
   "svelte": {
@@ -161,7 +161,7 @@
         "vite"
       ],
       "installed": 79,
-      "megabytes": 41
+      "megabytes": 49
     }
   },
   "angular": {
