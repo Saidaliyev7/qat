@@ -65,7 +65,7 @@ describe('the matcher, fuzzed (D358)', () => {
     for (let i = 0; i < 5_000; i++) {
       const [a, b] = [text(), text()]
       // (a segment that is '.' or '..' is the URL's own, and a lone surrogate has no escape)
-      if ([a, b].some((s) => s == '.' || s == '..' || !s.isWellFormed())) continue
+      if ([a, b].some((s) => s == '.' || s == '..' || /[\ud800-\udfff]/.test(s))) continue
       const one = matchPath(routes, star, browser('/users/' + encodeURIComponent(a)))
       expect([(one[0]?._chain[0] as any)?._c, one[1].id], JSON.stringify(a)).toEqual(['user', a])
       const two = matchPath(routes, star, browser(`/files/${encodeURIComponent(a)}/${encodeURIComponent(b)}`))

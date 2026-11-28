@@ -1867,7 +1867,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     const left = residual(res.code, extname(out), project.hooks)
     // (D358: and what was written and does not compile — a state made where no macro may stand, a
     // body that does not parse: the file had no mark, and `qatjs check` was where it was learned)
-    if (r && extname(out) === '.qx' && !left.some((c) => c.note))
+    if (r && extname(out) === '.qx' && !left.some((/** @type {any} */ c) => c.note))
       try {
         for (const d of compile(res.code, { filename: out }).diagnostics.filter((d) => d.severity === 'error' && /^QX-(MACRO-PLACEMENT|PARSE)$/.test(d.code)).slice(0, 1))
           left.push({ kind: `the converted component does not compile (${d.code}, line ${d.line}: ${d.message}): what React allowed here Qat does not`, auto: false, line: 0, residual: true, note: true })
@@ -1878,7 +1878,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     if (r && left.length) {
       const kinds = new Map()
       for (const c of left) kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1)
-      const said = new Set(left.filter((c) => c.note).map((c) => c.kind))
+      const said = new Set(left.filter((/** @type {any} */ c) => c.note).map((/** @type {any} */ c) => c.kind))
       const notes = [...kinds].map(([k, n]) => (said.has(k) ? k : `${k}${n > 1 ? ` (${n}×)` : ''}: not converted, still React`))
       res.code = noteAfterImports(res.code, notes.map((t) => `// TODO:qat ${t.replace(/\s*\n\s*/g, ' ')}`))
       res.todos = [...res.todos, ...notes]
