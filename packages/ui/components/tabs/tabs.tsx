@@ -22,37 +22,43 @@ export default function Tabs(
   } & Events<{ 'update:value': string }>,
 ) {
   const emit = emits<{ 'update:value': string }>()
-  const current = state(props.value ?? props.items.find((t) => !t.disabled)?.id)
+  const current = state(props.value ?? (props.items ?? []).find((t) => !t.disabled)?.id)
   watch(
     () => props.value,
     (v) => current.set(v ?? current()),
   )
-  const fit = state(props.items.length)
+  const fit = state((props.items ?? []).length)
   let list!: HTMLDivElement
   const id = `${uid('tabs')}` // (a template literal: a string, not a signal)
   const tabs = (): HTMLElement[] => [...list.querySelectorAll<HTMLElement>('[role=tab]')]
   const choose = (i: number, focus: boolean) => {
-    current.set(props.items[i].id)
+    current.set((props.items ?? [])[i].id)
     emit('update:value', current()!)
     if (focus) tabs()[i]?.focus()
   }
   const key = (e: KeyboardEvent) => {
-    const at = props.items.findIndex((t) => t.id === current())
-    const next = step(e.key, at, Math.min(fit(), props.items.length), (i) => !!props.items[i].disabled, 'x')
+    const at = (props.items ?? []).findIndex((t) => t.id === current())
+    const next = step(
+      e.key,
+      at,
+      Math.min(fit(), (props.items ?? []).length),
+      (i) => !!(props.items ?? [])[i].disabled,
+      'x',
+    )
     if (next !== null) (e.preventDefault(), choose(next, true))
   }
   // (what fits: every tab shown, measured, the rest moved to the menu)
   mount(() => {
     if (typeof ResizeObserver === 'undefined') return
     const measure = () => {
-      fit.set(props.items.length)
+      fit.set((props.items ?? []).length)
       // (the room is the tabs' container: an enclosed list is only as wide as its tabs; the
       // "More tabs" button takes 40 px only when they do not all fit)
       const room = (list.parentElement ?? list).clientWidth
       const widths = tabs().map((t) => t.offsetWidth + 4)
       let used = 0
       const n = widths.findIndex((w) => (used += w) > room - 40)
-      fit.set(n < 0 || widths.reduce((a, b) => a + b, 0) <= room ? props.items.length : n)
+      fit.set(n < 0 || widths.reduce((a, b) => a + b, 0) <= room ? (props.items ?? []).length : n)
     }
     const ro = new ResizeObserver(measure)
     ro.observe(list.parentElement ?? list)
@@ -61,7 +67,7 @@ export default function Tabs(
   return (
     <div class={`ui-tabs ui-tabs-${props.variant ?? 'underline'}`}>
       <div ref={list} role="tablist" aria-label={props.label} class="ui-tablist" on:keydown={key}>
-        <For each={props.items}>
+        <For each={props.items ?? []}>
           {(t, i) => (
             <button
               id={`${id}-${t.id}`}
@@ -82,7 +88,7 @@ export default function Tabs(
             </button>
           )}
         </For>
-        <If when={fit() < props.items.length}>
+        <If when={fit() < (props.items ?? []).length}>
           <span class="ui-tab-more">
             <Menu
               ariaLabel={say('moreTabs', 'More tabs')}
@@ -95,7 +101,7 @@ export default function Tabs(
                   <circle cx="15" cy="10" r="1.25"></circle>
                 </svg>
               }
-              items={props.items.slice(fit()).map((t, k) => ({
+              items={(props.items ?? []).slice(fit()).map((t, k) => ({
                 label: t.label,
                 disabled: t.disabled,
                 checked: t.id === current() ? true : undefined,

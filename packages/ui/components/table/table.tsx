@@ -54,8 +54,10 @@ export default function Table<T extends Record<string, any>>(
   )
   const shown = derived(() =>
     !order() || props.manualSort
-      ? props.rows
-      : [...props.rows].sort((a, b) => compare(a[order()!.key], b[order()!.key]) * (order()!.dir === 'asc' ? 1 : -1)),
+      ? (props.rows ?? [])
+      : [...(props.rows ?? [])].sort(
+          (a, b) => compare(a[order()!.key], b[order()!.key]) * (order()!.dir === 'asc' ? 1 : -1),
+        ),
   )
   const all = derived(() => shown().length > 0 && shown().every((r) => picked().includes(props.rowKey(r))))
   const some = derived(() => !all() && shown().some((r) => picked().includes(props.rowKey(r))))
@@ -64,7 +66,7 @@ export default function Table<T extends Record<string, any>>(
   const v = virtual(() => shown(), { size: props.density === 'compact' ? 36 : 44, view: (props.height ?? 0) - 40 })
   let scroller!: HTMLDivElement
   mount(() => props.height && v.attach(scroller))
-  const span = () => props.columns.length + (props.selectable ? 1 : 0) + (props.actions ? 1 : 0)
+  const span = () => (props.columns ?? []).length + (props.selectable ? 1 : 0) + (props.actions ? 1 : 0)
   const pick = (next: string[]) => {
     picked.set(next)
     emit('update:selected', next)
@@ -101,7 +103,7 @@ export default function Table<T extends Record<string, any>>(
                 />
               </th>
             </If>
-            <For each={props.columns}>
+            <For each={props.columns ?? []}>
               {(c) => (
                 <th
                   scope="col"
@@ -175,14 +177,14 @@ export default function Table<T extends Record<string, any>>(
                                       type="checkbox"
                                       class="ui-table-check"
                                       aria-label={say('selectRow', 'Select {name}', {
-                                        name: String(row()[props.columns[0]?.key] ?? props.rowKey(row())),
+                                        name: String(row()[(props.columns ?? [])[0]?.key] ?? props.rowKey(row())),
                                       })}
                                       checked={picked().includes(props.rowKey(row()))}
                                       on:change={() => toggle(props.rowKey(row()))}
                                     />
                                   </td>
                                 </If>
-                                <For each={props.columns}>
+                                <For each={props.columns ?? []}>
                                   {(c) => (
                                     <td class:ui-num={c.align === 'end'} class:ui-mono={c.mono} data-label={c.label}>
                                       {c.cell ? c.cell(row()) : String(row()[c.key] ?? '')}
@@ -215,14 +217,14 @@ export default function Table<T extends Record<string, any>>(
                                     type="checkbox"
                                     class="ui-table-check"
                                     aria-label={say('selectRow', 'Select {name}', {
-                                      name: String(row()[props.columns[0]?.key] ?? props.rowKey(row())),
+                                      name: String(row()[(props.columns ?? [])[0]?.key] ?? props.rowKey(row())),
                                     })}
                                     checked={picked().includes(props.rowKey(row()))}
                                     on:change={() => toggle(props.rowKey(row()))}
                                   />
                                 </td>
                               </If>
-                              <For each={props.columns}>
+                              <For each={props.columns ?? []}>
                                 {(c) => (
                                   <td class:ui-num={c.align === 'end'} class:ui-mono={c.mono} data-label={c.label}>
                                     {c.cell ? c.cell(row()) : String(row()[c.key] ?? '')}

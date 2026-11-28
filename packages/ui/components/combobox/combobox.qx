@@ -45,7 +45,7 @@ export function Combobox(
   watch(props.value, (v) => (chosen = v))
   let many = shallow<string[]>(props.values ?? [])
   watch(props.values, (v) => (many = v ?? []))
-  const labelOf = (v: string | undefined) => props.options.find((o) => o.value === v)?.label ?? v ?? ''
+  const labelOf = (v: string | undefined) => (props.options ?? []).find((o) => o.value === v)?.label ?? v ?? ''
   let query = state(props.multiple ? '' : labelOf(props.value))
   // (the field shows the chosen one's label. When that changes under it — the options arrived after
   // the value, the value was set from outside or taken away — the field follows, unless the user
@@ -59,7 +59,9 @@ export function Combobox(
   // (a single choice shows its label in the input: all options until the text changes)
   let typed = derived(props.multiple || query !== labelOf(chosen) ? query.trim() : '')
   let shown = derived(
-    typed ? props.options.filter((o) => o.label.toLowerCase().includes(typed.toLowerCase())) : props.options,
+    typed
+      ? (props.options ?? []).filter((o) => o.label.toLowerCase().includes(typed.toLowerCase()))
+      : (props.options ?? []),
   )
   let create = derived(
     props.creatable && typed && !shown.some((o) => o.label.toLowerCase() === typed.toLowerCase()) ? typed : '',

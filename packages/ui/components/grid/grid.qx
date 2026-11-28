@@ -72,8 +72,8 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   const opt = { ...parts(props.use ?? []) }
   let sorted = derived(
     !order || props.manualSort || opt.sorter
-      ? props.rows
-      : [...props.rows].sort((a, b) => compare(a[order!.key], b[order!.key]) * (order!.dir === 'asc' ? 1 : -1)),
+      ? (props.rows ?? [])
+      : [...(props.rows ?? [])].sort((a, b) => compare(a[order!.key], b[order!.key]) * (order!.dir === 'asc' ? 1 : -1)),
   )
   // qat-ignore QX-SNAPSHOT — `ref(density)` is the signal itself, not its value
   const api: GridApi<T> = {
@@ -86,7 +86,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
     rowKey: props.rowKey,
     width: (c) => width(c),
   }
-  let cols = derived(opt.use.reduce((c, o) => (o.columns ? o.columns(c, api) : c), props.columns))
+  let cols = derived(opt.use.reduce((c, o) => (o.columns ? o.columns(c, api) : c), props.columns ?? []))
   const pipe = opt.use.reduce(
     (src, o) => (o.rows ? o.rows(src, api) : src),
     () => sorted,

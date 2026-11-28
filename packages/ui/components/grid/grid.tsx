@@ -71,8 +71,10 @@ export default function DataGrid<T extends Record<string, any>>(
   const opt = { ...parts(props.use ?? []) }
   const sorted = derived(() =>
     !order() || props.manualSort || opt.sorter
-      ? props.rows
-      : [...props.rows].sort((a, b) => compare(a[order()!.key], b[order()!.key]) * (order()!.dir === 'asc' ? 1 : -1)),
+      ? (props.rows ?? [])
+      : [...(props.rows ?? [])].sort(
+          (a, b) => compare(a[order()!.key], b[order()!.key]) * (order()!.dir === 'asc' ? 1 : -1),
+        ),
   )
   const api: GridApi<T> = {
     columns: () => cols(),
@@ -84,7 +86,7 @@ export default function DataGrid<T extends Record<string, any>>(
     rowKey: props.rowKey,
     width: (c) => width(c),
   }
-  const cols = derived(() => opt.use.reduce((c, o) => (o.columns ? o.columns(c, api) : c), props.columns))
+  const cols = derived(() => opt.use.reduce((c, o) => (o.columns ? o.columns(c, api) : c), props.columns ?? []))
   const pipe = opt.use.reduce(
     (src, o) => (o.rows ? o.rows(src, api) : src),
     () => sorted(),

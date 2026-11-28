@@ -50,7 +50,7 @@ export function Accordion(
   }
   return (
     <div ref={root} class="ui-accordion" on:keydown={key}>
-      <For each={props.items}>
+      <For each={props.items ?? []}>
         {(it) => (
           <div class="ui-accordion-item">
             <div role="heading" aria-level={props.level ?? 3} class="ui-accordion-heading">
@@ -121,7 +121,7 @@ export function Tree(
   const active = state('')
   let tree!: HTMLUListElement
   const find = typeahead()
-  const rows = derived(() => shownRows(props.items, open()))
+  const rows = derived(() => shownRows(props.items ?? [], open()))
   // (the one Tab stop: the active row, else the selected one, else the first)
   const focusable = derived(() =>
     rows().some((r) => r.n.id === active())

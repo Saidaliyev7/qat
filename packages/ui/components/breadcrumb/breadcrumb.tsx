@@ -26,8 +26,10 @@ const chevron = () => (
 
 export default function Breadcrumb(props: { items: Crumb[]; max?: number; label?: string; moreLabel?: string }) {
   // (collapsed: the first level, the menu, the last two)
-  const hidden = derived(() => (props.items.length > (props.max ?? 4) ? props.items.slice(1, -2) : []))
-  const shown = derived(() => (hidden().length ? [props.items[0], ...props.items.slice(-2)] : props.items))
+  const hidden = derived(() => ((props.items ?? []).length > (props.max ?? 4) ? (props.items ?? []).slice(1, -2) : []))
+  const shown = derived(() =>
+    hidden().length ? [(props.items ?? [])[0], ...(props.items ?? []).slice(-2)] : (props.items ?? []),
+  )
   return (
     <nav class="ui-breadcrumb" aria-label={props.label ?? say('breadcrumb', 'Breadcrumb')}>
       <ol class="ui-crumbs">

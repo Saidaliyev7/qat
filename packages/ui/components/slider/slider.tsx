@@ -1,6 +1,6 @@
 // <Slider>, <RangeSlider>, <Rating> (qat/ui, 9b B2 wave 3), the .tsx twin of slider.qx: the same components, the same output.
 import { For, If, emits, shallow, state, watch, type Events } from '@qatjs/core'
-import { uid, say } from '../_core/core.ts'
+import { count, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './slider.css'
 
@@ -76,7 +76,7 @@ function Rail(props: {
           style:right={100 - pct(props.values[props.values.length - 1]) + '%'}
         ></span>
         <If when={props.ticks}>
-          <For each={Array.from({ length: props.ticks! }, (_, k) => k)}>
+          <For each={Array.from({ length: count(props.ticks) }, (_, k) => k)}>
             {(t) => <span class="ui-tick" style:left={(t / (props.ticks! - 1 || 1)) * 100 + '%'}></span>}
           </For>
         </If>
@@ -90,7 +90,7 @@ function Rail(props: {
               data-held={held() === i ? '' : undefined}
               style:left={pct(props.values[i]) + '%'}
               aria-labelledby={props.names ? undefined : id}
-              aria-label={props.names ? `${props.label}, ${props.names[i]}` : undefined}
+              aria-label={props.names ? [props.label, props.names[i]].filter(Boolean).join(', ') : undefined}
               aria-valuemin={i ? props.values[0] : props.min}
               aria-valuemax={i < props.values.length - 1 ? props.values[i + 1] : props.max}
               aria-valuenow={props.values[i]}
@@ -197,7 +197,7 @@ export function Rating(
     () => props.value,
     (x) => v.set(x ?? v()),
   )
-  const max = `${props.max ?? 5}` // (a template literal: a string, not a signal)
+  const max = `${count(props.max ?? 5, 100) || 5}` // (a template literal: a string, not a signal)
   const step = () => (props.half ? 0.5 : 1)
   const set = (x: number) => {
     const n = Math.min(+max, Math.max(step(), x))

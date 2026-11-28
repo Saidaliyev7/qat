@@ -5,7 +5,7 @@
 //
 //   <OtpField label="Code from the SMS" bind:value={code} on:complete={verify} />
 import type { QatNode } from '@qatjs/core'
-import { uid, say } from '../_core/core.ts'
+import { count, uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
 import '../input/input.css'
 import './otp.css'
@@ -19,7 +19,7 @@ export default function OtpField(props: {
   disabled?: boolean
 }) {
   let emit = emits<{ 'update:value': string; complete: string }>()
-  const n = `${props.length ?? 6}` // (a template literal: a string, not a signal)
+  const n = `${count(props.length ?? 6, 64)}` // (a template literal: a string, not a signal)
   let digits = shallow<string[]>(Array.from({ length: +n }, (_, i) => props.value?.[i] ?? ''))
   let cells
   // (a code set or taken away from outside — cleared after a wrong one — is the cells': they kept

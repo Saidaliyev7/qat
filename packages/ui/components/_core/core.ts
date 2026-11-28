@@ -7,8 +7,28 @@ let n = 0
 /** an id unique in the page, for aria-* references: `uid('menu')` → `menu-3` */
 export const uid = (prefix: string) => `${prefix}-${++n}`
 
-/** the page's language: `l`, else <html lang>, else the browser's; 'en' on a server (it has neither) */
-export const pageLang = (l?: string) => l || (globalThis.document ? document.documentElement.lang || navigator.language : 'en')
+/**
+ * the page's language: `l`, else <html lang>, else the browser's; 'en' on a server (it has neither).
+ * Always a name Intl takes (D356): `en_US` is `en-US`, and one that is no locale is 'en' — Intl
+ * throws a RangeError for it, and the component it was given to was not rendered.
+ */
+export const pageLang = (l?: string) => {
+  const name = String(l || (globalThis.document ? document.documentElement.lang || navigator.language : 'en')).replace(/_/g, '-')
+  try {
+    return Intl.getCanonicalLocales(name)[0] ?? 'en'
+  } catch {
+    return 'en'
+  }
+}
+
+/**
+ * How many of something to draw, from a prop: whole, 0 to `max`. NaN is none and Infinity is `max`
+ * (D356: a count that came of a division by zero asked for an array no engine makes).
+ */
+export const count = (n: unknown, max = 1000) => Math.min(Math.max(Math.floor(Number(n)) || 0, 0), max)
+
+/** a number a bar or a ring can show: finite, else undefined (D356: 0 of 0 done is NaN, and was shown as "NaN %") */
+export const finite = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? n : undefined)
 
 /**
  * qat/ui's own words in the page's language (9c B1): the registry's (`@qatjs/ui/intl-<lang>`), else

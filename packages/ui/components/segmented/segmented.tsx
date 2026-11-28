@@ -16,21 +16,23 @@ export default function Segmented(
   }>,
 ) {
   const emit = emits<{ 'update:value': string }>()
-  const chosen = state(props.value ?? props.options[0]?.value)
+  const chosen = state(props.value ?? (props.options ?? [])[0]?.value)
   watch(
     () => props.value,
     (v) => chosen.set(v ?? chosen()),
   )
   let group!: HTMLDivElement
   const choose = (i: number) => {
-    chosen.set(props.options[i].value)
+    chosen.set((props.options ?? [])[i].value)
     emit('update:value', chosen())
     ;(group.children[i] as HTMLElement | undefined)?.focus()
   }
   const move = (e: KeyboardEvent) => {
-    const at = props.options.findIndex((o) => o.value === chosen())
-    const skip = (i: number) => !!props.options[i].disabled
-    const next = step(e.key, at, props.options.length, skip, 'x') ?? step(e.key, at, props.options.length, skip, 'y')
+    const at = (props.options ?? []).findIndex((o) => o.value === chosen())
+    const skip = (i: number) => !!(props.options ?? [])[i].disabled
+    const next =
+      step(e.key, at, (props.options ?? []).length, skip, 'x') ??
+      step(e.key, at, (props.options ?? []).length, skip, 'y')
     if (next !== null && !props.disabled) (e.preventDefault(), choose(next))
   }
   return (
@@ -42,7 +44,7 @@ export default function Segmented(
       class="ui-segmented"
       on:keydown={move}
     >
-      <For each={props.options} key={(o) => o.value}>
+      <For each={props.options ?? []} key={(o) => o.value}>
         {(o) => (
           <button
             type="button"
@@ -51,7 +53,7 @@ export default function Segmented(
             aria-checked={o().value === chosen() ? 'true' : 'false'}
             tabindex={o().value === chosen() ? 0 : -1}
             disabled={props.disabled || o().disabled}
-            on:click={() => choose(props.options.findIndex((x) => x.value === o().value))}
+            on:click={() => choose((props.options ?? []).findIndex((x) => x.value === o().value))}
           >
             {o().label}
           </button>

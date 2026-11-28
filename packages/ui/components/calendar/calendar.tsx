@@ -6,7 +6,7 @@
 //   <Calendar bind:value={day} min="2026-10-01" />
 import { For, derived, emits, mount, state, watch, type Events } from '@qatjs/core'
 import { pageLang, uid, say } from '../_core/core.ts'
-import { add, cap, day, format, iso, pad, today } from '../date/days.ts'
+import { add, cap, day, format, iso, pad, real, today } from '../date/days.ts'
 import { Select } from '../select/select.tsx'
 import '../_core/core.css'
 import './calendar.css'
@@ -61,19 +61,20 @@ export function Calendar(
   }>()
   const locale = `${lang(props.locale)}` // (template literals: strings, not signals)
   const id = `${uid('calendar')}` // (a template literal: a string, not a signal)
-  const a = state(props.range ? props.start : props.value)
-  const b = state(props.end)
+  // (each date through real(): '' and a text that is no date are no date, D356)
+  const a = state(real(props.range ? props.start : props.value))
+  const b = state(real(props.end))
   watch(
     () => props.value,
-    (v) => !props.range && a.set(v),
+    (v) => !props.range && a.set(real(v)),
   )
   watch(
     () => props.start,
-    (v) => a.set(v),
+    (v) => a.set(real(v)),
   )
   watch(
     () => props.end,
-    (v) => b.set(v),
+    (v) => b.set(real(v)),
   )
   const hover = state('')
   const at = state(a() ?? today())
@@ -81,7 +82,7 @@ export function Calendar(
   // (the grid is the month's: a day chosen or moved to within it keeps every row and cell, 9c B2)
   const month = derived(() => at().slice(0, 7))
   const shown = derived(() => weeks(month() + '-01', firstDay(locale)))
-  const off = (s: string) => (!!props.min && s < props.min) || (!!props.max && s > props.max)
+  const off = (s: string) => (!!real(props.min) && s < real(props.min)!) || (!!real(props.max) && s > real(props.max)!)
   const go = (s: string) => {
     at.set(s)
     grid.querySelector<HTMLElement>(`[data-date="${s}"]`)?.focus()
@@ -159,7 +160,7 @@ export function Calendar(
             label={say('year', 'Year')}
             size="sm"
             value={at().slice(0, 4)}
-            options={years(at(), props.min, props.max)}
+            options={years(at(), real(props.min), real(props.max))}
             {...{ 'on:update:value': (y: string) => at.set(add(at(), 0, (+y - +at().slice(0, 4)) * 12)) }}
           />
           <span id={id} class="ui-sr-only" aria-live="polite">

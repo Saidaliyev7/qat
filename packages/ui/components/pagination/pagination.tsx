@@ -3,12 +3,23 @@ import { For, If, emits, state, watch, type Events } from '@qatjs/core'
 import './pagination.css'
 import { say } from '../_core/core.ts'
 
-/** the pages shown: 1, …, the current one with `around` on each side, …, the last (0 is a gap) */
+/**
+ * the pages shown: 1, …, the current one with `around` on each side, …, the last (0 is a gap).
+ * Named, not walked to (D356): a walk from 1 to `pages` did not end when `pages` was Infinity — a
+ * total divided by a page size of 0 — and the page with it; a count that is no number is no page.
+ */
 export const pageWindow = (page: number, pages: number, around = 1) => {
   const out: number[] = []
-  for (let p = 1; p <= pages; p++)
-    if (p === 1 || p === pages || Math.abs(p - page) <= around) out.push(p)
-    else if (out[out.length - 1] !== 0) out.push(0)
+  pages = Math.floor(pages)
+  page = +page || 1
+  if (!(pages >= 1)) return out
+  const from = Math.max(2, page - around)
+  const to = Math.min(pages - 1, page + around)
+  out.push(1)
+  if (from > 2 && pages > 2) out.push(0)
+  for (let p = from; p <= to; p++) out.push(p)
+  if (Math.max(to, 1) < pages - 1 && out[out.length - 1] !== 0) out.push(0)
+  if (pages > 1 && pages < Infinity) out.push(pages)
   return out
 }
 

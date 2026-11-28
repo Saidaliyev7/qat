@@ -1,7 +1,7 @@
 // <Skeleton> (qat/ui, 9b B2 wave 2), the .tsx twin of skeleton.qx: the same component, the same output.
 import { For, If } from '@qatjs/core'
 import './skeleton.css'
-import { say } from '../_core/core.ts'
+import { count, say } from '../_core/core.ts'
 
 /** the widths the lines take in turn */
 const WIDTHS = [60, 90, 75]
@@ -13,7 +13,7 @@ export default function Skeleton(props: { lines?: number; avatar?: boolean; butt
         <span class="ui-skel-shape ui-skel-avatar" aria-hidden="true"></span>
       </If>
       <span class="ui-skel-lines" aria-hidden="true">
-        <For each={Array.from({ length: props.lines ?? 3 }, (_, i) => i)}>
+        <For each={Array.from({ length: count(props.lines ?? 3) }, (_, i) => i)}>
           {(i) => <span class="ui-skel-shape ui-skel-line" style:width={WIDTHS[i % 3] + '%'}></span>}
         </For>
         <If when={props.button}>

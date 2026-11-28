@@ -9,7 +9,7 @@ const status = (s: 'online' | 'away' | 'busy') =>
 
 /** the initials of a name: the first letter of its first two words */
 export const initials = (name: string) =>
-  name
+  (name ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -48,22 +48,22 @@ export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 
     <span
       class="ui-avatar-group"
       role="group"
-      aria-label={props.label ?? say('people', '{n} people', { n: props.names.length })}
+      aria-label={props.label ?? say('people', '{n} people', { n: (props.names ?? []).length })}
     >
-      <For each={props.names.slice(0, props.max ?? 3)}>
+      <For each={(props.names ?? []).slice(0, props.max ?? 3)}>
         {(n) => (
           <span class={`ui-avatar ui-avatar-${props.size ?? 32}`} role="img" aria-label={n}>
             {initials(n)}
           </span>
         )}
       </For>
-      <If when={props.names.length > (props.max ?? 3)}>
+      <If when={(props.names ?? []).length > (props.max ?? 3)}>
         <span
           class={`ui-avatar ui-avatar-${props.size ?? 32}`}
           role="img"
-          aria-label={say('andMore', 'and {n} more', { n: props.names.length - (props.max ?? 3) })}
+          aria-label={say('andMore', 'and {n} more', { n: (props.names ?? []).length - (props.max ?? 3) })}
         >
-          +{props.names.length - (props.max ?? 3)}
+          +{(props.names ?? []).length - (props.max ?? 3)}
         </span>
       </If>
     </span>

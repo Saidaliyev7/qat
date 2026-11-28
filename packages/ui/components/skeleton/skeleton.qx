@@ -4,7 +4,7 @@
 //
 //   <Skeleton lines={3} avatar button />
 import './skeleton.css'
-import { say } from '../_core/core.ts'
+import { count, say } from '../_core/core.ts'
 
 /** the widths the lines take in turn */
 const WIDTHS = [60, 90, 75]
@@ -16,7 +16,7 @@ export default function Skeleton(props: { lines?: number; avatar?: boolean; butt
         <span class="ui-skel-shape ui-skel-avatar" aria-hidden="true"></span>
       {/if}
       <span class="ui-skel-lines" aria-hidden="true">
-        {for (const i of Array.from({ length: props.lines ?? 3 }, (_, i) => i))}
+        {for (const i of Array.from({ length: count(props.lines ?? 3) }, (_, i) => i))}
           <span class="ui-skel-shape ui-skel-line" style:width={WIDTHS[i % 3] + '%'}></span>
         {/for}
         {if (props.button)}

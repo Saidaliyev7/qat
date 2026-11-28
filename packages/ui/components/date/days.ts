@@ -7,6 +7,13 @@ export const pad = (n: number) => String(n).padStart(2, '0')
 export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 /** '2026-10-23' as a local Date */
 export const day = (s: string) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))
+/**
+ * `s` when it is a day that exists, as '2026-10-23' (a time after it is left off); else undefined.
+ * What a date prop is read through (D356): '' — no date, as a form and a database say it — and a
+ * text that is no date threw a RangeError, and the component given it was not rendered.
+ */
+export const real = (s: unknown): string | undefined =>
+  typeof s === 'string' && /^\d{4}-\d\d-\d\d/.test(s) && iso(day(s)) === s.slice(0, 10) ? s.slice(0, 10) : undefined
 /** `s` moved by `n` days, or `m` months (clamped to the month's end: 31 Jan + 1 month is 28 Feb) */
 export const add = (s: string, n: number, m = 0) => {
   const d = day(s)

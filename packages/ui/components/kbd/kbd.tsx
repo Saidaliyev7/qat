@@ -5,7 +5,7 @@ import './kbd.css'
 export default function Kbd(props: { keys: string; label?: string }) {
   return (
     <span class="ui-kbds" aria-label={props.label}>
-      <For each={props.keys.split(/\+(?=.)/)}>{(k) => <kbd class="ui-kbd">{k}</kbd>}</For>
+      <For each={(props.keys ?? '').split(/\+(?=.)/)}>{(k) => <kbd class="ui-kbd">{k}</kbd>}</For>
     </span>
   )
 }

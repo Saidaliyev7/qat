@@ -1,6 +1,6 @@
 // <OtpField> (qat/ui, 9b B2 wave 3), the .tsx twin of otp.qx: the same component, the same output.
 import { For, emits, shallow, watch, type Events, type QatNode } from '@qatjs/core'
-import { uid, say } from '../_core/core.ts'
+import { count, uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import '../input/input.css'
 import './otp.css'
@@ -16,7 +16,7 @@ export default function OtpField(
   } & Events<{ 'update:value': string; complete: string }>,
 ) {
   const emit = emits<{ 'update:value': string; complete: string }>()
-  const n = `${props.length ?? 6}` // (a template literal: a string, not a signal)
+  const n = `${count(props.length ?? 6, 64)}` // (a template literal: a string, not a signal)
   const digits = shallow<string[]>(Array.from({ length: +n }, (_, i) => props.value?.[i] ?? ''))
   let cells!: HTMLDivElement
   // (a code set or taken away from outside — cleared after a wrong one — is the cells': they kept

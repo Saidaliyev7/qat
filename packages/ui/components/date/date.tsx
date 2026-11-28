@@ -2,7 +2,7 @@
 // date.qx: the same components, the same output.
 import { For, If, derived, emits, mount, state, watch, withModifiers, type Events, type QatNode } from '@qatjs/core'
 import { float, pageLang, trapTab, uid, say } from '../_core/core.ts'
-import { OPTS, add, cap, day, extra, format, iso, pad, today } from './days.ts'
+import { OPTS, add, cap, day, extra, format, iso, pad, real, today } from './days.ts'
 import { Field } from '../input/input.tsx'
 import { Calendar } from '../calendar/calendar.tsx'
 import '../_core/core.css'
@@ -85,8 +85,10 @@ export function DatePicker(
 ) {
   const emit = emits<{ 'update:value': string | undefined }>()
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
-  const value = state(props.value)
-  const text = state(props.value ? format(props.value, locale, 'n') : '')
+  // (the value through real(): a text that is no date is no date, D356)
+  const first = `${real(props.value) ?? ''}` // (a template literal: a string, not a signal)
+  const value = state(first || undefined)
+  const text = state(first ? format(first, locale, 'n') : '')
   const bad = state(false)
   const open = state(false)
   let control!: HTMLSpanElement
@@ -95,7 +97,7 @@ export function DatePicker(
   // (the format, as a hint: 23.10.2026 → dd.mm.yyyy)
   const hint = `${format('2026-10-23', locale, 'n').replace('23', 'dd').replace('10', 'mm').replace('2026', 'yyyy')}`
   const show = (s: string | undefined) => {
-    value.set(s)
+    value.set((s = real(s)))
     bad.set(false)
     text.set(s ? format(s, locale, 'n') : '')
   }
@@ -255,7 +257,7 @@ export function DateRangePicker(
         ref={button}
         type="button"
         class="ui-control ui-date-trigger"
-        aria-label={`${props.label}: ${text()}`}
+        aria-label={props.label ? `${props.label}: ${text()}` : text()}
         aria-haspopup="dialog"
         aria-expanded={open() ? 'true' : 'false'}
         on:click={() => open.set(!open())}
@@ -462,6 +464,16 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 6e4],
 ]
 
+/** a moment as its ISO text: a string that is a date as it is, a Date as its own; '' for anything else */
+export const moment = (date: unknown): string =>
+  date instanceof Date
+    ? isNaN(+date)
+      ? ''
+      : date.toISOString()
+    : typeof date === 'string' && !isNaN(+new Date(date))
+      ? date
+      : ''
+
 /** `date` from `now` in words: "3 hours ago", "in 2 days", "yesterday" */
 export const ago = (date: string, locale: string, now: number) => {
   const ms = new Date(date).getTime() - now
@@ -473,17 +485,23 @@ export const ago = (date: string, locale: string, now: number) => {
 /** when something happened, in words ("3 hours ago"), the full date and time in its title */
 export function RelativeTime(props: { date: string; locale?: string; now?: number }) {
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
+  // (D356: the date as its ISO text — a Date is taken too — and '' when there is none yet, a load's,
+  // or it is no date: the element is there and empty. It threw a RangeError, or of a Date "slice is
+  // not a function", and was not rendered)
+  const at = derived(() => moment(props.date))
   return (
     <time
       class="ui-relative"
-      datetime={props.date}
+      datetime={at() || undefined}
       title={
-        extra(locale)
-          ? `${format(props.date.slice(0, 10), locale, 'l')}, ${props.date.slice(11, 16)}`
-          : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(props.date))
+        !at()
+          ? undefined
+          : extra(locale)
+            ? `${format(at().slice(0, 10), locale, 'l')}, ${at().slice(11, 16)}`
+            : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(at()))
       }
     >
-      {ago(props.date, locale, props.now ?? Date.now())}
+      {at() ? ago(at(), locale, props.now ?? Date.now()) : ''}
     </time>
   )
 }

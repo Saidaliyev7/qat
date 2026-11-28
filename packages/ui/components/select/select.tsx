@@ -34,15 +34,15 @@ export function Select(
   let trigger!: HTMLButtonElement
   const id = `${uid('select')}` // (a template literal: a string, not a signal)
   const find = typeahead()
-  const picked = derived(() => props.options.find((o) => o.value === chosen()))
-  const skip = (i: number) => !!props.options[i]?.disabled
+  const picked = derived(() => (props.options ?? []).find((o) => o.value === chosen()))
+  const skip = (i: number) => !!(props.options ?? [])[i]?.disabled
   const show = () => {
-    const at = props.options.findIndex((o) => o.value === chosen())
-    active.set(at >= 0 ? at : (step('Home', 0, props.options.length, skip) ?? -1))
+    const at = (props.options ?? []).findIndex((o) => o.value === chosen())
+    active.set(at >= 0 ? at : (step('Home', 0, (props.options ?? []).length, skip) ?? -1))
     open.set(true)
   }
   const pick = (i: number) => {
-    const o = props.options[i]
+    const o = (props.options ?? [])[i]
     open.set(false)
     // (the row is gone: the options changed while the list was open)
     if (!o) return
@@ -59,10 +59,10 @@ export function Select(
       return (e.preventDefault(), active() >= 0 && !skip(active()) && pick(active()))
     if (e.key === 'Tab') return open.set(false)
     const next =
-      step(e.key, active(), props.options.length, skip) ??
+      step(e.key, active(), (props.options ?? []).length, skip) ??
       find(
         e,
-        props.options.map((o) => o.label),
+        (props.options ?? []).map((o) => o.label),
         active(),
       )
     if (next !== null) (e.preventDefault(), active.set(next))
@@ -106,7 +106,7 @@ export function Select(
         <Listbox
           id={id + '-list'}
           anchor={trigger}
-          options={props.options}
+          options={props.options ?? []}
           active={active()}
           chosen={(o) => o.value === chosen()}
           pick={pick}

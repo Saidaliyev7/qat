@@ -72,7 +72,7 @@ export default function WeekView(props: {
         <span class="ui-week-hour">{say('allDay', 'All day')}</span>
         {for (const d of dates)}
           <ul class="ui-week-list" aria-label={say('allDayOn', '{date}, all day', { date: format(d, locale, 'f') })}>
-            {for (const e of props.events.filter((x) => x.allDay && x.start.slice(0, 10) === d))}
+            {for (const e of (props.events ?? []).filter((x) => x.allDay && x.start.slice(0, 10) === d))}
               <li>
                 <button
                   type="button"
@@ -109,7 +109,7 @@ export default function WeekView(props: {
                 {say('newEventOn', 'New event on {date}', { date: format(d, locale, 'f') })}
               </button>
               <ul class="ui-week-list" aria-label={format(d, locale, 'f')}>
-                {for (const e of props.events.filter((x) => !x.allDay && x.start.slice(0, 10) === d))}
+                {for (const e of (props.events ?? []).filter((x) => !x.allDay && x.start.slice(0, 10) === d))}
                   <li>
                     <button
                       type="button"
