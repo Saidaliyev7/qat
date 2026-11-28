@@ -23,7 +23,7 @@ import { staticPropsPlan } from './static-props.js'
 import { decisions, readProfile } from './profile.js'
 import { autoModes, hasAuto } from './auto-mode.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
-import { chunking, verify } from './bundle/graph.js'
+import { chunking, layoutsOver, verify } from './bundle/graph.js'
 import { address, plain } from './bundle/address.js'
 import { outputs, writeBundle } from './bundle/output.js'
 import { incremental } from './bundle/incremental.js'
@@ -600,7 +600,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // built at boot), chunks addressed through the import map (bundle/address.js)
   // (a module's size is found by what identifies its code when nothing changed it after the load)
   const codeKeyOf = (/** @type {string} */ id) => (factsInLoad && !aud && !shake && !locale && !changedLater.has(id) ? codeKeys.get(id) : undefined)
-  const chunker = chunking({ root, sizes: /** @type {any} */ (inc.sizes()), cache: inc.cache, codeKeyOf })
+  // (a page comes with its layouts — where the browser renders every route: a resumed page loads its
+  // handlers' chunks alone, and what a layout shares with it stays a chunk of its own there)
+  const chunker = chunking({ root, sizes: /** @type {any} */ (inc.sizes()), cache: inc.cache, codeKeyOf, under: resumable ? undefined : () => layoutsOver(routeTables) })
   const addressed = !fed
   const build = async (/** @type {Record<string, string>} */ flags) => {
     chunkCSS.clear()

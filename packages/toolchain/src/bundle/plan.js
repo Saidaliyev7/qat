@@ -17,6 +17,11 @@
 //
 // A module statically reached from an entry is loaded with it, so a split point that only that
 // entry can reach does not count in that module's set (it is loaded first, whatever the route).
+// A page is never loaded without its layouts (`under`, from the route table): a module a layout
+// holds is loaded with every page under it, so those pages do not count in its set either — what
+// a layout and its pages share is one chunk of the layout's set, not one for every group of pages
+// that happens to use it. And a layout every route is under (`always`) is loaded whatever the
+// route, as the entry is: what it holds is of the entry's set (D360).
 // Modules of one static import cycle stay together, and no chunk imports a chunk that imports it
 // (its execution order would depend on which chunk loads first): no merge makes such a ring, and
 // the units a package's modules close into one are one chunk.
@@ -28,7 +33,7 @@
 export const SMALL = 3000
 
 /** the planner's version: part of its cache key, so a plan made by an older planner is not reused */
-export const PLAN_VERSION = 3
+export const PLAN_VERSION = 4
 
 /**
  * @typedef {{ id: string, size: number, imports: string[], dynamicImports: string[], entry?: boolean, pkg?: string | null, package?: string | null }} PlanModule
@@ -42,11 +47,14 @@ export const PLAN_VERSION = 3
 
 /**
  * @param {PlanModule[]} list
- * @param {{ small?: number, label?: (id: string) => string }} [options] `label`: a module's short
- *   name (chunk names are made from it), by default its file name without the extension
+ * @param {{ small?: number, label?: (id: string) => string, under?: Map<string, string[]>, always?: string[] }} [options]
+ *   `label`: a module's short name (chunk names are made from it), by default its file name without
+ *   the extension; `under`: a split point → the split points it is never loaded without (a page's
+ *   layouts, a layout's outer layouts); `always`: the split points every route loads (a layout
+ *   around the whole table)
  * @returns {Plan}
  */
-export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
+export function plan(list, { small = SMALL, label = defaultLabel, under, always } = {}) {
   // (every decision a size takes part in, and how far that size is from changing it)
   let margin = Infinity
   const atLeast = (/** @type {number} */ size) => {
@@ -126,10 +134,21 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     const imp = importersOf.get(roots[r]) ?? []
     return imp.length > 0 && imp.every((x) => x !== roots[r] && holds(x, id))
   }
+  // a split point's layouts, as root indices — when whatever imports it imports them as well (the
+  // route table does; a page that a `lazy()` elsewhere names too can load without its layout)
+  const rootIndex = new Map(roots.map((r, i) => [r, i]))
+  const above = roots.map((r) => {
+    const imp = importersOf.get(r) ?? []
+    const over = (under?.get(r) ?? []).filter((l) => l !== r && rootIndex.has(l))
+    return imp.length && over.every((l) => imp.every((x) => dyn.get(x)?.includes(l))) ? over.map((l) => /** @type {number} */ (rootIndex.get(l))) : []
+  })
+  const everywhere = new Set((always ?? []).map((r) => rootIndex.get(r) ?? -1).filter((r) => r >= entries.length && onlyEntry[r] >= 0 && above[r].length === (under?.get(roots[r]) ?? []).length && (importersOf.get(roots[r]) ?? []).length))
   /** @type {Map<string, string>} */ const setKey = new Map()
   /** @type {Map<string, number[]>} */ const setOf = new Map()
   for (const m of mods) {
     let s = /** @type {number[]} */ (reach.get(m.id))
+    // (a split point every route loads, reached from one entry alone, counts as that entry)
+    if (everywhere.size && s.some((r) => everywhere.has(r))) s = [...new Set(s.map((r) => (everywhere.has(r) ? onlyEntry[r] : r)))].sort((a, b) => a - b)
     // (entries come first among the roots: indices below entries.length)
     if (s.length && s[0] < entries.length) {
       const own = new Set(s.filter((r) => r < entries.length))
@@ -137,6 +156,11 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     }
     if (s.length > 1) {
       const kept = s.filter((r) => !preloaded(r, m.id))
+      if (kept.length) s = kept
+    }
+    if (under && s.length > 1) {
+      const all = s
+      const kept = s.filter((r) => !above[r].some((l) => all.includes(l)))
       if (kept.length) s = kept
     }
     const key = s.join(',')
@@ -246,6 +270,8 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
       else importers.set(to, [from])
     }
 
+  /** is a module of `unit` imported from outside it and outside unit `h`? */
+  const lent = (/** @type {{ modules: string[] }} */ unit, /** @type {string} */ h) => unit.modules.some((id) => (importers.get(id) ?? []).some((x) => find(x) !== find(unit.modules[0]) && find(x) !== h))
   // under 3 kB: merged into the most common requester of the same route set, deepest units first
   const order = topoOrder([...units.keys()], succ).reverse()
   for (const u0 of order) {
@@ -262,6 +288,9 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
         // (never into an entry: Rolldown keeps an entry's own chunk to itself in some cases —
         // a top-level await — so a module merged there could land elsewhere than planned)
         if (h === u || setKey.get(imp) !== key || byId.get(/** @type {any} */ (units.get(h)).root ?? '')?.entry) continue
+        // (nor into a split point's, when other chunks import the module — a layout's pages do:
+        // Rolldown moves what chunks share out of a split point's own chunk)
+        if (/** @type {any} */ (units.get(h)).root && lent(unit, h)) continue
         count.set(h, (count.get(h) ?? 0) + 1)
       }
     const candidates = [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))

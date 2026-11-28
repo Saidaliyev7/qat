@@ -125,11 +125,13 @@ export function sizer(/** @type {Map<string, number>} */ cache = new Map()) {
 /**
  * The plugin that reads the graph when Rolldown's build phase ends and makes the plan, and the
  * code-splitting option that applies it. `state.plan` and `state.modules` are set for the caller.
- * @param {{ root: string, sizes?: Map<string, number>, small?: number, label?: (id: string) => string, cache?: { key: (...p: any[]) => string, get: (k: string) => any, set: (k: string, v: any) => void }, codeKeyOf?: (id: string) => string | undefined }} o
+ * @param {{ root: string, sizes?: Map<string, number>, small?: number, label?: (id: string) => string, under?: () => { under: Map<string, string[]>, always: string[] } | undefined, cache?: { key: (...p: any[]) => string, get: (k: string) => any, set: (k: string, v: any) => void }, codeKeyOf?: (id: string) => string | undefined }} o
  *   `cache`: the incremental cache (a graph seen before gets its plan back); `codeKeyOf`: what
- *   identifies a module's code, when the caller knows it (its size is then found without the code)
+ *   identifies a module's code, when the caller knows it (its size is then found without the code);
+ *   `under`: the route tables' pages and layouts, each with the layouts it is never loaded without
+ *   (`layoutsOver`), asked for when the graph is read
  */
-export function chunking({ root, sizes = new Map(), small, label, cache, codeKeyOf }) {
+export function chunking({ root, sizes = new Map(), small, label, cache, codeKeyOf, under }) {
   const pkgOf = packageOf(root)
   const size = sizer(sizes)
   /** @type {{ plan: import('./plan.js').Plan | null, modules: import('./plan.js').PlanModule[] }} */
@@ -168,10 +170,11 @@ export function chunking({ root, sizes = new Map(), small, label, cache, codeKey
       state.modules = modules
       // (the same graph as last time, its sizes within the plan's margin: the same plan, from the cache)
       // (the planner's version too: a changed planner makes its plans again)
-      const key = cache?.key('plan', PLAN_VERSION, small ?? null, modules.map((m) => ({ ...m, size: 0 })))
+      const over = under?.()
+      const key = cache?.key('plan', PLAN_VERSION, small ?? null, modules.map((m) => ({ ...m, size: 0 })), over ? [[...over.under].sort(), over.always] : null)
       const stored = key ? cache?.get(key) : null
       const hit = stored ? reuse(stored, modules) : null
-      const made = hit ? { ...hit, nameOf: (/** @type {string} */ id) => hit.units[hit.placement.get(id)?.unit]?.name ?? null } : plan(modules, { small, label })
+      const made = hit ? { ...hit, nameOf: (/** @type {string} */ id) => hit.units[hit.placement.get(id)?.unit]?.name ?? null } : plan(modules, { small, label, ...over })
       state.plan = made
       if (key && !hit) cache?.set(key, { units: made.units, placement: made.placement, sets: new Map(), sizes: modules.map((m) => m.size), margin: made.margin })
     },
@@ -181,6 +184,30 @@ export function chunking({ root, sizes = new Map(), small, label, cache, codeKey
     groups: [{ name: (/** @type {string} */ id) => state.plan?.nameOf(id) ?? null }],
   }
   return { state, plugin, codeSplitting }
+}
+
+/**
+ * What each page and layout of the route tables is never loaded without: a page's layouts, a
+ * layout's outer ones (plan.js's `under`; a file that two routes hold has what both chains share),
+ * and the layouts every route is under (`always`).
+ * @param {{ file: string, routes: { file?: string, layouts?: string[] }[] }[]} tables
+ */
+export function layoutsOver(tables) {
+  /** @type {Map<string, string[]>} */ const under = new Map()
+  /** @type {string[] | null} what every route of every table is under */ let always = null
+  for (const t of tables)
+    for (const r of t.routes) {
+      const at = (/** @type {string} */ spec) => join(dirname(t.file), spec)
+      const layouts = (r.layouts ?? []).map(at)
+      always = always ? always.filter((l) => layouts.includes(l)) : layouts
+      const chain = [...layouts, ...(r.file ? [at(r.file)] : [])]
+      chain.forEach((f, i) => {
+        const outer = chain.slice(0, i)
+        const had = under.get(f)
+        under.set(f, had ? had.filter((l) => outer.includes(l)) : outer)
+      })
+    }
+  return { under, always: always ?? [] }
 }
 
 /**

@@ -167,7 +167,15 @@ this order, and `--analyze` names the one it used:
 | `merged` | under 3 kB: merged into its most common requester among the modules of the *same* route set |
 | `route-set` | under 3 kB with no requester of its set: one chunk per route set |
 
-A module the entry loads is loaded on every route, so it counts once (with the entry). Merging
+A module the entry loads is loaded on every route, so it counts once (with the entry). So does
+what a layout loads, for the pages under it: a page is never shown without its layouts, so a module
+a layout holds is of the layout's set whichever of its pages use it too — one chunk, not one for
+each group of pages that happens to share it. And a layout around every route of the table is
+loaded whatever the route, as the entry is: what it holds goes with the entry's (its `@qatjs/*`
+modules into the one `qat` chunk). The route table says which pages are under which layouts; a
+page that something else imports as well (`lazy()`) is not assumed to come with its layout, and a
+build with server-rendered routes does not use the rule (a resumed page loads its handlers alone).
+Merging
 never adds a module to a route that does not need it (only requesters with the same set qualify),
 modules of one import cycle stay together, and no merge creates a cycle between chunks. The result
 is checked: the build compares Rolldown's chunks with the plan, and the shop's and the scale app's

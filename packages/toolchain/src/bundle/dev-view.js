@@ -8,7 +8,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { matchRoute } from '../preload.js'
-import { packageOf, vendorKey } from './graph.js'
+import { layoutsOver, packageOf, vendorKey } from './graph.js'
 import { plan } from './plan.js'
 import { lastReport } from './gate.js'
 
@@ -86,13 +86,14 @@ export function prodView(o) {
       graph.set(f, m)
       queue.push(...m.imports, ...m.dynamicImports)
     }
-    const p = plan([...graph].map(([id, m]) => ({ id, size: m.min.length, imports: m.imports, dynamicImports: m.dynamicImports, entry: entries.includes(id), pkg: vendorKey(pkgOf(id)), package: pkgOf(id) })))
     // the route: its page and layouts, from the route table (the routes.js convention)
     const routesFile = [...graph.keys()].find((f) => /(^|[\\/])routes\.[jt]s$/.test(f))
+    const routes = routesFile ? o.compileRoutes(readFileSync(routesFile, 'utf8'), { filename: routesFile }).routes : null
+    // (a page comes with its layouts, as in a build whose routes the browser renders)
+    const p = plan([...graph].map(([id, m]) => ({ id, size: m.min.length, imports: m.imports, dynamicImports: m.dynamicImports, entry: entries.includes(id), pkg: vendorKey(pkgOf(id)), package: pkgOf(id) })), routesFile ? layoutsOver([{ file: routesFile, routes }]) : {})
     let route = null
     let roots = [...entries]
     if (routesFile) {
-      const { routes } = o.compileRoutes(readFileSync(routesFile, 'utf8'), { filename: routesFile })
       const chain = matchRoute(routes, routesFile, path)
       const page = chain.at(-1)
       route = routes.find((/** @type {any} */ r) => page && join(dirname(routesFile), r.file) === page) ?? null

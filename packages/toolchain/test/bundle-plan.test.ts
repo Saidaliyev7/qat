@@ -98,4 +98,82 @@ describe('plan', () => {
     expect([...b.placement].sort()).toEqual([...a.placement].sort())
     expect(b.units.map((u) => u.name)).toEqual(a.units.map((u) => u.name))
   })
+  // D360: a page is never loaded without its layouts — what a layout holds, its pages do not count
+  describe('a page under a layout', () => {
+    // main → routes → shell (the layout), p1, p2, p404; favs is used by the shell and two pages
+    const app = () => [
+      m('/a/main.js', 100, ['/a/routes.js'], { entry: true }),
+      m('/a/routes.js', 4000, [], { dynamicImports: ['/a/shell.qx', '/a/p1.qx', '/a/p2.qx', '/a/p404.qx'] }),
+      m('/a/shell.qx', 500, ['/a/favs.js']),
+      m('/a/p1.qx', 1000, ['/a/favs.js', '/a/api.js']),
+      m('/a/p2.qx', 1000, ['/a/favs.js', '/a/api.js', '/a/deep.js']),
+      m('/a/p404.qx', 100),
+      m('/a/favs.js', 300, ['/a/deep.js']),
+      m('/a/deep.js', 900),
+      m('/a/api.js', 400),
+    ]
+    const under = new Map(['/a/p1.qx', '/a/p2.qx', '/a/p404.qx'].map((f) => [f, ['/a/shell.qx']]))
+
+    it('without the route table, each group of roots that shares something has a chunk for it', () => {
+      const p = plan(app())
+      // favs: {shell, p1, p2}; deep: the same; api: {p1, p2}
+      expect(p.units[p.placement.get('/a/favs.js')!.unit].set).toEqual(['/a/p1.qx', '/a/p2.qx', '/a/shell.qx'])
+    })
+
+    it('with it, what the layout holds is of the layout\'s set — whichever of its pages use it too', () => {
+      const p = plan(app(), { under })
+      expect(p.units[p.placement.get('/a/favs.js')!.unit].set).toEqual(['/a/shell.qx'])
+      // deep: favs and p2 ask for it — it is loaded with the shell, in favs's chunk
+      expect(p.placement.get('/a/deep.js')).toMatchObject({ rule: 'merged', into: '/a/favs.js' })
+      // (not in the shell's own chunk: the pages import it, and Rolldown moves what chunks share
+      // out of a split point's chunk — the plan would not be what is built)
+      expect(nameOf(p, '/a/favs.js')).toBe('favs')
+      // api is not the shell's: the 404 page would load it for nothing
+      expect(rule(p, '/a/api.js')).toBe('route-set')
+      expect(p.units[p.placement.get('/a/api.js')!.unit].set).toEqual(['/a/p1.qx', '/a/p2.qx'])
+    })
+
+    it('what only the layout uses is still in the layout\'s own chunk', () => {
+      const p = plan([...app().map((x) => (x.id === '/a/shell.qx' ? { ...x, imports: [...x.imports, '/a/nav.js'] } : x)), m('/a/nav.js', 100)], { under })
+      expect(p.placement.get('/a/nav.js')).toMatchObject({ rule: 'merged', into: '/a/shell.qx' })
+    })
+
+    it('a layout every route is under is loaded whatever the route: what it holds is of the entry\'s set', () => {
+      const mods = [...app(), m('/n/qat/core.js', 5000), m('/n/qat/deep.js', 900)].map((x) => (x.id.startsWith('/n/') ? { ...x, pkg: 'qat' } : x.id === '/a/main.js' ? { ...x, imports: [...x.imports, '/n/qat/core.js'] } : x.id === '/a/favs.js' ? { ...x, imports: [...x.imports, '/n/qat/deep.js'] } : x))
+      const before = plan(mods, { under })
+      expect(nameOf(before, '/n/qat/deep.js')).not.toBe(nameOf(before, '/n/qat/core.js'))
+      const p = plan(mods, { under, always: ['/a/shell.qx'] })
+      expect(p.units[p.placement.get('/a/favs.js')!.unit].set).toEqual(['/a/main.js'])
+      // the package's modules the shell brings are the entry's package chunk: one `qat`, not two
+      expect(nameOf(p, '/n/qat/deep.js')).toBe(nameOf(p, '/n/qat/core.js'))
+      // and the shell is still its own chunk, asked for by the route table
+      expect(rule(p, '/a/shell.qx')).toBe('split')
+    })
+
+    it('a layout inside a layout: what both hold is of the outer one\'s set', () => {
+      const mods = [...app().map((x) => (x.id === '/a/routes.js' ? { ...x, dynamicImports: [...x.dynamicImports, '/a/inner.qx', '/a/p3.qx'] } : x)), m('/a/inner.qx', 200, ['/a/favs.js', '/a/tabs.js']), m('/a/p3.qx', 200, ['/a/tabs.js']), m('/a/tabs.js', 100)]
+      const p = plan(mods, { under: new Map([...under, ['/a/inner.qx', ['/a/shell.qx']], ['/a/p3.qx', ['/a/shell.qx', '/a/inner.qx']]]) })
+      expect(p.units[p.placement.get('/a/favs.js')!.unit].set).toEqual(['/a/shell.qx'])
+      expect(p.units[p.placement.get('/a/tabs.js')!.unit].set).toEqual(['/a/inner.qx'])
+    })
+
+    it('a page something else imports too (lazy()) is not known to come with its layout', () => {
+      const mods = [...app(), m('/a/elsewhere.js', 10, [], { entry: true, dynamicImports: ['/a/p1.qx'] })]
+      // p1 can load without the shell (from the other entry): it counts beside it
+      expect(plan(mods, { under }).units[plan(mods, { under }).placement.get('/a/favs.js')!.unit].set).toEqual(['/a/p1.qx', '/a/shell.qx'])
+      // (and with the shell around every route of main's table: beside main)
+      const p = plan(mods, { under, always: ['/a/shell.qx'] })
+      expect(p.units[p.placement.get('/a/favs.js')!.unit].set).toEqual(['/a/main.js', '/a/p1.qx'])
+    })
+
+    it('no chunk imports a chunk that imports it, with the route table as without', () => {
+      for (const o of [{ under }, { under, always: ['/a/shell.qx'] }]) {
+        const p = plan(app(), o)
+        const unit = (id: string) => p.placement.get(id)!.unit
+        const edges = new Map<number, Set<number>>()
+        for (const x of app()) for (const i of x.imports) if (unit(i) !== unit(x.id)) edges.set(unit(x.id), (edges.get(unit(x.id)) ?? new Set()).add(unit(i)))
+        for (const [a, tos] of edges) for (const b of tos) expect(edges.get(b)?.has(a) ?? false).toBe(false)
+      }
+    })
+  })
 })
