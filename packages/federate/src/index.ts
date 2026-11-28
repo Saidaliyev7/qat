@@ -12,6 +12,8 @@
 import { inject, insert, provide, template } from '@qatjs/core'
 import { layout } from '@qatjs/router'
 
+import { specifier } from './boot'
+
 export { type Expose, type FederateOptions, type ImportMap, type Manifest, type Remote, type Shared, QatFederationError, federate, plan } from './boot'
 
 /**
@@ -48,7 +50,7 @@ export interface RemoteOptions {
 }
 
 /** a remote's exposed module, by the name `federate()` mapped it under: `payments/routes` */
-export const expose = <T = any>(name: string, path: string): Promise<T> => import(/* @vite-ignore */ name + path.slice(1))
+export const expose = <T = any>(name: string, path: string): Promise<T> => import(/* @vite-ignore */ specifier(name, path))
 
 /**
  * A Qat remote's route table, mounted below this route's prefix (`'/pay/**'`). Its module is

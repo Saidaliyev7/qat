@@ -343,7 +343,7 @@
       "name": "@qatjs/federate",
       "path": "packages/federate/dist/min/index.js",
       "import": "*",
-      "limit": "2 kB",
+      "limit": "2.1 kB",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

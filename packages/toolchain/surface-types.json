@@ -454,7 +454,8 @@
    "Shared": "interface { version: string; imports: Record<string, string>; singleton?: boolean | undefined; trimmed?: string[] | undefined; events?: string[] | undefined }",
    "checkUnits": "{ (shell: string[] | Record<string, Shared> | undefined, { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap; }) => void }",
    "federate": "{ (options: FederateOptions) => Promise<{ remotes: Record<string, Remote>; importMap: ImportMap; }> }",
-   "plan": "{ (shell: { name: string; shared: Record<string, Shared>; url?: string | undefined; }, remotes: Record<string, Remote>) => ImportMap }"
+   "plan": "{ (shell: { name: string; shared: Record<string, Shared>; url?: string | undefined; }, remotes: Record<string, Remote>) => ImportMap }",
+   "specifier": "{ (name: string, key: string) => string }"
   },
   "@qatjs/federate/live": {
    "check": "{ () => Promise<unknown> }",

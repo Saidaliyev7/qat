@@ -82,4 +82,21 @@ describe('plan', () => {
   it('an unavailable remote is left out', () => {
     expect(plan({ name: 'shell', shared: {} }, { a: remote('a', 'https://a.example', {}, { error: new Error('down') }) }).imports).toEqual({})
   })
+  describe('what nobody writes on purpose (D356)', () => {
+    const shell = (version = '1.2.0') => ({ name: 'shell', url: 'https://shell.example/', shared: { '@qatjs/core': { version, imports: { '@qatjs/core': '/q.js' } } } })
+    const pay = (version: unknown) => ({ pay: { name: 'pay', url: 'https://pay.example/qat.json', exposes: {}, shared: { '@qatjs/core': { version: version as string, imports: { '@qatjs/core': 'own.js' } } } } })
+    it('a version written as a range or with a v (^1.2.0, ~1.2.0, v1.2.0), or as a number, is its numbers: it was major 0, and the app was not started', () => {
+      for (const v of ['^1.2.0', '~1.2.0', 'v1.2.0', '>=1.0.0 <2', 1, 1.2]) expect(plan(shell(), pay(v)).imports['@qatjs/core']).toBe('https://shell.example/q.js')
+      expect(plan(shell(), pay('^1.10.0')).imports['@qatjs/core']).toBe('https://pay.example/own.js')
+      // (another major is still refused, however it is written)
+      expect(() => plan(shell(), pay('^2.0.0'))).toThrow(QatFederationError)
+    })
+    it('a version that says no number (latest, workspace:*) is not known, like none: no conflict', () => {
+      for (const v of ['latest', 'workspace:*', '*']) expect(plan(shell(), pay(v)).imports['@qatjs/core']).toBe('https://shell.example/q.js')
+    })
+    it('an expose written without ./ is the same expose (routes was mapped as payoutes)', () => {
+      const r = { pay: { name: 'pay', url: 'https://pay.example/qat.json', exposes: { routes: 'a.js', '/cart': 'b.js', './deep/x': 'c.js', '.': 'd.js' } } }
+      expect(Object.keys(plan({ name: 'shell', shared: {} }, r).imports)).toEqual(['pay/routes', 'pay/cart', 'pay/deep/x', 'pay'])
+    })
+  })
 })

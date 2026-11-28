@@ -447,7 +447,8 @@
    "Shared",
    "checkUnits",
    "federate",
-   "plan"
+   "plan",
+   "specifier"
   ],
   "@qatjs/federate/live": [
    "check",

@@ -90,4 +90,25 @@ describe('federate()', () => {
     await federate({ remotes: { payments: 'https://pay.example/qat.json' } })
     expect((globalThis as any).__qat_shell_env).toEqual({})
   })
+
+  it('a remote whose manifest is not of its shape, or whose URL is none, is unavailable: the shell boots with the others (D356: a TypeError ended the boot)', async () => {
+    at('')
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const bad: object[] = [
+      { exposes: {}, shared: null },
+      { exposes: {}, shared: { react: { version: '18.2.0' } } },
+      { exposes: {}, shared: { react: null } },
+      { exposes: {}, shared: { react: { version: '18.2.0', imports: { react: 'http://[bad' } } } },
+      { exposes: { './a': null } },
+    ]
+    for (const m of bad) {
+      manifests['https://odd.example/qat.json'] = m
+      document.head.innerHTML = ''
+      const { remotes, importMap } = await federate({ remotes: { odd: 'https://odd.example/qat.json', payments: 'https://pay.example/qat.json' } })
+      expect([!!remotes.odd.error, importMap.imports]).toEqual([true, { 'payments/routes': 'https://pay.example/assets/routes.js' }])
+    }
+    const { remotes, importMap } = await federate({ remotes: { odd: 'http://[bad', payments: 'https://pay.example/qat.json' } })
+    expect([!!remotes.odd.error, Object.keys(importMap.imports)]).toEqual([true, ['payments/routes']])
+    said.mockRestore()
+  })
 })

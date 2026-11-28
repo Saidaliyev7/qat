@@ -140,7 +140,9 @@ export class QatFederationError extends Error {
   }
 }
 
-const num = (v: string) => v.split(/[.+-]/).map((x) => +x || 0)
+// (a version's numbers, however it is written — ^1.2.0, v1.2.0, the number 1: each was major 0, and
+// a singleton's "two majors" stopped the app, D356)
+const num = (v: string) => ('' + v).replace(/^\D+/, '').split(/[.+-]/).map((x) => +x || 0)
 /** the compatibility key of a version: its major (or `0.minor` below 1.0, as semver's caret) */
 const major = (v: string) => {
   const [a, b] = num(v)
@@ -154,6 +156,8 @@ const newer = (a: string, b: string) => {
 }
 const forced = (name: string) => name.startsWith('@qatjs/')
 const exposeFile = (e: string | Expose) => (typeof e === 'string' ? e : (e.file ?? e.client)!)
+/** the specifier of a remote's expose: `payments/routes` for `./routes` — and for `routes`, `/routes` (it was `paymentsoutes`, D356) */
+export const specifier = (name: string, key: string) => (key == '.' ? name : name + '/' + key.replace(/^\.?\//, ''))
 
 /**
  * The import map for a shell and its remotes (pure: what `federate()` injects).
@@ -177,7 +181,8 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
 
   const conflicts: Record<string, [string, string][]> = {}
   for (const [name, parties] of packages) {
-    const known = parties.filter((p) => p.shared.version)
+    // (a version that says no number — none, `latest`, `workspace:*` — is not known)
+    const known = parties.filter((p) => /\d/.test(p.shared.version))
     const groups = new Map<string, Party[]>()
     for (const p of known) groups.set(major(p.shared.version), [...(groups.get(major(p.shared.version)) ?? []), p])
     const singleton = forced(name) || parties.some((p) => p.shared.singleton)
@@ -206,7 +211,7 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
     )
   for (const [name, r] of Object.entries(remotes)) {
     if (r.error) continue
-    for (const [key, e] of Object.entries(r.exposes)) imports[name + key.slice(1)] = new URL(exposeFile(e), r.url).href
+    for (const [key, e] of Object.entries(r.exposes)) imports[specifier(name, key)] = new URL(exposeFile(e), r.url).href
     // a remote in dev: its own packages from its server, for its modules only
     if (r.imports) Object.assign((scopes[new URL('/', r.url).href] ??= {}), r.imports)
   }
@@ -268,16 +273,22 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
   const [urls, source] = overridden(options)
   await Promise.all(
     Object.entries(urls).map(async ([name, href]) => {
-      const url = new URL(href, location as any).href
+      let url = href
       // (in the configured order, whichever answers first: messages name the remotes in that order)
       remotes[name] = 0 as any
       try {
+        url = new URL(href, location as any).href
         const r = await fetch(url, { signal: AbortSignal.timeout(options.timeout ?? 5e3) })
         if (!r.ok) throw Error(`${url}: ${r.status}`)
         const manifest = await r.json()
         // (what answered is not a manifest: unavailable too — its missing `exposes` ended the boot)
         if (!manifest?.exposes) throw Error(`${url}: not a manifest`)
-        remotes[name] = { ...manifest, name, url, ...(source[name] ? { source: source[name] } : {}) }
+        const remote = { ...manifest, name, url, ...(source[name] ? { source: source[name] } : {}) }
+        // (a manifest not of its shape — a shared package with no `imports`, an expose that is null —
+        // is unavailable too: planned alone it throws here what it would have thrown for everyone,
+        // and the shell did not boot, D356)
+        plan({ name: '', shared: {} }, { [name]: remote })
+        remotes[name] = remote
       } catch (error) {
         // the shell boots; this remote's routes fail where they are used (the router's catch)
         console.error(`qat federation: remote ${name} is unavailable`, error)
