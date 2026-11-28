@@ -3,17 +3,50 @@
 // the Angular CLI compiles one, a package whose ESM a browser cannot load as it is (rxjs's esm5)
 // bundled once in dev, a package stylesheet imported as a module, and both examples built.
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { angularJit, isAngularComponent } from '../src/angular.js'
-import { bridgeReport, bridgesOf } from '../src/bridges.js'
+import { bridgeReport, bridgesFor, bridgesOf } from '../src/bridges.js'
+import { incremental } from '../src/bundle/incremental.js'
 import { markdown } from '../src/impact.js'
 import { compress } from '../src/compress.js'
 import { dev } from '../src/dev.js'
 
 const repo = process.cwd()
 const ex = (name: string, f = '') => join(repo, 'examples', name, f)
+
+describe('a build’s cache knows a component by the frameworks of what it imports (D357)', () => {
+  it('a .ts that becomes an Angular component while its importer stays as it was: the importer’s key is another — it gave the old compile; neither file is read while it has not changed', async () => {
+    const root = join(repo, 'packages/toolchain/test/.out/bridges-key')
+    rmSync(root, { recursive: true, force: true })
+    mkdirSync(join(root, 'src'), { recursive: true })
+    const app = join(root, 'src/app.qx')
+    const widget = join(root, 'src/widget.ts')
+    // (older than the two seconds within which a file's stat is not trusted)
+    const old = (f: string, text: string, at: number) => (writeFileSync(f, text), utimesSync(f, at, at))
+    old(app, `import { Widget } from './widget.ts'\nexport default function App() { return <Widget /> }\n`, 1_700_000_000)
+    old(widget, `export const Widget = () => 'plain'\n`, 1_700_000_000)
+    const build = () => {
+      const inc = incremental(root)
+      const r = bridgesFor(inc, app, inc.source(app)!)
+      return { bridges: r, reads: inc.reads, save: () => (inc as any).cache.save?.() }
+    }
+    // (a file written in the last two seconds is read again, whatever its stat says)
+    const settle = () => new Promise((r) => setTimeout(r, 2100))
+    await settle()
+    const first = build()
+    expect(first.bridges).toEqual({})
+    first.save()
+    // (the second build reads nothing, and says the same)
+    const second = build()
+    expect([second.bridges, second.reads]).toEqual([{}, 0])
+    old(widget, `import { Component } from '@angular/core'\n@Component({ selector: 'x-widget', template: 'ng' })\nexport class Widget {}\n`, 1_700_000_100)
+    await settle()
+    const third = build()
+    expect([third.bridges, third.reads]).toEqual([{ './widget.ts': 'angular' }, 1])
+  })
+})
 
 describe('bridgesOf: a framework from the package (its peer) or the local file', () => {
   it('a Vue package; an Angular component file; Angular Material itself is the framework’s own, never wrapped', () => {

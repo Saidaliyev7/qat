@@ -43,16 +43,18 @@ function packageFramework(/** @type {string} */ from, /** @type {string} */ spec
 }
 
 const EXT = ['', '.ts', '.js', '.mjs', '/index.ts', '/index.js']
-/** a local file's framework: an Angular component, a Vue SFC */
-function fileFramework(/** @type {string} */ from, /** @type {string} */ spec) {
+/** does this text declare an Angular component? */
+export const isAngular = (/** @type {string} */ text) => /from\s+['"]@angular\/core['"]/.test(text) && /@Component\s*\(/.test(text)
+/**
+ * a local file's framework: an Angular component, a Vue SFC. `angular`: how a file is asked (the
+ * build's: by its digest, not read when it has not changed)
+ */
+function fileFramework(/** @type {string} */ from, /** @type {string} */ spec, angular = (/** @type {string} */ f) => isAngular(readFileSync(f, 'utf8'))) {
   if (spec.endsWith('.vue')) return 'vue'
   const base = resolve(dirname(from), spec)
   for (const x of EXT) {
     const f = base + x
-    if (existsSync(f) && statSync(f).isFile()) {
-      const text = readFileSync(f, 'utf8')
-      return /from\s+['"]@angular\/core['"]/.test(text) && /@Component\s*\(/.test(text) ? 'angular' : null
-    }
+    if (existsSync(f) && statSync(f).isFile()) return angular(f) ? 'angular' : null
   }
   return null
 }
@@ -63,15 +65,45 @@ function fileFramework(/** @type {string} */ from, /** @type {string} */ spec) {
  * @param {string} code its source
  * @returns {Record<string, Framework>}
  */
-export function bridgesOf(file, code) {
+export const bridgesOf = (/** @type {string} */ file, /** @type {string} */ code) => bridgesOfSpecs(file, importSpecs(code))
+
+/** the sources a module imports values from, in order, each once */
+export const importSpecs = (/** @type {string} */ code) => [...new Set([...code.matchAll(/^\s*import\s+(?!type\b)[^'";]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[1]))]
+
+/**
+ * `bridgesOf` from the import sources alone (what the build keeps by a file's digest, so an
+ * unchanged file is not read to know them).
+ * @param {string} file @param {string[]} specs @param {(f: string) => boolean} [angular]
+ * @returns {Record<string, Framework>}
+ */
+export function bridgesOfSpecs(file, specs, angular) {
   /** @type {Record<string, Framework>} */ const out = {}
-  for (const m of code.matchAll(/^\s*import\s+(?!type\b)[^'";]*?from\s+['"]([^'"]+)['"]/gm)) {
-    const spec = m[1]
-    if (spec in out) continue
-    const fw = spec.startsWith('.') ? fileFramework(file, spec) : packageFramework(file, spec)
+  for (const spec of specs) {
+    const fw = spec.startsWith('.') ? fileFramework(file, spec, angular) : packageFramework(file, spec)
     if (fw) out[spec] = fw === 'react' && reactDomMajor(file) < 18 ? 'react17' : fw
   }
   return out
+}
+
+/**
+ * A component's bridges as a build knows them (D357): its import sources by its digest, each local
+ * one's framework by that file's digest — neither file read when it has not changed. They are part
+ * of what the component compiles to, so of its cache key: a `.ts` that became an Angular component
+ * while its importer stayed as it was gave the importer's old compile.
+ * @param {{ source(f: string): { digest: string, text: string | null } | null, bySource(kind: string, file: string, digest: string, options: any): any, rememberSource(kind: string, file: string, digest: string, options: any, value: any): void }} inc
+ * @param {string} file @param {{ digest: string, text: string | null }} src
+ * @returns {Record<string, Framework>}
+ */
+export function bridgesFor(inc, file, src) {
+  const known = (/** @type {string} */ kind, /** @type {string} */ f, /** @type {{ digest: string, text: string | null }} */ s, /** @type {(text: string) => any} */ read) => {
+    let v = s.text === null ? inc.bySource(kind, f, s.digest, {}) : undefined
+    if (v === undefined) inc.rememberSource(kind, f, s.digest, {}, (v = read(s.text ?? readFileSync(f, 'utf8'))))
+    return v
+  }
+  return bridgesOfSpecs(file, known('qx-imports', file, src, importSpecs), (f) => {
+    const s = inc.source(f)
+    return !!s && known('angular', f, s, isAngular) === true
+  })
 }
 
 /** the major version of the react-dom a file resolves (18 when none is found: react-dom/client) */

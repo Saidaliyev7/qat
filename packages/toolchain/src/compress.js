@@ -9,7 +9,7 @@ import { gzipSync } from 'node:zlib'
 import { createRequire } from 'node:module'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, instrument, reactJSX } from './transform.js'
-import { ANGULAR_DEFS, VUE_FLAGS, bridgeReport, bridgesOf } from './bridges.js'
+import { ANGULAR_DEFS, VUE_FLAGS, bridgeReport, bridgesFor, bridgesOf } from './bridges.js'
 import { angularJit, isAngularComponent } from './angular.js'
 import { AOT_DEFS, angularAot, angularAotPlugin } from './angular-aot.js'
 import { intlImports, intlLocales } from './intl.js'
@@ -215,13 +215,15 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         statics = results
       }
     }
-    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(secrets ? { secrets } : {}), ...recorded(file), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
+    // (the frameworks of what it imports: part of what it compiles to, so of its key — D357)
+    const bridges = bridgesFor(inc, file, src)
+    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(secrets ? { secrets } : {}), ...recorded(file), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}), ...(Object.keys(bridges).length ? { bridges } : {}) }
     /** @type {import('@qatjs/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
-      r = /** @type {import('@qatjs/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
+      r = /** @type {import('@qatjs/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges })))
       // (a style with nothing to preprocess: the result depends on the source alone, and a later
       // build finds it by the source's digest)
       const key = inc.keyOf(r)
@@ -230,7 +232,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     // (--sourcemap: the incremental cache keeps no maps, so a cached result — found by the source's
     // digest or, above, by its text — is compiled again for its map. Found by its text it went on
     // without one, and the chunk's map gave the compiled code as the source, D346)
-    const again = async () => compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
+    const again = async () => compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges })
     if (sourcemap && !r.map) r = await again()
     // (a result from the cache has no map, and what is read off its code — the core's units, for
     // core.json — would be placed in the compiled code, not in the source: whoever needs the
