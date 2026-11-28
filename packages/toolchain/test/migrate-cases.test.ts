@@ -463,4 +463,24 @@ describe('NavLink: an <a>, which the router marks when it is the current page (D
     await app(r.code.replace('export const Nav', 'const Nav') + '\nexport default Nav')
     expect([...document.querySelectorAll('a')].map((a) => a.outerHTML)).toEqual(['<a href="/a" class="off">a</a>', '<a href="/b" class="link">b</a>', '<a href="/c">c</a>'])
   })
+  describe('what was converted and is no longer what it was is said (D358)', () => {
+    const todos = (code: string) => (code.match(/TODO:qat[^\n]*/g) ?? []).join('\n')
+    it('a state set while rendering — React’s "information from the previous render" — runs once in Qat: marked', () => {
+      const out = project({ 'Trend.jsx': `import { useState } from 'react'\nexport default function Trend({ n }) {\n  const [prev, setPrev] = useState(n)\n  const [up, setUp] = useState(false)\n  if (n !== prev) {\n    setPrev(n)\n    setUp(n > prev)\n  }\n  return <p>{String(up)}</p>\n}\n` })
+      expect(todos(out['Trend.qx'])).toContain('prev is set while the component is made')
+      expect(todos(out['Trend.qx'])).toContain('up is set while the component is made')
+    })
+    it('a state given to a Provider is its value now in provide(): marked, with the way', () => {
+      const out = project({ 'App.jsx': `import { createContext, useContext, useState } from 'react'\nconst Theme = createContext('light')\nfunction Leaf() {\n  const t = useContext(Theme)\n  return <p className={t}>{t}</p>\n}\nexport default function App() {\n  const [t, setT] = useState('dark')\n  return (\n    <Theme.Provider value={t}>\n      <button onClick={() => setT('light')}>x</button>\n      <Leaf />\n    </Theme.Provider>\n  )\n}\n` })
+      expect(todos(out['App.qx'])).toContain('provide(…, t) gives the value t has now')
+    })
+    it('hooks after an early return give a file that does not compile: marked with the compiler’s word', () => {
+      const out = project({ 'Late.jsx': `import { useState } from 'react'\nexport default function Late({ user }) {\n  if (!user) return null\n  const [n, setN] = useState(0)\n  return <p onClick={() => setN(n + 1)}>{n}</p>\n}\n` })
+      expect(todos(out['Late.qx'])).toMatch(/in the function the component returns|does not compile \(QX-MACRO-PLACEMENT/)
+    })
+    it('a setter in a handler, an effect or a callback is as it was: no mark', () => {
+      const out = project({ 'Fine.jsx': `import { useEffect, useState } from 'react'\nexport default function Fine({ id }) {\n  const [n, setN] = useState(0)\n  const [d, setD] = useState(null)\n  useEffect(() => {\n    setD(id)\n  }, [id])\n  const inc = () => setN(n + 1)\n  return <button onClick={inc}>{n}{d}</button>\n}\n` })
+      expect(todos(out['Fine.qx'])).toBe('')
+    })
+  })
 })

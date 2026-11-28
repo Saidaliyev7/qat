@@ -1752,6 +1752,39 @@ export function residual(/** @type {string} */ code, /** @type {any} */ ext, hoo
     if (n.type === 'JSXExpressionContainer' && n.expression.type === 'CallExpression' && n.expression.callee.type === 'MemberExpression' && n.expression.callee.property.name === 'map') add('JSX .map()')
     void par
   })
+  // (D358) what was converted and is no longer what it was — each compiled, and none was said:
+  // a state set while the component is made (React set it while rendering, again at each render:
+  // here it runs once), a state given to provide() (its value now: what injects it does not
+  // follow), and a state made in the function a component returns (a hook after an early return)
+  const note = (/** @type {string} */ kind) => out.push({ kind, auto: false, line: 0, residual: true, note: true })
+  const FN = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/
+  const macro = (/** @type {any} */ x) => x?.type === 'CallExpression' && x.callee.type === 'Identifier' && /^(state|derived)$/.test(x.callee.name)
+  /** @param {any} n @param {{ fn: any, states: Set<string>, returned: boolean }[]} stack */
+  const visit = (n, stack) => {
+    if (!n || typeof n.type !== 'string') return
+    const top = stack[stack.length - 1]
+    if (n.type === 'VariableDeclarator' && macro(n.init) && n.id.type === 'Identifier' && top) {
+      top.states.add(n.id.name)
+      if (top.returned) note(`${n.id.name} = ${n.init.callee.name}() in the function the component returns (a hook after an early return, or in a condition): move it above the return`)
+    }
+    const owner = (/** @type {string} */ name) => stack.findLast((f) => f.states.has(name))
+    if (top && (n.type === 'AssignmentExpression' || n.type === 'UpdateExpression')) {
+      const t = n.type === 'AssignmentExpression' ? n.left : n.argument
+      if (t.type === 'Identifier' && owner(t.name) === top && !top.returned) note(`${t.name} is set while the component is made (React set it while rendering, at every render: here it runs once): make it a derived(), or set it in watch()`)
+    }
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'provide' && n.arguments[1]?.type === 'Identifier' && owner(n.arguments[1].name))
+      note(`provide(…, ${n.arguments[1].name}) gives the value ${n.arguments[1].name} has now, and what injects it does not follow: provide an object that reads it, { get value() { return ${n.arguments[1].name} } }`)
+    for (const k in n) {
+      const v = n[k]
+      if (k === 'type' || !v || typeof v !== 'object') continue
+      for (const c of Array.isArray(v) ? v : [v]) {
+        if (!c || typeof c.type !== 'string') continue
+        if (FN.test(c.type)) visit(c.body, [...stack, { fn: c, states: new Set(), returned: n.type === 'ReturnStatement' && c.type === 'ArrowFunctionExpression' && c.body.type === 'BlockStatement' && stack.length === 1 }])
+        else visit(c, stack)
+      }
+    }
+  }
+  visit(program, [])
   return out
 }
 const qx2tsxSync = (/** @type {string} */ code) => qx2tsx(code, { filename: 'x.qx' }).code
@@ -1832,13 +1865,21 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     const res = r ?? { code: readFileSync(f, 'utf8'), constructs: [], todos: [] }
     // what is still React, counted against coverage
     const left = residual(res.code, extname(out), project.hooks)
+    // (D358: and what was written and does not compile — a state made where no macro may stand, a
+    // body that does not parse: the file had no mark, and `qatjs check` was where it was learned)
+    if (r && extname(out) === '.qx' && !left.some((c) => c.note))
+      try {
+        for (const d of compile(res.code, { filename: out }).diagnostics.filter((d) => d.severity === 'error' && /^QX-(MACRO-PLACEMENT|PARSE)$/.test(d.code)).slice(0, 1))
+          left.push({ kind: `the converted component does not compile (${d.code}, line ${d.line}: ${d.message}): what React allowed here Qat does not`, auto: false, line: 0, residual: true, note: true })
+      } catch {}
     res.constructs = [...res.constructs, ...left]
     // (and said in the file: counted in the report only, `useSelector` from react-redux stayed with no
     // TODO:qat to find it by — HospitalRun's App.tsx had 4 left and no mark, 14 D)
     if (r && left.length) {
       const kinds = new Map()
       for (const c of left) kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1)
-      const notes = [...kinds].map(([k, n]) => `${k}${n > 1 ? ` (${n}×)` : ''}: not converted, still React`)
+      const said = new Set(left.filter((c) => c.note).map((c) => c.kind))
+      const notes = [...kinds].map(([k, n]) => (said.has(k) ? k : `${k}${n > 1 ? ` (${n}×)` : ''}: not converted, still React`))
       res.code = noteAfterImports(res.code, notes.map((t) => `// TODO:qat ${t.replace(/\s*\n\s*/g, ' ')}`))
       res.todos = [...res.todos, ...notes]
     }
