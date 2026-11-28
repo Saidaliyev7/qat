@@ -17,7 +17,8 @@ const WORDS = ['a', 'users', 'haqqımızda', 'səbət', 'v1.0', 'a b', 'c++', '(
 const PAGE = (name: string) => ({ _c: name }) as any
 const browser = (path: string) => new URL('http://x' + path).pathname
 
-describe('the matcher, fuzzed (D358)', () => {
+// (twenty thousand pairs: seconds on a laptop, more than five on a slow runner)
+describe('the matcher, fuzzed (D358)', { timeout: 120_000 }, () => {
   it('any table is made, any path matched, without a throw: 20,000 random pairs', () => {
     const r = rng(1)
     const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)]

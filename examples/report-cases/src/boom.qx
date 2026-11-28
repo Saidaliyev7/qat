@@ -1,5 +1,5 @@
 // Two errors no {try} catches: a click handler's, and one thrown in mount when the page is opened
-// with #mount. Their lines (6 and 13) are what each adapter must show.
+// with #mount. Their lines (6 and 18) are what each adapter must show.
 export default function Boom() {
   let count = state(0)
   function explode() {

@@ -8,16 +8,18 @@ import { dev } from '../src/dev.js'
 import { checkFileCase } from '../src/check-names.js'
 
 const root = join(process.cwd(), 'packages/toolchain/test/.out/dev-names')
+const WINDOWS = process.platform === 'win32'
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'
 const FILES: Record<string, string> = {
   'package.json': JSON.stringify({ name: 'dev-names', private: true, type: 'module', dependencies: { '@qatjs/core': '*' } }),
   'index.html': '<!doctype html><html lang="en"><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-  'src/main.js': `import { a } from './a#b.js'\nimport { a as q } from './nece?.js'\nimport { p } from './50% off.js'\nimport icon from './icon #1.svg'\nimport Card from './kart #2.qx'\nexport { x } from './a#b.js'\nconst later = () => import('./gec #3.js')\nconsole.log(a, p, icon, Card, later)\n`,
+  'src/main.js': `import { a } from './a#b.js'\n${WINDOWS ? 'const q = "nece?"' : "import { a as q } from './nece?.js'"}\nimport { p } from './50% off.js'\nimport icon from './icon #1.svg'\nimport Card from './kart #2.qx'\nexport { x } from './a#b.js'\nconst later = () => import('./gec #3.js')\nconsole.log(a, p, icon, Card, later)\n`,
   'src/a#b.js': 'export const a = "a#b"\nexport const x = 1\n',
   'src/50% off.js': 'export const p = "50% off"\n',
   'src/gec #3.js': 'export const g = "gec #3"\n',
-  // (D358: a `?` that is the file's own — the file is there under that name — and not a query's)
-  'src/nece?.js': 'export const a = "nece?"\n',
+  // (D358: a `?` that is the file's own — the file is there under that name — and not a query's.
+  // Not on Windows, where no file can be named so)
+  ...(WINDOWS ? {} : { 'src/nece?.js': 'export const a = "nece?"\n' }),
   'src/icon #1.svg': SVG,
   'src/kart #2.qx': 'export default function Card() {\n  return <p>kart</p>\n}\n',
   // (names every URL already reads as written: unchanged)

@@ -39,8 +39,10 @@ export async function verify({ log = console.log } = {}) {
       await a.goto(server.url + route)
       const h1 = (await a.locator('h1').first().textContent())?.trim()
       const text = (await a.locator('main').first().innerText()).length
-      const links = await a.locator('nav.sidebar a').count()
-      if (!h1 || text < 200 || links < 10) fail(route, `without JavaScript: h1 ${JSON.stringify(h1)}, ${text} characters, ${links} sidebar links`)
+      // (the landing page has the top bar's links, not the sidebar)
+      const home = route === '/'
+      const links = await a.locator(home ? '.top-nav a' : 'nav.sidebar a').count()
+      if (!h1 || text < 200 || links < (home ? 3 : 10)) fail(route, `without JavaScript: h1 ${JSON.stringify(h1)}, ${text} characters, ${links} sidebar links`)
       await a.close()
 
       // with JavaScript: the app takes over in place
@@ -69,8 +71,8 @@ export async function verify({ log = console.log } = {}) {
       if (errors.length) fail(route, `console errors: ${errors.join('; ')}`)
       // the app is live: a sidebar link navigates without loading a page
       await b.evaluate(() => (globalThis.__same = true))
-      const target = route === '/state' ? '/load' : '/state'
-      await b.locator(`nav.sidebar a[href="${target}"]`).click()
+      const target = route === '/' ? '/docs' : route === '/state' ? '/load' : '/state'
+      await b.locator(`${route === '/' ? '.top-nav' : 'nav.sidebar'} a[href="${target}"]`).click()
       await b.waitForURL(server.url + target)
       await b.waitForFunction((t) => document.querySelector('nav.sidebar a[aria-current="page"]')?.getAttribute('href') === t, target)
       if (!(await b.evaluate(() => globalThis.__same))) fail(route, 'the link loaded a new page: the app did not take over')

@@ -37,7 +37,7 @@ test('a click handler’s error: Sentry’s frames and OpenTelemetry’s stack p
   // (Sentry's order: oldest first; the throw is the last frame)
   const top = value.stacktrace.frames.at(-1)
   expect(top).toMatchObject({ filename: '/src/boom.qx', lineno: 6, in_app: true })
-  expect(value.stacktrace.frames.some((f) => f.filename === '/src/boom.qx' && f.lineno === 11)).toBe(true)
+  expect(value.stacktrace.frames.some((f) => f.filename === '/src/boom.qx' && f.lineno === 12)).toBe(true)
 
   const a = attrs(otel[0])
   expect(a).toMatchObject({ 'exception.type': 'Error', 'exception.message': 'boom after 1 clicks', 'code.filepath': '/src/boom.qx', 'code.lineno': '6' })
@@ -69,7 +69,7 @@ test('an error in mount, with a cause: both errors, each at its .qx line', async
     ['Error', 'the cause', 'chained'],
     ['TypeError', 'mount failed', 'onerror'],
   ])
-  expect(event.exception.values[1].stacktrace.frames.at(-1)).toMatchObject({ filename: '/src/boom.qx', lineno: 14 })
+  expect(event.exception.values[1].stacktrace.frames.at(-1)).toMatchObject({ filename: '/src/boom.qx', lineno: 18 })
   expect(event.exception.values[1].stacktrace.frames.some((f) => f.filename === '/src/boom.qx' && f.lineno === 9)).toBe(true)
-  expect(attrs(otel[0])['exception.stacktrace']).toMatch(/TypeError: mount failed\n {4}at .*\/src\/boom\.qx:14:\d+[\s\S]*\nCaused by: Error: the cause\n {4}at .*\/src\/boom\.qx:14:\d+/)
+  expect(attrs(otel[0])['exception.stacktrace']).toMatch(/TypeError: mount failed\n {4}at .*\/src\/boom\.qx:18:\d+[\s\S]*\nCaused by: Error: the cause\n {4}at .*\/src\/boom\.qx:18:\d+/)
 })

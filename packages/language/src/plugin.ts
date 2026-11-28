@@ -54,3 +54,6 @@ export function createQatLanguagePlugin<T>(asFileName: (id: T) => string, option
     },
   }
 }
+
+// (the typescript plugin's bundle takes this module in place of the package's index: what it imports is here too)
+export { plain } from './plain'
