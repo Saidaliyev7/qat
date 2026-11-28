@@ -196,7 +196,7 @@ export function readNode(s: Sig) {
 }
 
 function update(n: Computation, depth = 0) {
-  if (n._state < CLEAN) throw Error('qat: a derived reads itself')
+  if (n._state < CLEAN) throw Error('qat: a derived reads what reads it')
   // (it threw in this same read: the error again, not another run — see Thrown)
   if (Thrown && Thrown.has(n)) throw Thrown.get(n)
   if (n._state === CHECK)
@@ -255,7 +255,8 @@ function run(n: Computation) {
   const o = CurrentOwner
   const l = Listener
   CurrentOwner = Listener = n
-  n._state = n._kind ? CLEAN : RUNNING
+  // (an effect too: nothing reads one, and a mark takes RUNNING for CLEAN)
+  n._state = RUNNING
   Runs++
   try {
     // (a derived that threw has no last value: what it holds meanwhile is the graph's own mark)

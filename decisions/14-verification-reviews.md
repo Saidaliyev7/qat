@@ -1668,7 +1668,7 @@ entry is as it was written.
     compile (D351's finding). The import sources are kept by the importer's digest and each local
     file's "is it Angular" by that file's: `bridges` is in the key, and nothing unchanged is read.
   - **A derived value that reads itself** — alone, or through the values it reads — throws where
-    it is read (`qat: a derived reads itself`). Each was the other's value before it had one: NaN
+    it is read (`qat: a derived reads what reads it`). Each was the other's value before it had one: NaN
     without a word; and a circle that closed under an effect, when a state changed, ran it a
     million times. A derived value is RUNNING while its function runs (D355 left it for bytes).
   - **A persisted store** (`@qatjs/store`, `/version`): a Date that was kept is a Date when it is
@@ -1707,7 +1707,7 @@ entry is as it was written.
       A BigInt or a cycle in a vault store is reported at every write and never saved.
     - Held: a record older than the one last agreed on is refused and said ('rolled-back'); a
       text where a version is; an answer that is HTML, `{}` or a list; 2 MB in one field.
-  - **Bytes.** `@qatjs/store` 646 → 850 B (of 1.5 kB); the core 4,656 → 4,688 B (its budget back
+  - **Bytes.** `@qatjs/store` 646 → 850 B (of 1.5 kB); the core 4,656 → 4,680 B (its budget back
     at 4.7 kB after the sentence was shortened); `@qatjs/load` 1,48x → 1,47x B. **The first-party
     total is 15,000 B of 15,000**: it stood 40 B over with these fixes as first written, and was
     brought back by shortening (the core's sentence, the store's reads, a timer's bound written
