@@ -6,7 +6,7 @@ agent, or a person. Read this, then the decisions from the end backwards until t
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D361): the index,
+1. **`DECISIONS.md`** and **`decisions/`**: every decision, with its reason (D1…D362): the index,
    and the record it points into. The owner's decisions in it
    win over everything below.
 2. **The owner's phase prompts** in the repository root, oldest first: `qat-main-prompt.md` (the
@@ -129,6 +129,9 @@ in this way: 0 of 4,695 outputs differed.
   uses (the lever for bytes that the core no longer is), 13 requests on a first visit against
   Vite's 4. Next, on the owner's word: the agent benchmark (`scripts/drive.mjs` is written; every
   reference passes today's build), then rendering on a server beside the others.
+- **Rendered at build** (D362): `benchmarks/compare/apps/*-static`, five frameworks; Vue, Solid and
+  Angular are not written. Qat's static build is 2.9 kB of script over its browser-rendered one
+  (what resumes) and 9 requests against Preact's 3: what is left there.
 - **Run vitest from the repository root, one run at a time.** From a package's folder it runs the
   fixtures' tests and a fixture's install prunes the root `node_modules` (D360).
 
