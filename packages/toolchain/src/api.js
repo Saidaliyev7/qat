@@ -8,7 +8,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { parse as parseYaml } from 'yaml'
 
 /** the generated code's format: bumped when its shape changes */
 export const API_SCHEMA = 1
@@ -38,7 +37,8 @@ export async function loadSource(/** @type {string} */ source, /** @type {{ root
     if (!res.ok) throw new Error(`qatjs api: ${source} answered ${res.status} ${res.statusText}${res.status === 401 || res.status === 403 ? ' (pass --header "Authorization: Bearer …" or set QAT_API_TOKEN)' : ''}`)
     text = await res.text()
   } else text = readFileSync(resolve(o.root ?? process.cwd(), source), 'utf8')
-  const doc = /^\s*[{[]/.test(text) ? JSON.parse(text) : parseYaml(text, { maxAliasCount: -1 })
+  // (the YAML parser is loaded for a YAML document: every build reads this module for its versions, 12 ms of it the parser's — D360)
+  const doc = /^\s*[{[]/.test(text) ? JSON.parse(text) : (await import('yaml')).parse(text, { maxAliasCount: -1 })
   return normalize(doc)
 }
 

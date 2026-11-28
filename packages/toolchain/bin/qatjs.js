@@ -1,5 +1,9 @@
 #!/usr/bin/env node
-import { main } from '../src/cli.js'
+import module from 'node:module'
+// (the toolchain's own modules, compiled once: Node keeps their code where it keeps its compile
+// cache, and the next command starts without compiling them again — Node 22.1 and later)
+module.enableCompileCache?.()
+const { main } = await import('../src/cli.js')
 // (a command that cannot go on says why, in its one sentence — not with Node's stack over it;
 // QAT_DEBUG=1 shows where it came from)
 try {
