@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
 import { dev } from '../src/dev.js'
-import { loadEnv } from '../src/env.js'
+import { envTypes, loadEnv } from '../src/env.js'
 import { checkFederationEnv } from '../src/federation.js'
 import { preview } from '../src/preview.js'
 
@@ -53,6 +53,25 @@ describe('precedence', () => {
     expect(env.runtime).toEqual(['PUBLIC_API_URL'])
     expect(env.client.PUBLIC_API_URL).toBeUndefined()
     expect(env.names.public).toContain('PUBLIC_API_URL')
+  })
+})
+
+describe('env.d.ts is the repository’s, not the machine’s (D356)', () => {
+  it('a name the process alone gives is not written — the file changed with whoever ran the command; declared in a file with no value, it is typed, and the process’s value is its value', () => {
+    const env = (mode: string, processEnv = {}) => loadEnv(root, mode, { command: 'build', processEnv })
+    write('.env.local', 'PUBLIC_LEVEL=env.local\n')
+    const ci = { QAT_PUBLIC_REGION: 'eu', QAT_PUBLIC_DECLARED: 'from-ci' }
+    expect(envTypes(env('staging', ci))).not.toContain('PUBLIC_REGION')
+    expect(envTypes(env('staging', ci))).toBe(envTypes(env('staging', {})))
+    // (the value still reaches the app)
+    expect(env('staging', ci).client.PUBLIC_REGION).toBe('eu')
+    write('.env.staging', 'PUBLIC_DECLARED=\n')
+    const e = env('staging', ci)
+    expect([envTypes(e).includes('readonly PUBLIC_DECLARED: string'), e.client.PUBLIC_DECLARED, e.sources.PUBLIC_DECLARED]).toEqual([true, 'from-ci', 'process env QAT_PUBLIC_DECLARED'])
+    expect(env('staging', {}).client.PUBLIC_DECLARED).toBe('')
+    // (and the file is the same whether the process gave it or not: its names in the files' order)
+    expect(envTypes(e)).toBe(envTypes(env('staging', {})))
+    rmSync(join(root, '.env.staging'))
   })
 })
 

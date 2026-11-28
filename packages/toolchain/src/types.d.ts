@@ -170,6 +170,8 @@ export interface Env {
   /** name → the file (or `process env QAT_PUBLIC_X`) it came from */
   sources: Record<string, string>
   names: { public: string[]; private: string[] }
+  /** the names the mode's files declare, with a value or none (`PUBLIC_X=`): what env.d.ts types */
+  declared?: string[]
 }
 
 export interface MigrateOptions {

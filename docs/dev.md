@@ -285,7 +285,9 @@ const res = await fetch(`${import.meta.env.PUBLIC_API_URL}/users`)
   build-time values and drops dead branches (`if (import.meta.env.DEV)`). `BASE_URL` is the path
   the app is served from: `/`, or `qatjs compress --base` ([compress](compress.md#serving-from-a-subdirectory---base)).
 - **CI**: a process variable `QAT_PUBLIC_X` gives `PUBLIC_X` when no file does (the prefix keeps
-  the machine's own environment out of the browser). `.env.local` and `.env.*.local` are for one
+  the machine's own environment out of the browser). `env.d.ts` is written from the files alone,
+  so it is the same on every machine: declare a name that only the process gives in `.env` with
+  no value (`PUBLIC_X=`) — it is then typed, and the process's value is its value. `.env.local` and `.env.*.local` are for one
   machine; `qatjs init` puts them in `.gitignore`.
 
 ### Runtime variables: one build for every deployment
