@@ -70,7 +70,8 @@ for (const f of readdirSync(tarballs).filter((f) => f.endsWith('.tgz'))) {
   if (leftover) failures.push(`${f}: package.json still has ${leftover[0]}`)
   const list = execFileSync('tar', ['tzf', join(tarballs, f)], { encoding: 'utf8' }).split('\n')
   if (!list.includes('package/LICENSE')) failures.push(`${f}: no LICENSE`)
-  if (!list.some((l) => /^package\/(dist|src|bin)\//.test(l))) failures.push(`${f}: no dist/, src/ or bin/`)
+  // (@qatjs/ui is its components, copied into an app: no build of its own)
+  if (!list.some((l) => /^package\/(dist|src|bin|components)\//.test(l))) failures.push(`${f}: no dist/, src/, bin/ or components/`)
 }
 for (const f of failures) log(`FAIL ${f}`)
 log(`${packs.size} tarballs in ${relative(repo, tarballs) || tarballs} (version ${version})`)
@@ -239,7 +240,8 @@ try {
     const walk = (/** @type {any} */ v) => (typeof v === 'string' ? targets.push(v) : v && typeof v === 'object' && Object.values(v).forEach(walk))
     walk(installed.exports ?? installed.main ?? []) // (@qatjs/toolchain has neither: it is its bin)
     for (const b of Object.values(typeof installed.bin === 'string' ? { [name]: installed.bin } : (installed.bin ?? {}))) targets.push(b)
-    const missing = targets.filter((t) => !existsSync(join(dir, t)))
+    // (a pattern, `./schemas/*`: its folder)
+    const missing = targets.filter((t) => !existsSync(join(dir, t.includes('*') ? t.slice(0, t.indexOf('*')) : t)))
     const bins = Object.values(installed.bin ?? {}).filter((b) => !win && !(lstatSync(join(dir, b)).mode & 0o111))
     check(!missing.length && !bins.length, `${name}: ${targets.length} export${installed.bin ? '/bin' : ''} targets present${missing.length ? `; missing ${missing.join(', ')}` : ''}${bins.length ? `; not executable ${bins.join(', ')}` : ''}`)
   }
@@ -249,7 +251,7 @@ try {
     for (const s of ['@qatjs/compiler', '@qatjs/language', '@qatjs/eslint-plugin', '@qatjs/prettier-plugin', '@qatjs/federate/boot', '@qatjs/toolchain/src/init.js']) out.push(s + ': ' + Object.keys(await import(s)).length + ' exports')
     out.push('@qatjs/typescript-plugin: ' + typeof createRequire(import.meta.url)('@qatjs/typescript-plugin'))
     const { compile } = await import('@qatjs/compiler')
-    out.push('compile(): ' + (compile('export default function A() { let n = state(0); return <b>{n}</b> }', { filename: 'a.qx' }).code.includes('signal(') ? 'ok' : 'unexpected output'))
+    out.push('compile(): ' + (compile('export default function A() { let n = state(0); return <b on:click={() => n++}>{n}</b> }', { filename: 'a.qx' }).code.includes('signal(') ? 'ok' : 'unexpected output'))
     console.log(out.join('\\n'))`], app)
   check(/compile\(\): ok/.test(loads), `Node-side packages load:\n         ${loads.trim().split('\n').join('\n         ')}`)
   const entries = {
