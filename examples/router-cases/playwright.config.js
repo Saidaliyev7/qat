@@ -14,6 +14,6 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 30_000,
   workers: 1,
-  use: { baseURL: `http://localhost:${s.port}`, channel: 'chrome', headless: true },
+  use: { baseURL: `http://localhost:${s.port}`, ...(process.env.QAT_BROWSER ? { browserName: process.env.QAT_BROWSER } : { channel: 'chrome' }), headless: true },
   webServer: { command: s.command, url: `http://localhost:${s.port}`, reuseExistingServer: false, timeout: 60_000 },
 })

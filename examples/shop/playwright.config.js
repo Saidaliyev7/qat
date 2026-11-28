@@ -22,7 +22,8 @@ export default defineConfig({
   timeout: 30_000,
   fullyParallel: false,
   workers: 1,
-  use: { baseURL: `http://localhost:${s.port}`, channel: 'chrome', headless: true },
+  // (QAT_BROWSER=firefox|webkit runs the suite in that engine, as Playwright ships it: D358)
+  use: { baseURL: `http://localhost:${s.port}`, ...(process.env.QAT_BROWSER ? { browserName: process.env.QAT_BROWSER } : { channel: 'chrome' }), headless: true },
   // (serve.js, the build mode, reads PORT)
   webServer: { command: s.command, env: { ...process.env, PORT: String(port) }, url: `http://localhost:${s.port}${process.env.QAT_BASE ?? ''}`, reuseExistingServer: false, timeout: 60_000 },
 })

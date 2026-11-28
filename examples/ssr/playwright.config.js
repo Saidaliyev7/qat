@@ -7,6 +7,6 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,
   workers: 1,
-  use: { baseURL: `http://localhost:${port}`, channel: 'chrome', headless: true },
+  use: { baseURL: `http://localhost:${port}`, ...(process.env.QAT_BROWSER ? { browserName: process.env.QAT_BROWSER } : { channel: 'chrome' }), headless: true },
   webServer: { command: `node ../../packages/toolchain/bin/qatjs.js compress . && node ../../packages/toolchain/bin/qatjs.js preview . --port ${port}`, url: `http://localhost:${port}`, reuseExistingServer: false, timeout: 60_000 },
 })
