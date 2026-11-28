@@ -578,3 +578,41 @@ describe('a long chain of derived values (D354: it was evaluated and marked by r
     expect(seen).toEqual([undefined, 10, undefined, 12])
   })
 })
+
+describe('derived values that read each other (D357)', () => {
+  it('is said — each was the other’s value before it had one: NaN, without a word; and under an effect, when the circle closed later, a million runs', () => {
+    let a: any, b: any
+    a = computed(() => b() + 1)
+    b = computed(() => a() + 1)
+    expect(() => a()).toThrow('a derived value reads itself')
+    expect(() => b()).toThrow('a derived value reads itself')
+    const self: any = computed(() => self() + 1)
+    expect(() => self()).toThrow('a derived value reads itself')
+    // (a circle that closes when a state changes)
+    const n = signal(1)
+    let x: any, y: any
+    x = computed(() => (n() > 1 ? y() : 1))
+    y = computed(() => x() + 1)
+    let runs = 0
+    const errors: unknown[] = []
+    onError((e) => errors.push(e))
+    const dispose = root((d) => (effect(() => void (runs++, x(), y())), d))
+    n.set(2)
+    onError((e) => console.error(e))
+    expect([runs < 10, String(errors[0])]).toEqual([true, expect.stringContaining('a derived value reads itself')])
+    // (and out of it again: the values are right)
+    n.set(1)
+    expect([x(), y()]).toEqual([1, 2])
+    dispose()
+  })
+  it('a derived value read again by what it reads, when that is not itself, is as before: a diamond, and a value written while it runs', () => {
+    const s = signal(1)
+    const left = computed(() => s() + 1)
+    const right = computed(() => s() * 2)
+    const both = computed(() => left() + right() + left())
+    expect(both()).toBe(6)
+    s.set(2)
+    expect(both()).toBe(10)
+  })
+})
+

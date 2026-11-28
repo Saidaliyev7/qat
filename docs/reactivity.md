@@ -31,6 +31,10 @@ store actions) notify once, at the end.
 
 Equality is `Object.is`: writing the same value does nothing.
 
+A derived value that reads itself — alone, or through the values it reads — throws where it is
+read: `qat: a derived value reads itself`. Two that need each other are one value, or one of
+them is a state an effect writes.
+
 ## The closure rule
 
 This is the single most important rule for correct Qat code.

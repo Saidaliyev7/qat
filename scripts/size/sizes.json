@@ -1,8 +1,8 @@
 {
   "note": "The measured gzip sizes of the main entries, as `pnpm size:record` last wrote them: a record the docs site reads, not a gate (D353). The budgets are package.json#size-limit.",
   "sizes": {
-    "qat core (entry every component loads)": 4656,
-    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 7008,
+    "qat core (entry every component loads)": 4710,
+    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 7063,
     "@qatjs/head": 397,
     "@qatjs/router": 3360,
     "@qatjs/resume (server-rendered routes only; outside the first-party total, D165)": 2810,

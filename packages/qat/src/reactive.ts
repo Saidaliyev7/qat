@@ -21,6 +21,12 @@ const CLEAN = 0
 const CHECK = 1
 const DIRTY = 2
 const DISPOSED = 3
+/**
+ * a derived value while its function runs (D357): one that reads itself — through another, or
+ * alone — is told so. It was CLEAN there, and read as the value it had before: none, so `b() + 1`
+ * was NaN without a word, and a circle that closed under an effect ran it a million times
+ */
+const RUNNING = -1
 
 /** @internal a readable node */
 export class Sig<T = any> {
@@ -138,7 +144,8 @@ function mark(n: Computation, state: number, depth: number) {
   // still reach its readers — they were left CLEAN by the throw — or they would never read it again)
   const failed = n._value === n
   if (n._state < state || failed) {
-    if (!n._state || failed) {
+    // (CLEAN, or a derived value in its run: what it read is written while it runs)
+    if (n._state < CHECK || failed) {
       if (n._kind) Queue.push(n)
       const obs = n._obs
       if (obs) for (let i = 0; i < obs.length; i++) depth < DEEP ? mark(obs[i], CHECK, depth + 1) : Later.push(obs[i])
@@ -189,6 +196,7 @@ export function readNode(s: Sig) {
 }
 
 function update(n: Computation, depth = 0) {
+  if (n._state < CLEAN) throw Error('qat: a derived value reads itself, alone or through the values it reads.')
   // (it threw in this same read: the error again, not another run — see Thrown)
   if (Thrown && Thrown.has(n)) throw Thrown.get(n)
   if (n._state === CHECK)
@@ -247,7 +255,7 @@ function run(n: Computation) {
   const o = CurrentOwner
   const l = Listener
   CurrentOwner = Listener = n
-  n._state = CLEAN
+  n._state = n._kind ? CLEAN : RUNNING
   Runs++
   try {
     // (a derived that threw has no last value: what it holds meanwhile is the graph's own mark)
@@ -259,6 +267,7 @@ function run(n: Computation) {
     if (!n._kind) throw ((n._state = DIRTY), (n._value = n), (Thrown ||= new Map()).set(n, e), e)
     handleError(e, n)
   } finally {
+    if (n._state < CLEAN) n._state = CLEAN
     Runs--
     CurrentOwner = o
     Listener = l
