@@ -77,7 +77,9 @@ export function query(name: string, fallback: number): Signal<number>
 export function query<T extends string | number>(name: string, fallback: T): Signal<T> {
   const s: any = computed(() => {
     const v = route().url.searchParams.get(name)
-    return v == null ? fallback : typeof fallback == 'number' ? +v : v
+    // (as the browser's, D355: a number's param that is no number is the fallback. It was NaN here
+    // alone — in the server's page, which the browser then resumed with another value, D356)
+    return v == null ? fallback : typeof fallback == 'number' ? (v && +v == +v ? +v : fallback) : v
   })
   s.set = s.update = () => {}
   return s

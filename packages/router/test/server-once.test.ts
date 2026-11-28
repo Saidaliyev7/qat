@@ -2,7 +2,7 @@
 // request) must not re-flatten the table: a remote already expanded in place beside it would be
 // flattened again under its `/**` prefix (an invalid pattern) and every later request would fail.
 import { describe, expect, it } from 'vitest'
-import { layout, page, resolve, router, serve } from '../src/server'
+import { layout, page, query, resolve, router, serve } from '../src/server'
 
 const comp = (name: string) => () => ({ default: () => name })
 
@@ -37,5 +37,19 @@ describe('server: routes.route() is the request being rendered', () => {
       serve(res, () => seen.push(r.route().url.pathname + ' ' + (r.route().params.slug ?? '')))
     }
     expect(seen).toEqual(['/ ', '/docs/router router', '/docs/state state'])
+  })
+})
+
+// query() on the server reads a number's param as the browser's does (D356): `?page=abc` and
+// `?page=` are the fallback. D355 made it so in the browser alone — the server's page still said
+// NaN (a range slider's "NaN ₼" in examples/market, found in the Edge Runtime), and the browser,
+// resuming it, another value.
+describe('server query()', () => {
+  it('a number’s param that is no number is the fallback, on the server as in the browser', async () => {
+    const r = router({ '/list': page(comp('list')) })
+    const read = async (url: string) => serve(await resolve(r, new URL(url, 'http://x')), () => [query('page', 1)(), query('size', 20)(), query('q', 'all')()])
+    expect(await read('/list?page=abc&size=&q=')).toEqual([1, 20, ''])
+    expect(await read('/list?page=NaN')).toEqual([1, 20, 'all'])
+    expect(await read('/list?page=3&size=1e2&q=lamp')).toEqual([3, 100, 'lamp'])
   })
 })
