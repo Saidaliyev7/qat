@@ -535,6 +535,13 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
         i++
         continue
       }
+      // (D356) `style:--x={…}`: a JSX name cannot begin with a hyphen, and the parser's word for it
+      // was "Unexpected token". Said here, with the way a custom property is written; the parser
+      // reads the name with its hyphens as underscores
+      if (name.startsWith('style:--')) {
+        error('QX-STYLE-CUSTOM', nameStart, i, { name, prop: name.slice(6) })
+        out[nameStart + 6] = out[nameStart + 7] = '_'
+      }
       // a gesture's direction: `on:swipe:left` (TSX allows one colon: `on:swipe-left`)
       const second = name.startsWith('on:') ? name.indexOf(':', 3) : -1
       if (second > 0) {

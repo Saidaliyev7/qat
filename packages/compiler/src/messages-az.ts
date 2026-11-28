@@ -10,6 +10,7 @@ export const AZ: Record<string, [string, string]> = {
   'QX-BLOCK-SYNTAX': ['{tag} səhv yazılıb: {expected} gözlənilirdi', 'Onu {expected} kimi yazın'],
   'QX-BLOCK-ATTR': ['Blok atributun içindədir, blok isə yalnız JSX uşaqlarında ola bilər', 'Onu elementin uşaqlarına keçirin, ya da şərt ifadəsi işlədin'],
   'QX-STYLE-UNCLOSED': ['<style> bağlanmır, faylın qalanı CSS kimi oxunur', '</style> əlavə edin'],
+  'QX-STYLE-CUSTOM': ['`{name}` belə yazıla bilməz: markup-da ad defislə başlamır', 'Xüsusi xassəni `style={{ \'{prop}\': … }}` kimi yazın'],
   'QX-STYLE-DUPLICATE': ['Bu ikinci üst səviyyəli <style>-dır, faylda isə yalnız biri olur', 'Qaydalarını birinci <style>-a birləşdirin'],
   'QX-PARSE': ['{message}', 'Sintaksisi burada düzəldin'],
   'QX-ENTRY-IMPORT': ['`{entry}` əl ilə import olunur, .qx faylları isə onu işlətdikləri sintaksisdən özləri import edir', 'Bu importu silin'],

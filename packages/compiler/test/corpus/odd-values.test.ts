@@ -138,6 +138,11 @@ describe('markup that cannot be what it says: said at compile time, not found on
     expect(errors(`let w = state('t'); return <p textContent={w}></p>`)).toEqual([])
     expect(errors(`let w = state('t'); return <p textContent={w}>\n</p>`)).toEqual([])
   })
+  it('style:--x={…}: a custom property has its way of being written, and the error says it (D356: it was "Unexpected token")', () => {
+    expect(errors(`return <p style:--gap={props.gap}>x</p>`)).toEqual(['QX-STYLE-CUSTOM'])
+    expect(errors(`return <p style:--gap-size="4px" style:color="red">x</p>`)).toEqual(['QX-STYLE-CUSTOM'])
+    expect(errors(`return <p style={{ '--gap': props.gap }} style:color="red">x</p>`)).toEqual([])
+  })
   it('a state written where it is shown: it ran a million times, then said so', () => {
     expect(errors(`let w = state(1); return <p>{w++}</p>`)).toEqual(['QX-MARKUP-WRITE'])
     expect(errors(`let w = state(1); return <p title={(w += 1)}>x</p>`)).toEqual(['QX-MARKUP-WRITE'])

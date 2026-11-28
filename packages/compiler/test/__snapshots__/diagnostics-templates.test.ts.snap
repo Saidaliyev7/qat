@@ -531,6 +531,11 @@ QX-STATIC-VALUE \`static()\` gave ‹what› at \`‹path›\`, which a build ca
 QX-STATIC-VALUE \`static()\` \`‹path›\`-də ‹what› verdi, build onu literal kimi yaza bilmir
 → JSON, Map, Set, Date və ya typed array qaytarın
 
+QX-STYLE-CUSTOM \`‹name›\` cannot be written so: a name in markup does not begin with a hyphen
+→ Write a custom property as \`style={{ '‹prop›': … }}\`
+QX-STYLE-CUSTOM \`‹name›\` belə yazıla bilməz: markup-da ad defislə başlamır
+→ Xüsusi xassəni \`style={{ '‹prop›': … }}\` kimi yazın
+
 QX-STYLE-DUPLICATE This is a second top-level <style>, and a file has one
 → Merge its rules into the first <style>
 QX-STYLE-DUPLICATE Bu ikinci üst səviyyəli <style>-dır, faylda isə yalnız biri olur

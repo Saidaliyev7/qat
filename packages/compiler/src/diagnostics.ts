@@ -59,6 +59,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-BLOCK-SYNTAX': ['error', 'Malformed {tag}: {expected} was expected', 'Write it as {expected}'],
   'QX-BLOCK-ATTR': ['error', 'A block stands in an attribute, and only JSX children may hold one', 'Move it into the element’s children, or use a conditional expression'],
   'QX-STYLE-UNCLOSED': ['error', '<style> is never closed, so the rest of the file is read as CSS', 'Add </style>'],
+  'QX-STYLE-CUSTOM': ['error', '`{name}` cannot be written so: a name in markup does not begin with a hyphen', 'Write a custom property as `style={{ \'{prop}\': … }}`'],
   'QX-STYLE-DUPLICATE': ['error', 'This is a second top-level <style>, and a file has one', 'Merge its rules into the first <style>'],
   'QX-PARSE': ['error', '{message}', 'Correct the syntax here'],
   'QX-ENTRY-IMPORT': ['error', '`{entry}` is imported by hand, and .qx files import it from the syntax they use', 'Remove this import'],
