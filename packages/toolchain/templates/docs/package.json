@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@qatjs/toolchain": "__QAT_RANGE__",
-    "markdown-it": "15.0.3"
+    "markdown-it": "15.0.3",
+    "typescript": "7.0.2"
   }
 }

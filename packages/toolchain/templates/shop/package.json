@@ -19,6 +19,7 @@
     "@qatjs/ui": "__QAT_RANGE__"
   },
   "devDependencies": {
-    "@qatjs/toolchain": "__QAT_RANGE__"
+    "@qatjs/toolchain": "__QAT_RANGE__",
+    "typescript": "7.0.2"
   }
 }

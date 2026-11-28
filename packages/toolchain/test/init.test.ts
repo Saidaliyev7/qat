@@ -29,7 +29,8 @@ describe('qatjs init', () => {
     // (D46: you import @qatjs/core and @qatjs/*; and what the macros compile to, `load` and `form`, 14 D Q3)
     expect(pkg.dependencies).toEqual({ '@qatjs/core': range, '@qatjs/router': range, '@qatjs/load': range, '@qatjs/form': range })
     expect(Object.keys(pkg.dependencies).every((n) => n.startsWith('@qatjs/'))).toBe(true) // (no name this project does not own)
-    expect(pkg.devDependencies).toEqual({ '@qatjs/toolchain': range })
+    // (and TypeScript 7 for `qatjs check`: the native checker — without a TypeScript of the project's own, the check ran on the 6.x the toolchain brings for editors, three times slower, D361)
+    expect(pkg.devDependencies).toEqual({ '@qatjs/toolchain': range, typescript: '7.0.2' })
     expect(pkg.scripts).toEqual({ dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' })
   })
 

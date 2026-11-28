@@ -4,7 +4,7 @@
 // placeholder; its qat/ui components are copied in (src/ui), not imported from the package; it has
 // CI and a README; `qatjs compress` builds it.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -24,7 +24,8 @@ function link(dir: string) {
   for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
     const to = join(dir, 'node_modules', name)
     mkdirSync(dirname(to), { recursive: true })
-    const from = name === '@qatjs/core' ? join(repo, 'packages/qat') : name.startsWith('@qatjs/') ? join(repo, 'packages', name.slice('@qatjs/'.length)) : dirname(docs.resolve(`${name}/package.json`))
+    // (TypeScript 7, as the templates name it: the language package's own copy for its tests)
+    const from = name === 'typescript' ? realpathSync(join(repo, 'packages/language/node_modules/typescript-7')) : name === '@qatjs/core' ? join(repo, 'packages/qat') : name.startsWith('@qatjs/') ? join(repo, 'packages', name.slice('@qatjs/'.length)) : dirname(docs.resolve(`${name}/package.json`))
     symlinkSync(from, to, 'dir')
   }
 }

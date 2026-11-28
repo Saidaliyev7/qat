@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url'
 import { agentsMarkdown, claudeMarkdown } from './agents.js'
 import { RANGE as VERSION } from './version.js'
 
+/** the TypeScript a new project is given: 7, whose checker is native (D361) */
+const TYPESCRIPT = '7.0.2'
+
 /**
  * the files written (with `template`, a promise of them: its components are measured as they are copied)
  * @param {string} [dir]
@@ -34,10 +37,12 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
   if (template) return fromTemplate(dir, name, template, log)
   // (the language's macros compile to these: `load(…)` to @qatjs/load, `form(…)` to @qatjs/form —
   // missing, dev's page was blank on the first `load`, quick-start Q3, 14 D)
+  // (and TypeScript 7 for `qatjs check`: the native checker. With no TypeScript of its own a project
+  // was checked by the 6.x the toolchain brings for editors — three times slower on a new app, D361)
   const deps = { '@qatjs/core': VERSION, '@qatjs/router': VERSION, '@qatjs/load': VERSION, '@qatjs/form': VERSION, ...(shell || remote ? { '@qatjs/federate': VERSION } : {}) }
   /** @type {Record<string, string>} */
   const files = {
-    'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' }, dependencies: deps, devDependencies: { '@qatjs/toolchain': VERSION } }, null, 2) + '\n',
+    'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' }, dependencies: deps, devDependencies: { '@qatjs/toolchain': VERSION, typescript: TYPESCRIPT } }, null, 2) + '\n',
     '.gitignore': 'node_modules\ndist\nenv.d.ts\nglob.d.ts\nremotes.d.ts\nsrc/routes.d.ts\nqat.profile.json\n.env.local\n.env.*.local\n',
     'index.html': `<!doctype html>
 <html lang="en">
