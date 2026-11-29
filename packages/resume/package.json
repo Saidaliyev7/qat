@@ -1,9 +1,13 @@
 {
   "name": "@qatjs/resume",
-  "version": "0.9.0-rc.2",
+  "version": "0.9.0-rc.3",
   "description": "Resume, never hydrate: the browser side of Qat server rendering. Claims the server DOM, fills signals from the server state and streamed chunks, prioritized resume, event replay.",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/resume" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Saidaliyev7/qat.git",
+    "directory": "packages/resume"
+  },
   "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",

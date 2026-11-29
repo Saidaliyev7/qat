@@ -1,9 +1,13 @@
 {
   "name": "@qatjs/router",
-  "version": "0.9.0-rc.2",
+  "version": "0.9.0-rc.3",
   "description": "The Qat router: nested layouts, route load with abort and parallel chains, keep, typed routes, prefetch, view transitions.",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/router" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Saidaliyev7/qat.git",
+    "directory": "packages/router"
+  },
   "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",

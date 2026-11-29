@@ -1,9 +1,13 @@
 {
   "name": "@qatjs/tanstack-query",
-  "version": "0.9.0-rc.2",
+  "version": "0.9.0-rc.3",
   "description": "TanStack Query's QueryClient as the cache of a Qat load: `query()` has load's shape (loading, data, error, reload, mutate) and keeps its data in the app's QueryClient, shared with the code that already uses it.",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/tanstack-query" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Saidaliyev7/qat.git",
+    "directory": "packages/tanstack-query"
+  },
   "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",

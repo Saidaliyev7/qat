@@ -1,9 +1,13 @@
 {
   "name": "@qatjs/report-otel",
-  "version": "0.9.0-rc.2",
+  "version": "0.9.0-rc.3",
   "description": "Errors to OpenTelemetry with stacks at the .qx line (@qatjs/stack): onError(otel({ endpoint })) as an OTLP/HTTP log record, or an exception span on the app's tracer; report() attached when @qatjs/devtools is present.",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/report-otel" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Saidaliyev7/qat.git",
+    "directory": "packages/report-otel"
+  },
   "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",

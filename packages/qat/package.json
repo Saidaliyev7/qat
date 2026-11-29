@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/core",
-  "version": "0.9.0-rc.2",
+  "version": "0.9.0-rc.3",
   "description": "Qat's runtime core: signals, templates, blocks, custom elements. A component function runs once.",
   "type": "module",
   "sideEffects": [
@@ -13,7 +13,11 @@
     "./dist/min/live-ws.js",
     "./src/live-ws.ts"
   ],
-  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/qat" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Saidaliyev7/qat.git",
+    "directory": "packages/qat"
+  },
   "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",

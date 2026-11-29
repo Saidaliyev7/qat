@@ -1,9 +1,13 @@
 {
   "name": "@qatjs/server",
-  "version": "0.9.0-rc.2",
+  "version": "0.9.0-rc.3",
   "description": "Server rendering for Qat: a string renderer, streaming, the per-signal cache, resume instead of hydration, and the (request) => Response adapter interface.",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/Saidaliyev7/qat.git", "directory": "packages/server" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Saidaliyev7/qat.git",
+    "directory": "packages/server"
+  },
   "homepage": "https://saidaliyev7.github.io/",
   "bugs": "https://github.com/Saidaliyev7/qat/issues",
   "license": "MIT",
