@@ -126,7 +126,8 @@ describe('the compile pool', () => {
       const src = 'export default function C({ n }: { n: number }) {\n  let x = state(n)\n  return <p on:click={() => x++}>{x}</p>\n}\n'
       const options = { filename: 'c.qx', dev: true, hmr: true }
       let r = null
-      for (let i = 0; i < 200 && !(r = await pool.compile(src, options)); i++) await new Promise((t) => setTimeout(t, 10))
+      // (until a worker is up: two seconds were not enough on a Windows runner, where the pool gave nothing yet)
+      for (let i = 0; i < 2000 && !(r = await pool.compile(src, options)); i++) await new Promise((t) => setTimeout(t, 10))
       const inline = compile(src, options)
       expect(r.code).toBe(inline.code)
       expect(r.diagnostics).toEqual(inline.diagnostics)

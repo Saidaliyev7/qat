@@ -74,7 +74,9 @@ test('the drawer resizes: by its edge or its buttons, kept for the tab', async (
   await page.locator('qat-devtools [data-action="max"]').click()
   const larger = (await drawer.boundingBox()).height
   expect(larger).toBeGreaterThan(before)
-  // (dragged by its top edge)
+  // (dragged by its top edge — once the panel is in: while it loads the drawer is drawn again,
+  // and a drag begun before that is dropped. On a slow runner the test was ahead of it, every time)
+  await expect(panel(page).locator('main[data-ready]')).toBeVisible()
   const grip = await page.locator('qat-devtools .grip').boundingBox()
   await page.mouse.move(grip.x + grip.width / 2, grip.y + 2)
   await page.mouse.down()
