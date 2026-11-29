@@ -24,6 +24,8 @@ export default defineConfig({
   // runs — tasks-app's, its tests passed — while the suite kept every core busy; alone it takes
   // under one. The cause is taken to be Chrome's exit on a loaded machine: not proven, D358)
   // (a CI runner is several times slower than a laptop, a Windows one more: a test that takes two
-  // seconds here was timing out at five there)
-  test: { hookTimeout: 30_000, testTimeout: process.env.CI ? 30_000 : 5_000, fsModuleCachePath: new URL('./node_modules/.vitest-suite-cache', import.meta.url).pathname, exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', 'reports/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it; reports: Part D's repros, which pass while the finding stands)
+  // seconds here was timing out at five there. And a Windows runner's memory does not hold a
+  // worker for each core beside the builds the tests start: one ran out of heap, one's worker
+  // crashed — two workers there)
+  test: { hookTimeout: 30_000, testTimeout: process.env.CI ? 30_000 : 5_000, ...(process.env.CI && process.platform === 'win32' ? { maxWorkers: 2 } : {}), fsModuleCachePath: new URL('./node_modules/.vitest-suite-cache', import.meta.url).pathname, exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', 'reports/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it; reports: Part D's repros, which pass while the finding stands)
 })
