@@ -92,7 +92,8 @@ json(join(modules, '@qatjs/compiler/package.json'), { name: compilerPkg.name, ve
 // 4. the manifest: only what VS Code reads, and the packages above as its dependencies
 const version = (dir) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version
 const manifest = { ...pkg }
-for (const k of ['scripts', 'devDependencies', 'dependencies']) delete manifest[k]
+// (`private` keeps the workspace from publishing it to npm: the Marketplace's manifest has no use for it)
+for (const k of ['scripts', 'devDependencies', 'dependencies', 'private']) delete manifest[k]
 json(join(stage, 'package.json'), {
   ...manifest,
   files: ['dist', 'syntaxes', 'language-configuration.json', 'images', 'node_modules', 'LICENSE'],

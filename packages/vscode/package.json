@@ -3,15 +3,19 @@
   "displayName": "Qat",
   "description": "Qat (.qx) language support: TypeScript-backed completion, diagnostics in English or Azerbaijani with their fix-its, hover cards, inlay hints, CodeLens, concept colours and Explain.",
   "icon": "images/icon.png",
-  "version": "0.0.0",
+  "version": "0.9.0",
   "private": true,
   "publisher": "qat",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/qat-dev/qat",
+    "url": "https://github.com/Saidaliyev7/qat",
     "directory": "packages/vscode"
   },
+  "homepage": "https://saidaliyev7.github.io/",
+  "bugs": "https://github.com/Saidaliyev7/qat/issues",
+  "keywords": ["qat", "qx", "qatjs", "jsx", "signals"],
+  "galleryBanner": { "color": "#0A66C2", "theme": "dark" },
   "engines": {
     "vscode": "^1.95.0"
   },

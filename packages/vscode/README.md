@@ -15,53 +15,14 @@
 
 In `.ts` and `.tsx` files, imports of `.qx` components are typed. VS Code's own TypeScript loads `@qatjs/typescript-plugin` (through `typescriptServerPlugins`) to do this.
 
-## Try it from the repository
+## Requirements
 
-```sh
-pnpm build
-code --extensionDevelopmentPath="$PWD/packages/vscode" path/to/a/qat/project
-```
+A Qat project: `npm create qatjs my-app`, then `npm install` in it. The extension works on the
+project's own packages; open the project's folder, not a single file.
 
-The project needs `qat` installed, so that its `jsxImportSource` resolves.
+## Links
 
-## The e2e check
+- [Documentation](https://saidaliyev7.github.io/docs)
+- [Source and issues](https://github.com/Saidaliyev7/qat)
 
-```sh
-pnpm --filter qat-vscode e2e [path/to/VS Code executable]
-```
-
-This starts an isolated VS Code instance with its own user-data and extensions folders, so your installed VS Code is not touched. It opens a sample workspace and prints what the editor features returned: diagnostics, completion, hover, definitions into `.qx` (from `.qx` and from `.tsx`) and code actions.
-
-## The .vsix
-
-```sh
-pnpm -C packages/vscode package      # (or `vsix`)
-pnpm -C packages/vscode vsix:test
-```
-
-`package` builds `dist/qat-vscode-<version>.vsix` for this machine's platform. It runs `vsce
-package` in a staging folder (`dist/vsix-stage`) with a manifest that lists only what the
-extension ships. Running `vsce package` by hand does not work: in the repository root it finds
-the workspace's `package.json` ("Missing vscode engine compatibility version"), and in
-`packages/vscode` it would walk the pnpm symlinks and leave out the native binding. CI packages
-the extension on every run (`ci.yml`, job `vsix`, Linux and macOS) and keeps the files as the
-run's artifacts. It never publishes them. Nothing in it is
-resolved from the pnpm workspace:
-
-- the client
-- the language server, bundled with the compiler and Volar
-- `oxc-parser`, with its native binding. The binding is why it is a platform package.
-- the TypeScript plugin, as one file
-
-TypeScript is VS Code's own. VS Code runs the server and tsserver on Electron's Node. Its V8
-sandbox refuses the large buffer that oxc-parser's raw transfer allocates, so the bundles turn raw
-transfer off inside Electron (`src/oxc-parser.ts`) and parse through JSON instead.
-
-`vsix:test` downloads VS Code (stable, cached in `.vscode-test`). It then does three
-things, with new, empty extensions and user-data folders:
-
-1. Installs the `.vsix` with `code --install-extension` and checks it with `--list-extensions`.
-2. Checks the installed files.
-3. Runs the e2e suite against the installed extension.
-
-Nothing is published.
+MIT licensed.
