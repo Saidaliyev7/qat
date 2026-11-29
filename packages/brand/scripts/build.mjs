@@ -75,8 +75,10 @@ export function build() {
     'svg/favicon.svg': readFileSync(join(repo, 'design/svg/v2/qat-favicon.svg'), 'utf8'),
     'svg/favicon-16.svg': readFileSync(join(repo, 'design/svg/v2/qat-favicon-16.svg'), 'utf8'),
     'svg/app-icon.svg': readFileSync(join(repo, 'design/svg/v2/qat-app-icon.svg'), 'utf8'),
-    // (the favicon `qatjs init` writes: the toolchain is published and @qatjs/brand is not, so it carries a copy)
-    '../toolchain/templates/favicon.svg': readFileSync(join(repo, 'design/svg/v2/qat-favicon.svg'), 'utf8'),
+    // (the favicon `qatjs init` writes: the toolchain is published and @qatjs/brand is not, so it
+    // carries a copy — the mark drawn for 16 px, which is the size a tab shows it at: the larger
+    // drawing's three bands run together there)
+    '../toolchain/templates/favicon.svg': readFileSync(join(repo, 'design/svg/v2/qat-favicon-16.svg'), 'utf8'),
     // (Brand Mark v2 "Favicon and app icon": the dark app icon, light tile on dark)
     'svg/app-icon-dark.svg': tile('#F2F2F0', '#0E0E0F', ' width="512" height="512"'),
     // the bands apart, for the signal

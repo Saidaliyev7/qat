@@ -30,7 +30,7 @@ cd my-app && npm install
 npx qatjs dev               # the dev server; qatjs compress builds, qatjs check checks
 ```
 
-Nothing is on npm yet (0.9.0-rc.2 is in this repository only). Inside it,
+The packages are on npm as `@qatjs/*`, a release candidate of 0.9. Inside this repository,
 `node packages/toolchain/bin/qatjs.js init examples/my-app` does the same, and `examples/` resolves
 the workspace's packages without an install. The rest is in [dev.md](./dev.md).
 
@@ -75,8 +75,7 @@ Details: [reactivity.md](./reactivity.md).
 | Devtools: snapshot, replay, repro | `@qatjs/devtools` |
 | Collaboration, secrets, device-encrypted stores | `@qatjs/core/sync`, `/secret`, `@qatjs/vault` |
 
-Version `0.9.0-rc.2` is in this repository; nothing is published. [CHANGELOG.md](../CHANGELOG.md)
-has each release.
+[CHANGELOG.md](../CHANGELOG.md) has each release.
 
 The language: [`packages/compiler/SPEC.md`](../packages/compiler/SPEC.md). The runtime is also
 usable directly from JavaScript: [runtime.md](./runtime.md).

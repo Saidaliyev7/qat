@@ -63,7 +63,35 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
     'CLAUDE.md': claudeMarkdown(),
     // (the Qat favicon, @qatjs/brand's — 9b B1; a project replaces it with its own)
     'public/favicon.svg': readFileSync(new URL('../templates/favicon.svg', import.meta.url), 'utf8'),
-    'src/global.css': ':root { font-family: system-ui, sans-serif; }\nbody { margin: 0; }\n',
+    // (the page's colours, light and dark by the system's setting: a project replaces them with its own)
+    'src/global.css': `:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --bg: #ffffff;
+  --text: #16181d;
+  --muted: #5b6270;
+  --line: #e3e6eb;
+  --accent: #0a66c2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --text: #eceef2;
+    --muted: #a2a9b6;
+    --line: #2a2e37;
+    --accent: #6cb0ff;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+a {
+  color: var(--accent);
+}
+`,
     'src/main.js': `import { render } from '@qatjs/core'
 import routes from './routes.js'
 
@@ -81,25 +109,50 @@ export default router({
   let count = state(0)
   return (
     <main class="home">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" />
+      </svg>
       <h1>${name}</h1>
+      <p class="lead">
+        Your Qat app is running. Edit <code>src/pages/home.qx</code> and save: the page updates in place, and the count below stays.
+      </p>
       <button on:click={() => count++}>Clicked {count} {count === 1 ? 'time' : 'times'}</button>
+      <nav class="next" aria-label="Next steps">
+        <a href="https://saidaliyev7.github.io/docs">Docs</a>
+        <a href="https://saidaliyev7.github.io/ui">Components</a>
+        <a href="https://github.com/Saidaliyev7/qat">GitHub</a>
+      </nav>
     </main>
   )
 }
 
 <style>
-.home { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
-button { font: inherit; padding: 0.5rem 1rem; }
+.home { max-width: 34rem; margin: 0 auto; padding: 18vh 1.5rem 4rem; text-align: center; }
+.mark { width: 3.5rem; height: 3.5rem; fill: var(--accent); }
+h1 { margin: 1rem 0 0.5rem; font-size: 2.25rem; line-height: 1.15; letter-spacing: -0.02em; }
+.lead { margin: 0 auto 2rem; max-width: 28rem; color: var(--muted); }
+code { padding: 0.1em 0.35em; border: 1px solid var(--line); border-radius: 0.3rem; font-size: 0.9em; }
+button { font: inherit; font-weight: 600; padding: 0.6rem 1.2rem; border: 0; border-radius: 0.5rem; background: #0a66c2; color: #ffffff; cursor: pointer; }
+button:hover { background: #0957a6; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.next { display: flex; justify-content: center; gap: 1.5rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.next a { text-decoration: none; font-weight: 500; }
+.next a:hover { text-decoration: underline; }
 </style>
 `,
     'src/pages/404.qx': `export default function NotFound() {
   return (
-    <main>
+    <main class="missing">
       <h1>Not found</h1>
       <a href="/">Home</a>
     </main>
   )
 }
+
+<style>
+.missing { max-width: 34rem; margin: 0 auto; padding: 18vh 1.5rem 4rem; text-align: center; }
+h1 { margin: 0 0 1rem; font-size: 2.25rem; letter-spacing: -0.02em; }
+</style>
 `,
   }
   if (shell)
