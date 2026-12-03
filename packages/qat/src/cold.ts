@@ -56,7 +56,7 @@ function field(key: string, initial: unknown, canCold: boolean, clock: { t: numb
   /** 0 hot, 1 cold (in IndexedDB, a WeakRef kept), 2 coming back from IndexedDB */
   let state = 0
   let ref: WeakRef<object> | null = null
-  let parts: (WeakRef<object> | null)[] | null = null
+  let parts: [string, WeakRef<object>][] | null = null
   let size = 0
   /** while it comes back: a copy of the initial value (writes into it are not kept, D288) */
   let stand: any = null
@@ -77,7 +77,10 @@ function field(key: string, initial: unknown, canCold: boolean, clock: { t: numb
       .then((v) => {
         if (state !== 2) return
         // (elements still referenced elsewhere come back as they are: the same objects)
-        if (v && typeof v === 'object' && parts) for (const k in parts) parts[k]?.deref() && (v[k] = parts[k]!.deref())
+        // (each under its own name: they were kept by their place among the keys, which is a
+        // list's index and no record's name — a record's part came back as `0`, beside the
+        // stored copy of it under its name, D366)
+        if (v && typeof v === 'object' && parts) for (const [k, w] of parts) w.deref() && (v[k] = w.deref())
         // (dev: what was written into the stand-in meanwhile is lost — said, not hidden)
         if (G.__qat_dev && JSON.stringify(raw(stand)) !== JSON.stringify(raw(initial))) console.warn(`@qatjs/core/cold: ${key} was written in place while it came back from IndexedDB; the write is lost (write it with set(), or after pending())`)
         value = deep(v)
@@ -119,7 +122,7 @@ function field(key: string, initial: unknown, canCold: boolean, clock: { t: numb
       // (read or written while it was being written: it stays)
       if (state || clock.t - seen < 3 || raw(value) !== r) return
       ref = new WeakRef(r)
-      parts = Object.keys(r).map((k) => (r[k] && typeof r[k] === 'object' ? new WeakRef(r[k]) : null))
+      parts = Object.keys(r).flatMap((k): [string, WeakRef<object>][] => (r[k] && typeof r[k] === 'object' ? [[k, new WeakRef(r[k])]] : []))
       size = text.length
       value = null
       state = 1

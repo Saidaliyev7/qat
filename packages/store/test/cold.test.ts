@@ -154,6 +154,19 @@ describe('@qatjs/core/cold: coldStore', () => {
     expect(back.find((r: any) => r.id === open[0].id)).toBe(open[0])
     expect(back.find((r: any) => r.id === open[0].id).qty).toBe(7)
   })
+  it('collected: a record’s part still referenced elsewhere comes back under its own name (D366)', async () => {
+    const s = coldStore({ name: 'profile', state: { profile: { settings: { theme: 'dark' }, name: 'Ada' } }, cold: { after: AFTER } })
+    const settings = s.profile().settings
+    await idle()
+    expect(s.profile.cold).toBe(true)
+    settings.theme = 'blue' // (through the reference something else holds)
+    collected = (x: any) => 'settings' in x
+    s.profile()
+    await vi.advanceTimersByTimeAsync(0)
+    // (it was { '0': { theme: 'blue' }, settings: { theme: 'dark' }, name: 'Ada' }: kept by its place among the keys)
+    expect(JSON.parse(JSON.stringify(s.profile()))).toEqual({ settings: { theme: 'blue' }, name: 'Ada' })
+    expect(s.profile().settings).toBe(settings)
+  })
   it('release writes nothing: what is bound to the field does not rerun', async () => {
     const s = make()
     let runs = 0
