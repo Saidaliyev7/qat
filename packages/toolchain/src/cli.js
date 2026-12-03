@@ -166,6 +166,17 @@ const USAGE = `usage: qatjs <command>
           the federated build (qat.federate.js): exposes as entries, shared packages built once,
           and qat.json, the manifest other apps load
           --sign       sign qat.json with an ed25519 key (PEM; openssl genpkey -algorithm ed25519)
+  federate check --shell <build> [--remote <build>]… [--running <build>] [--json] [--strict]
+          before a deploy: does a remote's new build fit a shell's build, by what the shell uses
+          of it (its qat.json's \`consumes\`) — exposes, each element's props and events against the
+          new custom-elements.json, the runtime units against the shell's trimmed core. A build
+          is its folder, its qat.json, or that file's URL; without --remote, every remote the
+          shell names, where it is deployed. Each finding is compatible, incompatible or unknown
+          (what the files cannot decide, with its place). Exit 1 when one is incompatible
+          --running    the remote's build the shell runs now: what changed is read against it
+                       (default: the contract the shell was built against)
+          --strict     exit 1 for unknown too
+          --json       { schema: 1, result, checks: [{ remote, shell, running, result, findings }] }
   verify <file.json> [--key public.pem]
           read a file Qat wrote (any version) against its schema (@qatjs/schemas), and its signature:
           by --key when given, else only that it matches the key it names; for dist/proof.json,
@@ -205,7 +216,7 @@ const COMMANDS = {
   replay: { values: ['--port', '--out'], flags: ['--to-test', '--no-open'] },
   repro: { values: ['--out'], flags: [] },
   compare: { values: ['--fail-on'], flags: ['--markdown'] },
-  federate: { values: ['--out', '--mode', '--sign', '--base'], flags: ['--analyze', '--full-core'] },
+  federate: { values: ['--out', '--mode', '--sign', '--base', '--shell', '--remote', '--running'], flags: ['--analyze', '--full-core', '--json', '--strict'] },
   verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port', '--target'], flags: [] },
   init: { values: ['--remote', '--template'], flags: ['--shell', '--agents'] },
@@ -448,6 +459,25 @@ export async function main(args) {
     await init(dir, { shell: rest.includes('--shell'), remote: opt('--remote') ?? null, agents: rest.includes('--agents'), template: opt('--template') ?? null })
     return 0
   }
+  // (`qatjs federate check`, D371: an app in a folder named `check` is built as `qatjs federate ./check`)
+  if (cmd === 'federate' && args[1] === 'check') {
+    const { fits, formatFits } = await import('./federation-check.js')
+    if (!opt('--shell')) {
+      console.error('qatjs federate check: which shell? qatjs federate check --shell <its build, its qat.json or that URL> [--remote <the new build>]')
+      return 2
+    }
+    let r
+    try {
+      r = await fits({ shell: /** @type {string} */ (opt('--shell')), remotes: all('--remote'), running: opt('--running') ?? null })
+    } catch (e) {
+      // (a build that cannot be read is not a verdict: 2, as a wrong option is)
+      console.error(/** @type {Error} */ (e).message)
+      return 2
+    }
+    console.log(a.flag('--json') ? JSON.stringify(r, null, 2) : formatFits(r))
+    if (r.result === 'unknown' && !a.flag('--json')) console.error(a.flag('--strict') ? 'qatjs federate check --strict: unknown fails' : 'qatjs federate check: not everything could be decided (--strict makes that fail)')
+    return r.result === 'incompatible' || (r.result === 'unknown' && a.flag('--strict')) ? 1 : 0
+  }
   if (cmd === 'federate') {
     // the federated build: compress with qat.federate.js (exposes, shared packages, qat.json)
     const { readFederation } = await import('./federation.js')
@@ -476,6 +506,11 @@ export async function main(args) {
       const m = JSON.parse(readFileSync(file, 'utf8'))
       if (existsSync(versions)) m.build = JSON.parse(readFileSync(versions, 'utf8')).current.id
       if (contract) m.contract = createHash('sha256').update(contract).digest('hex').slice(0, 12)
+      // (D371, for `qatjs federate check`: a remote's contract marks its required props — `facts`
+      // says so; a shell records what it uses of its remotes, and their contracts as it read them)
+      const { FACTS, shellUses } = await import('./federation-check.js')
+      if (contract) m.facts = FACTS
+      if (Object.keys(fed.remotes ?? {}).length) m.consumes = await shellUses(dir, fed, r.outDir, (source, filename) => compile(source, { filename, ir: true }))
       writeFileSync(file, JSON.stringify(m, null, 2))
     }
     if (opt('--sign')) {

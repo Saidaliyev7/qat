@@ -252,7 +252,7 @@ export async function customElementsManifest(root, compiled) {
         ...(opts && /\bshadow\s*:\s*true/.test(opts) ? { shadow: true } : {}),
         // (an attribute is a string: a prop typed as an array or an object is a property only)
         attributes: api.props.filter((p) => !p.type || ATTRIBUTE.test(p.type)).map((p) => ({ name: kebab(p.name), fieldName: p.name, ...(p.description ? { description: p.description } : {}), ...(p.type ? { type: { text: p.type } } : {}), ...(p.default ? { default: p.default } : {}) })),
-        members: api.props.map((p) => ({ kind: 'field', name: p.name, ...(p.description ? { description: p.description } : {}), ...(p.type ? { type: { text: p.type } } : {}), ...(p.default ? { default: p.default } : {}) })),
+        members: api.props.map((p) => ({ kind: 'field', name: p.name, ...(p.description ? { description: p.description } : {}), ...(p.type ? { type: { text: p.type } } : {}), ...(p.default ? { default: p.default } : {}), ...(!p.optional && !p.default ? { required: true } : {}) })),
         events: api.events.map((e) => ({ name: e.name, type: { text: `CustomEvent<${e.detail}>` } })),
         ...(api.slots.length ? { slots: api.slots.map((x) => ({ name: x.name, ...(x.description ? { description: x.description } : {}) })) } : {}),
         ...(where !== file ? { source: { href: posix(relative(root, where)) } } : {}),
@@ -290,7 +290,8 @@ export async function federationElements(root, cfg, compiled) {
     const props = (decl.props ?? []).map((/** @type {string} */ n) => {
       const p = api?.props.find((x) => x.name === n)
       const type = p?.type ?? inferred(p?.default ?? null)
-      return { name: n, ...(p?.description ? { description: p.description } : {}), ...(type ? { type: { text: type } } : {}), ...(p?.default ? { default: p.default } : {}) }
+      // (`required`: typed without `?` and given no default — beyond the standard manifest, for qatjs federate check, D371)
+      return { name: n, ...(p?.description ? { description: p.description } : {}), ...(type ? { type: { text: type } } : {}), ...(p?.default ? { default: p.default } : {}), ...(p && !p.optional && !p.default ? { required: true } : {}) }
     })
     manifest.modules.push({
       kind: 'javascript-module',

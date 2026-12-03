@@ -21,8 +21,9 @@ const servers = await Promise.all(
     ([app, port]) =>
       new Promise((resolve) => {
         const s = createServer((req, res) => {
-          const f = join(import.meta.dirname, app, 'dist/qat.json')
-          if (req.url !== '/qat.json' || !existsSync(f)) return res.writeHead(404).end()
+          // (and its custom-elements.json beside it: the shell's qat.json records the contract it was built against)
+          const f = join(import.meta.dirname, app, 'dist', req.url === '/custom-elements.json' ? 'custom-elements.json' : 'qat.json')
+          if ((req.url !== '/qat.json' && req.url !== '/custom-elements.json') || !existsSync(f)) return res.writeHead(404).end()
           res.writeHead(200, { 'content-type': 'application/json' }).end(readFileSync(f))
         })
         s.once('error', () => resolve(null)) // (the port is taken: its preview server answers instead)

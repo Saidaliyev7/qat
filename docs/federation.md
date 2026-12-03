@@ -179,7 +179,8 @@ The shell's shared core then lists what it left out (`"trimmed": ["list.index", 
 have stops the boot with `QatFederationError` naming the remote and the unit —
 `qat federation: remote payments uses transition, which the shell's core leaves out` — the boot
 calls `checkUnits(options.shared, await federate(options))` before any module runs. Rebuild the
-shell to take it in. The check is made against the core the page runs, which is the shell's
+shell to take it in. [`qatjs federate check`](#before-a-deploy-qatjs-federate-check) says the same
+before the deploy. The check is made against the core the page runs, which is the shell's
 ([above](#shared-packages-and-versions)): a remote that claims a newer `@qatjs/core` is checked
 like any other, since its copy is not the one loaded. Only a page that calls `federate()` by hand,
 without the guard `qatjs compress` writes around the boot, can end up on a remote's copy — a full
@@ -427,6 +428,89 @@ navigates, the shell reads each remote's `qat.json` again. For a newer build:
 
 `__qat.explain('remotes')` gives each remote's running build, the newest one seen, and its state
 (`running`, `waiting`, `switched`, `kept`, `pinned`) with the reason.
+
+## Before a deploy: `qatjs federate check`
+
+The boot refuses a remote that needs a unit the shell's core left out, and the live switch holds
+back any remote whose contract hash changed. Both happen in the browser, after the deploy.
+`qatjs federate check` says it in CI, and by what the shell uses: a change to a component the shell
+does not render blocks nothing.
+
+Build the remote as it will be deployed, then name the shell's build and the new one:
+
+```
+$ qatjs federate check --shell https://shop.example/qat.json --remote payments/dist
+payments@2205322 → shop@7d5063d
+compatible    <pay-button>: an event `done` was added
+incompatible  the new build needs the unit `transition`; shop@7d5063d's core does not carry it (rebuild shop, or build it with --full-core)
+incompatible  <pay-button>: `currency` is a new required prop; src/home.qx:6 does not pass it
+incompatible  src/home.qx:6 listens to `paid` on <pay-button>; the new build does not offer it
+result        incompatible — keep payments@d0f63a3 for shop@7d5063d
+```
+
+A build is named by its folder (the one holding `qat.json`, or the app's, for its `dist/`), by its
+`qat.json`, or by that file's URL; `custom-elements.json` is read beside it. `--remote` repeats.
+Without `--remote`, every remote the shell names is read where it is deployed: a shell's CI asks
+whether its new build fits the remotes that are live. `--running <build>` is the remote's build the
+shell runs now, when it is not the one the shell was built against. `--json` prints
+`{ schema: 1, result, checks: [{ remote, shell, running, result, findings: [{ verdict, code, text, at?, tag?, name? }] }] }`.
+
+**The exit code** is 0 when every remote fits, 1 when a finding is incompatible, 2 when a build
+cannot be read. A result of `unknown` (nothing found that breaks, and not everything decided)
+exits 0, with a line on stderr; `--strict` makes it 1.
+
+**What it reads.** `qatjs federate` on a shell writes what the shell uses into its `qat.json`, as
+`consumes` (version 1; the shell's `qat.json` is not loaded by its page, so this costs the browser
+nothing):
+
+- per remote, the exposes it loads — `remote('payments', './routes')`, `expose('payments', './x')`,
+  an import of `payments/x` — each with its `file:line`;
+- per custom element in the templates of the modules the build reached, each use: the props passed
+  (a literal's value; `null` for a computed one), the events listened to, whether props are spread;
+- each remote as it was read at the shell's build: its build id, its exposes and its elements'
+  props and events. The shell was type-checked against that contract, so a change is read against it.
+
+A remote's `custom-elements.json` now marks a prop the component cannot do without,
+`"required": true` on its member — a Qat or React prop typed without `?` and given no default,
+Angular's `input.required()`, Vue's `name: T` in `defineProps<{…}>` or `required: true` — and its
+`qat.json` says so with `"facts": 1`. Both are additions to `qat.json` v1; the boot reads neither.
+
+**The verdicts.**
+
+| change | verdict |
+|---|---|
+| an optional prop, an event, an element or an expose added | compatible |
+| anything changed or removed in an element the shell does not use; a prop it does not pass, an event it does not listen to, an expose it does not load | compatible |
+| an element the shell uses, or an expose it loads, removed or renamed | incompatible |
+| a prop the shell passes removed | incompatible |
+| a prop new and required, or now required, that a use does not pass | incompatible |
+| an event the shell listens to removed | incompatible |
+| a prop's type widened | compatible |
+| a prop's type narrowed | incompatible where the shell passes a computed value; decided by the value where it passes a literal (`tone="loud"` still fits `'loud'`) |
+| what an event carries: less | compatible; more, for a listener: incompatible |
+| a runtime unit the shell's trimmed core leaves out ([core trimming](#core-trimming): the boot's rule, the same function) | incompatible |
+| a singleton (`@qatjs/core`, a shared Vue) on another major than the shell's (the boot's `plan()`) | incompatible |
+
+**Unknown is a verdict**, reported with its place and never counted as compatible:
+
+- an element named at run time (`<Dynamic component={tag}>`), `remote()` or `expose()` with a name
+  that is not a literal;
+- props spread onto an element (`{...rest}`), where a prop was removed or became required;
+- a type that changed and is not a union of primitives and literals: `Order[]` → `OrderRow[]`,
+  an object type, a named or generic type. Types are compared as the text `custom-elements.json`
+  holds; nothing resolves a name to its declaration;
+- a shell's `qat.json` without `consumes`, or a remote's without `facts` (older builds), a
+  contract that cannot be read, a Qat remote that does not say its `uses` beside a trimmed core;
+- a remote that could not be read when the shell was built, and no `--running`: a prop or an event
+  the new build does not declare may never have been declared, and computed values' types have
+  nothing to be compared with. What the new build requires is still decided.
+
+**What it does not see.** An element made outside a template (`document.createElement`), a
+`remote` or `expose` imported under another name, and what a Qat remote's routes do inside their
+own pages (their props are the remote's own). An element's DOM events (`on:click`) are not in a
+contract and are not checked. `env` names a remote expects are `qatjs check`'s
+(`QX-FEDERATION-ENV`). The check does not change what the boot or the live switch decide: it says
+it earlier.
 
 ## Developing a remote
 

@@ -35,7 +35,7 @@ export class X {
     expect(api.props).toEqual([
       { name: 'rows', type: 'Order[]' },
       { name: 'picked', type: 'string' },
-      { name: 'id', type: 'number' },
+      { name: 'id', type: 'number', required: true },
       { name: 'open', type: 'boolean' },
       { name: 'label', type: 'string' },
       { name: 'tone', type: "'a' | 'b'" },
@@ -49,7 +49,7 @@ export class X {
   it('Vue: defineProps<{…}> and defineEmits<{…}>, or the options’ props and emits', () => {
     expect(componentApi(readFileSync(fed('vue-widgets/src/stars.vue'), 'utf8'), 'stars.vue', 'vue')).toEqual({
       props: [
-        { name: 'value', type: 'number' },
+        { name: 'value', type: 'number', required: true },
         { name: 'max', type: 'number' },
         { name: 'label', type: 'string' },
       ],

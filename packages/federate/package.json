@@ -26,6 +26,10 @@
       "types": "./dist/boot.d.ts",
       "default": "./dist/boot.js"
     },
+    "./units": {
+      "types": "./dist/units.d.ts",
+      "default": "./dist/units.js"
+    },
     "./live": {
       "types": "./dist/live.d.ts",
       "default": "./dist/live.js"

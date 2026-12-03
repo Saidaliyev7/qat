@@ -2,7 +2,7 @@
 /**
  * Federation boot (main spec §8, fix prompt B7). `federate()` fetches each remote's `qat.json`,
  * computes one import map and injects it before the app's modules run, so a remote's code imports
- * `qat` and gets the shell's runtime. This module imports nothing: `qatjs dev` and `qatjs compress`
+ * `qat` and gets the shell's runtime. This module imports no package (only ./units, one pure rule): `qatjs dev` and `qatjs compress`
  * inline it into index.html ahead of the entry, from the shell's `qat.federate.js`.
  *
  * Shared packages: `qat`, `qat/*` and `@qatjs/*` are singletons (forced): every party's version must
@@ -15,6 +15,8 @@
  * (B3), so the page loads one copy for every remote of that framework; one built by its own tooling
  * (the Angular CLI, a React remote) carries its own.
  */
+
+import { leftOut } from './units'
 
 /** a shared package as one party provides it: its version and the URL of each entry point */
 export interface Shared {
@@ -64,6 +66,9 @@ export interface Manifest {
   env?: string[]
   /** the runtime units its code uses (`events.delegated:click` names a delegated type) */
   uses?: string[]
+  /** the build's id, and a hash of its custom-elements.json (`@qatjs/federate/live`) */
+  build?: string
+  contract?: string
 }
 
 /** a remote served by `qatjs dev` (its manifest in dev form) */
@@ -241,13 +246,11 @@ export function checkUnits(shell: FederateOptions['shared'], { remotes, importMa
   if (!own?.trimmed || map.imports['#q'] != new URL(own.imports['#q'], location as any).href) return
   ;(globalThis as any).__qat_federation_core = own
   for (const r of Object.values(remotes))
-    for (const u of (!r.error && r.uses) || []) {
-      const [unit, type] = u.split(':')
-      if (own.trimmed.includes(unit) || (own.events && type && !own.events.includes(type)))
+    for (const u of (!r.error && r.uses) || [])
+      if (leftOut(own, u))
         throw new QatFederationError(
           `qat federation: remote ${r.name} uses ${u}, which the shell's core leaves out (qatjs compress trimmed it to what the shell and its remotes used at build time; rebuild the shell). The app was not started.`,
         )
-    }
 }
 
 /** fetch the manifests, inject the import map, define framework remotes' elements */

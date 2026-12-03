@@ -141,6 +141,36 @@
       "pattern": "^[0-9a-f]{12}$",
       "description": "(12 A2) a hash of custom-elements.json, its elements' contract: a newer build with another contract is not switched into an open page"
     },
+    "facts": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "(D371) a remote: the version of the facts its custom-elements.json carries for `qatjs federate check`. 1: a prop the component cannot do without is marked `required: true` on its member. Absent (an older build): which props are required is not known"
+    },
+    "consumes": {
+      "type": "object",
+      "description": "(D371) a shell: what it uses of its remotes, written by `qatjs federate` for `qatjs federate check`. `remotes`: per remote, its URL, the exposes the shell mounts or imports (each with its places, `file:line`), the uses that could not be followed (`unknown`), and the remote as it was read at the shell's build — `build`, `contract`, `facts`, its exposes (`offered`) and its elements' props and events (`elements`); absent when it could not be read. `elements`: each custom element the shell's templates use, by tag — per use its place, the props passed (a literal's value, null for a computed one), the events listened to, `open` when props are spread. `unknown`: uses that name no remote (an element or a remote named at run time)",
+      "required": [
+        "version",
+        "remotes",
+        "elements",
+        "unknown"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "remotes": {
+          "type": "object"
+        },
+        "elements": {
+          "type": "object"
+        },
+        "unknown": {
+          "type": "array"
+        }
+      }
+    },
     "dev": {
       "const": true
     },

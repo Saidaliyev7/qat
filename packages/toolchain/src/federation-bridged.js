@@ -77,10 +77,12 @@ export async function compileSFC(root, code, file) {
  * `xChange`), each with its type when written; a Vue component's `props` and `emits`
  * (`defineProps`, `defineEmits`, or the options object).
  * @param {string} code @param {string} file @param {'vue' | 'angular'} fw
- * @returns {{ props: { name: string, type: string | null }[], events: { name: string, type: string | null }[] }}
+ * A prop the component cannot do without is `required` (`input.required()`; Vue's `name: T` in
+ * `defineProps<{…}>`, `required: true` in the options): `qatjs federate check` reads it (D371).
+ * @returns {{ props: { name: string, type: string | null, required?: true }[], events: { name: string, type: string | null }[] }}
  */
 export function componentApi(code, file, fw) {
-  /** @type {{ name: string, type: string | null }[]} */ const props = []
+  /** @type {{ name: string, type: string | null, required?: true }[]} */ const props = []
   /** @type {{ name: string, type: string | null }[]} */ const events = []
   const literal = (/** @type {any} */ n) => (!n ? null : n.type === 'Literal' ? (typeof n.value === 'number' ? 'number' : typeof n.value === 'string' ? 'string' : typeof n.value === 'boolean' ? 'boolean' : null) : n.type === 'ArrayExpression' ? 'unknown[]' : null)
   if (fw === 'angular') {
@@ -95,7 +97,8 @@ export function componentApi(code, file, fw) {
         const callee = v?.type === 'CallExpression' ? src(v.callee) : null
         const targ = v?.typeArguments?.params?.[0] ?? v?.typeParameters?.params?.[0]
         const deco = (/** @type {string} */ d) => (n.decorators ?? []).some((/** @type {any} */ x) => (x.expression.callee?.name ?? x.expression.name) === d)
-        if (callee === 'input' || callee === 'input.required') props.push({ name, type: targ ? src(targ) : literal(v.arguments[0]) })
+        if (callee === 'input') props.push({ name, type: targ ? src(targ) : literal(v.arguments[0]) })
+        else if (callee === 'input.required') props.push({ name, type: targ ? src(targ) : null, required: true })
         else if (callee === 'model') props.push({ name, type: targ ? src(targ) : literal(v.arguments[0]) }), events.push({ name: name + 'Change', type: targ ? src(targ) : literal(v.arguments[0]) })
         else if (callee === 'output') events.push({ name, type: targ ? src(targ) : null })
         else if (deco('Input')) props.push({ name, type: n.typeAnnotation ? src(n.typeAnnotation.typeAnnotation) : n.kind === 'set' && n.value.params[0]?.typeAnnotation ? src(n.value.params[0].typeAnnotation.typeAnnotation) : literal(v) })
@@ -109,7 +112,7 @@ export function componentApi(code, file, fw) {
   // Vue: defineProps / defineEmits (script setup), or the options' props / emits
   const VUE_TYPES = { Number: 'number', String: 'string', Boolean: 'boolean', Array: 'unknown[]', Object: 'Record<string, unknown>', Function: '(...args: any[]) => any', Date: 'Date' }
   const typed = /defineProps<\s*\{([^}]*)\}\s*>/.exec(code)
-  if (typed) for (const m of typed[1].matchAll(/([\w$]+)\??\s*:\s*([^;,\n]+)/g)) props.push({ name: m[1], type: m[2].trim() })
+  if (typed) for (const m of typed[1].matchAll(/([\w$]+)(\??)\s*:\s*([^;,\n]+)/g)) props.push({ name: m[1], type: m[3].trim(), ...(m[2] ? {} : { required: /** @type {true} */ (true) }) })
   // (the props object or array, its braces balanced: a prop's options are an object too)
   const at = /(?:defineProps\(|\bprops\s*:\s*)([{[])/.exec(code)
   let obj = null
@@ -127,7 +130,7 @@ export function componentApi(code, file, fw) {
   if (!typed && obj) {
     if (obj.startsWith('[')) for (const m of obj.matchAll(/['"]([\w$]+)['"]/g)) props.push({ name: m[1], type: null })
     // (each key with its type: `value: Number`, or `value: { type: Number, … }`)
-    else for (const m of obj.slice(1, -1).matchAll(/(?:^|,)\s*([\w$]+)\s*:\s*(\{[^{}]*\}|[A-Z]\w*)/g)) props.push({ name: m[1], type: /** @type {any} */ (VUE_TYPES)[/type\s*:\s*([A-Z]\w*)/.exec(m[2])?.[1] ?? m[2]] ?? null })
+    else for (const m of obj.slice(1, -1).matchAll(/(?:^|,)\s*([\w$]+)\s*:\s*(\{[^{}]*\}|[A-Z]\w*)/g)) props.push({ name: m[1], type: /** @type {any} */ (VUE_TYPES)[/type\s*:\s*([A-Z]\w*)/.exec(m[2])?.[1] ?? m[2]] ?? null, ...(/\brequired\s*:\s*true\b/.test(m[2]) ? { required: /** @type {true} */ (true) } : {}) })
   }
   const emitsTyped = /defineEmits<\s*\{([\s\S]*?)\}\s*>/.exec(code)
   if (emitsTyped) for (const m of emitsTyped[1].matchAll(/(?:\(\s*e\s*:\s*['"]([\w:-]+)['"]\s*(?:,\s*[\w$]+\s*:\s*([^)]+))?\)|['"]?([\w:-]+)['"]?\s*:\s*\[\s*(?:[\w$]+\s*:\s*)?([^\]]*)\])/g)) events.push({ name: m[1] ?? m[3], type: (m[2] ?? m[4] ?? '').trim() || null })
@@ -359,7 +362,7 @@ function elementsOf(/** @type {any} */ cfg, /** @type {Record<string, any>} */ e
       const tag = `${cfg.name}-${kebab(key)}`
       const className = tag.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase())
       const typeOf = (/** @type {any[]} */ list, /** @type {string} */ n) => list.find((x) => x.name === n)?.type ?? null
-      const props = e.props.map((/** @type {string} */ n) => ({ name: n, ...(typeOf(api[key].props, n) ? { type: { text: typeOf(api[key].props, n) } } : {}) }))
+      const props = e.props.map((/** @type {string} */ n) => ({ name: n, ...(typeOf(api[key].props, n) ? { type: { text: typeOf(api[key].props, n) } } : {}), ...(api[key].props.find((/** @type {any} */ x) => x.name === n)?.required ? { required: true } : {}) }))
       return {
         kind: 'javascript-module',
         path: e.file,
@@ -372,6 +375,7 @@ function elementsOf(/** @type {any} */ cfg, /** @type {Record<string, any>} */ e
             description: `The ${key} expose of the ${cfg.name} remote (${cfg.framework}), defined in a Qat shell by @qatjs/bridge-${cfg.framework}.`,
             superclass: { name: 'HTMLElement' },
             attributes: props.filter((/** @type {any} */ p) => !p.type || /^(string|number|boolean)$/.test(p.type.text)).map((/** @type {any} */ p) => ({ name: attr(p.name), fieldName: p.name, ...(p.type ? { type: p.type } : {}) })),
+            // (`required`: beyond the standard manifest, for qatjs federate check — D371)
             members: props.map((/** @type {any} */ p) => ({ kind: 'field', ...p })),
             events: e.events.map((/** @type {string} */ n) => ({ name: n, type: { text: `CustomEvent<${typeOf(api[key].events, n) ?? 'unknown'}>` } })),
           },
