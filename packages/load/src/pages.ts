@@ -23,7 +23,24 @@ export interface Page<T, C> {
 const has = (cursor: unknown) => cursor != null && cursor !== ''
 
 export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefined, ctx: { signal?: AbortSignal }) => Promise<Page<T, C>>, from?: C) {
-  const first = createLoad((ctx) => fetch(from, ctx), { key })
+  // (the key as the load last read it: a first page is the list's only once the load is at the
+  // list's key. Whichever of the two — the load, the list below — follows the key first is the
+  // signals' business: when it was the list, as beside anything else that reads the key and the
+  // list, it took the page the load still held, the key before's, for the new key's — its items,
+  // and its cursors, with which next() then asked the new key, D370)
+  let seen: string | undefined
+  const of = () => {
+    let k: any = key
+    while (typeof k == 'function') k = k()
+    return k
+  }
+  const first = createLoad((ctx) => fetch(from, ctx), {
+    key: () => {
+      const k = of()
+      seen = keyOf(k)
+      return k
+    },
+  })
   const items = deep([] as T[])
   // (the cursors before the first page and after the last, [prev, next]; while a page loads, `busy`)
   const at = signal<(C | null | undefined)[]>([])
@@ -36,13 +53,11 @@ export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefine
   let id: string | undefined
   let last: unknown
   effect(() => {
-    let k: any = key
-    while (typeof k == 'function') k = k()
-    const n = keyOf(k)
+    const n = keyOf(of())
     const p = first.data()
     untrack(() => {
       if (n !== id) (id = n), (last = 0), at.set([])
-      if (p && p !== last) (last = p), (items.length = 0), items.push(...p.items), at.set([p.prev, p.next])
+      if (p && p !== last && n === seen) (last = p), (items.length = 0), items.push(...p.items), at.set([p.prev, p.next])
     })
   })
   /** the page after (1) or before (0); a failure rejects the call (the first page's is `error()`) */
