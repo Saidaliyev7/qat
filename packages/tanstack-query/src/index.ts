@@ -116,7 +116,8 @@ export function query<T>(fn: (ctx: LoadContext) => T | Promise<T>, options: Quer
       return Promise.resolve(typeof commit === 'function' ? commit() : commit).then(
         (v) => (v !== undefined && client.setQueryData(at, v), v),
         (x) => {
-          batch(() => (client.getQueryCache().find({ queryKey: at, exact: true })?.setState({ data: before }), failed.set(x)))
+          // (the error is its key's: a key that changed meanwhile showed the old one's, D367)
+          batch(() => (client.getQueryCache().find({ queryKey: at, exact: true })?.setState({ data: before }), at === key && failed.set(x)))
           throw x
         },
       )

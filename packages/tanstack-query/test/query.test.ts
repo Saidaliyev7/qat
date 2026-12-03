@@ -75,6 +75,22 @@ describe('@qatjs/tanstack-query', () => {
     await flush()
     expect(client.getQueryData(['order', 1])).toEqual({ status: 'paid', at: 7 })
   })
+  it('mutate: a commit rejected after the key changed rolls its own key back, and the new key has no error (D367)', async () => {
+    const client = fresh()
+    const id = signal(1)
+    let q: any
+    root(() => (q = query(async () => ({ id: id(), status: 'open' }), { key: () => ['order', id()] })))
+    await flush()
+    let no!: (e: Error) => void
+    const p = q.mutate(() => ({ id: 1, status: 'paid' }), () => new Promise((_, n) => (no = n)))
+    id.set(2)
+    await flush()
+    no(new Error('declined'))
+    await expect(p).rejects.toThrow('declined')
+    await flush()
+    expect([q.error(), q.data()]).toEqual([undefined, { id: 2, status: 'open' }])
+    expect(client.getQueryData(['order', 1])).toEqual({ id: 1, status: 'open' })
+  })
   it('invalidate refetches by prefix; dispose aborts the request; without a key the query is the component’s own', async () => {
     const client = fresh()
     let n = 0
