@@ -135,6 +135,8 @@ export function analyze(program: Node): ScopeInfo {
       for (const p of n.params) for (const id of patternIds(p)) declare(inner, id, 'param', n)
     } else if (n.type === 'ClassDeclaration' || n.type === 'ClassExpression') {
       if (n.id) declare(n.type === 'ClassDeclaration' ? scope : (inner = new Scope(n, scope, false)), n.id, 'class', n)
+      // (a class expression's own name is in scope in its fields and computed keys as in its methods)
+      if (inner !== scope) scopes.set(n, inner)
     } else if (n.type === 'BlockStatement' || n.type === 'StaticBlock') {
       // a function body shares the function scope
       if (!(scope.node.body === n && FUNCTION.has(scope.node.type))) {
@@ -182,8 +184,17 @@ export function analyze(program: Node): ScopeInfo {
 
   // pass 2: references
   const scopeOf = (n: Node, s: Scope) => scopes.get(n) ?? s
+  /**
+   * the functions whose parameters are being resolved: a default (`p = x`) sees the parameters and
+   * what is outside, never what the body declares — `function f(p = x) { let x }` reads the outer x
+   */
+  const inParams: Scope[] = []
   const ref = (id: Node, scope: Scope) => {
-    const b = scope.lookup(id.name)
+    let b: Binding | null = null
+    for (let s: Scope | null = scope; s && !b; s = s.parent) {
+      const found = s.bindings.get(id.name)
+      if (found && !(inParams.includes(s) && found.kind !== 'param' && found.decl !== s.node)) b = found
+    }
     refs.set(id, b)
     b?.references.push(id)
   }
@@ -236,6 +247,15 @@ export function analyze(program: Node): ScopeInfo {
         for (const c of n.handler) resolve(c, s, n)
         return
     }
+    if (FUNCTION.has(n.type) && n.params.some((q: Node) => q.type !== 'Identifier')) {
+      for (const c of childNodes(n)) {
+        const param = n.params.includes(c)
+        if (param) inParams.push(s)
+        resolve(c, s, n)
+        if (param) inParams.pop()
+      }
+      return
+    }
     for (const c of childNodes(n)) resolve(c, s, n)
   }
   const visitDefaults = (p: Node, scope: Scope) => {
@@ -255,8 +275,11 @@ function isReference(id: Node, parent: Node | null): boolean {
     case 'Property':
       return parent.value === id || parent.computed
     case 'MethodDefinition':
-    case 'PropertyDefinition':
       return parent.computed && parent.key === id
+    // (a field's initializer is read — `y = x` — its name is not, unless computed)
+    case 'PropertyDefinition':
+    case 'AccessorProperty':
+      return parent.value === id || (parent.computed && parent.key === id)
     case 'LabeledStatement':
     case 'BreakStatement':
     case 'ContinueStatement':

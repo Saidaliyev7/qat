@@ -4,6 +4,7 @@
  */
 import { type Node, walk } from './ast'
 import { type ComponentMeta, Ctx, ENTRY, type MacroIR, NOT_AVAILABLE, RESERVED_SET } from './context'
+import { hash } from './css'
 import { type FixSpec, phrase } from './diagnostics'
 import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
@@ -53,6 +54,91 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return !!m && (!name || m === name)
   }
   const tsx = !!ctx.tsx
+  /** `x`, or the `x!`, `x as T`, `(x)` it stands in: what an assignment has on its left for `x! += 1`, `(x as number) = 5` */
+  const bare = (r: Node): Node => {
+    let n = r
+    for (let up = parent(n); up && (TS_EXPR.has(up.type) || up.type === 'ParenthesizedExpression') && up.expression === n; up = parent(n)) n = up
+    return n
+  }
+  /** the assignment or the `++`/`--` that writes the name `r` */
+  const writeOf = (r: Node): Node | null => {
+    const t = bare(r)
+    const up = parent(t)
+    return up && ((up.type === 'AssignmentExpression' && up.left === t) || up.type === 'UpdateExpression') ? up : null
+  }
+  /**
+   * `r` heads what `new` constructs — `new x()`, `new x.Foo()`: a read that is a call there would
+   * be taken for the constructor (`new x().Foo()` constructs `x`), so it goes in parentheses
+   */
+  function newHead(r: Node): boolean {
+    let n = r
+    for (let up = parent(n); up; n = up, up = parent(n)) {
+      if (up.type === 'NewExpression') return up.callee === n
+      if (!((up.type === 'MemberExpression' && up.object === n) || (TS_EXPR.has(up.type) && up.expression === n))) return false
+    }
+    return false
+  }
+  const inCall = (r: Node, name: string) => {
+    for (let x = parent(r); x; x = parent(x)) if (x.type === 'CallExpression' && (isMacro(x.callee, name) || (x.callee.type === 'Identifier' && x.callee.name === name && name === 'store'))) return true
+    return false
+  }
+  /** `r` written, or handed on as the signal it is, by other than an assignment: a pattern, a loop's head, `bind:`, `ref`, `expose`, `store` */
+  const writtenElsewhere = (r: Node, par: Node): boolean => {
+    if (/^(ArrayPattern|ObjectPattern|RestElement)$/.test(par.type) || (par.type === 'AssignmentPattern' && par.left === r) || (par.type === 'Property' && parent(par)?.type === 'ObjectPattern')) return true
+    if (/^For(Of|In)Statement$/.test(par.type) && par.left === r) return true
+    if (par.type === 'JSXExpressionContainer') {
+      const attr = parent(par)
+      if (attr?.type === 'JSXAttribute' && ((attr.name.type === 'JSXNamespacedName' && attr.name.namespace.name === 'bind') || attr.name.name === 'ref')) return true
+    }
+    if (par.type === 'CallExpression' && par.arguments.includes(r) && isMacro(par.callee, 'ref')) return true
+    return inCall(r, 'expose') || inCall(r, 'store')
+  }
+  /**
+   * A state that only ever holds a number, seen from its module alone: it starts as one (a number
+   * written there, or `state<number>`), it is not exported or handed on, and every write gives one —
+   * `++`, `-=`, `*=`, …, or `=`/`+=` of what is a number by its shape. Then `x++` is `x + 1`;
+   * for any other state it is JavaScript's `++` (a BigInt, a string from an input).
+   */
+  function onlyNumber(b: Binding): boolean {
+    const d = b.decl as Node
+    const call = b.init
+    if (tsx || d?.type !== 'VariableDeclarator' || call?.type !== 'CallExpression') return false
+    const stmt = parent(d)
+    if (stmt && parent(stmt)?.type === 'ExportNamedDeclaration') return false
+    const typed = (call.typeArguments?.params?.length === 1 && call.typeArguments.params[0].type === 'TSNumberKeyword') || d.id.typeAnnotation?.typeAnnotation?.type === 'TSNumberKeyword'
+    const num = (e: Node): boolean => {
+      switch (e.type) {
+        case 'Literal':
+          return typeof e.value === 'number'
+        case 'ParenthesizedExpression':
+          return num(e.expression)
+        case 'Identifier':
+          return info.refs.get(e) === b
+        case 'UnaryExpression':
+          return e.operator === '+' || ((e.operator === '-' || e.operator === '~') && num(e.argument))
+        case 'BinaryExpression':
+          return /^([-+*/%&|^]|\*\*|<<|>>>?)$/.test(e.operator) && num(e.left) && num(e.right)
+        case 'ConditionalExpression':
+          return num(e.consequent) && num(e.alternate)
+      }
+      return false
+    }
+    const init = call.arguments[0] as Node | undefined
+    if (!typed && !(init && num(init))) return false
+    for (const r of b.references) {
+      const par = parent(r)
+      if (!par) continue
+      if (par.type === 'ExportSpecifier') return false
+      const w = writeOf(r)
+      if (w) {
+        // (`-=`, `*=`, `**=`, `<<=`, …: a number stays one, or it throws)
+        if (w.type === 'AssignmentExpression' && /^(=|\+=|\|\|=|&&=|\?\?=)$/.test(w.operator) && !typed && !num(w.right)) return false
+        continue
+      }
+      if (writtenElsewhere(r, par)) return false
+    }
+    return true
+  }
   /** `import { invariant } from '@qatjs/core/invariant'`: the macro itself (9c B6) */
   function isInvariantImport(b: Binding | null | undefined): boolean {
     if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || b.decl.source.value !== '@qatjs/core/invariant') return false
@@ -102,7 +188,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     /** .tsx: a state nobody writes, read as `x()` */
     | { do: 'constRead'; id: Node; call: Node }
     /** `x++`, `x--`: `value` — what the expression gives: nothing (a statement), the new value, the old one */
-    | { do: 'update'; id: Node; b: Binding; expr: Node; value: 'none' | 'new' | 'old' }
+    | { do: 'update'; id: Node; b: Binding; expr: Node; value: 'none' | 'new' | 'old'; number: boolean }
     /** `x = v`, `x += v`, `x ||= v`: `deep` — what is written goes through deep() */
     | { do: 'assign'; id: Node; b: Binding; expr: Node; deep: boolean }
     /** .tsx: `x.set(fn)` is `x.update(fn)` */
@@ -230,6 +316,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         // (12 B2, D313: `{ live: true }` — the server keeps it current: `live(createLoad, fn, options)`,
         // subscribed to its key, which names what the server pushes)
         if (op.live) createLoad = `${ctx.use('@qatjs/core/live', 'live')}.bind(null, ${createLoad})`
+        // (D365: a value the server shares between requests is known by where its load is
+        // written — `at`, this file and the call's place in it — not by its position among the
+        // page's loads. A `key`, where there is one, comes before it on the server)
+        const c = args[1]?.properties?.find((x: Node) => x.key?.name === 'cache')
+        if (c && c.value.value !== 'user') p.replace(c, (pr) => [gen(`at: "${hash((ctx.options.scopeKey ?? ctx.file) + call.start)}", `, c.start), ...pr.slice(c.start, c.end, c)])
         // dev and recording builds (§6.3): the load is named, `hot.l("reviews", createLoad, fn, options)`
         if (op.named) p.replace(call, (pr) => [gen(`${ctx.hot()}.l(${JSON.stringify(op.b.name)}, ${createLoad}, `, call.start), ...args.flatMap((a, i) => [...(i ? [gen(', ', a.start)] : []), ...pr.print(a)]), gen(')', call.end)])
         else if (op.live) {
@@ -305,7 +396,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       case 'read': {
         const { id, b, shorthand } = op
         if (shorthand) p.replace(shorthand, () => [gen(`${id.name}: ${ctx.read(b)}`, shorthand.start)])
-        else p.replace(id, () => [gen(ctx.read(b), id.start)])
+        else
+          p.replace(id, () => {
+            const read = ctx.read(b)
+            return [gen(read.endsWith('()') && newHead(id) ? `(${read})` : read, id.start)]
+          })
         return
       }
       case 'loadField':
@@ -318,8 +413,18 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         const { expr } = op
         const x = op.id.name
         const sign = expr.operator === '++' ? '+' : '-'
-        const set = `${x}.set(${x}() ${sign} 1)`
-        p.replace(expr, op.value === 'none' ? set : op.value === 'new' ? `(${set}, ${x}())` : `(${set}, ${x}() ${sign === '+' ? '-' : '+'} 1)`)
+        // (the arrows' own names, never the state's: its `set` is called inside one)
+        const [v, o] = x === 'v' || x === 'o' ? ['a', 'b'] : ['v', 'o']
+        // a state that only ever holds a number: `+ 1` is what `++` does to it
+        if (op.number) {
+          const set = `${x}.set(${x}() ${sign} 1)`
+          // (`x++` as a value is the number it held — read once: taking 1 back off the new one is another number for 0.1, for 2 ** 53)
+          p.replace(expr, op.value === 'none' ? set : op.value === 'new' ? `(${set}, ${x}())` : `((${v}) => (${x}.set(${v} ${sign} 1), ${v}))(${x}())`)
+          return
+        }
+        // any other: JavaScript's own `++` on what it holds — a BigInt stays one (`1n + 1` throws),
+        // a string becomes a number (`'5' + 1` is '51'); as a value, `x++` is the number it was
+        p.replace(expr, op.value === 'old' ? `((${v}, ${o} = ${v}${expr.operator}) => (${x}.set(${v}), ${o}))(${x}())` : `${x}.set(((${v}) => ${expr.operator}${v})(${x}()))`)
         return
       }
       case 'assign': {
@@ -352,7 +457,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         const { id, shorthand } = op
         const u = ctx.core('u')
         if (shorthand) p.replace(shorthand, `${id.name}: ${u}(${id.name})`)
-        else p.replace(id, `${u}(${id.name})`)
+        else p.replace(id, newHead(id) ? `(${u}(${id.name}))` : `${u}(${id.name})`)
         return
       }
     }
@@ -604,10 +709,6 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (deep) return 'deep'
     const stmt = parent(d)
     if (stmt && parent(stmt)?.type === 'ExportNamedDeclaration') return 'export'
-    const inCall = (r: Node, name: string) => {
-      for (let x = parent(r); x; x = parent(x)) if (x.type === 'CallExpression' && (isMacro(x.callee, name) || (x.callee.type === 'Identifier' && x.callee.name === name && name === 'store'))) return true
-      return false
-    }
     for (const r of b.references) {
       const par = parent(r)
       if (!par) continue
@@ -617,15 +718,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         if (!(par.type === 'CallExpression' && par.callee === r && !par.arguments.length)) return r
         continue
       }
-      if ((par.type === 'AssignmentExpression' && par.left === r) || par.type === 'UpdateExpression') return r
-      if (/^(ArrayPattern|ObjectPattern|RestElement)$/.test(par.type) || (par.type === 'AssignmentPattern' && par.left === r) || (par.type === 'Property' && parent(par)?.type === 'ObjectPattern')) return r
-      if (/^For(Of|In)Statement$/.test(par.type) && par.left === r) return r
-      if (par.type === 'JSXExpressionContainer') {
-        const attr = parent(par)
-        if (attr?.type === 'JSXAttribute' && ((attr.name.type === 'JSXNamespacedName' && attr.name.namespace.name === 'bind') || attr.name.name === 'ref')) return r
-      }
-      if (par.type === 'CallExpression' && par.arguments.includes(r) && isMacro(par.callee, 'ref')) return r
-      if (inCall(r, 'expose') || inCall(r, 'store')) return r
+      if (writeOf(r) || writtenElsewhere(r, par)) return r
     }
     return null
   }
@@ -1525,8 +1618,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   function rewrite(id: Node, b: Binding, par: Node | null) {
     if (ctx.inlined.has(b)) return
     const role = b.role!
-    const isWrite = (par?.type === 'AssignmentExpression' && par.left === id) || par?.type === 'UpdateExpression'
-    if (par && (par.type === 'ArrayPattern' || par.type === 'ObjectPattern' || (par.type === 'Property' && p.parentOf(par)?.type === 'ObjectPattern') || par.type === 'AssignmentPattern' && par.left === id)) {
+    // (`x!++`, `x! += 1`, `(x as number) = 5`: the write is of `x`)
+    const write = writeOf(id)
+    const isWrite = !!write
+    // (a computed key — `const { [x]: v } = o` — is read, not assigned)
+    if (par && (par.type === 'ArrayPattern' || par.type === 'ObjectPattern' || (par.type === 'Property' && p.parentOf(par)?.type === 'ObjectPattern' && !(par.computed && par.key === id && par.value !== id)) || par.type === 'AssignmentPattern' && par.left === id)) {
       if (role.type !== 'prop') ctx.error('QX-MACRO-ARGS', id, { name: id.name, expected: phrase('direct assignment: destructuring assignment to state is not supported') })
       return
     }
@@ -1534,10 +1630,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       // a state changed where it is shown — `{n++}`, `title={(n += 1)}`: the expression is read
       // again when the state changes, which it does by being read. It ran a million times, and
       // then the page said so (D355). In a handler written there it is what everyone writes.
-      if (role.type === 'state' && (par!.type === 'UpdateExpression' || par!.operator !== '=') && inMarkup(id)) return void ctx.error('QX-MARKUP-WRITE', par!, { name: id.name })
-      if (role.type === 'state') return writeState(id, b, par!)
-      if (role.type === 'prop') return ctx.error('QX-PROP-ASSIGN', par!, { name: id.name })
-      return ctx.error('QX-DERIVED-ASSIGN', par!, { name: id.name })
+      if (role.type === 'state' && (write.type === 'UpdateExpression' || write.operator !== '=') && inMarkup(id)) return void ctx.error('QX-MARKUP-WRITE', write, { name: id.name })
+      if (role.type === 'state') return writeState(id, b, write)
+      if (role.type === 'prop') return ctx.error('QX-PROP-ASSIGN', write, { name: id.name })
+      return ctx.error('QX-DERIVED-ASSIGN', write, { name: id.name })
     }
     if (role.type === 'emit') return
     if (role.type === 'load') {
@@ -1584,9 +1680,17 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       // statement position, or the body of an on: handler (its return value is ignored)
       const holder = p.parentOf(par)
       const holderAttr = holder?.type === 'ArrowFunctionExpression' && holder.body === par ? p.parentOf(p.parentOf(holder)!) : null
-      const statement =
-        holder?.type === 'ExpressionStatement' || (holderAttr?.type === 'JSXAttribute' && holderAttr.name.type === 'JSXNamespacedName' && holderAttr.name.namespace.name === 'on')
-      macro({ do: 'update', id, b, expr: par, value: statement ? 'none' : par.prefix ? 'new' : 'old' })
+      // (or where nothing takes its value: a `for`'s head, an operand of a comma that is not its value, `void`)
+      const unused = (e: Node): boolean => {
+        const up = p.parentOf(e)
+        if (!up) return false
+        if (up.type === 'ExpressionStatement' || (up.type === 'UnaryExpression' && up.operator === 'void')) return true
+        if (up.type === 'ForStatement') return up.update === e || up.init === e
+        if (up.type === 'SequenceExpression') return up.expressions[up.expressions.length - 1] !== e || unused(up)
+        return false
+      }
+      const statement = unused(par) || (holderAttr?.type === 'JSXAttribute' && holderAttr.name.type === 'JSXNamespacedName' && holderAttr.name.namespace.name === 'on')
+      macro({ do: 'update', id, b, expr: par, value: statement ? 'none' : par.prefix ? 'new' : 'old', number: onlyNumber(b) })
       return
     }
     const right = par.right as Node
