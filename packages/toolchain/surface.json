@@ -674,6 +674,7 @@
    "LoadRecord",
    "Mode",
    "SNode",
+   "buildOf",
    "container",
    "context",
    "createHandler",

@@ -7,12 +7,12 @@ check it. Machine for every timing: an 11-core Apple Silicon laptop, Node 22 (do
 
 | What | gzip | Budget | Source |
 |---|---|---|---|
-| `@qatjs/core`, the entry every component loads | **4.67 kB** | 4.7 kB | `pnpm size` |
+| `@qatjs/core`, the entry every component loads | **4.71 kB** | 4.72 kB | `pnpm size` |
 | the whole `@qatjs/core` package, all entry points | 7.02 kB | 7.1 kB | `pnpm size` |
 | `@qatjs/router` | 3.38 kB | 3.4 kB | `pnpm size` |
 | `@qatjs/load` · `@qatjs/store` · `@qatjs/form` · `@qatjs/head` | 1.47 kB · 850 B · 1.53 kB · 397 B | 1.5 · 1.5 · 3 kB · 400 B | `pnpm size` |
 | `@qatjs/federate` | 2.06 kB | 2.1 kB | `pnpm size` |
-| **all first-party runtime packages together** | **14.99 kB** | 15 kB | `pnpm size` (`scripts/size/first-party.js`) |
+| **all first-party runtime packages together** | **15.03 kB** | 15.04 kB | `pnpm size` (`scripts/size/first-party.js`) |
 | a new app from `npm create qatjs`, built: initial JS | 6.11 kB (its core trimmed to 2.72 kB) | — | `qatjs init`, then `qatjs compress` (its `initial JS` line) |
 | examples/shop, built: what the first route loads | 12.97 kB | — | `qatjs compress` in `examples/shop` (`initial JS`) |
 

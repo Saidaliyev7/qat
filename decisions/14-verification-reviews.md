@@ -1901,3 +1901,97 @@ entry is as it was written.
     from history, every entry in place. The docs site's own e2e suite is not among the sixteen
     runs: it failed on the playground's weight (60,172 B of 60,000, since D362's link in the
     head); its budget is 60,500 now.
+- **D364 (2026-12-03) — An outside review's fifteen claims read against the code: two defects and
+  one leak fixed, the rest answered.** The owner pasted a review of six source files (the reactive
+  core, the list, the printer, the vault, `@qatjs/load/optimistic`, `@qatjs/server/live`) and asked
+  which claims were real. Each was read against the source; four were run.
+  - **Fixed — a rejected draft cut what a later draft appended** (`@qatjs/load/optimistic`). An
+    array's first write noted its length, and the undo put the length back whatever had happened
+    since: `[1,2]`, one draft pushes 3, another pushes 4 and is answered, the first is rejected —
+    `[1,2]`, and the server had 4. The undo now takes out what its draft appended, where it is by
+    then (a record is looked for; a number or a string only where it was put), and cuts only an
+    empty end. What was written is noted as the target gives it back: a deep store gives a record
+    back as its own reactive one, so a record the draft set was never found again by the undo.
+    420 → 523 B, its limit 530.
+  - **Fixed — two resolves of one session at once, the older value pushed last**
+    (`@qatjs/server/live`). The flush gave its timer up before it resolved; a change during a
+    resolve longer than the 50 ms window began a second flush, and the one that ended last pushed
+    last: v0, v2, v1 — the page kept v1 until the next change. A session's flushes are one at a
+    time now; what changes meanwhile is resolved after. Server only: no browser bytes.
+  - **Fixed — an effect stopped alone stayed in its owner's list** (the core). `effect()` and
+    `watch()` returned `dispose(node)`, which left the node in its owner's `_owned` with its
+    function until the owner went: a thousand made and stopped under one owner (`runWithOwner`
+    from a handler) were a thousand kept. What they return takes the node out of the list first.
+    List rows and roots are not in a list, and an effect's children go when it runs again: those
+    never leaked. The core 4,680 → 4,713 B (limit 4,700 → 4,720); **the first-party total
+    15,000 → 15,032 B, its limit 15 kB → 15.04 kB** — the owner asked for the fix knowing the
+    total was at its limit.
+  - **Real, not changed:** the vault's IndexedDB writes resolve on the request's success, not the
+    transaction's end (a commit that fails after it — a full disk — is reported as saved); the
+    vault is the auditor's, left as a finding. The effect loop's stop at a million runs: 77 ms
+    for an empty effect here, a second or more with real work in it, and a flush of more than a
+    million effects would be stopped wrongly; a count per effect would tell the two apart.
+  - **Not defects:** sources unlinked and linked again on every run, and `a() + b() + a() + b()`
+    as four edges (the algorithm, as chosen; no wrong value); `Printer.wrap` replacing an earlier
+    wrap of the same node (one caller, `macros.ts`); the source map's one segment per piece and
+    line; the nonce set's memory (one seal per save, a save is an IndexedDB write and a request);
+    the vault against a script in the page (`docs/threat-model.md` says so); `withLive` replacing
+    the global `fetch` (called once, by `qatjs preview`; it answers only `/__qat/live?` strings);
+    `hub.changed()` with no parts resolving every key of every session (documented; a limit of
+    scale, with the SQLite adapter and `poll`).
+  - **Gates run:** typecheck, lint, size, and the unit tests of the core, `@qatjs/load` and
+    `@qatjs/server`. The browser suites were not run, on the owner's word.
+- **D365 (2026-12-03) — A second outside review, checked by running it: what was found, what was
+  fixed, and identity by position.** The owner pasted a review's questions (eleven areas), then
+  its plan; each claim was run against the code before anything was changed.
+  - **The server's shared cache** (`@qatjs/server`): a value without a `key` was kept under the
+    path and the load's position among the page's loads. `?q=apples` and `?q=bananas` were one
+    value; a child rendered for one visitor and not the next gave a visitor another load's value
+    (an admin's, in the test); two hosts shared a path. It is kept now under where the load is
+    written (`at`: the compiler writes it beside a shared `cache`, a hash of the file and the
+    call's place) and the host, the path and the query, sorted; `'static'` under the path alone.
+    Not shared: a load with no `at` and no `key` (said once), and a load made more than once on a
+    page (said once per load) — a row has nothing but its position to tell it from the next. At
+    most 5,000 values that run out.
+  - **A load's record across the passes of one request** was by position too, with no cache at
+    all: a critical load whose value let an `{if}` render a child with a load moved every load
+    after it up by one, and each took the record before it — the child showed its neighbour's
+    data. The record is by the component that made the load now; the position is each pass's own.
+  - **Federation**: `checkUnits` compared a remote's units with the import map the plan made, not
+    the one the page runs — the shell's guard pins the core back to the shell's copy — so a remote
+    claiming a newer core was not checked. It reads the page's own map now; a live switch to a
+    build that uses a unit the core left out is refused, and the running build stays.
+  - **The server router**: two first requests into one lazy child table each expanded it; the
+    second cut the table's last route (`*`), for the life of the process. One expansion, shared.
+  - **A page from one build and its script from another**: the server compares its own build with
+    the one its template names (`<meta name="qat-version">`, written for every resumable build
+    now) and answers with the shell, said once; a delta from a page of another build is 204. The
+    inline boot stops holding clicks and submits after an early error (a script that never came).
+  - **The compiler** (seven defects, each with a row in the new `differential.test.ts`, 91 rows
+    run as plain JavaScript and compiled): `new` on a reactive name; `x++`'s value recomputed
+    (`0.1`, `2**53`) and `++` as `+ 1` (a BigInt, a string); a class field that is a state; a
+    named class expression; a default parameter and a body `let`; a state as a computed key in a
+    pattern; `x!++`. 100 of 4,065 outputs differ, all at `++`/`--`.
+  - **Deep lists**: `i in list`, `Object.keys`, `for…in` and a `map` over a list with an empty
+    place did not follow a deleted place or a filled one (they asked about the length). A list's
+    `has` asks about the place's own node; `map` makes one link an item where it made two.
+  - **HMR** (dev): a store whose fields change is reloaded with the reason (a field added was a
+    plain property that nothing followed); a removed action is removed; a parent's edit says
+    which children's state it reset. **Units**: `require('@qatjs/core')` keeps the full core.
+  - **Identity by position**, the review's question: one cause behind several of these, not
+    several accidents — the cache's key, the request's records, resume's seeds, the graph's
+    `#2`. Where both sides run the same code on the same tree it holds (resume within one build,
+    now guarded between builds; HMR, which is by name). It broke wherever the tree could differ:
+    between visitors, between passes, between builds. Left by position, and why: resume's seeds
+    and streamed ids (one build, one request; the browser counts as the last pass did), a form's
+    id (a POST from an old page to a new server is not guarded), the graph's ordinals for
+    repeated names (the docs said ids are never positions: not so for those).
+  - **Left for the owner**: sizes over their limits and not raised — `@qatjs/server` 9,250 B of
+    8,600 and `/delta` 7,160 of 6,500 (server only), `@qatjs/federate/live` 903 of 850, the
+    first-party total 15,045 of 15,040; and one test, the landing page's trimmed core at 2,001 B
+    of 2,000 since D364 (no code of that fix is in it: one more `_owned` in the source gave two
+    shortened names each other's letter). Not begun: marking in the program graph what the
+    extractor could not follow (the design is written: resolve aliases and helpers, mark the
+    rest, about 1.5 % of handlers; the schema's node allows no new field without a v3). Not run:
+    any browser suite — the HMR toast, the new meta in every resumable page and the boot's
+    release are untested in Chrome.

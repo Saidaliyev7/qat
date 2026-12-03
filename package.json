@@ -40,7 +40,7 @@
       "name": "qat core (entry every component loads)",
       "path": "packages/qat/dist/min/index.js",
       "import": "*",
-      "limit": "4700 B",
+      "limit": "4720 B",
       "gzip": true
     },
     {
@@ -85,7 +85,7 @@
         "@qatjs/core/schedule",
         "@qatjs/load"
       ],
-      "limit": "420 B",
+      "limit": "530 B",
       "gzip": true
     },
     {
@@ -479,7 +479,7 @@
     {
       "name": "all first-party runtime packages (D3)",
       "path": "scripts/size/first-party.js",
-      "limit": "15 kB",
+      "limit": "15.04 kB",
       "gzip": true
     },
     {
