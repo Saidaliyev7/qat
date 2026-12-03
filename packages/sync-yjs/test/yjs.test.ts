@@ -3,7 +3,8 @@
 // in process (a WebSocket stand-in, a message a task later): concurrent inserts merge into one text;
 // edits made offline queue and merge on reconnect; the text is a signal. The relay keeps each update
 // by its id and never reads it.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
 import { effect, root } from '@qatjs/core'
 import { relay } from '../../sync-server/src/index'
 import { yjs } from '../src/index'
@@ -89,5 +90,39 @@ describe('@qatjs/sync-yjs', () => {
     expect(a.text('t').value()).toBe('b: abc from a')
     a.close()
     b.close()
+  })
+
+  it('closed while its reconnect waits, a room does not open again (D367)', async () => {
+    vi.useFakeTimers()
+    try {
+      const a = yjs('gone')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(a.status()).toBe('open')
+      for (const s of [...sockets]) s.drop()
+      await vi.advanceTimersByTimeAsync(1)
+      expect([a.status(), sockets.size]).toEqual(['offline', 0])
+      a.close()
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(sockets.size).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('closed, a room no longer hears the document it was given (D367)', async () => {
+    const doc = new Y.Doc()
+    const a = yjs('given', { doc })
+    await settle()
+    const coded = vi.spyOn(globalThis, 'btoa')
+    try {
+      doc.getText('t').insert(0, 'a')
+      expect(coded).toHaveBeenCalledTimes(1)
+      a.close()
+      doc.getText('t').insert(1, 'b')
+      expect(coded).toHaveBeenCalledTimes(1)
+    } finally {
+      coded.mockRestore()
+    }
+    await settle()
   })
 })

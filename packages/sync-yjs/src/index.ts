@@ -37,13 +37,16 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
   let ws: WebSocket | undefined
   let closed = false
   const send = (m: unknown[]) => ws?.readyState == 1 && ws.send(JSON.stringify(m))
-  doc.on('update', (u: Uint8Array, origin: unknown) => {
+  const update = (u: Uint8Array, origin: unknown) => {
     if (origin === REMOTE) return
     const op: [string, string] = [`${++n}.${me}`, b64(u)]
     out.push(op)
     send(['o', [op]])
-  })
+  }
+  doc.on('update', update)
   const open = () => {
+    // (a room closed while its reconnect waited opened again, D367)
+    if (closed) return
     const url = new URL(o.url ?? '/__qat/sync', location.href)
     url.protocol = url.protocol.replace('http', 'ws')
     url.searchParams.set('room', room)
@@ -83,6 +86,7 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
       const y = doc.getMap(name)
       return { y, value: watch(y, () => y.toJSON()) }
     },
-    close: () => ((closed = true), ws?.close()),
+    // (a document passed in kept the closed room's handler, and its queue grew with every edit, D367)
+    close: () => ((closed = true), doc.off('update', update), ws?.close()),
   }
 }
