@@ -10,6 +10,8 @@
  *   - of a remote the shell pins (`pin: ['payments']` in its qat.federate.js) is not switched;
  *   - with another contract is not switched: the shell's code was checked against the running one;
  *   - of a framework remote (React, Vue, Angular) is not switched: its next full load has it;
+ *   - that uses a runtime unit the shell's trimmed core leaves out is not switched (the next full
+ *     load stops with the boot's error, naming it: rebuild the shell);
  *   - else @qatjs/core/version/live decides from the remote's versions.json, as it does for the shell —
  *     state signatures, routes, api, markup — and at a quiet moment imports the remote's changed
  *     components and re-creates them where they are.
@@ -40,8 +42,18 @@ export const check = (): Promise<unknown> =>
         const m = await json(r.url)
         if (!m.build || m.build == s.running || m.build == s.newest) return
         s.newest = m.build
+        // (core trimming: the page runs the shell's trimmed core — what the boot's checkUnits kept — and
+        // a build that uses a unit it left out is not switched in: the running one goes on)
+        const core = G.__qat_federation_core
+        const unit = core && (m.uses ?? []).find((u: string) => core.trimmed.includes(u.split(':')[0]) || (core.events && u.split(':')[1] && !core.events.includes(u.split(':')[1])))
         const why =
-          m.contract != r.contract ? 'its contract changed (custom-elements.json)' : (m.framework ?? 'qat') != 'qat' ? `a ${m.framework} remote switches at the next full load` : null
+          m.contract != r.contract
+            ? 'its contract changed (custom-elements.json)'
+            : (m.framework ?? 'qat') != 'qat'
+              ? `a ${m.framework} remote switches at the next full load`
+              : unit
+                ? `it uses ${unit}, which the shell's core leaves out (rebuild the shell)`
+                : null
         if (why) return void Object.assign(s, { state: 'kept', reason: why })
         s.state = 'waiting'
         const v = await json(new URL('versions.json', r.url))

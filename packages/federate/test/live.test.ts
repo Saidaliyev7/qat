@@ -65,4 +65,25 @@ describe('@qatjs/federate/live', () => {
     expect((globalThis as any).__qat.explain('remotes')).toEqual(remotes)
     delete (globalThis as any).__qat_federation_pin
   })
+
+  it('a build that uses a unit the shell’s trimmed core leaves out is kept, naming it; the other remote switches, and one within the core does', async () => {
+    ;(globalThis as any).__qat_federation_core = { version: '0.9.0', imports: {}, trimmed: ['transition', 'list.index'], events: ['click'] }
+    try {
+      boot(remote('payments'), remote('admin'), remote('crm'))
+      files = {
+        'https://payments.example/qat.json': remote('payments', { build: 'bbbbbbbbbbbb', uses: ['list', 'transition'] }),
+        'https://admin.example/qat.json': remote('admin', { build: 'cccccccccccc', uses: ['events.delegated:keydown'] }),
+        'https://crm.example/qat.json': remote('crm', { build: 'dddddddddddd', uses: ['list', 'events.delegated:click'] }),
+        'https://crm.example/versions.json': versions('dddddddddddd'),
+      }
+      await check()
+      expect(remotes.payments).toEqual({ running: 'aaaaaaaaaaaa', newest: 'bbbbbbbbbbbb', state: 'kept', reason: "it uses transition, which the shell's core leaves out (rebuild the shell)" })
+      expect(remotes.admin).toMatchObject({ running: 'aaaaaaaaaaaa', state: 'kept', reason: "it uses events.delegated:keydown, which the shell's core leaves out (rebuild the shell)" })
+      expect(remotes.crm).toMatchObject({ running: 'dddddddddddd', state: 'switched' })
+      expect(into).toHaveBeenCalledTimes(1)
+      expect((globalThis as any).__qat_federation.payments.build).toBe('aaaaaaaaaaaa')
+    } finally {
+      delete (globalThis as any).__qat_federation_core
+    }
+  })
 })

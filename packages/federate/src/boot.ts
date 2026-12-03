@@ -220,14 +220,26 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
 
 /**
  * Core trimming: a shell whose `qat` copy is trimmed (`shared['@qatjs/core'].trimmed`, written by `qatjs compress`)
- * refuses a remote whose qat.json `uses` a unit that copy left out, unless the boot picked another
- * party's copy. Called by the inline boot after `federate()`, before any app module runs.
+ * refuses a remote whose qat.json `uses` a unit that copy left out. Called by the inline boot after
+ * `federate()`, before any app module runs.
+ *
+ * It is checked against the copy the page runs: the import map as it stands in the page, not the
+ * plan. (What `qatjs compress` writes around the boot keeps the shell's own packages the shell's: a
+ * remote that claims a newer core does not replace it — and the plan, which names the remote's
+ * copy, passed the check for a core the page never loaded.) Only where the page's map really has
+ * another party's copy (a full one: a remote shares the full core) does the shell's trim not apply.
+ * The trim that applies is kept for `@qatjs/federate/live`, which checks a remote's newer build
+ * against it before switching it in.
  * @example checkUnits(options.shared, await federate(options))
  */
 export function checkUnits(shell: FederateOptions['shared'], { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap }): void {
   // (the core is shared under its import-map key, #q: qatjs compress writes it so, D324)
   const own = (shell as Record<string, Shared> | undefined)?.['@qatjs/core']
-  if (!own?.trimmed || importMap.imports['#q'] != new URL(own.imports['#q'], location as any).href) return
+  // (the map federate() appended, as the page has it; without a document, or called before it, the one given)
+  const tag = typeof document == 'object' && [...document.head.querySelectorAll('script[type=importmap]')].pop()
+  const map: ImportMap = tag ? JSON.parse(tag.textContent!) : importMap
+  if (!own?.trimmed || map.imports['#q'] != new URL(own.imports['#q'], location as any).href) return
+  ;(globalThis as any).__qat_federation_core = own
   for (const r of Object.values(remotes))
     for (const u of (!r.error && r.uses) || []) {
       const [unit, type] = u.split(':')

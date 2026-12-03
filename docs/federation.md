@@ -179,8 +179,14 @@ The shell's shared core then lists what it left out (`"trimmed": ["list.index", 
 have stops the boot with `QatFederationError` naming the remote and the unit —
 `qat federation: remote payments uses transition, which the shell's core leaves out` — the boot
 calls `checkUnits(options.shared, await federate(options))` before any module runs. Rebuild the
-shell to take it in. When the boot picks another party's copy of the core (a newer version), the
-shell's trim does not apply.
+shell to take it in. The check is made against the core the page runs, which is the shell's
+([above](#shared-packages-and-versions)): a remote that claims a newer `@qatjs/core` is checked
+like any other, since its copy is not the one loaded. Only a page that calls `federate()` by hand,
+without the guard `qatjs compress` writes around the boot, can end up on a remote's copy — a full
+core — and there the shell's trim does not apply.
+
+To deploy remotes without rebuilding the shell for each new unit, build the shell with
+`qatjs compress --full-core`.
 
 The shell's state reaches a remote like any context: the shell `provide`s, the remote `inject`s,
 and since there is one runtime a shell signal is reactive inside the remote.
@@ -415,6 +421,9 @@ navigates, the shell reads each remote's `qat.json` again. For a newer build:
   ```
 
 - **A React, Vue or Angular remote** is not switched in place: the next full load has it.
+- **A build that uses a runtime unit the shell's trimmed core leaves out** is not switched in
+  ([core trimming](#core-trimming)): the page keeps the running build, and `__qat.explain('remotes')`
+  names the unit. The next full load stops with the boot's error until the shell is rebuilt.
 
 `__qat.explain('remotes')` gives each remote's running build, the newest one seen, and its state
 (`running`, `waiting`, `switched`, `kept`, `pinned`) with the reason.
