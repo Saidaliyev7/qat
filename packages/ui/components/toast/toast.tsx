@@ -47,6 +47,10 @@ function One(props: { t: Item }) {
   }
   // (paused once: hovered and then focused, the time that had passed was taken off twice, D348)
   const pause = () => timer && (clearTimeout(timer), (timer = undefined), (left -= Date.now() - started))
+  // (it runs when neither hovered nor focused: the pointer leaving a toast still focused started it, D367)
+  let hover = false
+  let focus = false
+  const rest = () => hover || focus || run()
   mount(run)
   watch(() => props.t.kind, run)
   unmount(() => clearTimeout(timer))
@@ -55,10 +59,10 @@ function One(props: { t: Item }) {
       class={`ui-toast ui-toast-${props.t.kind ?? 'info'}`}
       role={props.t.kind === 'error' ? 'alert' : 'status'}
       style={{ '--ui-toast-ms': `${props.t.duration ?? 5000}ms` }}
-      on:pointerenter={pause}
-      on:pointerleave={run}
-      on:focusin={pause}
-      on:focusout={run}
+      on:pointerenter={() => ((hover = true), pause())}
+      on:pointerleave={() => ((hover = false), rest())}
+      on:focusin={() => ((focus = true), pause())}
+      on:focusout={() => ((focus = false), rest())}
     >
       <If
         when={props.t.kind === 'pending'}

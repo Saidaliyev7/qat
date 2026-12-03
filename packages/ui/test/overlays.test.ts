@@ -74,5 +74,30 @@ for (const surface of ['qx', 'tsx']) {
       vi.advanceTimersByTime(5000)
       expect(t.all('.ui-toast').length).toBe(0)
     })
+    it('its time runs when neither hovered nor focused: the pointer leaving a focused toast does not start it (D367)', async () => {
+      const { toast, Toaster } = await load(`toast/toast.${surface}`)
+      const t = await mount(Toaster, {})
+      toast({ title: 'Refund sent' })
+      const shown = () => t.all('.ui-toast-title').filter((x) => x.textContent === 'Refund sent').length
+      const card = t.all('.ui-toast').at(-1)!
+      const dismiss = card.querySelector('.ui-toast-dismiss')!
+      vi.advanceTimersByTime(1000)
+      ev(card, 'pointerenter')
+      ev(dismiss, 'focusin')
+      ev(card, 'pointerleave')
+      vi.advanceTimersByTime(10_000)
+      expect(shown()).toBe(1)
+      // (and focus leaving one still hovered)
+      ev(card, 'pointerenter')
+      ev(dismiss, 'focusout')
+      vi.advanceTimersByTime(10_000)
+      expect(shown()).toBe(1)
+      // (what had passed is taken off once, D348: 4 s are left)
+      ev(card, 'pointerleave')
+      vi.advanceTimersByTime(3999)
+      expect(shown()).toBe(1)
+      vi.advanceTimersByTime(1)
+      expect(shown()).toBe(0)
+    })
   })
 }
