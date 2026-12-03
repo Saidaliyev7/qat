@@ -136,6 +136,41 @@ function match(r: ServerRouter, url: URL): [Compiled | undefined, Record<string,
   return [...matchPath(routes, star, url.pathname), star]
 }
 
+/** a lazy table being loaded, by its route: the promise the requests that arrive meanwhile share, and their number */
+const opening = new WeakMap<Compiled, { n: number; p: Promise<(() => void) | void> }>()
+
+/**
+ * Load the lazy table of `d` and put its routes in place of `m`, once. Resolves to what puts `m`
+ * back, for a table that stands in for these requests only (`{ default, once: true }`: a
+ * federation remote that could not be loaded is tried again by the next request). Only its own
+ * entries are put back: re-flattening the whole table would flatten again the remotes already
+ * expanded in place, under their `/**` prefix, an invalid pattern.
+ */
+const expand = (list: Compiled[], m: Compiled, d: Def, chain: Def[]) => {
+  const k = d._k as () => Promise<{ default: Table }>
+  const done = () => void opening.delete(m)
+  // (a loader that throws as it is called has failed as one that rejects)
+  const p = new Promise<{ default: Table }>((ok) => ok(k())).then((mod) => {
+    const at = list.indexOf(m)
+    const added = flatten((d._k = mod.default), m._path.slice(0, -3), chain)
+    // (where it stood: before the route after it, when the table has no route of its own to find it by)
+    const next = list[at + 1]
+    list.splice(at, 1, ...added)
+    done()
+    return (mod as any).once
+      ? () => {
+          const i = added.length ? list.indexOf(added[0]) : next ? list.indexOf(next) : list.length
+          d._k = k
+          // (the stand-in's routes are gone already — a hot swap, another put-back: `m` is not added twice)
+          list.includes(m) || list.splice(i < 0 ? list.length : i, i < 0 ? 0 : added.length, m)
+        }
+      : undefined
+  })
+  // (a table that did not load is asked for again by the next request)
+  p.catch(done)
+  return p
+}
+
 /**
  * Resolve `url` against the router `routes` (the default export of routes.js): guards, then the
  * chain's loads (in parallel) and modules. `throw redirect()` → 302, `notFound()` → the `'*'`
@@ -158,20 +193,20 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
     for (const d of chain) if (d._g && !(await d._g[0]({ ...to, request }))) throw redirect(d._g[1])
     const d = chain[last]
     if (d?._k && typeof d._k == 'function') {
-      const prefix = m!._path.slice(0, -3)
-      const routesList = r._r!
-      const k = d._k
-      const mod = await k()
-      const added = flatten((d._k = mod.default as Table), prefix, chain)
-      routesList.splice(routesList.indexOf(m!), 1, ...added)
+      // (one expansion, whatever number of requests arrive before the table is loaded: each made
+      // its own, and the second found its route gone from the list — `indexOf` -1 — and replaced
+      // the list's last route, the `*` one, with the table again: no 404 from then on)
+      let x = opening.get(m!)
+      if (!x) opening.set(m!, (x = { n: 0, p: expand(r._r!, m!, d, chain) }))
+      const mine = x
+      mine.n++
+      let back: (() => void) | void = undefined
       try {
+        back = await mine.p
         return await resolve(routes, url, signal, missing, request)
       } finally {
-        // (a stand-in for this request only, `{ default, once: true }`: a federation remote that
-        // could not be loaded is tried again on the next request. Only its own entries are put
-        // back: re-flattening the whole table would flatten again the remotes already expanded
-        // in place, under their `/**` prefix, an invalid pattern)
-        if ((mod as any).once) (d._k = k), routesList.splice(added.length ? routesList.indexOf(added[0]) : routesList.length, added.length, m!)
+        // (a stand-in, put back once the last request that waited for it is answered)
+        --mine.n || back?.()
       }
     }
     const mods = Promise.all(chain.map((d) => modOf(d._c as Loader)))
