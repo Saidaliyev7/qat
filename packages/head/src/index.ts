@@ -9,8 +9,10 @@
 import { onCleanup, onMount } from '@qatjs/core'
 
 /** the dedupe key: title, meta by name/property, link by rel + href; undefined: no dedupe */
-const keyOf = (e: Element): string | null | undefined =>
-  (({ TITLE: 't', META: e.getAttribute('name') ?? e.getAttribute('property'), LINK: e.getAttribute('rel')! + e.getAttribute('href') }) as Record<string, string | null>)[e.tagName]
+// (a key is its kind's own — the title's a number, a link's a symbol: <meta name="t"> had the
+// title's key, and one removed the other, D367)
+const keyOf = (e: Element): unknown =>
+  (({ TITLE: 1, META: e.getAttribute('name') ?? e.getAttribute('property'), LINK: Symbol.for(e.getAttribute('rel')! + e.getAttribute('href')) }) as Record<string, unknown>)[e.tagName]
 
 /**
  * Every mounted `<Head>`, in mount order, as `[anchor, elements]`; the first entry is the page's own

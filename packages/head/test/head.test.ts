@@ -75,6 +75,14 @@ describe('<Head>', () => {
     await tick()
     expect(document.head.querySelectorAll('link, script').length).toBe(0)
   })
+  it('a key is its kind’s own: <meta name="t"> and the title are two, a meta and a link that read the same too (D367)', async () => {
+    const dispose = render(() => component(Head, { children: () => [el('<meta name="t" content="value">')(), el('<link rel="icon" href="/x">')(), el('<meta name="icon/x" content="m">')()] }), document.body)
+    await tick()
+    expect([titles(), metas('t'), metas('icon/x'), document.head.querySelectorAll('link').length]).toEqual([['Shop'], ['value'], ['m'], 1])
+    dispose()
+    await tick()
+    expect([titles(), metas('t')]).toEqual([['Shop'], []])
+  })
   it('the mounted heads are inspectable (for a future string renderer)', async () => {
     const dispose = render(page('X', 'd'), document.body)
     await tick()
