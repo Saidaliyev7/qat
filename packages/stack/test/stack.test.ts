@@ -42,4 +42,13 @@ describe('@qatjs/stack', () => {
       globalThis.fetch = real
     }
   })
+
+  it('resolve: a thrown value JSON cannot say — a BigInt, a circle — is said as a string, and the error is kept (D367)', async () => {
+    const e = new Error('Saving failed', { cause: 7n })
+    e.stack = ''
+    expect(await resolve(e)).toMatchObject({ type: 'Error', message: 'Saving failed', cause: { type: 'Error', message: '7', frames: [] } })
+    const circle: any = {}
+    circle.self = circle
+    expect(await resolve(circle)).toMatchObject({ type: 'Error', message: '[object Object]', frames: [] })
+  })
 })

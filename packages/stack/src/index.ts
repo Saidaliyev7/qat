@@ -129,7 +129,12 @@ async function map(f: Frame): Promise<Frame> {
 /** an error (or any thrown value) as its type, message and source-mapped frames, its `cause` too (up to 4 deep) */
 export async function resolve(e: unknown, depth = 0): Promise<Resolved> {
   // (a thrown non-Error has no stack: no frames, rather than the stack of an Error made here)
-  const err = e instanceof Error ? e : Object.assign(new Error(typeof e === 'string' ? e : JSON.stringify(e)), { stack: '' })
+  // (what JSON cannot say — a BigInt, a circle — is said as a string: the resolve was rejected, the error lost, D367)
+  let said
+  try {
+    said = JSON.stringify(e)
+  } catch {}
+  const err = e instanceof Error ? e : Object.assign(new Error(typeof e === 'string' ? e : (said ?? String(e))), { stack: '' })
   const out: Resolved = { type: err.name || 'Error', message: err.message, frames: await Promise.all(frames(err.stack).map(map)) }
   if (err.cause !== undefined && depth < 4) out.cause = await resolve(err.cause, depth + 1)
   return out
