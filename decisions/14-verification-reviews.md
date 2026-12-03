@@ -2026,3 +2026,28 @@ entry is as it was written.
     page's trimmed core is tested at 2,010 B (2,001).
   - **Not run**: any browser suite. The offline queue against real IndexedDB and Web Locks, and
     the vault's merge in Chrome, are covered by the unit tests' stand-ins only.
+- **D367 (2026-12-03) — The same review's second round (client packages only): thirteen
+  findings, each true, each fixed with a test that fails without the fix.** Two questions sum
+  them up, and the earlier rounds: when this ends, is what I read still so? and does this place
+  still name the same thing?
+  - **`chunked()`** (`@qatjs/core`): the tasks that grew a list ended once it was shown whole,
+    and rows pushed to the same list after never showed. Each read that shows a part asks for
+    the next step (growth goes on only while something reads the list). The package 7,045 B
+    (−13).
+  - **A form's checkbox** (`@qatjs/form`): a plain `<input>` whose schema says `checkbox` was
+    read as text before the schema's type was put on it, and its value put out. The type first.
+  - **`@qatjs/sync-yjs`**: a room closed while its reconnect waited opened again; and a document
+    passed in kept the closed room's handler. **`@qatjs/tanstack-query`**: a commit rejected
+    after the key changed showed its error on the new key (its own key is still rolled back).
+  - **The dev server's compile workers**: a worker that failed or stopped left its compiles
+    waiting for ever; they are rejected (that request fails with the error; the next compiles
+    inline — no retry inline of the one that failed).
+  - **`@qatjs/stack`**: a thrown value JSON cannot write (a BigInt, a circle) rejected the
+    resolve, and the error with it; said as a string.
+  - **Smaller**: a toast's time runs only when neither hovered nor focused (qat/ui, both
+    variants); an Angular island drops a child no slot takes, as Angular does; an attribute
+    named as a member of Object (`constructor`) compiles; chunks that import each other are each
+    counted whole in a route's budget; `<meta name="t">` and the title are two keys
+    (`@qatjs/head` 404 B, +7); a store's version not written after its migrated state was puts
+    the state back (that open reads it unmigrated; the format is as it was).
+  - **Not run**: any browser suite.

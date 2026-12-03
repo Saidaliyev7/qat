@@ -10,6 +10,14 @@
 '@qatjs/vault': patch
 '@qatjs/sync-server': patch
 '@qatjs/form': patch
+'@qatjs/store': patch
+'@qatjs/head': patch
+'@qatjs/sync-yjs': patch
+'@qatjs/tanstack-query': patch
+'@qatjs/bridge-angular': patch
+'@qatjs/stack': patch
+'@qatjs/graph': patch
+'@qatjs/ui': patch
 ---
 
 Three fixes from an outside review (D364). `@qatjs/load/optimistic`: a rejected draft takes its own
@@ -37,3 +45,14 @@ room whose version moved with no operation is saved. `@qatjs/form/offline`: a su
 while others of the form are queued goes after them. `@qatjs/core/cold`: a record's parts still
 referenced elsewhere come back under their own names. `@qatjs/load`: a BigInt key and a string
 that reads the same are two entries.
+
+A fourth pass (D367). `@qatjs/core`: rows pushed to a list after `chunked()` showed it whole are
+shown. `@qatjs/form`: a plain `<input>` whose schema says `checkbox` starts checked. `@qatjs/sync-yjs`:
+a closed room does not reconnect, and removes its handler from a document it was given.
+`@qatjs/tanstack-query`: a mutation rejected after the key changed leaves the new key without an
+error. `@qatjs/toolchain`: a compile worker that fails rejects its compiles. `@qatjs/stack`: a thrown
+BigInt or circular value resolves. `@qatjs/bridge-angular`: a child no slot takes is dropped.
+`@qatjs/compiler`: `constructor` as an attribute compiles. `@qatjs/graph`: chunks in an import cycle
+are counted whole. `@qatjs/head`: `<meta name="t">` keeps the title. `@qatjs/store`: a version
+marker that could not be written does not migrate the state twice. qat/ui: a toast is not
+dismissed while focus is inside it.
