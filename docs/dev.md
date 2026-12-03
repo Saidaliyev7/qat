@@ -125,9 +125,10 @@ What happens depends on what changed:
 | You changed | What happens | State |
 |---|---|---|
 | only the `<style>` of a `.qx` | its stylesheet is replaced; nothing re-renders | all kept |
-| a component's JSX or setup | each live instance is re-created in place under the same owner; its old effects, `watch`es, loads and listeners are disposed first; `mount` runs again | kept by name (below) |
+| a component's JSX or setup | each live instance is re-created in place under the same owner; its old effects, `watch`es, loads and listeners are disposed first; `mount` runs again. The components it renders are made again with it | its own kept by name (below); the state of the components below it starts over, and the toast names them |
 | a component's props, `emits` or `expose`, or a component added or removed | the nearest parent instance re-renders; a route page (no parent instance) re-renders in place at the outlet | the parent's kept, the child's reset |
-| a `.js`/`.ts` module | it re-executes up the import graph to the first module that can take it (a component module, a store module, `routes.js`) | module `signal`s and `store`s kept; a store's actions and derived values are swapped; `persist` is not re-read |
+| a `.js`/`.ts` module | it re-executes up the import graph to the first module that can take it (a component module, a store module, `routes.js`) | module `signal`s and `store`s kept, with the values they hold (a new first value is not taken); a store's actions and derived values are swapped, an action removed is gone from the store; `persist` is not re-read |
+| a store's `state` field added or removed, or a derived value removed | a full reload; the overlay then says which fields (a store's state is made once, from its definition) | reset |
 | `routes.js` | the table is swapped and the URL matched again; levels whose definition is unchanged keep their instance (`keep` pages too) | kept where matched |
 | a stylesheet | replaced | all kept |
 | `index.html`, `.env*`, `package.json`, `qat.federate.js` | a full reload; the overlay then says why | reset |
@@ -139,7 +140,12 @@ again, with its state.
 
 State is kept **by name** and initializer kind: `let n = state(0)` survives an edit while it is
 still called `n` and still starts from a number. A renamed or retyped variable starts over, and a
-toast names it. This is best effort — never rely on it in tests.
+toast names it; a state that is only new is not named. The kind is the initializer's, not the
+value's shape: `state({ a: 1 })` edited to `state({ a: 1, b: 2 })` keeps the object it holds, without
+`b`, and `state(0)` edited to `state(5)` keeps its number — reload the page for the new first value.
+Only the edited component's own state is kept: the components it renders are made again and start
+from their first values (`state below Cart reset: Likes`). This is best effort — never rely on it
+in tests.
 
 Known limits: in [federation](federation.md#developing-a-remote), the shell's dev import map cannot
 remap a remote's newer `qat` minor (versions are still checked); the override token is a switch,

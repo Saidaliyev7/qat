@@ -122,7 +122,15 @@ function run(/** @type {any} */ inst, /** @type {any} */ props) {
     return inst.rec.impl(props)
   } finally {
     current = outer
-    if (inst.reset.length) toast(`state reset: ${inst.reset.join(', ')}`)
+    // (a state that is only new is not a reset: one is named when its kind changed, or when a name
+    // of the last version is gone — a rename is a name gone and a name new)
+    const gone = [...(inst.prev?.keys() ?? [])].some((k) => !inst.states.has(k))
+    const own = inst.reset.filter((/** @type {any} */ r) => r.changed || gone).map((/** @type {any} */ r) => r.name)
+    // (and the components below it that were made again with it, whose state started over: `rerender`)
+    const below = inst.lost ?? []
+    inst.lost = null
+    const said = [own.length ? `state reset: ${own.join(', ')}` : '', below.length ? `state below ${inst.rec.name} reset: ${below.join(', ')}` : ''].filter(Boolean)
+    if (said.length) toast(said.join('; '))
   }
 }
 
@@ -190,7 +198,7 @@ const own = {
     const old = inst.prev?.get(name)
     const keep = old && old.tag === tag
     const entry = keep ? old : { tag, value: make(), history: [] }
-    if (!keep && inst.prev?.size) inst.reset.push(name)
+    if (!keep && inst.prev?.size) inst.reset.push({ name, changed: !!old })
     inst.states.set(name, entry)
     tell('add', 'state', `${graphId(`${inst.rec.file}#${inst.rec.name}`)}.${name}`, entry.value, instRef(inst))
     if (!keep) G.__qat_devtools_agent?.state?.(inst, name, entry)
@@ -303,8 +311,20 @@ const own = {
       return value
     }
     const { value: s, live } = old
-    live.def = def
+    // a state field added or removed, or a derived value removed: the store was made from the
+    // definition it had (its fields, what it persists and what a snapshot holds are that one's), so
+    // the page is loaded again and says why — a field put on it here would be one nothing follows
+    const names = (/** @type {any} */ d, /** @type {string} */ group) => Object.keys(d[group] ?? {})
+    const added = names(def, 'state').filter((k) => !names(live.def, 'state').includes(k))
+    const removed = [...names(live.def, 'state').filter((k) => !names(def, 'state').includes(k)), ...names(live.def, 'derived').filter((k) => !names(def, 'derived').includes(k))]
+    if (added.length || removed.length) {
+      reload(`${key.replace(/^.*\//, '')}: the store’s fields changed (${[added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : ''].filter(Boolean).join('; ')}) — a store’s state is made once, from its definition`)
+      return s
+    }
+    // (an action that is gone is gone from the store: it is not left to be called and do nothing)
     const view = untrack(s)
+    for (const k of names(live.def, 'actions')) if (!(k in (def.actions ?? {}))) delete s[k], delete view[k]
+    live.def = def
     // added entries
     for (const k in def.actions ?? {})
       if (!(k in s)) {
@@ -512,6 +532,7 @@ function nodesOf(/** @type {any} */ v, /** @type {any} */ out = []) {
  * An instance that is not in the document (a kept page away) keeps its version.
  */
 function rerender(/** @type {any} */ instances, { reset = false } = {}) {
+  const live = () => [...registry.values()].flatMap((/** @type {any} */ r) => [...r.instances])
   const focused = document.activeElement?.id
   const scroll = [scrollX, scrollY]
   for (const inst of instances) {
@@ -525,7 +546,11 @@ function rerender(/** @type {any} */ instances, { reset = false } = {}) {
       continue
     }
     inst.stale = false
+    // (what is below it is made again, not swapped: the instances with state that go with this one's
+    // owner are named in the toast — an instance re-created whole says so itself)
+    const had = reset ? [] : live().filter((/** @type {any} */ i) => i !== inst && i.states.size)
     inst.dispose()
+    inst.lost = [...new Set(had.filter((/** @type {any} */ i) => !i.rec.instances.has(i)).map((/** @type {any} */ i) => i.rec.name))]
     while (inst.start.nextSibling && inst.start.nextSibling !== inst.end) inst.start.nextSibling.remove()
     inst.render((/** @type {any} */ nodes) => nodes.forEach((/** @type {any} */ n) => parent.insertBefore(n, inst.end)))
   }
