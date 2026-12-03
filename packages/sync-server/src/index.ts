@@ -64,7 +64,7 @@ export interface RelayOptions {
 }
 
 type Peer = { s: Socket; v: number; me: string; p?: unknown }
-type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; /** the connections that hold the room (joined or not yet) */ conns: number; added: Op[]; /** the timer's save, while it is on its way */ saving?: Promise<unknown>; timer?: ReturnType<typeof setTimeout>; epoch: string; migrated: number; migrator?: Peer }
+type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; /** the connections that hold the room (joined or not yet) */ conns: number; added: Op[]; /** the timer's save, while it is on its way */ saving?: Promise<unknown>; /** the wait before a failed save is tried again, ms */ wait?: number; timer?: ReturnType<typeof setTimeout>; epoch: string; migrated: number; migrator?: Peer }
 /** a migration's version (an operation of kind 4: `[id, 4, '', version, writes]`), or 0 */
 const migration = (x: Op) => (x[1] === 4 && typeof x[3] == 'number' ? x[3] : 0)
 
@@ -114,7 +114,7 @@ export const postgres = (pg: PgClient): Store => {
       const from = s.ops.length - added.length
       const version = s.version
       await ready
-      await pg.query('insert into qat_sync_rooms (room, version) values ($1, $2) on conflict (room) do update set version = $2', [r, version])
+      await pg.query('insert into qat_sync_rooms (room, version) values ($1, $2) on conflict (room) do update set version = greatest(qat_sync_rooms.version, $2)', [r, version])
       for (const [i, op] of added.entries()) await pg.query('insert into qat_sync_ops (room, seq, op) values ($1, $2, $3) on conflict do nothing', [r, from + i, JSON.stringify(op)])
     },
   }
@@ -142,15 +142,42 @@ export function relay(o: RelayOptions = {}) {
     }
     return r
   }
+  /**
+   * Save what a room has taken since its last save. One save at a time per room, each after the one
+   * before it; and what a save could not write goes back to the front of what is to be saved. (A
+   * save began whenever the timer said, beside one still on its way — two that ended the other way
+   * round left the older version in the store; and one that failed was logged and its operations
+   * forgotten: a store that is given only what was added, Postgres, never had them, though the relay
+   * had told their writer they were taken, D369.)
+   */
+  const write = (name: string, r: Room): Promise<unknown> => {
+    const p: Promise<unknown> = (r.saving = Promise.resolve(r.saving)
+      .catch(() => {})
+      .then(async () => {
+        const added = r.added.splice(0)
+        try {
+          await store.save(name, r, added)
+          r.wait = undefined
+        } catch (e) {
+          r.added.unshift(...added)
+          throw e
+        }
+      })
+      .finally(() => r.saving == p && (r.saving = undefined)))
+    return p
+  }
+  /** a save that failed: said, and tried again after 1 s, doubling to 30 s, until the store takes it */
+  const failed = (name: string, r: Room) => (e: unknown) => {
+    console.error(`qat sync: room ${name} was not saved:`, e)
+    if (rooms.get(name) == r) persist(name, r, (r.wait = Math.min((r.wait ?? 500) * 2, 3e4)))
+  }
   // (saved at most every 50 ms per room: a burst of writes is one save)
-  const persist = (name: string, r: Room) =>
+  const persist = (name: string, r: Room, ms = 50) =>
     (r.timer ??= setTimeout(() => {
       r.timer = undefined
-      const added = r.added
-      r.added = []
-      // (kept: a room is not let go while this is on its way — see `release`)
-      const p: Promise<unknown> = (r.saving = store.save(name, r, added).catch((e) => console.error(`qat sync: room ${name} was not saved:`, e)).then(() => r.saving == p && (r.saving = undefined)))
-    }, 50))
+      // (a room nobody holds any more — its save failed as it was let go — leaves once this one is in)
+      write(name, r).then(() => release(name, r), failed(name, r))
+    }, ms))
   /**
    * A room nobody holds — no connection, no mirror — leaves the relay's memory once what it has is
    * saved: a relay that runs for months served every room ever opened from memory. The next client
@@ -171,13 +198,11 @@ export function relay(o: RelayOptions = {}) {
         // (a save already on its way is waited for: the room left memory under it, and whoever
         // came next was given the store's log from before it — what the relay had accepted was
         // not in what it sent, D366)
-        await r.saving
-        const added = r.added.splice(0)
-        if (added.length || due) await store.save(name, r, added)
+        await (r.added.length || due ? write(name, r) : r.saving)
         // (someone came, or wrote, while it was being saved: it stays)
         if (idle() && !r.added.length && !r.timer && !r.saving) rooms.delete(name)
       })
-      .catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
+      .catch(failed(name, r))
   }
   // (a socket that cannot be written to is its own peer's trouble: it is closed, and the others
   // of the room still get what was said — one throw in the middle of a room's turn left the
@@ -309,7 +334,7 @@ export function relay(o: RelayOptions = {}) {
     get rooms() {
       return rooms.size
     },
-    flush: () => Promise.all([...rooms].map(([n, r]) => (clearTimeout(r.timer), (r.timer = undefined), store.save(n, r, r.added.splice(0))))),
+    flush: () => Promise.all([...rooms].map(([n, r]) => (clearTimeout(r.timer), (r.timer = undefined), write(n, r)))),
   }
 }
 export type Relay = ReturnType<typeof relay>

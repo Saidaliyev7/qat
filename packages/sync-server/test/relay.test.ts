@@ -306,6 +306,64 @@ describe('@qatjs/sync-server', () => {
     expect(rows.sort((a, b) => a.seq - b.seq).map((o) => [o.seq, JSON.parse(o.op)[0]])).toEqual([[0, '1.a'], [1, '2.a']])
   })
 
+  it('a save the store refused is made again: what the relay took is in the store once it answers (D369)', async () => {
+    const rows: { seq: number; op: string }[] = []
+    let refuse = 1
+    const pg: PgClient = {
+      async query(text, v = []) {
+        if (text.startsWith('select version')) return { rows: [] }
+        if (text.startsWith('insert into qat_sync_ops')) {
+          if (refuse-- > 0) throw new Error('the connection was lost')
+          rows.some((o) => o.seq == v[1]) || rows.push({ seq: v[1] as number, op: v[2] as string })
+        }
+        return { rows: [] }
+      },
+    }
+    const said = console.error
+    console.error = () => {}
+    try {
+      const r = relay({ store: postgres(pg) })
+      const a = r.join('doc', { send() {}, close() {} })
+      await a.message(JSON.stringify(['j', 1, 0, [], 'a']))
+      await a.message(JSON.stringify(['o', [['1.a', 1, '0.', '', 'first']]]))
+      // (the timer's save, refused)
+      await until(() => refuse < 1)
+      await new Promise((ok) => setTimeout(ok, 10))
+      expect(rows).toEqual([])
+      await r.flush()
+      expect(rows.map((o) => [o.seq, JSON.parse(o.op)[0]])).toEqual([[0, '1.a']])
+    } finally {
+      console.error = said
+    }
+  })
+
+  it('saves of a room go one after another, and Postgres keeps the newer version whichever ends last (D369)', async () => {
+    // (the relay: a save asked for while one is on its way begins when that one has ended)
+    const m = memory()
+    let now = 0
+    let most = 0
+    let begun = 0
+    let open: (() => void) | undefined
+    const r = relay({ store: { load: m.load, save: async (...a) => (begun++, (most = Math.max(most, ++now)), await new Promise<void>((ok) => (open = ok)), now--, m.save(...a)) } })
+    const a = r.join('doc', { send() {}, close() {} })
+    await a.message(JSON.stringify(['j', 1, 0, [], 'a']))
+    await a.message(JSON.stringify(['o', [['1.a', 1, '0.', '', 'one']]]))
+    await until(() => begun == 1)
+    await a.message(JSON.stringify(['o', [['2.a', 1, '0.', '1.a', 'two']]]))
+    const done = r.flush()
+    await new Promise((ok) => setTimeout(ok, 80))
+    expect([most, begun]).toEqual([1, 1])
+    open!()
+    await until(() => begun == 2)
+    open!()
+    await done
+    expect((await m.load('doc'))!.ops.map((x) => x[0])).toEqual(['1.a', '2.a'])
+    // (the store, asked directly: the statement keeps the greater version)
+    const sent: string[] = []
+    await postgres({ query: async (text) => (sent.push(text), { rows: [] }) }).save('doc', { version: 2, ops: [] }, [])
+    expect(sent.find((t) => t.startsWith('insert into qat_sync_rooms'))).toContain('greatest(qat_sync_rooms.version, $2)')
+  })
+
   it('the inspector (--room) prints a room’s size and version, never its content', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'qat-rooms-'))
     try {
