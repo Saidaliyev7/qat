@@ -2,6 +2,7 @@
 // Fix prompt B8: defer, transition, chunked.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { component, computed, effect, list, onCleanup, onMount, root, signal, template } from '../src'
+import { deep } from '../src/deep'
 import { chunked, defer, hold, transition } from '../src/schedule'
 
 /** a controllable scheduler.postTask: tasks run only when the test says so */
@@ -89,6 +90,16 @@ describe('chunked', () => {
     expect(ul.children.length).toBe(600)
     runTasks()
     expect(ul.children.length).toBe(1000)
+  })
+  it('rows added to a list once shown whole are grown to as well (D367)', () => {
+    const xs = deep([1, 2])
+    let seen: number[] = []
+    root(() => effect(() => void (seen = [...chunked(xs, 1)])))
+    runTasks()
+    expect(seen).toEqual([1, 2])
+    xs.push(3)
+    runTasks()
+    expect(seen).toEqual([1, 2, 3])
   })
   it('a list no longer than one chunk is returned as is', () => {
     const xs = [1, 2]

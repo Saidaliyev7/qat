@@ -8,7 +8,7 @@
  * between slices; `transition` applies them in one batch, so the DOM they produce is committed at
  * once, and `transition.pending` is true until it has.
  */
-import { type Sig, batch, hold, onCleanup, setWriter, signal, untrack, watch as coreWatch, writeNode } from './reactive'
+import { type Sig, batch, hold, onCleanup, setWriter, signal, watch as coreWatch, writeNode } from './reactive'
 
 const task = (f: () => void) => {
   const s = (globalThis as any).scheduler
@@ -64,13 +64,11 @@ const grown = new WeakMap<object, ReturnType<typeof signal<number>>>()
  */
 export function chunked<T>(list: readonly T[], size: number): readonly T[] {
   let n = grown.get(list)
-  if (!n) {
-    const shown = signal(Math.min(size, list.length))
-    grown.set(list, (n = shown))
-    const grow = () => untrack(shown) < list.length && (shown.set(untrack(shown) + size), task(grow))
-    task(grow)
-  }
-  return n() < list.length ? list.slice(0, n()) : list
+  n || grown.set(list, (n = signal(Math.min(size, list.length))))
+  // (each read that shows a part asks for the next: the tasks ended once the list was shown whole,
+  // and rows added to it after never showed, D367)
+  const v = n!()
+  return v < list.length ? (task(() => n!.set(v + size)), list.slice(0, v)) : list
 }
 
 /** `watch(src, fn, { debounce, throttle })`: the compiler imports this one when options are given */
