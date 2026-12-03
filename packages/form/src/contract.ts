@@ -144,7 +144,7 @@ export function formFor(op: Op, contract: Contract | null, options: ContractOpti
   // (submit(): the operation; submit(handler): the handler, with the nested body)
   ;(f as any).submit = (handler?: (body: any) => unknown) =>
     run(async (values) => {
-      const body = nest(values)
+      let body = nest(values)
       // (an async Standard Schema validator: checked here, its issues shown on their fields)
       if (std) {
         const r = (await std.validate(body)) as any
@@ -156,6 +156,9 @@ export function formFor(op: Op, contract: Contract | null, options: ContractOpti
           if (lost.length == r.issues.length) throw Object.assign(new Error(lost[0].message), { issues: r.issues })
           return
         }
+        // (what the schema made of the values — a text it turned into a number — is what the
+        // handler's type says it is given: it was given the values as typed, D368)
+        if (r && 'value' in r) body = r.value
       }
       try {
         return await (handler ? handler(body) : op?.({ ...options.params?.(), body }))

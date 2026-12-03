@@ -201,4 +201,14 @@ describe('Standard Schema: zod and valibot', () => {
       delete (Object.prototype as any).polluted
     })
   })
+
+  it('the handler is given what the schema made of the values: a text zod turned into a number (D368)', async () => {
+    const S = z.object({ count: z.string().transform(Number) })
+    const got: unknown[] = []
+    const f = formFor(null, null, { schema: S })
+    const el = mount(f, ['count'])
+    type(el.count, '12')
+    await f.submit((body: unknown) => got.push(body))()
+    expect(got).toEqual([{ count: 12 }])
+  })
 })
