@@ -33,6 +33,9 @@ export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefine
     const p = first.data()
     p && untrack(() => ((items.length = 0), items.push(...p.items), at.set([p.prev, p.next])))
   })
+  // (a first page on its way — a new key — and the cursors are the list's before it: let go, so a
+  // page of that list that comes now is dropped, and none is asked of the new one with its cursor, D368)
+  effect(() => first.loading() && untrack(() => at.set([])))
   /** the page after (1) or before (0); a failure rejects the call (the first page's is `error()`) */
   const more = async (d: 0 | 1) => {
     const a = at()

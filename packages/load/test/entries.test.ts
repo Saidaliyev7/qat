@@ -169,6 +169,28 @@ describe('@qatjs/load/pages', () => {
     await again
     expect([[...p.items], p.hasNext()]).toEqual([['b-0', 'b-1'], false])
   })
+  it('a new key whose first page is still on its way: the list before it gives no page, and takes none (D368)', async () => {
+    const key = signal('a')
+    const asked: [string, unknown][] = []
+    const late: ((v: unknown) => void)[] = []
+    const fetch = (c: string | undefined) => (asked.push([key(), c]), c == null && key() == 'a' ? Promise.resolve({ items: ['a-0'], next: 'a-cursor' }) : new Promise<any>((r) => late.push(r)))
+    let p: any
+    root(() => (p = pages(() => ['slow', key()], fetch)))
+    await flush()
+    const next = p.next() // (a's page 2, on its way)
+    key.set('b') // (b's first page, on its way too)
+    await flush()
+    // (a's page 2 comes first: it was put on the list, shown until b's first page came)
+    late[0]({ items: ['a-1'], next: null })
+    await next
+    expect([...p.items]).toEqual(['a-0'])
+    // (and a page asked now was asked of b with a's cursor)
+    await p.next()
+    expect([p.hasNext(), asked]).toEqual([false, [['a', undefined], ['a', 'a-cursor'], ['b', undefined]]])
+    late[1]({ items: ['b-0'], next: 'b-cursor' })
+    await flush()
+    expect([[...p.items], p.hasNext()]).toEqual([['b-0'], true])
+  })
 })
 
 describe('what nobody writes on purpose (D356)', () => {
