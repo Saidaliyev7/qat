@@ -62,3 +62,9 @@ waits for the database. `@qatjs/form`: with a Standard Schema, the handler and t
 given the schema's output (a transformed value), not the values as typed. `@qatjs/load/pages`: a
 page of the list before a key change is dropped also while the new first page is loading, and no
 page is asked with the old cursor. `@qatjs/sync-yjs`: `close()` stops watching the document.
+
+A sixth pass (D369). `@qatjs/sync-server`: a room's saves go one after another, and a save the
+store refused is tried again with its operations (they were dropped: with Postgres, lost after a
+restart); the Postgres store never lowers a room's version. `@qatjs/load/pages`: a `reload()` that
+fails keeps the list's cursors. `@qatjs/form/contract`: with a contract and a schema, the schema's
+output is merged over the body, and fields the schema does not name are still sent.

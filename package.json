@@ -72,7 +72,7 @@
         "@qatjs/core/schedule",
         "@qatjs/load"
       ],
-      "limit": "430 B",
+      "limit": "470 B",
       "gzip": true
     },
     {
@@ -296,7 +296,7 @@
       "name": "@qatjs/form/contract (form(api.x.y), Standard Schema; over @qatjs/form)",
       "path": "packages/form/dist/min/contract.js",
       "import": "*",
-      "limit": "1.2 kB",
+      "limit": "1260 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

@@ -2069,3 +2069,25 @@ entry is as it was written.
   - **`@qatjs/sync-yjs`**: what `text()` and `map()` watch in a document is let go at `close()`
     (D367 let go of the update handler only).
   - **Not run**: any browser suite; a live Postgres (the test is a stand-in that waits).
+- **D369 (2026-12-03) — D368 read again by the review: two of its fixes had a case of their
+  own, and the relay's saves are one path now.** Four findings, each true, each with a test that
+  fails without the fix. The owner: the budgets give way to the fix.
+  - **The relay's saves** (`@qatjs/sync-server`): a save that the store refused was logged and
+    its operations forgotten — a store given only what was added (Postgres) never had them,
+    though their writer had been told they were taken, and `flush()` saved only what still
+    waited. And a save began whenever the timer said, beside one on its way: two that ended the
+    other way round left the older version in the store. One path, `write`: a room's saves go
+    one after another; what a save could not write goes back to the front of what is to be
+    saved, and is tried again after 1 s, doubling to 30 s; `flush()` and letting a room go use
+    the same path. Postgres keeps the greater version (`greatest`). `flush()` answers
+    `Promise<unknown[]>` (it was `void[]`).
+  - **Pages** (`@qatjs/load/pages`), D368's own: the cursors were let go whenever the first page
+    began to load — a `reload()` that failed left the list it showed with none, and no page
+    after it could be asked. They are let go when the key changes (the list knows its key now),
+    and a reload keeps them. 466 B (limit 470; +41).
+  - **A contract and a schema** (`@qatjs/form/contract`), D368's own: the schema's output took
+    the body's place — beside a contract, a schema of one field (zod leaves out what it does not
+    name) left the contract's other fields out of what was sent. Beside a contract the output is
+    laid over the body, field by field; a schema alone is still the body. 1,258 B (limit 1,260;
+    +58).
+  - **Not run**: any browser suite; a live Postgres.
