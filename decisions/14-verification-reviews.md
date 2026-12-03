@@ -2051,3 +2051,21 @@ entry is as it was written.
     (`@qatjs/head` 404 B, +7); a store's version not written after its migrated state was puts
     the state back (that open reads it unmigrated; the format is as it was).
   - **Not run**: any browser suite.
+- **D368 (2026-12-03) — The review's third round: four findings, each true, each fixed with a
+  test that fails without the fix.**
+  - **The relay's Postgres store** (`@qatjs/sync-server`): where a save's operations go in the
+    log was read after two waits, from the live room — an operation taken meanwhile moved them
+    one place on, and the next save asked for a place already taken and was left out
+    (`on conflict do nothing`): gone after a restart. Read before the first wait, the version
+    too. (D366 made a room wait for its save; it did not touch this.)
+  - **A schema's output** (`@qatjs/form`, `formFor` with a Standard Schema): the handler, and
+    the operation, are given what the schema made of the values — `z.string().transform(Number)`
+    gave `"12"` where the handler's type says `12`. A handler that read the text as typed is
+    given the schema's value now.
+  - **Pages** (`@qatjs/load/pages`): while a new key's first page was on its way the cursors
+    were still the list's before it — a page of that list that came then was put on it (until
+    the first page came), and `next()` asked the new key with the old cursor. The cursors are
+    let go when the first page begins to load (so also during a `reload()`).
+  - **`@qatjs/sync-yjs`**: what `text()` and `map()` watch in a document is let go at `close()`
+    (D367 let go of the update handler only).
+  - **Not run**: any browser suite; a live Postgres (the test is a stand-in that waits).

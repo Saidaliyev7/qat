@@ -56,3 +56,9 @@ BigInt or circular value resolves. `@qatjs/bridge-angular`: a child no slot take
 are counted whole. `@qatjs/head`: `<meta name="t">` keeps the title. `@qatjs/store`: a version
 marker that could not be written does not migrate the state twice. qat/ui: a toast is not
 dismissed while focus is inside it.
+
+A fifth pass (D368). `@qatjs/sync-server`: the Postgres store keeps an operation taken while a save
+waits for the database. `@qatjs/form`: with a Standard Schema, the handler and the operation are
+given the schema's output (a transformed value), not the values as typed. `@qatjs/load/pages`: a
+page of the list before a key change is dropped also while the new first page is loading, and no
+page is asked with the old cursor. `@qatjs/sync-yjs`: `close()` stops watching the document.
