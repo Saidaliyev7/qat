@@ -108,7 +108,7 @@ const entry = (): Entry => ({ _data: signal(undefined), _error: signal(undefined
  * every Set was `{}`, one key, and a BigInt threw)
  */
 export const keyOf = (key: unknown): string =>
-  JSON.stringify(key, (_, v) => ((v = u(v)), typeof v == 'bigint' ? v + 'n' : v instanceof Set || v instanceof Map ? [...v] : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
+  JSON.stringify(key, (_, v) => ((v = u(v)), typeof v == 'bigint' ? { $n: v + '' } : v instanceof Set || v instanceof Map ? [...v] : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
 
 /** start a request into `e` (aborting the previous one); `force`: loading even with data (reload) */
 function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0, force?: boolean) {

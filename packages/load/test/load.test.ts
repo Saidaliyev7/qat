@@ -492,6 +492,9 @@ describe('what nobody writes on purpose (D356)', () => {
     expect(keyOf(['a', new Set([1, 2])])).toBe(keyOf(['a', new Set([1, 2])]))
     expect(keyOf(new Map([['x', 1]]))).not.toBe(keyOf(new Map([['x', 2]])))
     expect(keyOf(['id', 1n])).not.toBe(keyOf(['id', 2n]))
+    // (nor is it the text of its digits: `7n` and '7n' were one key, and one's load was given the other's record, D366)
+    expect(keyOf(['id', 7n])).not.toBe(keyOf(['id', '7n']))
+    expect(keyOf(['id', 7n])).toBe(keyOf(['id', 7n]))
   })
   it('mutate: a commit that throws as it is called is a commit that failed — what it showed is put back', async () => {
     let r: any
