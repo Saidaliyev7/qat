@@ -96,8 +96,10 @@ export function budgetTable(o) {
   const closure = (/** @type {string} */ c) => {
     let s = memo.get(c)
     if (s) return s
-    memo.set(c, (s = new Set([c])))
-    for (const e of g.out(c, 'imports')) if (e[2].startsWith('chunk:')) for (const x of closure(e[2])) s.add(x)
+    // (walked whole, then kept: in a cycle a chunk's set was kept half filled, and its route counted less, D367)
+    s = new Set([c])
+    for (const x of s) for (const e of g.out(x, 'imports')) if (e[2].startsWith('chunk:')) s.add(e[2])
+    memo.set(c, s)
     return s
   }
   const entry = new Set(g.nodes.filter((n) => n.kind === 'chunk' && n.entry).flatMap((n) => [...closure(n.id)]))

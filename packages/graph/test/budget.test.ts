@@ -53,6 +53,26 @@ describe('build numbers: the initial set from the graph, sizes from report.json,
     const cells = budgetCells(t).rows
     expect(cells.map((r) => r[7])).toEqual(['—', 'ok', 'over: build', '—'])
   })
+  it('chunks that import each other: each route counts the whole circle (D367)', () => {
+    const circle = {
+      $schema: SCHEMA,
+      version: 1,
+      nodes: [
+        { id: 'r#/a', kind: 'route', path: '/a' },
+        { id: 'r#/b', kind: 'route', path: '/b' },
+        ...['a', 'b', 'c'].map((n) => ({ id: 'chunk:' + n, kind: 'chunk', modules: [] })),
+      ],
+      edges: [
+        ['chunk:a', 'imports', 'chunk:b'],
+        ['chunk:b', 'imports', 'chunk:a'],
+        ['chunk:a', 'imports', 'chunk:c'],
+        ['r#/a', 'chunk', 'chunk:a'],
+        ['r#/b', 'chunk', 'chunk:b'],
+      ],
+    }
+    const c = budgetTable({ graph: circle, report: { chunks: ['a', 'b', 'c'].map((n) => ({ name: n + '.js', gzip: 100 })) }, now })
+    expect([at(c, '/a').build, at(c, '/b').build]).toEqual([{ gzip: 300, limit: null, chunks: 3 }, { gzip: 300, limit: null, chunks: 3 }])
+  })
   it('without report.json the sizes are 0, never invented', () => {
     expect(at(budgetTable({ graph, now }), '/').build.gzip).toBe(0)
   })
