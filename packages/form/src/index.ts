@@ -130,12 +130,13 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       // (dev: a name the schema has not, said with the names it has; 0 B in builds, D356)
       if (import.meta.env?.DEV && !rule) throw new Error(`@qatjs/form: field("${name}") is not in this form's schema (it has: ${names.join(', ')})`)
       els.set(name, el)
+      // (the schema's type first: a plain <input> whose schema says checkbox was read as text, its value put out, D367)
+      if (rule.type && el.localName == 'input' && !el.getAttribute('type')) (el as HTMLInputElement).type = rule.type
       const box = el.type === 'checkbox'
       // (D356: a radio is one of several inputs of the name — the field is the checked one's value,
       // and each keeps its own; a <select multiple> is the list of what is selected)
       const radio = el.type === 'radio'
       const many = (el as HTMLSelectElement).multiple && (el as HTMLSelectElement).options
-      if (rule.type && el.localName == 'input' && !el.getAttribute('type')) (el as HTMLInputElement).type = rule.type
       el.name ||= name
       // (a pattern the browser cannot compile is ignored by it — the field is then valid whatever
       // is typed, and only the console says so, in the browser's own words. Said in a build too,

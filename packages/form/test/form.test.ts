@@ -72,6 +72,15 @@ describe('form()', () => {
     f.values.name = 'cy'
     expect(n.value).toBe('cy')
   })
+  it('a plain <input> whose schema says checkbox is one from the start: checked, its value kept (D367)', async () => {
+    const f = form({ ok: { type: 'checkbox', required: true, value: true } })
+    const c = input()
+    root(() => f.field('ok')(c))
+    expect([c.type, c.checked, f.values.ok, f.valid]).toEqual(['checkbox', true, true, true])
+    const handler = vi.fn()
+    await f.submit(handler)()
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
   it('errors show once touched or after a submit attempt; messages from the schema', async () => {
     const f = form({ email: { type: 'email', required: true, message: { valueMissing: 'Email is required', typeMismatch: 'Not an email' } } })
     const el = input()
