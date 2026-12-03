@@ -64,7 +64,7 @@ export interface RelayOptions {
 }
 
 type Peer = { s: Socket; v: number; me: string; p?: unknown }
-type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; /** the connections that hold the room (joined or not yet) */ conns: number; added: Op[]; timer?: ReturnType<typeof setTimeout>; epoch: string; migrated: number; migrator?: Peer }
+type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; /** the connections that hold the room (joined or not yet) */ conns: number; added: Op[]; /** the timer's save, while it is on its way */ saving?: Promise<unknown>; timer?: ReturnType<typeof setTimeout>; epoch: string; migrated: number; migrator?: Peer }
 /** a migration's version (an operation of kind 4: `[id, 4, '', version, writes]`), or 0 */
 const migration = (x: Op) => (x[1] === 4 && typeof x[3] == 'number' ? x[3] : 0)
 
@@ -144,7 +144,8 @@ export function relay(o: RelayOptions = {}) {
       r.timer = undefined
       const added = r.added
       r.added = []
-      store.save(name, r, added).catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
+      // (kept: a room is not let go while this is on its way — see `release`)
+      const p: Promise<unknown> = (r.saving = store.save(name, r, added).catch((e) => console.error(`qat sync: room ${name} was not saved:`, e)).then(() => r.saving == p && (r.saving = undefined)))
     }, 50))
   /**
    * A room nobody holds — no connection, no mirror — leaves the relay's memory once what it has is
@@ -157,12 +158,20 @@ export function relay(o: RelayOptions = {}) {
     r.ready
       .then(async () => {
         if (!idle()) return
+        // (a save that was due — a version that moved with nothing written is one — is made now:
+        // the timer was cleared, and a room that had only moved its version came back at the
+        // old one, D366)
+        const due = r.timer
         clearTimeout(r.timer)
         r.timer = undefined
+        // (a save already on its way is waited for: the room left memory under it, and whoever
+        // came next was given the store's log from before it — what the relay had accepted was
+        // not in what it sent, D366)
+        await r.saving
         const added = r.added.splice(0)
-        if (added.length) await store.save(name, r, added)
+        if (added.length || due) await store.save(name, r, added)
         // (someone came, or wrote, while it was being saved: it stays)
-        if (idle() && !r.added.length) rooms.delete(name)
+        if (idle() && !r.added.length && !r.timer && !r.saving) rooms.delete(name)
       })
       .catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
   }

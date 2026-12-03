@@ -106,6 +106,54 @@ describe('@qatjs/sync-server', () => {
     expect(c.got.find((m) => m[0] == 'o')[1].map((x: any) => x[0])).toEqual(['x1', 'x2'])
     c.ws.close()
   })
+  it('a room is not let go while its save is on its way: who comes next has what the relay accepted (D366)', async () => {
+    const m = memory()
+    let held!: () => void
+    const gate = new Promise<void>((ok) => (held = ok))
+    let saving = 0
+    // (a store that answers late, as one over a network does)
+    const r = relay({ store: { load: m.load, save: async (...a) => (saving++, await gate, m.save(...a)) } })
+    const url = await serve(r)
+    const a = client(url, 'doc')
+    await a.send(['j', 0, 0, [['x1', 1]], 'a'])
+    await until(() => saving == 1)
+    a.ws.close()
+    await a.closed
+    await new Promise((ok) => setTimeout(ok, 30))
+    // (it left memory here, and the next client was given the store's log from before the save: none)
+    expect(r.rooms).toBe(1)
+    const c = client(url, 'doc')
+    await c.send(['j', 0, 0, [], 'c'])
+    await until(() => c.got.some((x) => x[0] == 'o'))
+    expect(c.got.find((x) => x[0] == 'o')[1].map((x: any) => x[0])).toEqual(['x1'])
+    held()
+    c.ws.close()
+    await c.closed
+    await until(() => r.rooms == 0)
+    expect((await m.load('doc'))!.ops.map((x) => x[0])).toEqual(['x1'])
+  })
+
+  it('a version that moved with nothing written is saved when the room is let go (D366)', async () => {
+    const m = memory()
+    const r = relay({ store: m })
+    const url = await serve(r)
+    const a = client(url, 'doc')
+    await a.send(['j', 1, 0, [], 'a'])
+    await until(() => a.got.some((x) => x[0] == 'o'))
+    a.ws.close()
+    await a.closed
+    await until(() => r.rooms == 0)
+    expect((await m.load('doc'))?.version).toBe(1)
+    // (the only connection, gone before the 50 ms the save waits: the room came back at version 1)
+    const b = client(url, 'doc')
+    await b.send(['j', 2, 0, [], 'b'])
+    await until(() => b.got.some((x) => x[0] == 'o'))
+    b.ws.close()
+    await b.closed
+    await until(() => r.rooms == 0)
+    expect((await m.load('doc'))?.version).toBe(2)
+  })
+
   it('a peer whose socket cannot be written to is closed; the others of the room still get the operation', async () => {
     const r = relay({ store: memory() })
     const got: Record<string, any[]> = { a: [], b: [], c: [] }
