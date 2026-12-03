@@ -71,9 +71,11 @@ const objects: ProxyHandler<any> = {
     const ok = Reflect.set(t, key, v, receiver)
     if (!had || !Object.is(old, v))
       batch(() => {
-        touch(t, key, v)
+        // (a key that was not there: told whatever its value — `i in list` asked about it, and
+        // an empty place filled with `undefined` changes that answer and no value)
+        touch(t, key, v, !had)
         // arrays: shrinking clears the dropped indices; any change may move `length`
-        for (let i = t.length; i < len; i++) touch(t, '' + i)
+        for (let i = t.length; i < len; i++) touch(t, '' + i, undefined, true)
         len === undefined || touch(t, 'length', t.length)
         had || touch(t, KEYS)
       })
@@ -82,17 +84,22 @@ const objects: ProxyHandler<any> = {
   deleteProperty(t, key) {
     const had = own(t, key)
     const ok = delete t[key]
-    had && batch(() => (touch(t, key), touch(t, KEYS)))
+    had && batch(() => (touch(t, key, undefined, true), touch(t, KEYS)))
     return ok
   },
   // (`key in x` is a question about the key set, as iteration is: a key added or deleted with the
   // value `undefined` changes its answer and no value)
+  // (a list: about that one place — its keys are not its length. `delete list[1]` and an empty
+  // place filled leave the length as it was, and `1 in list`, `Object.keys(list)`, `for…in` and a
+  // `map` over a list with an empty place were not run again, D365. The place's own node, which
+  // the read that follows in `map` and `forEach` asks for too: one link for each item, not two)
   has(t, key) {
-    typeof key === 'symbol' || (Array.isArray(t) ? track(t, 'length', t.length) : track(t, KEYS))
+    typeof key === 'symbol' || (Array.isArray(t) ? track(t, key, t[key as any]) : track(t, KEYS))
     return key in t
   },
   ownKeys(t) {
-    Array.isArray(t) ? track(t, 'length', t.length) : track(t, KEYS)
+    Array.isArray(t) && track(t, 'length', t.length)
+    track(t, KEYS)
     return Reflect.ownKeys(t)
   },
 }

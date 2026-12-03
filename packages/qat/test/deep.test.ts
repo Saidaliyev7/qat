@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { SIG, computed, effect, signal, u } from '../src'
+import { SIG, computed, effect, getOwner, root, signal, u } from '../src'
 import { deep, raw } from '../src/deep'
 import '../src/deep-collections'
 
@@ -331,3 +331,60 @@ describe('raw API: the deep-capable pattern (D13 revised)', () => {
   })
 })
 
+describe('a list’s keys are not its length (D365)', () => {
+  const seen = (read: () => unknown) => {
+    const out: unknown[] = []
+    root(() => effect(() => void out.push(read())))
+    return out
+  }
+  it('`i in list`, Object.keys and for…in follow a deleted place and a filled one', () => {
+    const a: any = deep([10, 20, 30])
+    const has = seen(() => 1 in a)
+    const keys = seen(() => Object.keys(a).join())
+    const forIn = seen(() => {
+      let n = 0
+      for (const k in a) n += k ? 1 : 0
+      return n
+    })
+    delete a[1]
+    expect([has, keys, forIn]).toEqual([[true, false], ['0,1,2', '0,2'], [3, 2]])
+    a[1] = undefined // (filled with no value: there again)
+    expect([has, keys, forIn]).toEqual([[true, false, true], ['0,1,2', '0,2', '0,1,2'], [3, 2, 3]])
+  })
+  it('map and forEach over a list with an empty place see it filled, and a place with no value deleted', () => {
+    const a: any = deep([10, , 30])
+    const mapped = seen(() => JSON.stringify(a.map((x: number) => x * 2)))
+    a[1] = 5
+    expect(mapped).toEqual(['[20,null,60]', '[20,10,60]'])
+    const b: any = deep([undefined, 1])
+    const count = seen(() => {
+      let n = 0
+      b.forEach(() => n++)
+      return n
+    })
+    delete b[0]
+    expect(count).toEqual([2, 1])
+  })
+  it('a place past the end, a list cut short, and a name of its own', () => {
+    const a: any = deep([undefined, undefined, undefined])
+    const has = seen(() => 2 in a)
+    a.length = 1
+    a.push(undefined, undefined)
+    expect(has).toEqual([true, false, true])
+    const keys = seen(() => Object.keys(a).join())
+    a.note = 1
+    expect(keys).toEqual(['0,1,2', '0,1,2,note'])
+  })
+  it('a write of an equal value still runs nothing; map reads each item through one link', () => {
+    const a: any = deep([1, 2, 3])
+    const has = seen(() => 1 in a)
+    a[1] = 2
+    a[0] = 9
+    expect(has).toEqual([true])
+    const big: any = deep(Array.from({ length: 100 }, (_, i) => i))
+    let node: any
+    root(() => effect(() => ((node = getOwner()), void big.map((x: number) => x))))
+    // (the length, then each item once: it was two links an item)
+    expect((Object.values(node).find((v) => Array.isArray(v) && v.length > 50) as unknown[]).length).toBe(101)
+  })
+})
