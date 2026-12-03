@@ -253,6 +253,30 @@ describe('watch', () => {
     other.set(1)
     expect(fn).toHaveBeenCalledTimes(1)
   })
+  it('an effect or a watch stopped alone leaves its owner’s list; the others go on, and go with the owner (D364)', () => {
+    const s = signal(0)
+    const seen: string[] = []
+    let o: any
+    const dispose = root((d) => {
+      o = getOwner()
+      effect(() => void seen.push('a' + s()))
+      return d
+    })
+    const owned = () => Object.values(o).find(Array.isArray) as unknown[]
+    for (let i = 0; i < 100; i++) runWithOwner(o, () => (i % 2 ? effect(() => void s()) : watch(s, () => {})))()
+    expect(owned().length).toBe(1)
+    const stopB = runWithOwner(o, () => effect(() => (seen.push('b' + s()), () => seen.push('b gone'))))
+    const stopC = runWithOwner(o, () => effect(() => void seen.push('c' + s())))
+    stopB()
+    stopB() // (twice: nothing more)
+    expect(owned().length).toBe(2)
+    s.set(1)
+    expect(seen).toEqual(['a0', 'b0', 'c0', 'b gone', 'a1', 'c1'])
+    dispose()
+    stopC() // (after its owner went)
+    s.set(2)
+    expect(seen.length).toBe(6)
+  })
   it('stops when disposed', () => {
     const s = signal(1)
     const fn = vi.fn()

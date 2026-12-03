@@ -297,6 +297,19 @@ export function dispose(n: Owner) {
   if (n._state !== DISPOSED) clean(n), (n._state = DISPOSED), (n._ctx = null)
 }
 
+/**
+ * What `effect` and `watch` return: `n` stopped alone, and out of its owner's list. (It stayed
+ * there, disposed, until the owner itself went: effects made and stopped again and again under one
+ * owner that lives on — `runWithOwner` from a handler — were kept, each with what its function
+ * held, D364. An owner that is going has no list by then: nothing is looked for.)
+ */
+const stop = (n: Owner) => () => {
+  const o = n._owner?._owned
+  // (not in it — a row's, a root's: -1 as an index past every one, and nothing is cut)
+  o?.splice(o.indexOf(n) >>> 0, 1)
+  dispose(n)
+}
+
 function runTop(n: Computation) {
   const chain = [n]
   for (let o = n._owner; o; o = o._owner) if (stale(o)) chain.push(o as Computation)
@@ -456,7 +469,7 @@ export function renderEffect<T>(fn: (prev: T) => T, init?: T): Computation {
 export function effect(fn: () => unknown): Dispose {
   const node = new Computation(fn, EFFECT)
   Hooks && Effects ? Effects.push(node) : run(node)
-  return () => dispose(node)
+  return stop(node)
 }
 
 /**
@@ -470,7 +483,7 @@ export function watch<T>(src: () => T, fn: (now: T, before: T) => void): Dispose
     prev === first || Object.is(now, prev) || untrack(() => fn(now, prev))
     return now
   }, first as T)
-  return () => dispose(node)
+  return stop(node)
 }
 
 /**
