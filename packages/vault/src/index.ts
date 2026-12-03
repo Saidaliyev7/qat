@@ -319,6 +319,11 @@ export function vaultStore<S extends object, D = object, A = object>(def: StoreD
       fill(norm(t))
     }
     if (last != norm(await state(synced))) push()
+    // (another device's version taken with nothing of this one's to send: it is this device's
+    // record now. Only the agreed one was kept — the next unlock, or reload, opened this device's
+    // older record, found it differed from the agreed one, and saved it over the other device's
+    // writes, here and on the server, D370)
+    else if (theirs && theirs == synced) await local.put(id, theirs)
   }
   const push = () => {
     dirty = true
