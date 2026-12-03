@@ -12,6 +12,10 @@ describe('run: basics', () => {
     const t = await app(`export default function A() { return <p class="x">hi <b>there</b></p> }`)
     expect(t.html()).toBe('<p class="x">hi <b>there</b></p>')
   })
+  it('an attribute named as a member of Object is an attribute (D367: `constructor` was read as React’s name, and compiling threw)', async () => {
+    const t = await app(`export default function A() { return <div constructor="card" toString="x" /> }`)
+    expect(t.html()).toBe('<div constructor="card" tostring="x"></div>')
+  })
   it('state, events and text', async () => {
     const t = await app(`export default function C() {
       let n = state(0)

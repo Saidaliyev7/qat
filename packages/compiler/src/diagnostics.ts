@@ -217,7 +217,7 @@ function lineCol(src: string, at: number): [number, number] {
 }
 
 /** `template` with `args` (an unknown {name} stays as written: `{if}` is a block's name), its first letter in capitals */
-const holesOf = (template: string, args: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, k) => (k in args ? args[k] : '{' + k + '}'))
+const holesOf = (template: string, args: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, k) => (Object.hasOwn(args, k) ? args[k] : '{' + k + '}'))
 const fill = (template: string, args: Record<string, string>) => {
   const t = holesOf(template, args)
   return /^[a-z]/.test(t) ? t[0].toUpperCase() + t.slice(1) : t

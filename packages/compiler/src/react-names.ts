@@ -31,7 +31,8 @@ const dashed = (name: string) => name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCa
  * @example reactAttr('strokeWidth') // 'stroke-width'
  */
 export function reactAttr(name: string): string | null {
-  if (name in OTHER) return OTHER[name]
+  // (own names: `constructor` was Object's, D367)
+  if (Object.hasOwn(OTHER, name)) return OTHER[name]
   if (SVG_DASHED.has(name)) return dashed(name)
   // (ariaLabel, ariaLabelledBy: one dash, the rest lowercase)
   if (/^aria[A-Z]/.test(name)) return 'aria-' + name.slice(4).toLowerCase()
