@@ -71,6 +71,15 @@ export default function Product({ id }) {
 - `cache: 'static'`: computed once and reused; `'5m'`: reused for that long, then served stale
   while one request refreshes it; `'user'` (or none): per request, never shared — on a `'static'`
   route, left to the browser.
+- **What a shared value is kept under.** A `'5m'` or `'static'` value is the same for every
+  visitor, so only share what is. With a `key`, equal keys are one value wherever they are asked
+  for. Without one, a value is kept for the load (where it is written) and the address asked for:
+  the host, the path and the query (`?a=1&b=2` and `?b=2&a=1` are one); a `'static'` value is the
+  build's, so for the path alone. A load written in a component that is rendered more than once
+  on a page (a row of a list) is not shared without a `key` that tells the rows apart, and says so
+  once on the console; nor is a `createLoad` written by hand with `cache` and no `key`. What
+  depends on who is asking — a cookie, a role, a tenant that is not the host — is `cache: 'user'`,
+  or has it in its `key`. At most 5,000 values that run out are kept; the oldest goes first.
 - `then: 'user'`: the server renders the shared value, the browser then loads its own.
 - `stream: 'critical'`: the page waits for it. Otherwise (`stream: 'deferred'`, the default, which
   may be written out) the page goes out at once with the loading state, and the value follows

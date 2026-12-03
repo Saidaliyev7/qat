@@ -10,27 +10,85 @@ import { type Resolution, serve } from '@qatjs/router/server'
 import { type Context, type Instance, type LoadRecord, current, setCurrent } from './context'
 import { ELEMENT, SNode, matches, serialize } from './dom'
 import { container, string } from './renderer'
-import { lifetime, lookup, revalidate, save } from './cache'
+import { lifetime, lookup, repeated, revalidate, save } from './cache'
 
 const STOP = {}
 
-/** the cache key of a load: its `key`, or the page and its position */
-function cacheKey(ctx: Context, o: LoadOptions, id: number) {
+const warned = new Set<string>()
+const warn = (id: string, text: string) => warned.has(id) || (warned.add(id), console.warn('qat: ' + text))
+
+/**
+ * What a load's value is kept under for every request — '' when it is not to be shared. Its `key`
+ * when it has one (the app's word that equal keys are one value, wherever they are asked for).
+ * Without one: its place in the source (`at`, which the compiler writes) and the address asked for
+ * — the host, the path and the query, in the query's own order of names made one; a `'static'`
+ * value is the build's, so the path alone (the build knows no host, and asks with no query).
+ *
+ * (It was the path and the load's position among the page's loads, D365: `?q=apples` and
+ * `?q=bananas` were one value; a child rendered for one visitor and not the next moved every load
+ * after it up by one, and a visitor was given what another load had kept — an admin's, in the
+ * test; and two hosts served by one process shared each path.)
+ *
+ * A load with no place — written by hand, or its options not written out where the compiler sees
+ * them — is not shared, and says so once. Nor is one rendered more than once on a page: see
+ * `repeated`.
+ */
+function cacheKey(ctx: Context, o: LoadOptions, life: number) {
   let k = o.key
   while (typeof k === 'function') k = (k as () => unknown)()
-  return k === undefined ? ctx.url.pathname + '#' + id : 'k' + keyOf(k)
+  if (k !== undefined) return 'k' + keyOf(k)
+  const at = o.at
+  if (!at) return warn('', "a load with `cache` has no `key` and was not compiled from a component's `load(…, { cache })`: its value is not shared between requests. Give it a `key`."), ''
+  const n = (ctx.sites.get(at) ?? 0) + 1
+  ctx.sites.set(at, n)
+  if (n > 1 && !repeated.has(at)) {
+    repeated.add(at)
+    warn(at, `a load with \`cache: '${o.cache}'\` is rendered more than once on ${ctx.url.pathname}: its values are not shared between requests (one row's would be given to another). Give it a \`key\` that tells them apart.`)
+  }
+  if (repeated.has(at)) return ''
+  const u = ctx.url
+  return 'a' + at + ' ' + (life === Infinity ? u.pathname : u.host + u.pathname + '?' + [...u.searchParams].map(([a, b]) => encodeURIComponent(a) + '=' + encodeURIComponent(b)).sort().join('&'))
 }
 
-// every load of a pass asks here how to start (positional ids: creation order)
+/** a number for each component, for the life of the process */
+const comps = new WeakMap<object, number>()
+let compN = 0
+
+/**
+ * A load's record across the passes of one request: by the component that made it (which
+ * component, and which of its loads this is), and which such component of the pass. Its id — its
+ * position among the pass's loads, what the browser counts — is the pass's own, and is the last
+ * pass's when the page is written.
+ *
+ * (The record was kept by the position, D365: a load whose value let a `{if}` render a child with
+ * a load of its own moved every load after it up by one in the second pass, and each took the
+ * record — the request, the value — of the one before it. The child showed its neighbour's data.)
+ */
+function record(ctx: Context, o: LoadOptions, id: number): LoadRecord {
+  const inst = ctx.stack[ctx.stack.length - 1]
+  let c = 0
+  if (inst) (c = comps.get(inst.comp)!) || comps.set(inst.comp, (c = ++compN))
+  const where = c + ':' + (inst ? id - inst.n0 : id)
+  const nth = ctx.sites.get(where) ?? 0
+  ctx.sites.set(where, nth + 1)
+  const k = where + ':' + nth
+  let r = ctx.records.get(k)
+  r || ctx.records.set(k, (r = { options: o, id }))
+  r.id = id
+  return (ctx.loads[id] = r)
+}
+
+// every load of a pass asks here how to start (ids: creation order in the pass)
 resumeLoads((fn, o) => {
   const ctx = current()
   if (!ctx) return
-  const id = ctx.n++
-  const r: LoadRecord = (ctx.loads[id] ??= { options: o })
+  const r = record(ctx, o, ctx.n++)
   if (o.cache === 'user' && ctx.mode === 'static') return (r.user = true), [2]
   if (r.done) return [0, r.done[0], r.done[1]]
-  const life = lifetime(o.cache)
-  const key = life === null ? '' : cacheKey(ctx, o, id)
+  const policy = lifetime(o.cache)
+  const key = policy === null ? '' : cacheKey(ctx, o, policy)
+  // (no key: not shared, whatever its policy)
+  const life = key ? policy : null
   if (life !== null && !r.p) {
     const hit = lookup(key, life)
     if (hit) {
@@ -48,12 +106,13 @@ resumeLoads((fn, o) => {
       p.then(
         (v) => {
           r.done = [v]
-          if (life !== null) save(key, v, life)
-          ctx.settled?.(id)
+          // (found since to be one of several on the page: not kept)
+          if (life !== null && (key[0] == 'k' || !repeated.has(o.at!))) save(key, v, life)
+          ctx.settled?.(r.id)
         },
         (x) => {
           r.done = [undefined, x]
-          ctx.settled?.(id)
+          ctx.settled?.(r.id)
         },
       )
       return p
@@ -71,6 +130,9 @@ export function pass(ctx: Context, app: () => Content): SNode {
   const prev = current()
   setCurrent(ctx)
   ctx.n = 0
+  // (the loads of this pass: one that is no longer rendered is no longer the page's)
+  ctx.loads = []
+  ctx.sites = new Map()
   ctx.forms = []
   ctx.remotes = []
   ctx.head = []

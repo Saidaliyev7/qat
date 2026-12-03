@@ -35,10 +35,31 @@ export function lookup(key: string, life: number): { data: unknown; stale: boole
   return { data: e.data, stale: Date.now() - e.time >= life }
 }
 
+/**
+ * How many values are kept at most (a `'static'` one is never the one dropped): a key holds the address and its query, so anyone can ask for as many as they like.
+ * Past it the oldest goes.
+ */
+export const LIMIT = 5000
+
 export function save(key: string, data: unknown, life: number) {
+  // (stored again: the newest, so the last to go)
+  store.delete(key)
   store.set(key, { data, time: Date.now(), life })
+  if (store.size > LIMIT)
+    for (const [k, e] of store)
+      if (e.life !== Infinity) {
+        store.delete(k)
+        break
+      }
 }
 
+/**
+ * The loads rendered more than once on one page, by their place in the source: nothing tells one
+ * row's from the next but its position, which a list in another order gives to another row — so
+ * without a `key` they are never shared (D365). For the life of the process: a page that had two
+ * of it once may have two again.
+ */
+export const repeated = new Set<string>()
 /** refresh a stale entry once (concurrent requests share the revalidation) */
 export function revalidate(key: string, fn: () => unknown) {
   const e = store.get(key)

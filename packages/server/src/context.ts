@@ -7,9 +7,11 @@ import type { LoadOptions } from '@qatjs/load'
 import type { Resolution } from '@qatjs/router/server'
 import type { SNode } from './dom'
 
-/** a load of the request, by position (its id) */
+/** a load of the request */
 export interface LoadRecord {
   options: LoadOptions
+  /** its position among the loads of the last pass it was made in: what the browser counts */
+  id: number
   /** its request (once started) */
   p?: Promise<unknown>
   /** settled: [data] or [undefined, error] */
@@ -42,6 +44,10 @@ export interface Context {
   /** load counter of the current pass */
   n: number
   loads: LoadRecord[]
+  /** every load the request has made, in any pass, by the component that made it (render.ts `record`) */
+  records: Map<string, LoadRecord>
+  /** how many loads of the current pass were made at each place: in the source (`at`: the shared cache does not keep one made twice), and in a component (which of them a record is) */
+  sites: Map<string, number>
   /** `<Head>` children, in mount order */
   head: SNode[][]
   /** component instances at the top (their parents are not tracked: the router's levels) */
@@ -82,5 +88,5 @@ export const current = () => cur
 export const setCurrent = (c: Context | null) => ((cur = c), c)
 
 export function context(url: URL, request?: Request): Context {
-  return { url, request, route: null, n: 0, loads: [], head: [], instances: [], stack: [], css: new Map(), errors: [] }
+  return { url, request, route: null, n: 0, loads: [], records: new Map(), sites: new Map(), head: [], instances: [], stack: [], css: new Map(), errors: [] }
 }

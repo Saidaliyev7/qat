@@ -34,6 +34,8 @@ export interface LoadOptions {
    * renders the skeleton and the browser loads it). Default: rendered per request, never shared.
    */
   cache?: 'static' | 'user' | `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`
+  /** @internal the load's place in the source, written by the compiler beside a shared `cache`: what the server's cache knows a load without a `key` by */
+  at?: string
   /** `'user'`: render the `cache` value on the server, then load the user's own in the browser */
   then?: 'user'
   /** `'critical'`: the server waits for this load before sending the page; `'deferred'` (the default, written out): it streams after the page */
