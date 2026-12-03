@@ -327,6 +327,35 @@ describe('@qatjs/vault', () => {
     expect(na.items()).toEqual(['Tickets'])
   })
 
+  it('a moved version: what is written while the merge is being saved is in the merge (D366)', async () => {
+    const a = await device()
+    const na: any = a.v.vaultStore({ ...NOTES })
+    await a.v.vault.create()
+    na.title.set('Start')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 1)
+    const b = await device()
+    const nb: any = b.v.vaultStore({ ...NOTES })
+    await b.v.vault.unlock()
+    na.title.set('Trip')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 2)
+    // (b's IndexedDB as it saves the record the merge agreed on — version 2: the user writes then)
+    const put = b.idb.data.set.bind(b.idb.data)
+    let wrote = false
+    b.idb.data.set = (k: string, v: any) => {
+      if (k === 'sync:blob:notes' && v?.version === 2 && !wrote) (wrote = true), nb.items.set(['Tickets', 'Passport'])
+      return put(k, v)
+    }
+    nb.items.set(['Tickets'])
+    await until(() => wrote)
+    await until(async () => ((await api.store.get('ada', 'blob:notes'))?.version ?? 0) >= 3)
+    await settle()
+    // (it was ['Tickets']: the merge had read this device's state before the save, and filled the store with that)
+    expect([nb.title(), nb.items()]).toEqual(['Trip', ['Tickets', 'Passport']])
+    await b.v.vault.lock()
+    await b.v.vault.unlock()
+    expect(nb.items()).toEqual(['Tickets', 'Passport'])
+  })
+
   it('escrow, 2 of 3 (opt-in, with consent): this device and the operator open it — the operator only once it releases', async () => {
     const a = await device()
     const notes: any = a.v.vaultStore({ ...NOTES })

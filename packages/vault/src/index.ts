@@ -309,10 +309,13 @@ export function vaultStore<S extends object, D = object, A = object>(def: StoreD
     if (theirs && theirs.version != (synced?.version ?? 0)) {
       const t = await state(theirs)
       const b = await state(synced)
-      const m = JSON.parse(last)
-      for (const k of names) if (JSON.stringify(m[k]) != JSON.stringify(b[k])) t[k] = m[k]
       synced = theirs
       await local.put('sync:' + id, theirs)
+      // (this device's state read now, after the last wait, and filled in the same turn: read
+      // before the save, what was written while it saved was no part of the merge, and the fill
+      // put the store back to before it — the write was gone, here and on the server, D366)
+      const m = JSON.parse(last)
+      for (const k of names) if (JSON.stringify(m[k]) != JSON.stringify(b[k])) t[k] = m[k]
       fill(norm(t))
     }
     if (last != norm(await state(synced))) push()
