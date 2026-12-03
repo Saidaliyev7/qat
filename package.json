@@ -72,7 +72,7 @@
         "@qatjs/core/schedule",
         "@qatjs/load"
       ],
-      "limit": "470 B",
+      "limit": "495 B",
       "gzip": true
     },
     {

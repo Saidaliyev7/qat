@@ -2091,3 +2091,55 @@ entry is as it was written.
     laid over the body, field by field; a schema alone is still the body. 1,258 B (limit 1,260;
     +58).
   - **Not run**: any browser suite; a live Postgres.
+- **D370 (2026-12-03) — The same events in every order: a search for the async packages, and the
+  ten defects it found.** Three reviews found one kind of defect by changing the order of two
+  events by hand; the search does it for all of them.
+  - **The search.** Components (`load`, `load/pages`, `load/optimistic`, `form/offline`,
+    `tanstack-query`) go through `explore()` as it is, with rules that say whose a value is ("the
+    list shown is the current key's", "nothing is sent twice", "after unmount nothing writes").
+    What is no component — the relay and its stores, `sync-yjs`, the vault's merge, the live hub —
+    goes through `packages/test/test/orders.ts` (not published): a scenario names its steps and
+    its waits (each ends ok or fails), and every order is run up to a count, then seeded walks
+    (`capped` says so); a failing order is given whole and at its least. One `orders.test.ts` per
+    package, eight files. A search that is capped is bounded, no proof.
+  - **Found and fixed** (each order kept as a named test that fails without the fix):
+    the **vault** — a device that took another's version with nothing of its own to send kept
+    only the agreed record, opened its older one at the next unlock, and saved it over the other
+    device's writes, on the server too (no race needed: the plain order shows it); the **relay**
+    — a client that closed while its room was read was joined all the same, `flush()` before a
+    room was read saved it empty, a room let go during `flush()` never left memory, a save that
+    `flush()` made and the store refused was not tried again; the **live hub** — a session closed,
+    or a key dropped, during a resolve was still pushed its value (and the value kept as the last);
+    **sync-yjs** — a message on a closing socket was still handled, and the reconnect wait never
+    doubled (it began at 500 ms with every socket); **pages** — beside anything else that reads
+    the key, the list's effect could run before the load's, and took the page of the key before
+    for the new key (D369's test had no such reader). `@qatjs/load/pages` 492 B (limit 495; +26).
+  - **Found and left** (`it.fails`, each with its order): the vault — a write made while an
+    earlier save is out, then `lock()`, is lost (it needs a generation per unlock, in the path
+    that holds the key); `optimistic` — two drafts out at once on one field, one refused: the
+    store is left with a value the server has not (a draft knows only its own writes); an offline
+    form — a request that fails while the browser says it is online, or a replay that read the
+    queue before the item was in it, waits for the next `online`, submission or reload (it needs
+    a timer; the entry has 2 B of room).
+  - **Not run**: any browser suite; a live Postgres, real IndexedDB or Web Locks.
+- **D371 (2026-12-03) — `qatjs federate check`: whether a remote's new build fits a shell's, said
+  before the deploy and by what the shell uses.** The decision was made late, in the page: a unit
+  the shell's core left out refused at boot, and a contract whose hash moved at all held back by
+  the live switch — an optional prop added and an event the shell listens to removed looked the
+  same.
+  - **The command**: `qatjs federate check --shell <build> [--remote <build>]… [--running <build>]
+    [--json] [--strict]`. A line per finding — `compatible`, `incompatible`, `unknown` — and a
+    result per remote; exit 0, 1, and 2 for a build that could not be read. What cannot be
+    followed (a `<Dynamic>` element, spread props, a type named and not resolved, a manifest
+    without the facts) is `unknown` with its place, never compatible; `--strict` makes it fail.
+  - **What is written for it** (optional additions to `qat.json` v1; the boot reads none): a
+    shell's `consumes` — the remotes' elements it uses, the props it passes and the events it
+    listens to, with their places, and each remote as it was read at the shell's build; a
+    remote's `"required": true` on a prop that cannot be left out, and `"facts": 1`. The
+    `required` mark moves a remote's contract hash once: the live switch holds such a remote
+    once after it is rebuilt.
+  - **One rule for units**: `leftOut` (`@qatjs/federate/units`), asked by the boot and by the
+    command. The shell's inline boot is 21 B gzip larger; the budgeted entries did not move.
+  - **Not done**: the live switch still holds on any contract change (a remote's build could say
+    "additive since the build before" and the switch read it: bytes in an entry with 7 B of
+    room); no falling back to an earlier remote build at boot.

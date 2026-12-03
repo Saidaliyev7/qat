@@ -18,6 +18,7 @@
 '@qatjs/stack': patch
 '@qatjs/graph': patch
 '@qatjs/ui': patch
+'@qatjs/schemas': patch
 ---
 
 Three fixes from an outside review (D364). `@qatjs/load/optimistic`: a rejected draft takes its own
@@ -68,3 +69,15 @@ store refused is tried again with its operations (they were dropped: with Postgr
 restart); the Postgres store never lowers a room's version. `@qatjs/load/pages`: a `reload()` that
 fails keeps the list's cursors. `@qatjs/form/contract`: with a contract and a schema, the schema's
 output is merged over the body, and fields the schema does not name are still sent.
+
+Every order (D370). `@qatjs/vault`: a device that takes another device's version keeps it as its
+own record (it saved its older one over the other's writes at the next unlock). `@qatjs/sync-server`:
+a client that closed while its room was read is not joined; `flush()` waits for a room being read,
+lets go of a room nobody holds and retries a refused save. `@qatjs/server/live`: a session closed, or
+a key dropped, during a resolve is not pushed. `@qatjs/sync-yjs`: nothing is handled after `close()`;
+the reconnect wait doubles. `@qatjs/load/pages`: a list never takes the previous key's first page.
+
+`qatjs federate check` (D371, `@qatjs/toolchain`, `@qatjs/federate`): before a deploy, whether a
+remote's new build fits a shell's build, by what the shell uses. `qatjs federate` writes `consumes`
+into a shell's `qat.json` and `required` on a remote's props; `@qatjs/federate/units` exports
+`leftOut`.
