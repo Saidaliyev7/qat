@@ -168,6 +168,18 @@ describe('Standard Schema: zod and valibot', () => {
     // (the contract's own rule, minLength 2: native)
     expect(f.errors.name).not.toBe('')
   })
+  it('form(api.x.create, { schema }) of some fields: what the schema made of them is laid over the body, the contract’s others stay (D369)', async () => {
+    const C: Contract = { op: 'items.create', body: 'Item', fields: { qty: { required: true }, code: { required: true }, 'place.city': {} }, skipped: [] }
+    const S = z.object({ qty: z.string().transform(Number) })
+    const calls: any[] = []
+    const f = formFor(async (p: any) => calls.push(p), C, { schema: S })
+    const el = mount(f, ['qty', 'code', 'place.city'])
+    type(el.qty, '12')
+    type(el.code, 'A')
+    type(el['place.city'], 'Baku')
+    await f.submit()()
+    expect(calls).toEqual([{ body: { qty: 12, code: 'A', place: { city: 'Baku' } } }])
+  })
   describe('what nobody writes on purpose (D356)', () => {
     it('an issue of the whole form (zod’s refine() with no path) is not swallowed: the submit rejects with it — it returned, and nothing was said or sent', async () => {
       const S = z.object({ password: z.string(), again: z.string() }).refine((d) => d.password === d.again, 'The passwords differ')

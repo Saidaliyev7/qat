@@ -97,6 +97,13 @@ const shapeOf = (s: any): Record<string, boolean> => {
   return fromEntries(keys(shape).map((k) => [k, !!(shape[k]?.['~standard']?.validate(undefined) as any)?.issues]))
 }
 
+/** `b` laid over `a`: a record into a record, field by field; anything else is `b` */
+const over = (a: any, b: any): any => {
+  if (!(a && b && a.constructor == Object && b.constructor == Object)) return b
+  for (const k of keys(b)) if (k != '__proto__') a[k] = over(a[k], b[k])
+  return a
+}
+
 /** a 422 body's errors as `[path, message]`, whatever the backend's shape */
 export function problems(body: any): [string, string][] {
   const out: [string, string][] = []
@@ -158,7 +165,10 @@ export function formFor(op: Op, contract: Contract | null, options: ContractOpti
         }
         // (what the schema made of the values — a text it turned into a number — is what the
         // handler's type says it is given: it was given the values as typed, D368)
-        if (r && 'value' in r) body = r.value
+        // (beside a contract the schema says more about some fields, not what the body is: its
+        // output is laid over the body — a schema of one field left the contract's others out
+        // of what was sent, D369)
+        if (r && 'value' in r) body = contract ? over(body, r.value) : r.value
       }
       try {
         return await (handler ? handler(body) : op?.({ ...options.params?.(), body }))
