@@ -94,10 +94,11 @@ const post = (m: Message) => (dispatch(m), channel?.postMessage(m))
  * Send the queue, oldest first, under the `qat-form` lock (one replayer at a time: tabs and the
  * service worker). Stops at the first network failure, so the order is kept.
  */
+// (one at a time in this page too: where there are no Web Locks two replays read the same queue
+// and each sent what it found — and a submission that joins the queue asks for one, D366)
+let turn: Promise<unknown> = Promise.resolve()
 const replay = (q: QueueAdapter) =>
-  (navigator as any).locks?.request
-    ? (navigator as any).locks.request(KEY, () => drain(q))
-    : drain(q)
+  (turn = turn.then(() => ((navigator as any).locks?.request ? (navigator as any).locks.request(KEY, () => drain(q)) : drain(q))).catch(() => {}))
 const drain = async (q: QueueAdapter) => {
   for (const item of await q.all()) {
     let res: Response
@@ -138,7 +139,11 @@ export function form<S extends Schema>(schema: S, options: OfflineOptions<S>): O
     error.set('')
     const item: Queued = { form: name, url: action, method, headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(values) }
     let res: Response | undefined
-    if (!offline || navigator.onLine)
+    // (submissions of this form still queued go first: this one joins them. It was sent at once
+    // whenever the network was there — past the ones waiting, for as long as their replay took —
+    // and the server was left as the older of two changes had it, D366)
+    const behind = offline && (await q.all()).some((i) => i.form === name)
+    if (!behind && (!offline || navigator.onLine))
       try {
         res = await fetch(action, item)
       } catch (x) {
@@ -147,6 +152,7 @@ export function form<S extends Schema>(schema: S, options: OfflineOptions<S>): O
     if (res) return result(res.status, await res.text(), values)
     await q.add(item)
     post({ form: name })
+    if (behind && navigator.onLine) return void replay(q)
     // Background Sync through the `--pwa` service worker, where there is one; `online` otherwise
     navigator.serviceWorker?.controller && navigator.serviceWorker.ready.then((r: any) => r.sync?.register(KEY)).catch(() => {})
   }

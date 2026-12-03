@@ -147,4 +147,23 @@ describe('@qatjs/form/offline', () => {
     await tick()
     expect([a.f.queued, b.queued, c.queued]).toEqual([1, 0, 1])
   })
+
+  it('a submission made while others of the form are still queued goes after them (D366)', async () => {
+    const queue = memory()
+    // (a queue that takes a moment to read, as IndexedDB does)
+    const all = queue.all.bind(queue)
+    queue.all = async () => (await new Promise((r) => setTimeout(r, 5)), all())
+    const { f, submit } = setup({ offline: true, queue, action: '/api/ordered' })
+    online = false
+    await submit('first')
+    online = true
+    dispatchEvent(new Event('online'))
+    // (at once, as the network returns: it was sent ahead of the one that waited)
+    await submit('second')
+    await vi.waitFor(() => expect(f.queued).toBe(0))
+    // (its own address: forms of the tests above are still in the page, and replay theirs too)
+    const mine = () => sent.filter((s) => s.url == '/api/ordered').map((s) => s.body.msg)
+    await vi.waitFor(() => expect(mine().length).toBe(2))
+    expect(mine()).toEqual(['first', 'second'])
+  })
 })
