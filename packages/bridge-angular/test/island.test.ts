@@ -59,7 +59,9 @@ const Text = Component({ selector: 'app-text', template: `<input class="field" [
     }
   },
 )
+const Pick = Component({ selector: 'app-pick', template: `<div class="slot"><ng-content select="[selected]" /></div>` })(class Pick {})
 const BCard = angular(Card as any)
+const BPick = angular(Pick as any)
 const BText = angular(Text as any)
 
 describe('@qatjs/bridge-angular/island', () => {
@@ -118,6 +120,19 @@ describe('@qatjs/bridge-angular/island', () => {
     await ready(el, '.body')
     expect(el.querySelector('.body .mine')).not.toBeNull()
     expect(el.querySelector('aside b')).not.toBeNull()
+  })
+  it('no catch-all ng-content: a child that matches no select is dropped, as Angular drops it (D367)', async () => {
+    const { el } = mount(() =>
+      component(BPick, {
+        children: () => {
+          const a = document.createElement('b')
+          a.setAttribute('selected', '')
+          return [a, document.createElement('i')]
+        },
+      }),
+    )
+    await ready(el, '.slot')
+    expect([el.querySelector('.slot')!.innerHTML, el.querySelector('i')]).toEqual(['<b selected=""></b>', null])
   })
   it('removed with its owner, the component is destroyed', async () => {
     const before = destroyed

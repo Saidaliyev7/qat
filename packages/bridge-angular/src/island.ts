@@ -51,11 +51,12 @@ export function angular(Component: Type<unknown>, providers?: (Provider | Enviro
     const owner = getOwner()
     const kids = nodes(props.children && untrack(props.children))
     // each child to the first ng-content selector it matches, else to the catch-all one
+    // (with no catch-all it is dropped, as Angular drops it: it went to the first slot, D367)
     const sel = meta.ngContentSelectors
     const projectableNodes = sel.map(() => [] as Node[])
     for (const n of kids) {
       const i = sel.findIndex((s) => s != '*' && (n as Element).matches?.(s))
-      projectableNodes[i < 0 ? Math.max(0, sel.indexOf('*')) : i]?.push(n)
+      projectableNodes[i < 0 ? sel.indexOf('*') : i]?.push(n)
     }
     let ref: ComponentRef<any> | undefined
     let alive = true
