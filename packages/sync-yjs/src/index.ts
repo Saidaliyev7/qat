@@ -70,9 +70,13 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
     }
   }
   if (globalThis.WebSocket && globalThis.location) open()
+  const off: (() => void)[] = []
   const watch = <T>(y: Y.AbstractType<any>, read: () => T) => {
     const value = signal(read())
-    y.observeDeep(() => value.set(read()))
+    const f = () => value.set(read())
+    y.observeDeep(f)
+    // (let go at close, as the update handler is, D368)
+    off.push(() => y.unobserveDeep(f))
     return value
   }
   return {
@@ -87,6 +91,6 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
       return { y, value: watch(y, () => y.toJSON()) }
     },
     // (a document passed in kept the closed room's handler, and its queue grew with every edit, D367)
-    close: () => ((closed = true), doc.off('update', update), ws?.close()),
+    close: () => ((closed = true), doc.off('update', update), off.forEach((f) => f()), ws?.close()),
   }
 }

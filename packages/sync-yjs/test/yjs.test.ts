@@ -125,4 +125,16 @@ describe('@qatjs/sync-yjs', () => {
     }
     await settle()
   })
+
+  it('closed, a room lets go of what it watched in the document it was given (D368)', async () => {
+    const doc = new Y.Doc()
+    const a = yjs('watched', { doc })
+    const t = a.text('t')
+    t.y.insert(0, 'a')
+    expect(t.value()).toBe('a')
+    a.close()
+    t.y.insert(1, 'b')
+    expect([t.y.toString(), t.value()]).toEqual(['ab', 'a'])
+    await settle()
+  })
 })
