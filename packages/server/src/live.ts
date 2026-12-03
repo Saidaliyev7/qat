@@ -78,6 +78,10 @@ export function live(o: LiveOptions) {
           if (!s.keys.has(k)) continue
           try {
             const v = await value(k, s.req)
+            // (the key again, after the wait: a session that closed while it was resolved was
+            // pushed the value, and a key dropped meanwhile was pushed and its value kept as the
+            // last one — asked for again at that value, it was not pushed, D370)
+            if (!s.keys.has(k)) continue
             const text = JSON.stringify(v ?? null)
             if (s.last.get(k) !== text) s.last.set(k, text), out.push([k, v ?? null])
           } catch (e) {
