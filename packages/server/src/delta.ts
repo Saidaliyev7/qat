@@ -15,13 +15,15 @@
  *   first resume. Left out when it would cost more than rendering it in the browser (`HTML_MAX`);
  * - `l`: the loads of the new subtree by position, counted from the start of level `k`.
  *
- * A 204 means no delta (a client route, a redirect, an error, a guard, `speculate`/`keep`): the
+ * A 204 means no delta (a client route, a redirect, an error, a guard, `speculate`/`keep`, a page
+ * of another build than the server's — `x-qat-build`): the
  * browser renders as it always does. A value that is not shared (`cache: 'user'`, no policy, the
  * route data) makes the response `private, no-store`; the per-signal cache is applied as on a full
  * render, so a `user` value never comes from a shared cache.
  */
 import { type Router, levelOf, peek, resolve } from '@qatjs/router/server'
 import { context } from './context'
+import { skewed } from './document'
 import { COMMENT, ELEMENT, type SNode, serialize } from './dom'
 import { encode, errorOf, pass, renderApp, sendable, settledOf } from './render'
 import { lifetime } from './cache'
@@ -38,7 +40,7 @@ export function hashOf(json: string): string {
   return (h >>> 0).toString(36)
 }
 
-const VARY = 'accept, x-qat-from, x-qat-have'
+const VARY = 'accept, x-qat-from, x-qat-have, x-qat-build'
 const none = () => new Response(null, { status: 204, headers: { vary: VARY } })
 const isC = (n: SNode | null, d: string) => n?.nodeType === COMMENT && n._k === d
 
@@ -75,6 +77,22 @@ interface Options {
   app: Router | ((props: any) => unknown)
   mode?: string
   timeout?: number
+  /** the build this server's code is of, and the shell it renders into (`createHandler`'s options) */
+  build?: string
+  template?: string
+}
+
+/**
+ * Is the page that asks of another build than this server? A delta is this build's markup and its
+ * loads' values by position, claimed by the page's JavaScript: a tab opened before a deploy asks
+ * the server of the next one (it says which build it runs, `x-qat-build`: its page's
+ * `<meta name="qat-version">`), and a server beside another build's files answers pages of that
+ * build. Neither gets a delta — a 204, and the browser renders the route as it does without one.
+ * A page that names no build, or a server that knows none (`build`), is answered as before.
+ */
+const stale = (o: Options, request: Request) => {
+  const page = request.headers.get('x-qat-build')
+  return !!o.build && (!!skewed(o) || (!!page && page !== o.build))
 }
 
 /** answer a delta request for `url` (see the header) */
@@ -166,4 +184,4 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
 export const withDelta =
   (handler: (request: Request) => Promise<Response>, o: Options) =>
   (request: Request): Promise<Response> =>
-    request.headers.get('accept')?.includes('application/qat-delta') ? deltaResponse(o, request, new URL(request.url)).catch((e) => (console.error(e), none())) : handler(request)
+    !request.headers.get('accept')?.includes('application/qat-delta') ? handler(request) : stale(o, request) ? Promise.resolve(none()) : deltaResponse(o, request, new URL(request.url)).catch((e) => (console.error(e), none()))

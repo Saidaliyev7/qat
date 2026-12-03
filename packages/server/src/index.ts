@@ -18,7 +18,7 @@ export { SNode, parse, serialize, matches } from './dom'
 export { pass, renderApp, markRanges, stateOf } from './render'
 export { context, type Context, type LoadRecord, type Instance } from './context'
 export { createHandler, renderPage, type Handler, type HandlerOptions, type Mode } from './handler'
-export { page as pageHTML, BOOT, dataChunk } from './document'
+export { page as pageHTML, BOOT, buildOf, dataChunk } from './document'
 export { lifetime, store as serverCache, dump as dumpCache, restore as restoreCache } from './cache'
 export { winners as headWinners } from './head'
 

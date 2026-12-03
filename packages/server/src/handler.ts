@@ -7,7 +7,7 @@
 import { component } from '@qatjs/core'
 import { type Router, missing, modeOf, pageOf, peek, resolve } from '@qatjs/router/server'
 import { type Context, context, ext } from './context'
-import { type PageParts, dataChunk, page } from './document'
+import { type PageParts, dataChunk, page, skewed } from './document'
 import { headHTML, winners } from './head'
 import { appHTML, errorOf, json, markRanges, pass, renderApp, sendable, settledOf, stateOf } from './render'
 import { restore } from './cache'
@@ -44,6 +44,15 @@ export interface HandlerOptions {
    * off: its modules import bare names its import map, injected by the boot, resolves later.
    */
   preload?: boolean
+  /**
+   * the build this server's code is of (`qatjs compress` writes it into its server entry: the id
+   * of the client build made with it, the one its index.html names in `<meta name="qat-version">`).
+   * When the `template` names another build — the server of one deploy beside the files of
+   * another — no route is rendered here: every route is answered with the shell, as a `'client'`
+   * route is, and the browser renders it (its loads fetch their own data). Without it, or with a
+   * template that names no build, nothing is compared.
+   */
+  build?: string
 }
 
 const isRouter = (a: any): a is Router & { _t?: unknown } => typeof a === 'function' && 'pending' in a && 'navigate' in a
@@ -53,6 +62,9 @@ export function createHandler(o: HandlerOptions): Handler {
   if (o.cache) restore(o.cache)
   const root = o.root ?? 'app'
   const done = new Map<string, string>(Object.entries(o.pages ?? {}))
+  // (the server of one build, the template of another: said once, where the one who deploys reads it)
+  const skew = skewed(o)
+  if (skew) console.warn(`@qatjs/server: this server is of build ${o.build} and its template (index.html) of build ${skew}: every page is rendered in the browser until the two are deployed together`)
   return (request) =>
     serve(request).catch((e) => {
       // (what no {try} and no route catch page handled)
@@ -66,6 +78,9 @@ export function createHandler(o: HandlerOptions): Handler {
     // answered with the page, 200 — to a client that had asked to delete something, D358)
     if (!/^(GET|HEAD|POST|OPTIONS)$/.test(request.method)) return new Response(null, { status: 405, headers: { allow: 'GET, HEAD, POST' } })
     const url = new URL(request.url)
+    // (another build's template: its JavaScript would resume this build's markup and take this
+    // build's load values by position — nothing is rendered here, a prerendered page is not sent)
+    if (skew) return html(o.template, isRouter(o.app) && missing(o.app, url) ? 404 : 200)
     // a 'client' route: the shell, and nothing of it runs here
     // (a path that is no route's is a 404 here too: the browser's router shows its `*` page)
     if (isRouter(o.app) && (peek(o.app, url)?.mode ?? o.mode ?? 'client') === 'client') return html(o.template, missing(o.app, url) ? 404 : 200)

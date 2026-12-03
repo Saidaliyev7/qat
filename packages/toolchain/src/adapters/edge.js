@@ -28,7 +28,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
-import { PAGE, RUNTIME, bundleServer, isShell, serverPreamble } from '../server-build.js'
+import { PAGE, RUNTIME, bundleServer, isShell, serverPreamble, shellBuild } from '../server-build.js'
 
 const FEDERATE = fileURLToPath(new URL('./edge-federate.js', import.meta.url))
 
@@ -45,6 +45,7 @@ export async function buildEdge(o) {
   const read = (/** @type {string} */ f) => readFileSync(join(o.outDir, f), 'utf8')
   const meta = JSON.parse(read('server/routes.json'))
   const base = o.base ?? '/'
+  const build = await shellBuild(o.outDir)
   /** @type {Record<string, string>} */
   const pages = Object.fromEntries((meta.pages ?? []).map((/** @type {string} */ p) => [p, read(PAGE(p))]))
   // (cache.json v1 holds the values under entries)
@@ -76,6 +77,8 @@ async function make(env) {
   const options = {
     app: routes,
     template: fillEnv(TEMPLATE, values),
+    // (the build of the template above: a page of another build — a tab opened before a deploy — gets no delta)
+    build: ${JSON.stringify(build)},
     modules: META.modules,
     mode: META.mode,
     cache: CACHE ?? undefined,

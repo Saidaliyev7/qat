@@ -227,6 +227,19 @@ configure(${JSON.stringify({ remotes: o.fed.remotes, env: o.shellEnv ?? {} })})
 }
 
 /**
+ * The build the index.html in `outDir` names (`<meta name="qat-version">`, which `qatjs compress`
+ * writes for an app with server-rendered routes): a server entry made beside it is stamped with
+ * it (`createHandler`'s `build`), so the server knows when the index.html it reads as it starts
+ * is another build's. Undefined: none named — the entry compares nothing.
+ * @param {string} outDir
+ * @returns {Promise<string | undefined>}
+ */
+export async function shellBuild(outDir) {
+  const file = join(outDir, 'index.html')
+  return existsSync(file) ? (await import('@qatjs/server')).buildOf(readFileSync(file, 'utf8')) : undefined
+}
+
+/**
  * Build dist/server/ for `root`'s app. `compileModule` is compress's own transform for one file
  * (with `resume: true`); `client` describes the client build (chunks, CSS of each chunk). A
  * federated shell (`fed`) renders its remotes as their `remote(…, { ssr })` says. `base` (--base,
@@ -249,6 +262,7 @@ export async function buildServer(o) {
   // @qatjs/core/i18n on the server (Phase 9a B4): the catalogs registered before the app's modules run, so
   // a page renders its messages (in the default locale; a locale per request is not a server feature yet)
   const i18n = (await import('./i18n.js')).i18nPrelude(root)
+  const build = await shellBuild(outDir)
   // the node adapter: the runtime env from process.env, set before the app's modules run (they
   // are imported after it); `options`, `shell` and `entries` are what a build renders with
   const entry = `${serverPreamble({ root, fed: o.fed, shellEnv: o.shellEnv, forms: true })}import { createHandler } from '@qatjs/server'
@@ -282,6 +296,8 @@ export const shell = read('index.html')
 export const options = {
   app: routes,
   template: fillEnv(shell, env),
+  // (the build this entry was made with: beside the index.html of another, nothing is rendered here)
+  build: ${JSON.stringify(build)},
   modules: meta.modules,
   mode: process.env.QAT_MODE || meta.mode,
   // (cache.json v1 holds the values under entries; v0, unversioned, was the map itself)

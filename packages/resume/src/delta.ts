@@ -216,7 +216,10 @@ async function ask(c: [number, string | 0 | undefined][], a: any): Promise<Delta
   ready.delete(u.href)
   const n = c.filter(([n]) => had.has(n)).map(([n]) => n)
   try {
-    const r = await fetch(u, { headers: { accept: 'application/qat-delta', 'x-qat-from': from, 'x-qat-have': n.map((n) => n + ':' + hash(text(had.get(n)))).join() }, signal: a.signal })
+    // (the build this page runs, when its shell names one: the server of another build — a deploy
+    // since the page was opened — sends no delta, whose markup and load values, by position, are
+    // its own build's, and the browser renders the route itself)
+    const r = await fetch(u, { headers: { accept: 'application/qat-delta', 'x-qat-from': from, 'x-qat-have': n.map((n) => n + ':' + hash(text(had.get(n)))).join(), 'x-qat-build': (D.querySelector('meta[name=qat-version]') as N)?.content ?? '' }, signal: a.signal })
     if (!r.headers.get('content-type')?.includes('qat-delta')) return null
     const d: Delta = { ...parse(await r.text()), u: u.href, f: from, t: Date.now(), n }
     shadow()

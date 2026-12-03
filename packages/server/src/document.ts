@@ -9,8 +9,40 @@
  * The event queue (inline, first in <head>): until the element an event targets is resumed,
  * `click/input/change/keydown/submit` are queued (clicks and submits prevented) and replayed by
  * `@qatjs/resume`. `__qatr(target)` (set by resume) says whether a target is not resumed yet.
+ *
+ * It stops holding events when the page's JavaScript will not take them: a script that did not
+ * load (its `error`, which does not bubble: seen here on its way down) or one that threw (the
+ * window's `error`), before resume has run. Until then every click on the page was prevented, a
+ * link's and a form's too, for as long as the page stayed open — with the app's module gone from
+ * the server, or failing as it started, nothing on a page the server had rendered whole could be
+ * followed. From then on the browser does what it does without JavaScript: a link navigates, a
+ * form posts (what was queued stays queued: a resume that still ends replays it).
  */
-export const BOOT = `(()=>{const q=[];self.__qatq=q;const h=e=>{const r=self.__qatr;if(!r||r(e.target)){q.push(e);e.stopImmediatePropagation();(e.type=="click"||e.type=="submit")&&e.preventDefault()}};for(const t of["click","input","change","keydown","submit"])addEventListener(t,h,true)})()`
+export const BOOT = `(()=>{const q=[];self.__qatq=q;let d;const h=e=>{const r=self.__qatr;if(r?r(e.target):!d){q.push(e);e.stopImmediatePropagation();(e.type=="click"||e.type=="submit")&&e.preventDefault()}};for(const t of["click","input","change","keydown","submit"])addEventListener(t,h,true);addEventListener("error",e=>{d||=(e.target.localName||"script")=="script"},true)})()`
+
+/**
+ * The build a page's shell belongs to: the `<meta name="qat-version">` `qatjs compress` writes into
+ * the index.html of an app with server-rendered routes (and of one that uses `@qatjs/core/version`,
+ * which reads the same). Undefined: a shell that names none (a dev page, one written by hand, a
+ * build made before the mark was written).
+ */
+export const buildOf = (template: string): string | undefined => {
+  const meta = /<meta\s[^>]*?name=["']?qat-version["']?[^>]*>/i.exec(template)?.[0]
+  return (meta && /\scontent=["']?([^"'\s>]+)/i.exec(meta)?.[1]) || undefined
+}
+
+/**
+ * Is the server's code of another build than its template (then: that build's id)? What such a
+ * server renders is not what the template's JavaScript resumes: that claims the server's nodes by
+ * the shape of its own templates and takes the loads' values by their position — a page one build
+ * rendered and the other resumed stayed on the page twice, once dead, and a load took the value of
+ * the one that stood at its position before. `build` is the server's (`createHandler`'s option);
+ * without it, or with a template that names no build, nothing is compared.
+ */
+export const skewed = (o: { build?: string; template?: string }): string | undefined => {
+  const shell = o.build && o.template ? buildOf(o.template) : undefined
+  return shell && shell !== o.build ? shell : undefined
+}
 
 export interface PageParts {
   /** the app's markup (the container's content) */
