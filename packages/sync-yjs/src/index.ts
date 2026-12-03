@@ -44,6 +44,9 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
     send(['o', [op]])
   }
   doc.on('update', update)
+  // (the wait before a reconnect, the room's and not each socket's: every socket began at 500 ms
+  // again, so the wait never doubled — 1 s each time, for as long as the relay was away, D370)
+  let delay = 500
   const open = () => {
     // (a room closed while its reconnect waited opened again, D367)
     if (closed) return
@@ -51,9 +54,11 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
     url.protocol = url.protocol.replace('http', 'ws')
     url.searchParams.set('room', room)
     ws = new WebSocket(url)
-    let delay = 500
     ws.onopen = () => ((delay = 500), send(['j', 1, from, out, me]))
     ws.onmessage = (m) => {
+      // (a socket that is closing still delivers what was on its way: a closed room said 'open',
+      // and took what came into a document it had let go of, D370)
+      if (closed) return
       const [t, ops, at] = JSON.parse(m.data)
       if (t == 'w') status.set('open')
       if (t != 'o') return
