@@ -108,9 +108,13 @@ export const postgres = (pg: PgClient): Store => {
       return { version: v.rows[0].version, ops: ops.rows.map((x) => x.op) }
     },
     async save(r, s, added) {
-      await ready
-      await pg.query('insert into qat_sync_rooms (room, version) values ($1, $2) on conflict (room) do update set version = $2', [r, s.version])
+      // (where these go in the log, read before the first wait: the room is the live one, and an
+      // operation taken during the waits moved them one place on — the next save then asked for a
+      // place already taken, and was left out, D368)
       const from = s.ops.length - added.length
+      const version = s.version
+      await ready
+      await pg.query('insert into qat_sync_rooms (room, version) values ($1, $2) on conflict (room) do update set version = $2', [r, version])
       for (const [i, op] of added.entries()) await pg.query('insert into qat_sync_ops (room, seq, op) values ($1, $2, $3) on conflict do nothing', [r, from + i, JSON.stringify(op)])
     },
   }

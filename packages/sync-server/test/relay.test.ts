@@ -284,6 +284,28 @@ describe('@qatjs/sync-server', () => {
     }
   })
 
+  it('Postgres: an operation taken while a save waits for the database is kept at its own place (D368)', async () => {
+    const rows: { seq: number; op: string }[] = []
+    let hold: (() => void) | undefined
+    const pg: PgClient = {
+      async query(text, v = []) {
+        // (the room's row takes a moment, once: the second operation comes meanwhile)
+        if (text.startsWith('insert into qat_sync_rooms') && !hold) await new Promise<void>((r) => (hold = r))
+        if (text.startsWith('insert into qat_sync_ops')) rows.some((o) => o.seq == v[1]) || rows.push({ seq: v[1] as number, op: v[2] as string })
+        return { rows: [] }
+      },
+    }
+    const store = postgres(pg)
+    const live = { version: 1, ops: [['1.a', 1, '0.', '', 'one']] as any[] }
+    const first = store.save('r', live, [live.ops[0]])
+    await until(() => !!hold)
+    live.ops.push(['2.a', 1, '0.', '1.a', 'two'])
+    const second = store.save('r', live, [live.ops[1]])
+    hold!()
+    await Promise.all([first, second])
+    expect(rows.sort((a, b) => a.seq - b.seq).map((o) => [o.seq, JSON.parse(o.op)[0]])).toEqual([[0, '1.a'], [1, '2.a']])
+  })
+
   it('the inspector (--room) prints a room’s size and version, never its content', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'qat-rooms-'))
     try {
