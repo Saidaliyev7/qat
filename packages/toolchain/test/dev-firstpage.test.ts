@@ -4,7 +4,7 @@ import { readFileSync, mkdirSync, readdirSync, rmSync, writeFileSync, existsSync
 import { connect } from 'node:http2'
 import { dirname, join, relative, resolve } from 'node:path'
 import { WebSocket } from 'ws'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { compile } from '@qatjs/compiler'
 import { createCompilePool } from '../src/compile-pool.js'
 import { dev } from '../src/dev.js'
@@ -134,6 +134,39 @@ describe('the compile pool', () => {
       expect(r.meta).toEqual(inline.meta)
     } finally {
       await pool.close()
+    }
+  })
+  it('a worker that fails rejects the compiles it had: they waited for ever (D367)', async () => {
+    const made: any[] = []
+    vi.resetModules()
+    vi.doMock('node:worker_threads', async () => {
+      const { EventEmitter } = await import('node:events')
+      // (a worker stand-in: ready at once, and it never answers)
+      class Worker extends EventEmitter {
+        constructor() {
+          super()
+          made.push(this)
+          queueMicrotask(() => this.emit('message', { ready: true }))
+        }
+        postMessage() {}
+        ref() {}
+        unref() {}
+        terminate = async () => 0
+      }
+      return { Worker }
+    })
+    try {
+      const pool = (await import('../src/compile-pool.js')).createCompilePool({ files: 1000, max: 1 })
+      await Promise.resolve()
+      const p = pool.compile('x', {})
+      expect(p).not.toBeNull()
+      made[0].emit('error', new Error('out of memory'))
+      await expect(Promise.race([p, new Promise((r) => setTimeout(r, 200, 'still waiting'))])).rejects.toThrow('out of memory')
+      // (and the pool gives nothing from it after: the compile is inline)
+      expect(pool.compile('x', {})).toBeNull()
+    } finally {
+      vi.doUnmock('node:worker_threads')
+      vi.resetModules()
     }
   })
 })

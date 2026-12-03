@@ -36,7 +36,14 @@ export function createCompilePool({ files, max = MAX_WORKERS }) {
       if (--slot.busy === 0) w.unref() // (idle workers do not keep the process alive)
       m.error ? p.reject(Object.assign(new Error(m.error.message), { stack: m.error.stack })) : p.resolve(m.result)
     })
-    w.on('error', () => (slot.ready = false))
+    // (a worker that failed left its jobs waiting for ever: they are rejected, D367)
+    const fail = (/** @type {any} */ e) => {
+      slot.ready = false
+      for (const [n, p] of pending) if (p.slot === slot) pending.delete(n), p.reject(e)
+      if (slot.busy) (slot.busy = 0), w.unref()
+    }
+    w.on('error', fail)
+    w.on('exit', (code) => code && fail(new Error(`qatjs dev: a compile worker stopped (exit code ${code})`)))
     w.unref()
     workers.push(slot)
   }
