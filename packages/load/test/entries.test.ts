@@ -191,9 +191,37 @@ describe('@qatjs/load/pages', () => {
     await flush()
     expect([[...p.items], p.hasNext()]).toEqual([['b-0'], true])
   })
-})
+  it('a reload that fails leaves the list it shows its cursor: the page after is asked as before (D369)', async () => {
+    let fail = false
+    const fetch = async (c: number | undefined) => {
+      if (c == null && fail) throw new Error('offline')
+      return c == null ? { items: ['first'], next: 1 } : { items: ['second'], next: null }
+    }
+    let p: any
+    root(() => (p = pages(['refused'], fetch)))
+    await flush()
+    fail = true
+    p.reload()
+    await flush()
+    expect([String(p.error()), [...p.items], p.hasNext()]).toEqual(['Error: offline', ['first'], true])
+    await p.next()
+    expect([...p.items]).toEqual(['first', 'second'])
+  })
+  it('back to a key whose first page is kept: its list from the first page again, its cursor with it (D369)', async () => {
+    const key = signal('a')
+    const fetch = async (c: number | undefined) => (c == null ? { items: [key() + '-0'], next: 1 } : { items: [key() + '-1'], next: null })
+    let p: any
+    root(() => (p = pages(() => ['back', key()], fetch)))
+    await flush()
+    await p.next()
+    expect([...p.items]).toEqual(['a-0', 'a-1'])
+    key.set('b')
+    await flush()
+    key.set('a')
+    await flush()
+    expect([[...p.items], p.hasNext()]).toEqual([['a-0'], true])
+  })
 
-describe('what nobody writes on purpose (D356)', () => {
   it('optimistic: a draft that throws half way, and a commit that throws as it is called, are undone', async () => {
     const o = deep({ a: 1, b: 1 })
     await expect(

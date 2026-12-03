@@ -11,7 +11,7 @@
 //   const v = virtual(orders.items, { size: 48 })
 import { effect, signal, untrack } from '@qatjs/core'
 import { deep } from '@qatjs/core/deep'
-import { createLoad } from '@qatjs/load'
+import { createLoad, keyOf } from '@qatjs/load'
 
 export interface Page<T, C> {
   items: T[]
@@ -29,13 +29,22 @@ export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefine
   const at = signal<(C | null | undefined)[]>([])
   const busy = signal(false)
   // (a new first page — a new key, a reload — starts the list again)
+  // (a new key, and the cursors are the list's before it: let go at once, so a page of that list
+  // that comes while the new first page is on its way is dropped, and none is asked of the new key
+  // with the old cursor, D368. By the key, not by the load being on its way: a reload that failed
+  // left the list it showed with no cursor, and no page after it could be asked, D369)
+  let id: string | undefined
+  let last: unknown
   effect(() => {
+    let k: any = key
+    while (typeof k == 'function') k = k()
+    const n = keyOf(k)
     const p = first.data()
-    p && untrack(() => ((items.length = 0), items.push(...p.items), at.set([p.prev, p.next])))
+    untrack(() => {
+      if (n !== id) (id = n), (last = 0), at.set([])
+      if (p && p !== last) (last = p), (items.length = 0), items.push(...p.items), at.set([p.prev, p.next])
+    })
   })
-  // (a first page on its way — a new key — and the cursors are the list's before it: let go, so a
-  // page of that list that comes now is dropped, and none is asked of the new one with its cursor, D368)
-  effect(() => first.loading() && untrack(() => at.set([])))
   /** the page after (1) or before (0); a failure rejects the call (the first page's is `error()`) */
   const more = async (d: 0 | 1) => {
     const a = at()
