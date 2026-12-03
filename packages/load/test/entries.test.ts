@@ -207,6 +207,37 @@ describe('what nobody writes on purpose (D356)', () => {
     await first
     expect([o.n, [...o.list]]).toEqual([2, [1]])
   })
+  it('optimistic: a rejection takes its own rows out of an array, not the rows a later draft appended (D364)', async () => {
+    for (const make of [(v: any) => v, deep]) {
+      const o: any = make({ list: [{ id: 1 }, { id: 2 }], n: [1, 2] })
+      const fails: ((e: Error) => void)[] = []
+      const pending = () => new Promise<never>((_, no) => fails.push(no))
+      const ids = () => [o.list.map((x: any) => x.id), [...o.n]]
+      const a = optimistic(o, (d: any) => void (d.list.push({ id: 3 }), d.n.push(3)), pending).catch(() => {})
+      await optimistic(o, (d: any) => void (d.list.push({ id: 4 }), d.n.push(4)), async () => {})
+      const c = optimistic(o, (d: any) => void d.list.push({ id: 5 }), pending).catch(() => {})
+      expect(ids()).toEqual([[1, 2, 3, 4, 5], [1, 2, 3, 4]])
+      fails[0](new Error('no'))
+      await a
+      // (the second draft's rows stay — its commit was answered; they were cut with the length)
+      expect(ids()).toEqual([[1, 2, 4, 5], [1, 2, 4]])
+      // (a row that moved down since is still its draft's to take out)
+      fails[1](new Error('no'))
+      await c
+      expect(ids()).toEqual([[1, 2, 4], [1, 2, 4]])
+      expect(o.list.length).toBe(3)
+    }
+  })
+  it('optimistic: a rejection undoes an unshift, a pop and a write past the end as before', async () => {
+    const o: any = deep({ list: [1, 2] })
+    const no = () => Promise.reject(new Error('no'))
+    await optimistic(o, (d: any) => void d.list.unshift(0), no).catch(() => {})
+    expect([...o.list]).toEqual([1, 2])
+    await optimistic(o, (d: any) => void d.list.pop(), no).catch(() => {})
+    expect([...o.list]).toEqual([1, 2])
+    await optimistic(o, (d: any) => void (d.list[5] = 9), no).catch(() => {})
+    expect([[...o.list], o.list.length]).toEqual([[1, 2], 2])
+  })
   it('pages: an empty cursor is no cursor — next: "" asked for the first page again, for ever', async () => {
     const fetch = vi.fn(async () => ({ items: [1], next: '' }))
     let p: any
