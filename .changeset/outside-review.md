@@ -7,6 +7,9 @@
 '@qatjs/resume': patch
 '@qatjs/federate': patch
 '@qatjs/toolchain': patch
+'@qatjs/vault': patch
+'@qatjs/sync-server': patch
+'@qatjs/form': patch
 ---
 
 Three fixes from an outside review (D364). `@qatjs/load/optimistic`: a rejected draft takes its own
@@ -27,3 +30,10 @@ on a reactive name, `++`/`--` on floats, BigInts and strings, class fields, and 
 `@qatjs/core`: `i in list`, `Object.keys` and `for…in` on a deep list follow a deleted or filled
 place. `@qatjs/toolchain`: `require('@qatjs/core')` keeps the full core; HMR reloads a store whose
 fields changed.
+
+A third pass (D366). `@qatjs/vault`: a conflict's merge keeps what was written while it was being
+saved. `@qatjs/sync-server`: a room waits for the save that is running before it is dropped, and a
+room whose version moved with no operation is saved. `@qatjs/form/offline`: a submission made
+while others of the form are queued goes after them. `@qatjs/core/cold`: a record's parts still
+referenced elsewhere come back under their own names. `@qatjs/load`: a BigInt key and a string
+that reads the same are two entries.

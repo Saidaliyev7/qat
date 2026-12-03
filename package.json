@@ -308,7 +308,7 @@
       "name": "@qatjs/form/offline (with @qatjs/form)",
       "path": "packages/form/dist/min/offline.js",
       "import": "*",
-      "limit": "2.5 kB",
+      "limit": "2530 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -459,7 +459,7 @@
       "name": "@qatjs/federate/live (each remote's newer deploy switched into the open page alone; opt-in, qat/version/live not counted)",
       "path": "packages/federate/dist/min/live.js",
       "import": "*",
-      "limit": "850 B",
+      "limit": "910 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -479,7 +479,7 @@
     {
       "name": "all first-party runtime packages (D3)",
       "path": "scripts/size/first-party.js",
-      "limit": "15.04 kB",
+      "limit": "15.05 kB",
       "gzip": true
     },
     {
@@ -528,7 +528,7 @@
       "name": "@qatjs/server (server-only: never shipped to the browser)",
       "path": "packages/server/dist/min/index.js",
       "import": "*",
-      "limit": "8600 B",
+      "limit": "9300 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -541,7 +541,7 @@
       "name": "@qatjs/server/delta (server-only; with the render core it shares with @qatjs/server)",
       "path": "packages/server/dist/min/delta.js",
       "import": "*",
-      "limit": "6.5 kB",
+      "limit": "7200 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

@@ -1995,3 +1995,34 @@ entry is as it was written.
     rest, about 1.5 % of handlers; the schema's node allows no new field without a v3). Not run:
     any browser suite — the HMR toast, the new meta in every resumable page and the boot's
     release are untested in Chrome.
+- **D366 (2026-12-03) — A third outside review of every package: six findings, each one true,
+  each fixed with the test that showed it; and the sizes D365 left.** The review ran each claim
+  itself; each was read against the code before it was changed, and each fix's test fails
+  without the fix.
+  - **The vault** (`@qatjs/vault`): a version conflict merged this device's state as it was
+    read, then waited for the base record to be saved, then filled the stores — over anything
+    written during that wait, which was gone after the next unlock. The state is read after the
+    last wait and filled in the same turn.
+  - **The relay** (`@qatjs/sync-server`): a room's last connection closing while its log was
+    being saved found nothing more to save and dropped the room; a peer that joined before the
+    save ended read a store without the operation the relay had taken. A room waits for the save
+    that is running and is dropped only with none. And a room whose version moved with no
+    operation after it (a join at a newer version, closed within the 50 ms) was not saved at
+    all: a save that was due is made on the way out.
+  - **Offline forms** (`@qatjs/form/offline`): a submission made while others of the form were
+    still queued was sent at once whenever the network was there — past them, for as long as
+    their replay took, and the server was left as the older change had it. It joins the queue
+    behind them and asks for a replay. Replays are one at a time within a page too (without Web
+    Locks two read the same queue and each sent what it found). 2,528 B (limit 2,530; +50 B).
+  - **Cold stores** (`@qatjs/core/cold`): a record's parts still referenced elsewhere were kept
+    by their place among the keys — a list's index, no record's name. A record came back with
+    its part under `0` and the stored copy of it under its name. Kept by name.
+  - **A load's key** (`@qatjs/load`): `7n` and the string `'7n'` were one entry. A BigInt is
+    written as no string can be.
+  - **The sizes D365 left for the owner**, raised under the owner's standing word (a fix takes
+    the bytes it needs and its decision says how many, D353): `@qatjs/server` 9,300 B (9,250),
+    `@qatjs/server/delta` 7,200 B (7,160), `@qatjs/federate/live` 910 B (903),
+    `@qatjs/form/offline` 2,530 B (2,528), the first-party total 15.05 kB (15,048 B); the landing
+    page's trimmed core is tested at 2,010 B (2,001).
+  - **Not run**: any browser suite. The offline queue against real IndexedDB and Web Locks, and
+    the vault's merge in Chrome, are covered by the unit tests' stand-ins only.

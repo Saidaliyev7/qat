@@ -127,7 +127,8 @@ describe('qatjs compress: the trimmed core', () => {
     })
     const logs: string[] = []
     const r = await compress({ root, log: (m: string) => logs.push(m), analyze: true })
-    expect(r.core!.gzip).toBeLessThanOrEqual(2000)
+    // (2001 B since an effect stopped by hand leaves its owner's list, D364: 10 B of room, D366)
+    expect(r.core!.gzip).toBeLessThanOrEqual(2010)
     expect(r.core!.full).toBeGreaterThan(4000)
     expect(r.core!.removed).toEqual(expect.arrayContaining(['list', 'branch', 'events.delegated', 'events.direct', 'attr', 'class', 'style', 'svg', 'transition', 'boundary']))
     const text = logs.join('\n')
