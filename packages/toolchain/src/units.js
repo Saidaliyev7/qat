@@ -9,7 +9,7 @@
 // so `.qx`, `.tsx`, plain `.js`/`.ts` and packages are read the same way): each call of a runtime
 // export, with the arguments that pick an algorithm (`on`'s event type and options, `list`'s key and
 // index, `template`'s svg flag, `render`'s options). Anything the reader cannot follow (a namespace
-// import, a runtime export passed around as a value, an event type that is not a literal) keeps
+// import, a CommonJS `require`, a runtime export passed around as a value, an event type that is not a literal) keeps
 // everything it could reach: trimming errs on the side of the full core, never the other way.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -110,6 +110,8 @@ function locator(/** @type {string} */ code, /** @type {any} */ map) {
 // ------------------------------------------------------------------ reading a module
 
 const isQat = (/** @type {unknown} */ s) => typeof s === 'string' && (s === '@qatjs/core' || s.startsWith('@qatjs/core/'))
+/** is this callee `require`: require(…), module.require(…) — require.resolve(…) is not */
+const required = (/** @type {any} */ c) => (c.type === 'Identifier' && c.name === 'require') || (c.type === 'MemberExpression' && !c.computed && c.property.name === 'require')
 const literal = (/** @type {any} */ n) => n && (n.type === 'Literal' || n.type === 'StringLiteral') && typeof n.value === 'string'
 const absent = (/** @type {any} */ n) => !n || (n.type === 'Identifier' && n.name === 'undefined') || (n.type === 'UnaryExpression' && n.operator === 'void')
 const falsy = (/** @type {any} */ n) => absent(n) || ((n.type === 'Literal' || n.type === 'BooleanLiteral') && !n.value)
@@ -258,6 +260,10 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
     }
     if (n.type === 'ImportDeclaration' || (n.type === 'ExportNamedDeclaration' && n.source) || n.type === 'ExportAllDeclaration') return
     if (n.type === 'ImportExpression' && isQat(n.source?.value)) all(n, `import('${n.source.value}')`)
+    // (CommonJS: what `require` returns is the namespace, and nothing here follows where it goes —
+    // the bundler resolves it to this same core, so a call through it met a core without its unit.
+    // `require(…)` and `module.require(…)`)
+    if (n.type === 'CallExpression' && isQat(n.arguments[0]?.value) && required(n.callee)) all(n, `require('${n.arguments[0].value}')`), names.add('*')
     // (`{ ...dom, … }`: a renderer made from the DOM renderer, see renderer())
     if (n.type === 'ObjectExpression') for (const p of n.properties) if (p.type === 'SpreadElement' && p.argument.type === 'Identifier' && bound.get(p.argument.name)?.name === 'dom' && bound.get(p.argument.name)?.spec === '@qatjs/core') copied.add(p.argument)
     if (n.type === 'Identifier' && bound.has(n.name) && !copied.has(n)) {
