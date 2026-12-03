@@ -57,5 +57,16 @@ describe('what nobody writes on purpose (D357)', () => {
     const v2: any = versionStore({ name: 'dated', version: 2, state: { at: new Date(0), year: 0 }, migrate: { 2: (st: any) => ((seen = st.at), { ...st, year: st.at.getUTCFullYear() }) }, persist: m as any })
     expect([seen instanceof Date, v2.year(), v2.at() instanceof Date]).toEqual([true, 1970, true])
   })
+  it('the version not written after the state was: the state is put back, and is not migrated twice (D367)', () => {
+    const m = new Memory()
+    m.setItem('qat:count', JSON.stringify({ n: 1 }))
+    let fails = 1
+    const storage: any = { getItem: m.getItem, setItem: (k: string, v: string) => { if (k.endsWith(':v') && fails-- > 0) throw new Error('full'); m.setItem(k, v) } }
+    const open = () => (versionStore({ name: 'count', version: 2, state: { n: 0 }, migrate: { 2: (s: any) => ({ n: s.n + 1 }) }, persist: storage }) as any).n()
+    // (the first open is a storage that failed: nothing is migrated, and the state stays the saved one's)
+    expect([open(), m.getItem('qat:count'), m.getItem('qat:count:v')]).toEqual([1, JSON.stringify({ n: 1 }), null])
+    expect([open(), m.getItem('qat:count:v')]).toEqual([2, '2'])
+    expect(open()).toBe(2)
+  })
 })
 

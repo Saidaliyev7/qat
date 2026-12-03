@@ -32,7 +32,13 @@ export function versionStore<S extends object, D = object, A = object>(def: Stor
       const saved = storage.getItem(key)
       const from = Number(storage.getItem(key + ':v') ?? 1)
       if (saved && from != to) storage.setItem(key, keep(migrate(def, kept(saved), from)))
-      storage.setItem(key + ':v', '' + to)
+      // (the version not written after the state was: the state goes back as it was saved — it was
+      // migrated again at the next open, D367)
+      try {
+        storage.setItem(key + ':v', '' + to)
+      } catch {
+        if (saved && from != to) storage.setItem(key, saved)
+      }
     }
   } catch {}
   const s: any = store(def)
