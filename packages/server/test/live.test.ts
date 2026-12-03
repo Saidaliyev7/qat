@@ -57,6 +57,37 @@ describe('@qatjs/server/live', () => {
     p.close()
   })
 
+  it('a change while a slow resolve runs is resolved after it: the newest value is pushed last (D364)', async () => {
+    let db = 'v0'
+    let calls = 0
+    let running = 0
+    let most = 0
+    // (the second resolve is the slow one: it reads v1, and answers after the window is long over)
+    const hub = live({
+      resolve: {
+        x: async () => {
+          const seen = db
+          most = Math.max(most, ++running)
+          await tick(++calls === 2 ? 150 : 5)
+          running--
+          return seen
+        },
+      },
+    })
+    const events: any[] = []
+    const s = hub.connect(new Request('http://x/'), (d) => events.push(JSON.parse(d)))
+    s.keys(['["x"]'])
+    await tick(100)
+    db = 'v1'
+    hub.changed('x')
+    await tick(70)
+    db = 'v2'
+    hub.changed('x')
+    await tick(400)
+    expect(events.slice(1).map((e) => e[0][1])).toEqual(['v0', 'v1', 'v2'])
+    expect(most).toBe(1)
+    s.close()
+  })
   it('changes within 50 ms are one push; a session holds at most `cap` keys', async () => {
     let n = 0
     const hub = live({ resolve: { count: () => n }, cap: 2 })

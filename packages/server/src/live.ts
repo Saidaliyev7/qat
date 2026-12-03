@@ -61,30 +61,41 @@ export function live(o: LiveOptions) {
    * resolve throws — its database locked by another writer, a service down — stays dirty and is
    * resolved again after 100 ms, doubling to 1 s, until it resolves: no change is lost, only
    * delayed; its error is logged once per streak (14 D)
+   *
+   * One at a time per session: the timer's place is held until its keys are resolved, and a change
+   * that comes meanwhile waits for the next one. (It was given up first: a change during a resolve
+   * that took longer than the window began a second, and the one that ended last pushed last — the
+   * older value, which the page then kept until the next change, D364.)
    */
   const flush = (s: Session, ms = every) =>
     (s.timer ??= setTimeout(async () => {
-      s.timer = undefined
       const keys = [...s.dirty]
       s.dirty.clear()
       const out: [string, unknown][] = []
       const failed: string[] = []
-      for (const k of keys) {
-        if (!s.keys.has(k)) continue
-        try {
-          const v = await value(k, s.req)
-          const text = JSON.stringify(v ?? null)
-          if (s.last.get(k) !== text) s.last.set(k, text), out.push([k, v ?? null])
-        } catch (e) {
-          if (!s.retry) console.error(`qat live: ${k}:`, e)
-          failed.push(k)
+      try {
+        for (const k of keys) {
+          if (!s.keys.has(k)) continue
+          try {
+            const v = await value(k, s.req)
+            const text = JSON.stringify(v ?? null)
+            if (s.last.get(k) !== text) s.last.set(k, text), out.push([k, v ?? null])
+          } catch (e) {
+            if (!s.retry) console.error(`qat live: ${k}:`, e)
+            failed.push(k)
+          }
         }
+        if (out.length) s.push(JSON.stringify(out))
+      } finally {
+        s.timer = undefined
       }
-      if (out.length) s.push(JSON.stringify(out))
-      if (!failed.length) return void (s.retry = undefined)
-      for (const k of failed) s.dirty.add(k)
-      s.retry = Math.min((s.retry ?? 50) * 2, 1000)
-      flush(s, s.retry)
+      if (failed.length) {
+        for (const k of failed) s.dirty.add(k)
+        s.retry = Math.min((s.retry ?? 50) * 2, 1000)
+        flush(s, s.retry)
+      } else s.retry = undefined
+      // (what changed while these resolved; with a retry waiting, it goes with the retry)
+      if (s.dirty.size) flush(s)
     }, ms))
   const session = (req: Request, push: (data: string) => void) => {
     const id = crypto.randomUUID()
