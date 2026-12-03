@@ -263,6 +263,10 @@ export function relay(o: RelayOptions = {}) {
             // (the store could not load the room: this client is closed, the next one loads it again)
             return s.close(1011, 'the room could not be read')
           }
+          // (it closed while the room was being read: its join was taken all the same — a peer
+          // nobody was behind, counted and written to for as long as the room was held, and the one
+          // asked to migrate a version when it was the first to need it: nobody here was, D370)
+          if (!open) return
           if (m[0] == 'j' && !joined) {
             joined = (async () => {
               const [, version, from, pending, me, epoch] = m
@@ -334,7 +338,21 @@ export function relay(o: RelayOptions = {}) {
     get rooms() {
       return rooms.size
     },
-    flush: () => Promise.all([...rooms].map(([n, r]) => (clearTimeout(r.timer), (r.timer = undefined), write(n, r)))),
+    // (a room still being read is saved once it is: it was saved as it stood, empty, and a store
+    // that is given the whole room had that in place of its log until the next save; one that
+    // could not be read has nothing to save. And a flush's save ends as the timer's does — the room
+    // let go if nobody holds it, a refused save tried again: flush() had taken the timer's place
+    // and neither was done, so the room stayed in memory, and what was refused waited for the next
+    // write to be saved, D370)
+    flush: () =>
+      Promise.all(
+        [...rooms].map(([n, r]) =>
+          r.ready.then(
+            () => (clearTimeout(r.timer), (r.timer = undefined), write(n, r).then((v) => (release(n, r), v), (e) => (failed(n, r)(e), Promise.reject(e)))),
+            () => {},
+          ),
+        ),
+      ),
   }
 }
 export type Relay = ReturnType<typeof relay>
