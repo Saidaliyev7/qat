@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/server",
-  "version": "0.9.0-rc.3",
+  "version": "0.9.0-rc.4",
   "description": "Server rendering for Qat: a string renderer, streaming, the per-signal cache, resume instead of hydration, and the (request) => Response adapter interface.",
   "type": "module",
   "repository": {

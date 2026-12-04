@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/policy",
-  "version": "0.9.0-rc.3",
+  "version": "0.9.0-rc.4",
   "description": "Compile-time permissions for Qat: can('orders.cancel') typed against policy.json, any auth backend behind a provided resolver.",
   "type": "module",
   "repository": {
