@@ -356,7 +356,7 @@ describe('@qatjs/vault', () => {
     expect(nb.items()).toEqual(['Tickets', 'Passport'])
   })
 
-  it('escrow, 2 of 3 (opt-in, with consent): this device and the operator open it — the operator only once it releases', async () => {
+  it('escrow (opt-in, with consent; not a 2-of-3 threshold — the code alone is the root): this device and the operator open it — the operator only once it releases', async () => {
     const a = await device()
     const notes: any = a.v.vaultStore({ ...NOTES })
     await a.v.vault.create({ escrow: { consent: true } })

@@ -81,8 +81,10 @@ has no cryptographic primitive of its own.
   600,000 rounds. `vault.weak()` says so, and `<VaultUnlock>` shows it: a passphrase can be guessed,
   a passkey cannot. The passphrase-wrapped root stays on its device; the server never gets it.
 - **Escrow,** opt-in, only with the user's consent: `vault.create({ escrow: { consent: true } })`.
-  Any two of three open the vault: this device, the recovery code, the app's operator. The code
-  alone already holds the root; escrow adds the pair that does not, this device and the operator.
+  It adds one more way back, and is **not a 2-of-3 threshold scheme**: the recovery code is the
+  root itself (its 12 words are the root's 128 bits and a checksum), so the code alone opens the
+  vault, with or without escrow. What escrow adds is a pair that opens it without the code: this
+  device's share together with the operator's, for someone who lost both the passkey and the code.
   The root is sealed under the device's share, then under the operator's share, so either share
   alone opens nothing. `release()` from `@qatjs/vault/escrow` opens the vault once the operator's
   `release` allows it. Escrow is AES-GCM sealing twice, not Shamir's polynomial sharing: WebCrypto
@@ -90,8 +92,11 @@ has no cryptographic primitive of its own.
 
 Keys are non-extractable `CryptoKey`s. The root's bytes are in JavaScript's memory only on the
 recovery path: when the vault is made (to show its words), and when the words are typed back (or
-the escrow shares are joined). A blob is a nonce and its ciphertext. The nonce is 96 random bits,
-checked against every nonce this page issued under that key. The additional data is the store's id
+the escrow shares are joined). A blob is a nonce and its ciphertext. The nonce is 96 random bits:
+that it is not used twice under a key rests on the randomness — the chance of a repeat among 2^24
+blobs is about 2^-49 — and not on a record of what was issued. The page does check each new nonce
+against those it drew itself since it loaded, and stops sealing under a key at 2^24; neither
+check outlives the page or reaches another tab or device, and none is needed for the bound. The additional data is the store's id
 and the blob's version, so a blob cannot pass for another store's, or for an older version of
 itself. A changed byte, a wrong key or a relabeled blob does not open, and the vault stays locked:
 it fails closed.
@@ -189,6 +194,29 @@ export default function Notes() {
   another origin without `integrity`. The build writes its strict policy into the page as a
   `<meta>`: hashes of what the page inlines, `'self'`, and SRI on what it loads. The page has that
   policy wherever it is served (`dist/csp.json` still has the header form, with `frame-ancestors`).
+
+## A vault and a federation shell
+
+An app that is a federation shell (its `qat.federate.js` names `remotes`) cannot keep a vault:
+`qatjs check` and `qatjs compress` report `QX-VAULT-NO-CSP` for it, and there is no option that
+turns it off. The reason is the same as for the page's policy above. A remote's code is another
+team's, served from another origin and changed by its own deploys; in a shell it runs in the page
+that opens the vault, with the same access to what the vault decrypts as the app's own code. And
+the import map a shell makes at run time names addresses a build cannot hash, so the strict policy
+a vault's page needs (`'self'`, hashes, SRI) cannot be written for it. `strict-dynamic` would
+let the boot script load them — which is letting in exactly the code the policy is there to
+keep out.
+
+What to build instead:
+
+- **The vault in an app of its own, on its own origin** (`vault.example.com` beside
+  `app.example.com`): no remotes, the strict policy, its own deploy. An origin is what keeps the
+  vault's IndexedDB and its keys from the shell's page — a path of the same origin
+  (`example.com/vault/`) does not: the shell's scripts can open that database.
+- **The shell links to it**: `<a href="https://vault.example.com/">`, a plain navigation.
+- **What the shell needs from the vault, it asks for**: the vault app answers a `postMessage`
+  from the shell's origin (checked) with the one value asked for, after the user unlocked it
+  there — the shell never holds a key.
 
 ## Not yet
 

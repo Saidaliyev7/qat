@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 /**
  * `@qatjs/vault/escrow` (Phase 13.2, D319): opt-in, with the user's explicit consent
- * (`vault.create({ escrow: { consent: true } })`). Two of three open the vault: this device, the
- * recovery code, the app's operator. The recovery code alone already holds the root; escrow adds
- * the pair that does not: this device and the operator, for a user who lost both the passkey and
+ * (`vault.create({ escrow: { consent: true } })`). Not a 2-of-3 threshold scheme: the recovery
+ * code is the root itself and opens the vault alone. Escrow adds a pair that opens it without the
+ * code — this device's share with the operator's — for a user who lost both the passkey and
  * the code. The root is sealed under the device's share, then under the operator's
  * (AES-256-GCM twice, WebCrypto): either share alone opens nothing.
  *   - the device's share: a non-extractable key in this device's IndexedDB;

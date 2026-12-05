@@ -147,7 +147,8 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
   const out = join(root, 'node_modules', '.qat', 'deps')
   const lock = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'].map((f) => join(root, f)).find(existsSync)
   const stamp = createHash('sha1')
-    .update(JSON.stringify(cjs.map((/** @type {any} */ p) => [p.name, p.version, p.entries, !!p.esm])) + (lock ? statSync(lock).mtimeMs : ''))
+    // ('2': the wrappers' form — a cache made by an earlier toolchain is made again, D375)
+    .update('2' + JSON.stringify(cjs.map((/** @type {any} */ p) => [p.name, p.version, p.entries, !!p.esm])) + (lock ? statSync(lock).mtimeMs : ''))
     .digest('hex')
   const metaFile = join(out, '_meta.json')
   if (existsSync(metaFile) && read(metaFile).stamp === stamp) return read(metaFile).map
@@ -159,6 +160,8 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
   const entryPoints = {}
   /** @type {Record<string, any>} */
   const map = {}
+  /** @type {Record<string, any>} */
+  const manifests = {}
   for (const p of cjs)
     for (const [sub, file] of Object.entries(p.entries)) {
       const spec = subpathSpec(p.name, sub)
@@ -172,12 +175,24 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
         map[spec] = `/@deps/${id}.js`
         continue
       }
+      // (each entry as what it is, D375: a package with one CommonJS entry had all of them wrapped
+      // as CommonJS — its ESM entries then had no default to take the names from, and the page
+      // failed at load: "Cannot destructure property 'Observable' of 'm'". An ESM entry keeps its
+      // own exports, and its default when it has one)
+      if (/\.m?js$/.test(file) && !isCJS(p.dir, (manifests[p.dir] ??= read(join(p.dir, 'package.json'))), file.replace(/^\.\//, ''))) {
+        const hasDefault = /\bexport\s+default\b|\bas\s+default\b/.test(readFileSync(abs, 'utf8'))
+        writeFileSync(wrapper, `export * from ${JSON.stringify(abs)}\n${hasDefault ? `export { default } from ${JSON.stringify(abs)}\n` : ''}`)
+        entryPoints[id] = wrapper
+        map[spec] = `/@deps/${id}.js`
+        continue
+      }
       /** @type {any} */ let names = []
       try {
         names = Object.keys(require(abs)).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== 'default')
       } catch {}
-      // (a module compiled from ESM, `__esModule`, has its exports on the namespace and maybe no default)
-      writeFileSync(wrapper, `import * as ns from ${JSON.stringify(abs)}\nconst m = ns.__esModule ? ns : ns.default\nexport default ns.__esModule ? (ns.default ?? ns) : ns.default\nexport const { ${names.join(', ')} } = m\n`)
+      // (a module compiled from ESM, `__esModule`, has its exports on the namespace and maybe no
+      // default; one with neither — what Node's require() gave names for, read as a namespace — is its namespace)
+      writeFileSync(wrapper, `import * as ns from ${JSON.stringify(abs)}\nconst m = ns.__esModule ? ns : (ns.default ?? ns)\nexport default ns.__esModule ? (ns.default ?? ns) : ns.default\nexport const { ${names.join(', ')} } = m\n`)
       entryPoints[id] = wrapper
       map[spec] = `/@deps/${id}.js`
     }

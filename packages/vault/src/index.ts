@@ -57,8 +57,9 @@ export const fail = (code: Code, m: string) => Object.assign(new Error('qat vaul
 // ---- AES-GCM with nonces never issued twice under one key
 const issued = new WeakMap<CryptoKey, Set<string>>()
 /**
- * A 96-bit nonce for `key`: random, and checked against every nonce this page issued under it (a
- * repeat is drawn again). Past 2^24 under one key it throws: a key that has sealed that much is
+ * A 96-bit nonce for `key`: random — which is what keeps one from being used twice under a key
+ * (about 2^-49 among 2^24) — and, beside that, checked against every nonce this page issued under
+ * it since it loaded (a repeat is drawn again; the record is the page's own, not kept). Past 2^24 under one key it throws: a key that has sealed that much is
  * rotated (NIST SP 800-38D's bound for random nonces is 2^32).
  */
 export function nonce(key: CryptoKey): Uint8Array {
@@ -234,7 +235,8 @@ export const vault = {
    * Make the vault: its root, wrapped under a new passkey (or `passphrase`). Returns the recovery
    * code, to show once — it is the only way back when every passkey is lost.
    * `escrow` (opt-in, with the user's consent): a share for the app's operator, which with this
-   * device's share opens the vault (2 of 3: device, recovery code, operator; `@qatjs/vault/escrow`).
+   * device's share opens the vault without the code (the code alone always does: it is the root —
+   * this is not a 2-of-3 threshold; `@qatjs/vault/escrow`).
    * Where there is a vault already it throws (`code: 'exists'`): a second one took the first one's
    * place, and what the first had sealed could never be opened again.
    */
