@@ -351,6 +351,40 @@ describe('QX-SERVER-GLOBAL', () => {
     const ds = check({ 'src/pages/home.qx': `export default function Home() { return <p/> }` }, { modules: { 'src/routes.js': routes, 'src/stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: { count: 0 } })\n` } })
     expect(errors(ds, 'QX-SERVER-GLOBAL').map((d) => d.message.match(/\(in [^)]+\)/)![0])).toEqual(['(in src/routes.js)'])
   })
+  // (a route's guard and load run for that route only: the table's reads are kept per function)
+  describe('a read in another route’s function', () => {
+    const SESSION = `import { store } from '@qatjs/store'\nexport const session = store({ state: { user: null } })\n`
+    const PAGE = `export default function P() { return <p/> }`
+    const two = (routes: string, modules: Record<string, string> = {}) =>
+      check({ 'src/pages/home.qx': PAGE, 'src/pages/about.qx': PAGE }, { modules: { 'src/routes.js': `import { router, page, guard } from '@qatjs/router'\n${routes}`, 'src/stores/session.js': SESSION, ...modules } })
+    const IMPORT = `import { session } from './stores/session.js'\n`
+    it('a guard on a client route is not a read on the server route beside it', () => {
+      const ds = two(`${IMPORT}export default router({\n  '/': guard(() => !!session.user, page('./pages/home.qx')),\n  '/about': page('./pages/about.qx', { mode: 'server' }),\n})\n`)
+      expect(errors(ds, 'QX-SERVER-GLOBAL')).toEqual([])
+    })
+    it('a named guard, and a load, of a client route', () => {
+      const ds = two(`${IMPORT}const signedIn = () => !!session.user\nexport default router({\n  '/': guard(signedIn, page('./pages/home.qx', { load: () => session.user })),\n  '/about': page('./pages/about.qx', { mode: 'server' }),\n})\n`)
+      expect(errors(ds, 'QX-SERVER-GLOBAL')).toEqual([])
+    })
+    it('the guard on the server route itself is reported, for that route', () => {
+      const ds = two(`${IMPORT}export default router({\n  '/': page('./pages/home.qx'),\n  '/about': guard(() => !!session.user, page('./pages/about.qx', { mode: 'server' })),\n})\n`)
+      expect(errors(ds, 'QX-SERVER-GLOBAL').map((d) => d.message)).toEqual(['`session` is a module-scope store() read on the server route `/about` (in src/routes.js), so one user’s state would leak to the others'])
+    })
+    it('two server routes, the guard on the second: reported for the second', () => {
+      const ds = two(`${IMPORT}export default router({\n  '/': page('./pages/home.qx', { mode: 'server' }),\n  '/about': guard(() => !!session.user, page('./pages/about.qx', { mode: 'server' })),\n})\n`)
+      expect(errors(ds, 'QX-SERVER-GLOBAL').map((d) => d.message.match(/route `[^`]+`/)![0])).toEqual(['route `/about`'])
+    })
+    it('a store of the table’s own module, read by a client route’s guard', () => {
+      const own = (home: string, about: string) => check({ 'src/pages/home.qx': PAGE, 'src/pages/about.qx': PAGE }, { modules: { 'src/routes.js': `import { router, page, guard } from '@qatjs/router'\nimport { store } from '@qatjs/store'\nconst session = store({ state: { user: null } })\nexport default router({\n  '/': ${home},\n  '/about': ${about},\n})\n` } })
+      const G = (p: string) => `guard(() => !!session.user, ${p})`
+      expect(errors(own(G(`page('./pages/home.qx')`), `page('./pages/about.qx', { mode: 'server' })`), 'QX-SERVER-GLOBAL')).toEqual([])
+      expect(errors(own(`page('./pages/home.qx')`, G(`page('./pages/about.qx', { mode: 'server' })`)), 'QX-SERVER-GLOBAL')).toHaveLength(1)
+    })
+    it('read at the table’s module scope: every server route of it', () => {
+      const ds = two(`${IMPORT}const first = session.user\nexport default router({\n  '/': guard(() => !!session.user, page('./pages/home.qx')),\n  '/about': page('./pages/about.qx', { mode: 'server' }),\n})\n`)
+      expect(errors(ds, 'QX-SERVER-GLOBAL')).toHaveLength(1)
+    })
+  })
   it('imported and never read, or never imported, is not reported', () => {
     expect(errors(app('server', { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: {} })\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
     expect(errors(app('server', { 'pages/home.qx': `export default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qatjs/store'\nexport const cart = store({ state: {} })\nexport const n = cart.count\n` }), 'QX-SERVER-GLOBAL')).toEqual([])

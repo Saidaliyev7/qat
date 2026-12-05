@@ -76,8 +76,10 @@ export interface GlobalState {
   kind: 'store' | 'signal' | 'state'
   /** the names it is exported as */
   exported: string[]
-  /** read in its own module, by code that runs on the server */
+  /** read in its own module, by code that runs on the server for every route (not a route's own function) */
   read: boolean
+  /** the route functions of its own module (a guard, a load: their starts) that read it */
+  runs?: number[]
   /** a vault store (`persist: 'vault'`, Phase 13.2): locked on the server, its fields are their initial state */
   vault?: true
   start: number
@@ -129,8 +131,10 @@ export interface BoundaryFacts {
   loads: LoadPolicy[]
   /** state written only once the component is in the browser (what the server never renders) */
   afterMount?: AfterMount[]
-  /** imported names the module reads in code that runs on the server */
+  /** imported names the module reads in code that runs on the server, whatever the route */
   reads: string[]
+  /** a route table: the imported names each route function (a guard, a load, by its start) reads — for its route only */
+  runReads?: Record<number, string[]>
   /** top-level functions by name → start (a route's `load: loadUsers`) */
   functions: Record<string, number>
 }
@@ -229,6 +233,8 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
   const functions: Record<string, number> = {}
   /** bindings read by code that runs on the server */
   const serverReads = new Set<Binding>()
+  /** route function (its start) → the bindings it reads: server code for the routes it is written on only */
+  const routeReads = new Map<number, Set<Binding>>()
   for (const s of program.body as Node[]) {
     const d = s.type === 'ExportNamedDeclaration' || s.type === 'ExportDefaultDeclaration' ? s.declaration : s
     if (d?.type === 'FunctionDeclaration' && d.id) functions[d.id.name] = d.start
@@ -406,7 +412,10 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
       case 'Identifier': {
         const b = info.refs.get(n)
         if (region && b === null && isBrowserGlobal(n.name)) record(n.name, n, region, comp)
-        if (region && b && parent?.type !== 'ExportSpecifier' && parent?.type !== 'ExportDefaultDeclaration') serverReads.add(b)
+        if (region && b && parent?.type !== 'ExportSpecifier' && parent?.type !== 'ExportDefaultDeclaration') {
+          if (region.place === 'route' && region.run !== undefined) routeReads.set(region.run, (routeReads.get(region.run) ?? new Set()).add(b))
+          else serverReads.add(b)
+        }
         return
       }
       case 'MemberExpression':
@@ -494,7 +503,8 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
         if (!kind || !b) continue
         const call = unwrap(v.init)!
         const vault = kind === 'store' && call.arguments[0]?.type === 'ObjectExpression' && call.arguments[0].properties.some((p: Node) => p.type === 'Property' && (p.key.name ?? p.key.value) === 'persist' && p.value.type === 'Literal' && p.value.value === 'vault')
-        globals.push({ name: b.name, kind, exported: exportedAs.get(b) ?? [], read: serverReads.has(b), ...(vault ? { vault: true as const } : {}), start: call.callee.start, end: call.callee.end })
+        const runs = [...routeReads].filter(([, set]) => set.has(b)).map(([run]) => run)
+        globals.push({ name: b.name, kind, exported: exportedAs.get(b) ?? [], read: serverReads.has(b), ...(runs.length ? { runs } : {}), ...(vault ? { vault: true as const } : {}), start: call.callee.start, end: call.callee.end })
       }
     if (s.type === 'ExportDefaultDeclaration' && s.declaration.type !== 'Identifier') {
       const kind = kindOf(s.declaration)
@@ -505,7 +515,8 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
     }
   }
   const reads = info.bindings.filter((b) => b.kind === 'import' && serverReads.has(b)).map((b) => b.name)
-  return { edges: edgesOf(program), dom, interactive: [...interactive.values()], globals, loads, afterMount, reads, functions }
+  const runReads = Object.fromEntries([...routeReads].map(([run, set]) => [run, [...set].filter((b) => b.kind === 'import').map((b) => b.name)]).filter(([, names]) => (names as string[]).length))
+  return { edges: edgesOf(program), dom, interactive: [...interactive.values()], globals, loads, afterMount, reads, ...(routeReads.size ? { runReads } : {}), functions }
 }
 
 /** the boundary facts of a module the compiler does not compile (.js, .ts: stores, the route table) */

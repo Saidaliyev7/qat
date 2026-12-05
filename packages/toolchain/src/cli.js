@@ -757,6 +757,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   diagnostics = [...diagnostics, ...(await import('./i18n.js')).checkMessages(dir)]
   // a component file whose extension is in capitals is not compiled (QX-FILE-CASE, D358)
   diagnostics = [...diagnostics, ...(await import('./check-names.js')).checkFileCase(dir)]
+  // a @qatjs/* package installed twice where the app and the toolchain find it (QX-INSTALL-DUPLICATE, D373)
+  diagnostics = [...diagnostics, ...(await import('./singletons.js')).checkInstall(dir)]
   // forms bound to a generated client's operations (package.json#qat.api): a field the operation's
   // body does not have (QX-FORM-UNKNOWN-FIELD), from the program graph
   if (existsSync(join(dir, 'package.json')) && JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.api) {

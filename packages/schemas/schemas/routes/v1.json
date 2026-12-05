@@ -21,7 +21,14 @@
         }
       }
     },
-    "mode": { "enum": ["client", "server", "static", "island"] },
-    "pages": { "type": "array", "items": { "type": "string", "pattern": "^/" } }
+    "mode": {
+      "description": "The app-wide DEFAULT mode only (QAT_MODE at build, else 'client'): what a route without a `mode` of its own renders in. It is not whether the server renders: a route's own `mode: 'server'` is in the route table, which entry.mjs holds. 'client' here beside server-rendered routes is the usual case.",
+      "enum": ["client", "server", "static", "island"]
+    },
+    "pages": {
+      "description": "Only the paths prerendered at build into dist/server/pages/ ('static' routes without params, and what --static rendered). It is not the list of routes the server renders: 'server' and 'island' routes are rendered per request and are never listed, so an empty array is the usual case.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^/" }
+    }
   }
 }

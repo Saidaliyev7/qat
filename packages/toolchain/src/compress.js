@@ -15,6 +15,7 @@ import { AOT_DEFS, angularAot, angularAotPlugin } from './angular-aot.js'
 import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
+import { duplicateErrors, resolveQat } from './singletons.js'
 import { stamp } from '@qatjs/schemas'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, keyedExternals, shellEnv, isShared, manifest as fedManifest, readFederation, remoteFrameworks, remoteUses, scanShared, sharedPackages } from './federation.js'
 import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.js'
@@ -359,7 +360,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       if (g) programs.set(file, { key: 'js:' + src.digest, text: () => /** @type {string} */ (g), fresh })
       // (a resumable page's entry loads @qatjs/resume before the app's modules)
       // (federated: the shared copy every party resumes with)
-      const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qatjs/resume' : serverBuild.resumePath())}\n` : ''
+      const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qatjs/resume' : serverBuild.resumePath('@qatjs/resume', root))}\n` : ''
       // (an Angular component: compiled ahead of time with the app's others, as the Angular CLI does — D269)
       if (isAngularComponent(file, code)) return { code: await aot.component(file), moduleType: 'js' }
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
@@ -372,9 +373,16 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     },
     // (@qatjs/resume comes with the toolchain: an app need not depend on it; filtered in Rolldown,
     // so other imports do not reach the hook)
+    // one copy of each @qatjs/* package, the one the app resolves, whoever imports it: the
+    // toolchain's own @qatjs/resume, a library installed above the app (a monorepo's root) — each
+    // imported the @qatjs/core beside it, a second core in the page (D373)
     resolveId: {
-      filter: { id: /^@qatjs\/resume(\/|$)/ },
-      handler: (/** @type {string} */ id) => (resumable && /^@qatjs\/resume(\/|$)/.test(id) && !(fed && isShared(shared, id)) ? serverBuild.resumePath(id) : null),
+      filter: { id: /^@qatjs\// },
+      /** @this {any} */
+      handler(/** @type {string} */ id, /** @type {string | undefined} */ importer) {
+        if (resumable && /^@qatjs\/resume(\/|$)/.test(id) && !(fed && isShared(shared, id))) return serverBuild.resumePath(id, root)
+        return resolveQat(this, id, importer, root)
+      },
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
     /** @this {any} */
@@ -624,6 +632,8 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       codeSplitting: chunker.codeSplitting,
     })
     await bundle.close()
+    // (what no resolution made one: a package the app has none of, in two dependencies' own installs)
+    errors.push(...duplicateErrors(output.output.flatMap((/** @type {any} */ c) => c.moduleIds ?? []), root))
     if (errors.length) throw new Error('qatjs compress: \n' + errors.join('\n'))
     return { output: plain(output.output) }
   }

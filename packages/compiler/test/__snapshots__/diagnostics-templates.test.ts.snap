@@ -116,6 +116,11 @@ QX-CLASS-UNKNOWN The class \`‹name›\` is defined by no rule here, in the glo
 QX-CLASS-UNKNOWN \`‹name›\` sinfini nə burada, nə qlobal stil fayllarında, nə də Tailwind-də heç bir qayda təyin etmir
 → Onu təyin edin, ya da adı düzəldin
 
+QX-COMPRESS-DUPLICATE ‹name› is in this build ‹times›: ‹copies› — two copies share no state (signals, the renderer, the router’s route)
+→ Install one copy, in a node_modules every importer of it resolves
+QX-COMPRESS-DUPLICATE ‹name› bu build-də ‹times› var: ‹copies› — iki nüsxə vəziyyəti bölüşmür (siqnallar, renderer, router-in cari route-u)
+→ Bir nüsxə quraşdırın: onu import edən hər kəsin tapdığı bir node_modules-da
+
 QX-COMPRESS-NODE-GLOBAL Node's \`process\` is read by ‹names›, and the browser has none of it
 → Install it, \`npm i process\`: the build then gives them its browser copy
 QX-COMPRESS-NODE-GLOBAL Node-un \`process\` obyektini ‹names› oxuyur, brauzerdə isə o yoxdur
@@ -285,6 +290,11 @@ QX-INCREMENTAL-UNPROVED \`‹name›\` asks for delta mode, and the chain is lef
 → Write each callback in place, reading only its element, signals and constants (see docs/reactivity.md, "Large collections")
 QX-INCREMENTAL-UNPROVED \`‹name›\` delta rejimini istəyir, zəncir isə yazıldığı kimi qalır: ‹reason›
 → Hər callback-i yerində yazın, yalnız öz elementini, siqnalları və sabitləri oxusun (docs/reactivity.md, "Large collections")
+
+QX-INSTALL-DUPLICATE ‹name› is installed ‹times›: ‹copies› — two copies share no state (signals, the renderer, the router’s route)
+→ Keep one: depend on it in one place of the workspace (one install, one lockfile)
+QX-INSTALL-DUPLICATE ‹name› ‹times› quraşdırılıb: ‹copies› — iki nüsxə vəziyyəti bölüşmür (siqnallar, renderer, router-in cari route-u)
+→ Birini saxlayın: workspace-in bir yerində ondan asılı olun (bir quraşdırma, bir lockfile)
 
 QX-INVARIANT The rule '‹message›' does not hold (‹where›)
 → Find the change that broke it: \`qatjs check --explore\` searches the event orders that do

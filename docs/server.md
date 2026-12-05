@@ -137,6 +137,11 @@ says "signed in" decides what to render, not what to send. `mode: 'auto'` picks 
 guarded route; name the mode to render it on the server. (Rendered for a file — a static build —
 there is no request: write the guard so it says no.)
 
+A guard or a route `load` that reads a module-scope store is `QX-SERVER-GLOBAL` on the routes it
+is written on, when they render on the server — there one store is every visitor's. The same
+store read by the guard of a `'client'` route is that browser's own, and is not reported for the
+server routes beside it in the table.
+
 ## Navigating between server routes
 
 After the first page, a link to another server-rendered page does not make the browser load the
@@ -162,14 +167,48 @@ browser's `dist/assets/`, when a route is not `'client'`. Every adapter starts f
 | file | what it is |
 |---|---|
 | `dist/server/entry.mjs` | `handler`, a `(request: Request) => Promise<Response>` that renders the routes and serves `dist/`; run directly, a Node server |
-| `dist/server/routes.json` | each route module's client chunk and stylesheet, the default mode, the prerendered paths |
+| `dist/server/routes.json` | each route module's client chunk and stylesheet (`modules`), the default mode (`mode`), the prerendered paths (`pages`) — see below |
 | `dist/server/pages/` | the `'static'` routes without params, rendered at build |
 | `dist/server/cache.json` | the `'static'` load values, filled at build |
+
+Reading `routes.json`: `"mode"` is the app's **default** mode only — `QAT_MODE` at build, else
+`'client'` — the mode of a route that names none. `"pages"` is only the paths **prerendered at
+build** (`'static'` routes without params). So `{ "mode": "client", "pages": [] }` is what an app
+whose routes say `mode: 'server'` themselves has: its routes' own modes are in the route table,
+inside `entry.mjs`, and a `'server'` route is rendered per request, never listed. To see whether
+the server renders a route, ask it: `curl -s localhost:3000/the/route` is the page's HTML, not the
+empty shell.
 
 The handler is the standard `Request → Response` function, so a host adapter is a few lines
 around it (Node's is `@qatjs/server/node`). The browser-only parts of the app — workers,
 `mount`, handlers — are in the client build only: a worker started by a server-rendered page is
 the client build's own hashed entry ([workers](compress.md#workers)).
+
+### One install of `@qatjs/*` (monorepos)
+
+A package of Qat holds state in its module: the core its reactive graph and its renderer, the
+router its route, a load its cache. Two copies of one in an app are two of each, so an app and
+everything it is built with must resolve **one copy of each `@qatjs/*` package**. In a monorepo:
+make the app (`apps/web`) a member of the workspace, and install once, at the root, with one
+lockfile — pnpm, npm and yarn workspaces then give every member the same copy. Do not run a
+separate install inside the app's folder while the toolchain is the root's: that leaves
+`apps/web/node_modules/@qatjs/core` beside the root's.
+
+What the toolchain does about it:
+
+- **A build takes the app's copy for every import.** `qatjs compress` resolves each `@qatjs/*`
+  import as the app's folder resolves it, whoever imports it — `@qatjs/server` and
+  `@qatjs/resume`, which come with the toolchain, and a library installed above the app. (Before
+  0.9.0-rc.5 the toolchain's `@qatjs/server` imported the core beside *it*: the server set its
+  renderer on one core and the pages rendered with the other, and a server route answered 500,
+  `document is not defined`.)
+- **`QX-COMPRESS-DUPLICATE`** (`qatjs compress`, an error): a build that still holds a package
+  twice — one the app does not depend on, that two dependencies each carry — stops, and names
+  both folders.
+- **`QX-INSTALL-DUPLICATE`** (`qatjs check`): a package installed twice where the app and the
+  toolchain find it. A warning when the copies are the same version (a build is right; a script
+  or a test outside it may get the other copy), an error when the versions differ — the
+  toolchain's `@qatjs/server` then runs with a core it was not released with.
 
 ### What a load may give
 

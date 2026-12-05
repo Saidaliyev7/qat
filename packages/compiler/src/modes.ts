@@ -182,13 +182,15 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
         }
       // ---- 4. module-scope state a server-rendered route reads
       for (const g of f.globals) {
-        let reader: string | null = g.read ? file : null
+        // (a route function's reads — a guard, a load — are its own route's: D372)
+        let reader: string | null = g.read || (file === table && g.runs?.some((r) => runStarts.has(r))) ? file : null
         for (const other of files) {
           if (reader) break
           const of = facts(other)
           for (const e of of?.edges ?? []) {
             if (e.type || resolve(other, e.spec) !== file) continue
-            if (e.names.some((n) => (n.imported === '*' || g.exported.includes(n.imported)) && of!.reads.includes(n.local))) reader = other
+            const readHere = (name: string) => of!.reads.includes(name) || (other === table && [...runStarts].some((r) => of!.runReads?.[r]?.includes(name)))
+            if (e.names.some((n) => (n.imported === '*' || g.exported.includes(n.imported)) && readHere(n.local))) reader = other
           }
         }
         if (!reader || !once(`global ${file} ${g.start}`)) continue

@@ -25,7 +25,7 @@ describe.skipIf(!existsSync(file))('@qatjs/compiler/browser', () => {
     expect(dynamic).toEqual([])
     expect(text).not.toContain('parser.wasm32-wasip1.wasm')
     expect(text).toContain('oxc-parser.wasm') // fetched next to the file, not inlined
-    expect(text.length).toBeLessThan(620_000) // (612,247 with the IR's content and macros as data and the roots' expressions, D349–D350: raised as measured)
+    expect(text.length).toBeLessThan(622_000) // (612,247 with the IR's content and macros as data and the roots' expressions, D349–D350; 621,394 with a route function's own reads and the two duplicate-install messages, D372–D373: raised as measured)
   })
 
   it('compiles like the Node build', async () => {

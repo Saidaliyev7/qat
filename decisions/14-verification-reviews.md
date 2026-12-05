@@ -2143,3 +2143,48 @@ entry is as it was written.
   - **Not done**: the live switch still holds on any contract change (a remote's build could say
     "additive since the build before" and the switch read it: bytes in an entry with 7 B of
     room); no falling back to an earlier remote build at boot.
+- **D372 (2026-12-05) — `QX-SERVER-GLOBAL`: a route function's reads are its own route's.** A
+  guard on a `'client'` route that read a module-scope store was reported for every server
+  route of the table (`session` … read on the server route `/about` (in src/routes.js)), though
+  `/about` had no guard: the table's facts kept one set of server reads for the module, and the
+  functions of every route (`runs`) were marked as server code together. `QX-SERVER-DOM` already
+  asked which route a function is written on; this rule did not.
+  - **The facts** (`boundary.ts`): a read inside a route function is kept under that function —
+    `runReads` (function start → the imported names it reads) and a global's `runs` (the route
+    functions of its own module that read it). `reads` and a global's `read` are what the module
+    reads for every route (its top-level code). Both additions are optional fields.
+  - **The rule** (`modes.ts`): the table is a reader of a store for a server route when it reads
+    it at module scope, or in a function of that route.
+  - **Tests**: six in the modes corpus — the guard on another route (inline, named, and a load),
+    the guard on the server route itself (still an error, and for that route when two render on
+    the server), a store declared in the table's own module, a read at the table's module scope.
+- **D373 (2026-12-05) — One copy of each `@qatjs/*` package in a build: every import of one
+  resolves as the app resolves it.** An app with its own `node_modules` below the toolchain's (a
+  monorepo's `apps/ssr`, installed apart from the root) answered 500 on a server route,
+  `document is not defined`: the pages imported the app's `@qatjs/core`, and `@qatjs/server` —
+  the toolchain's own, found from the toolchain's folder — imported the core beside it. The
+  server called `setRenderer` on one core; the pages rendered with the other, still on the DOM.
+  Reproduced in a fixture (`packages/toolchain/test/monorepo-ssr.test.ts`: 200 with one install,
+  500 with the app's own copies) before the change.
+  - **The browser's build had the same two cores**, which the report did not say:
+    `@qatjs/resume`, also the toolchain's, imported the toolchain's core into the page beside the
+    app's. Nothing threw; the page resumed with a core its components do not use.
+  - **The rule** (`singletons.js`, `resolveQat`): in the server's build and the browser's, a
+    `@qatjs/*` import resolves from the app's folder whoever imports it; when the app resolves
+    none, from where it is written, as before. `@qatjs/server`'s and `@qatjs/resume`'s own files
+    are the app's copy when the app has one, else the toolchain's (an app need not depend on
+    either).
+  - **`QX-COMPRESS-DUPLICATE`** (`qatjs compress`, an error): a build whose modules come from two
+    folders of one `@qatjs/*` package — what the rule cannot make one: a package the app has
+    none of, in two dependencies' own installs. Read from the build's own module list.
+  - **`QX-INSTALL-DUPLICATE`** (`qatjs check`): a package installed twice where the app (the
+    `node_modules` above it) and the toolchain find it. An error when the versions differ, a
+    warning when they are the same — a build is then right, and `check` makes no build to say
+    more. (Asked for as an error in both commands; an error for a layout the build now handles
+    would fail the very app this was reported from.)
+  - **routes.json is not renamed.** `mode` (the app's default mode) and `pages` (the paths
+    prerendered at build) read as "the server renders nothing" beside server routes; they are
+    fields of a published, versioned file (`routes/v1`) that the entry, the edge adapters and
+    `--static` read, so they are described — in the schema and in docs/server.md — and kept.
+  - **Not done**: `qatjs dev` was not tried in this layout (its import map is over the app's
+    folder: one copy by name), nor an edge adapter's build of it.

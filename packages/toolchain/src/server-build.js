@@ -19,6 +19,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { urlOf } from './base.js'
 import { entriesOf, packageDir } from './modules.js'
+import { duplicateErrors, fromApp, resolveQat } from './singletons.js'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { stamp } from '@qatjs/schemas'
 
@@ -63,7 +64,13 @@ export async function needsServer(root, options) {
   return routes.some((r) => mode(r) === 'island' || (r.resume && mode(r) !== 'client')) || defaultMode() === 'island' ? 'later' : true
 }
 
+/** a package that comes with the toolchain (@qatjs/server, @qatjs/resume), as the toolchain itself resolves it */
 const here = (/** @type {string} */ spec) => fileURLToPath(import.meta.resolve(spec))
+/**
+ * …as the app resolves it when the app has it, else the toolchain's own (an app need not depend on
+ * either). What these import in turn — `@qatjs/core` — is the app's copy in both cases (D373).
+ */
+const at = (/** @type {string} */ root, /** @type {string} */ spec) => fromApp(root, spec) ?? here(spec)
 
 /** what a server build resolves differently: browser-only entries to their server versions */
 /** a bridge's server entry, when the app has the bridge (it is the app's dependency, not the toolchain's) */
@@ -76,28 +83,29 @@ const bridgeAlias = (/** @type {string} */ root, /** @type {string} */ from, /**
 }
 export function serverAliases(root = process.cwd()) {
   return {
-    '@qatjs/resume': here('@qatjs/server/resume'),
-    '@qatjs/resume/later': here('@qatjs/server/resume'),
-    '@qatjs/resume/delta': here('@qatjs/server/resume'),
-    '@qatjs/resume/element': here('@qatjs/server/stubs'),
-    '@qatjs/head': here('@qatjs/server/head'),
-    '@qatjs/core/element': here('@qatjs/server/element'),
-    '@qatjs/core/style': here('@qatjs/server/stubs'),
-    '@qatjs/core/portal': here('@qatjs/server/stubs'),
-    '@qatjs/server': here('@qatjs/server'),
-    '@qatjs/server/node': here('@qatjs/server/node'),
-    '@qatjs/server/form': here('@qatjs/server/form'),
-    '@qatjs/server/delta': here('@qatjs/server/delta'),
-    '@qatjs/server/seeds': here('@qatjs/server/seeds'),
-    '@qatjs/server/federate': here('@qatjs/server/federate'),
-    '@qatjs/federate': here('@qatjs/server/federate'),
-    '@qatjs/server/styles': here('@qatjs/server/styles'),
+    '@qatjs/resume': at(root, '@qatjs/server/resume'),
+    '@qatjs/resume/later': at(root, '@qatjs/server/resume'),
+    '@qatjs/resume/delta': at(root, '@qatjs/server/resume'),
+    '@qatjs/resume/element': at(root, '@qatjs/server/stubs'),
+    '@qatjs/head': at(root, '@qatjs/server/head'),
+    '@qatjs/core/element': at(root, '@qatjs/server/element'),
+    '@qatjs/core/style': at(root, '@qatjs/server/stubs'),
+    '@qatjs/core/portal': at(root, '@qatjs/server/stubs'),
+    '@qatjs/server': at(root, '@qatjs/server'),
+    '@qatjs/server/node': at(root, '@qatjs/server/node'),
+    '@qatjs/server/form': at(root, '@qatjs/server/form'),
+    '@qatjs/server/delta': at(root, '@qatjs/server/delta'),
+    '@qatjs/server/seeds': at(root, '@qatjs/server/seeds'),
+    '@qatjs/server/federate': at(root, '@qatjs/server/federate'),
+    '@qatjs/federate': at(root, '@qatjs/server/federate'),
+    '@qatjs/server/styles': at(root, '@qatjs/server/styles'),
     // (a bridged component on the server: Vue's own SSR; an Angular one's host, rendered in the browser — Phase 10 B1)
     ...bridgeAlias(root, '@qatjs/bridge-vue/island', '@qatjs/bridge-vue/server'),
     ...bridgeAlias(root, '@qatjs/bridge-angular/island', '@qatjs/bridge-angular/server'),
   }
 }
-export const resumePath = (/** @type {string} */ entry = '@qatjs/resume') => here(entry)
+/** `@qatjs/resume` (an entry of it) for the browser's build of the app at `root`: the app's copy, else the toolchain's */
+export const resumePath = (/** @type {string} */ entry = '@qatjs/resume', /** @type {string} */ root = process.cwd()) => at(root, entry)
 
 /**
  * Loader number → the client chunk of that module, what it imports, its stylesheets (URLs from
@@ -170,12 +178,16 @@ export async function bundleServer(o) {
     plugins: [
       {
         name: 'qat-server',
-        resolveId(/** @type {string} */ id, /** @type {string | undefined} */ importer) {
+        async resolveId(/** @type {string} */ id, /** @type {string | undefined} */ importer) {
           if (id === ENTRY) return id
           if (id in aliases) return /** @type {any} */ (aliases)[id]
-          // (the entry's own router import resolves as the app's does)
-          if (id === '@qatjs/router/server' && importer === ENTRY) return this.resolve(id, o.routesFile, { skipSelf: true })
-          if (id === '@qatjs/router' && importer) return this.resolve('@qatjs/router/server', importer, { skipSelf: true })
+          // one copy of each @qatjs/* package, the one the app resolves — the entry's imports, the
+          // app's, and those of @qatjs/server itself, which may be the toolchain's own install: its
+          // `@qatjs/core` was another core than the pages', still on the DOM renderer (D373)
+          const spec = id === '@qatjs/router' ? '@qatjs/router/server' : id
+          const r = await resolveQat(this, spec, importer, o.root)
+          if (r) return r
+          if (spec !== id && importer) return this.resolve(spec, importer, { skipSelf: true })
           return null
         },
         async load(/** @type {string} */ id) {
@@ -194,6 +206,9 @@ export async function bundleServer(o) {
   })
   const out = await bundle.write({ dir: o.dir, format: 'esm', entryFileNames: o.fileName ?? '[name].mjs', chunkFileNames: '[name]-[hash].mjs', ...(o.single ? { codeSplitting: false } : {}) })
   await bundle.close()
+  // (what no resolution made one: a package the app has none of, in two dependencies' own installs)
+  const twice = duplicateErrors(out.output.flatMap((/** @type {any} */ c) => c.moduleIds ?? []), o.root, "server's build")
+  if (twice.length) throw new Error('qatjs compress: \n' + twice.join('\n'))
   return out
 }
 
