@@ -167,13 +167,9 @@ describe('form()', () => {
       document.body.insertAdjacentHTML('beforeend', h)
       return document.body.lastElementChild as any
     }
-    it('dev: a field the schema has not, and a validate that is async, are said', () => {
-      const f = form({ email: {}, name: { validate: (async () => 'never shown') as any } })
+    it('dev: a field the schema has not is said (a validate that is async is awaited since D376: async-validate.test.ts)', () => {
+      const f = form({ email: {}, name: {} })
       expect(() => (f as any).field('emial')(input())).toThrow('field("emial") is not in this form\'s schema (it has: email, name)')
-      const said = vi.spyOn(console, 'error').mockImplementation(() => {})
-      root(() => f.field('name')(input()))
-      expect(String(said.mock.calls[0]?.[0])).toContain('the validate of "name" is async')
-      said.mockRestore()
     })
     it('radios: one name, several inputs — each keeps its own value, the checked one is the field’s', () => {
       const f = form({ plan: { value: 'free' } })

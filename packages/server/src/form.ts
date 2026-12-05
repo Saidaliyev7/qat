@@ -177,7 +177,7 @@ interface Rec {
  * attributes (the schema's and the markup's, as in the browser) and the schema's `validate`.
  * Returns the messages and the plain values (what the handler gets).
  */
-function validate(r: Rec, data: FormData) {
+async function validate(r: Rec, data: FormData, request: Request) {
   const values: Record<string, unknown> = {}
   const texts: Record<string, string> = {}
   const cons: Record<string, Constraints> = {}
@@ -194,7 +194,8 @@ function validate(r: Rec, data: FormData) {
     const rule = r.schema[name] ?? {}
     const c = cons[name]
     const flags = validity(c, c.type === 'checkbox' ? !!values[name] : texts[name])
-    const custom = rule.validate?.(values[name], values)
+    // (a rule may answer later — it is awaited here as in the browser, a failure its message, D376)
+    const custom = await Promise.resolve(rule.validate?.(values[name], values, request.signal)).catch((e) => String(e?.message ?? e))
     if (typeof custom === 'string' || custom === false) flags.add('customError')
     const flag = FLAGS.find((f) => flags.has(f))
     const m = rule.message
@@ -275,7 +276,7 @@ ext.post = async (request, url, render, pass) => {
     await pass(ctx)
     const r: Rec | undefined = ctx.forms?.[id]
     if (!r) return render()
-    Object.assign(sub, validate(r, sub.data))
+    Object.assign(sub, await validate(r, sub.data, request))
     if (Object.values(sub.messages!).every((m) => !m)) {
       // 2. valid: its handler, here; then where it navigated, or back to the page (POST/redirect/GET)
       let to: string | undefined

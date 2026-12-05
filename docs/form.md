@@ -49,13 +49,22 @@ export default function Signup() {
 - **`validate(value, values)`** adds a rule (it may compare fields) through `setCustomValidity`:
   return a message or `false` when invalid. `false` shows the schema's `message`, else the word
   `invalid`: return a message instead.
+- **A rule that asks the server** returns a promise of the same: `validate: async (name, all,
+  signal) => (await taken(name, { signal })) && 'That name is taken'`. The field is being checked
+  meanwhile — `f.checking.name` is true and `f.valid` is false — and its error shows when the
+  answer comes. The rule is asked once for a value of its field, not at every check; when the
+  value changes first, the older answer is dropped and its `signal` aborted, so pass it to
+  `fetch`. `f.submit(handler)` waits for answers still out before it decides. A check that fails
+  (the network) is the field's error, in the failure's words. On a submit without JavaScript the
+  server awaits the same rule. (Until 0.9.0-rc.7 a promise was not awaited, and such a rule
+  always passed.)
 - **`f.submit(handler)`** is an `on:submit` handler: it prevents the default, shows every error,
   focuses the first invalid field, or runs `handler(values)` (plain values) with `f.submitting`
   true meanwhile. A submit while one is pending (Enter in a field, with the button disabled) is
   ignored: one request at a time. Add `novalidate` to the `<form>` so the browser's bubbles don't
   block it.
-- `f.valid`, `f.touched[name]`, `f.setError(name, message)` (server errors, cleared when the field
-  is edited), `f.reset()`.
+- `f.valid`, `f.checking[name]`, `f.touched[name]`, `f.setError(name, message)` (server errors,
+  cleared when the field is edited), `f.reset()`.
 
 ## Progressive forms: they work without JavaScript
 

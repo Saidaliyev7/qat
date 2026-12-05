@@ -12,7 +12,8 @@
  * `minlength`, `pattern`, …), keeps it and `values[name]` in sync both ways, and reads its native
  * validity into `errors[name]` (the browser's localized message unless the schema gives one).
  * A field's error shows once it was touched (blurred) or a submit was attempted. `validate`
- * functions add custom rules through `setCustomValidity`, so `:invalid` CSS works for them too.
+ * functions add custom rules through `setCustomValidity`, so `:invalid` CSS works for them too; one
+ * may answer later, as a promise (`checking[name]` meanwhile, and submit waits for it).
  */
 import { effect, onCleanup, signal } from '@qatjs/core'
 import { deep, raw } from '@qatjs/core/deep'
@@ -34,9 +35,14 @@ export interface FieldRule<T = unknown> {
   pattern?: string | RegExp
   /** custom message(s) instead of the browser's: one for any failure, or per validity flag */
   message?: Messages
-  /** a custom rule: return a message (or false) when invalid */
-  validate?: (value: T, values: Record<string, unknown>) => string | boolean | null | undefined | void
+  /**
+   * A custom rule: return a message (or false) when invalid — at once, or as a promise (a check
+   * with the server). A promise is asked for once a value of the field; `signal` is aborted when
+   * the field's value changes before it answered (pass it to `fetch`).
+   */
+  validate?: (value: T, values: Record<string, unknown>, signal: AbortSignal) => Verdict | Promise<Verdict>
 }
+type Verdict = string | boolean | null | undefined | void
 export type Schema = Record<string, FieldRule<any>>
 type Value<R> = R extends FieldRule<infer T> ? (unknown extends T ? (R extends { type: 'number' } ? number : R extends { type: 'checkbox' } ? boolean : string) : T) : never
 export type Values<S extends Schema> = { [K in keyof S]: Value<S[K]> }
@@ -47,7 +53,9 @@ export interface Form<S extends Schema> {
   /** the message of each invalid field once shown ('' when valid or not yet shown) */
   readonly errors: { [K in keyof S]: string }
   readonly touched: { [K in keyof S]: boolean }
-  /** every field is valid */
+  /** a field's `validate` gave a promise that has not answered yet */
+  readonly checking: { [K in keyof S]: boolean }
+  /** every field is valid, and none is being checked */
   readonly valid: boolean
   /** a submit handler is running */
   readonly submitting: boolean
@@ -91,6 +99,9 @@ export function form(schema: any, options: { initial?: any } = {}): any {
   const touched = deep(Object.fromEntries(names.map((k) => [k, false]))) as any
   const attempted = signal(false)
   const submitting = signal(false)
+  const checking = deep(Object.fromEntries(names.map((k) => [k, false]))) as any
+  /** a field's rule that answers later: the value it was asked of, its answer ('' until it comes), the wait */
+  const asked: Record<string, { v: unknown; m: unknown; c: AbortController; p?: Promise<unknown> } | undefined> = {}
   const els = new Map<string, Control>()
   /** a field with a message: its own, or the server's (setError) */
   const bad = (k: string) => messages[k] || forced[k]
@@ -100,9 +111,34 @@ export function form(schema: any, options: { initial?: any } = {}): any {
     const el = els.get(name)
     const rule = schema[name]
     if (!el) return
-    const custom = rule.validate?.(values[name], values)
-    // (dev: a promise is neither a message nor false — the rule would pass whatever it finds, in silence; 0 B in builds, D356)
-    if (import.meta.env?.DEV && typeof (custom as any)?.then == 'function') console.error(`@qatjs/form: the validate of "${name}" is async, so it always passes: a rule answers at once (check with the server in submit's handler, and say what it finds with setError)`)
+    // (a rule may answer later — is this name taken? — D376: it is asked once a value of its field
+    // and awaited, the field `checking` meanwhile; a newer value drops what the older one asked.
+    // A promise was neither a message nor false, so such a rule passed whatever it would find.)
+    let custom: any
+    const v = values[name]
+    const a = asked[name]
+    if (a && Object.is(a.v, v)) custom = a.m
+    else if (rule.validate) {
+      a?.c.abort()
+      const c = new AbortController()
+      custom = rule.validate(v, values, c.signal)
+      if (typeof custom?.then == 'function') {
+        const mine: NonNullable<(typeof asked)[string]> = (asked[name] = { v, m: '', c })
+        // (a check that fails — the network — is the field's error, in the failure's words)
+        mine.p = custom.then(
+          (r: unknown) => r,
+          (e: any) => String(e?.message ?? e),
+        ).then((r: unknown) => {
+          if (asked[name] != mine) return
+          mine.m = r
+          mine.p = undefined
+          checking[name] = false
+          check(name)
+        })
+        checking[name] = true
+        custom = ''
+      } else (asked[name] = undefined), (checking[name] = false)
+    }
     el.setCustomValidity(typeof custom === 'string' ? custom : custom === false ? 'invalid' : '')
     let msg = ''
     if (!el.validity.valid) {
@@ -119,8 +155,9 @@ export function form(schema: any, options: { initial?: any } = {}): any {
     values,
     errors: new Proxy(messages, { get: (m, k: string) => forced[k] || (touched[k] || attempted() ? m[k] : '') }),
     touched,
+    checking,
     get valid() {
-      return !names.some(bad)
+      return !names.some((k) => bad(k) || checking[k])
     },
     get submitting() {
       return submitting()
@@ -198,6 +235,12 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       if (submitting()) return
       attempted.set(true)
       names.forEach(check)
+      // (a rule that has not answered: waited for, `submitting` meanwhile — a second submit is ignored)
+      if (names.some((k) => checking[k])) {
+        submitting.set(true)
+        await Promise.all(names.map((k) => asked[k]?.p))
+        submitting.set(false)
+      }
       const first = names.find(bad)
       if (first) return els.get(first)?.focus()
       submitting.set(true)
@@ -210,7 +253,7 @@ export function form(schema: any, options: { initial?: any } = {}): any {
     setError: (name, message) => void (forced[name] = message),
     reset() {
       Object.assign(values, initial())
-      for (const k of names) (touched[k] = false), (forced[k] = '')
+      for (const k of names) (touched[k] = false), (forced[k] = ''), asked[k]?.c.abort(), (asked[k] = undefined), (checking[k] = false)
       attempted.set(false)
     },
   }
