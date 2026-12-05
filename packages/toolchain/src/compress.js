@@ -658,7 +658,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   locale?.write(outDir)
   // (Node's `process` read by a dependency, with no `process` package to stand for it: undefined in the browser)
   if (!builtinInject.process) {
-    const users = chunks.filter((c) => /(?<![\w$.])process\.(nextTick|browser|stdout|stderr|version|emit|cwd|platform)\b/.test(/** @type {any} */ (c).code ?? ''))
+    const users = chunks.filter((c) => readsProcess(/** @type {any} */ (c).code ?? ''))
     if (users.length) log?.(`  warn QX-COMPRESS-NODE-GLOBAL Node's \`process\` is read by ${users.slice(0, 3).map((c) => c.fileName).join(', ')}${users.length > 3 ? ` and ${users.length - 3} more` : ''}, and the browser has none of it — install it, \`npm i process\`: the build then gives them its browser copy`)
   }
   // the program graph (additions §6.3): dist/graph.json, a slice per route under dist/graph/
@@ -1105,3 +1105,20 @@ function copyDir(/** @type {any} */ from, /** @type {any} */ to, /** @type {(fil
 }
 import * as fs from 'node:fs'
 const require_fs = () => fs
+
+/**
+ * Does `code` read Node's `process` where a browser would fail — `process.nextTick(…)`,
+ * `process.platform` — and not behind a test for it? A read after `typeof process` in the same
+ * expression is the package asking first (lib0: `typeof process<"u"&&process.release&&…`,
+ * `typeof process>"u"?…:process.platform`): it was warned of all the same, with nothing to fix (D375).
+ * @param {string} code
+ */
+export function readsProcess(code) {
+  for (const m of code.matchAll(/(?<![\w$.])process\.(nextTick|browser|stdout|stderr|version|emit|cwd|platform)\b/g)) {
+    // (the expression it stands in: back to the statement's start, at most a line's worth)
+    const before = code.slice(Math.max(0, m.index - 200), m.index)
+    const expr = before.slice(Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}')) + 1)
+    if (!/typeof process\b/.test(expr)) return true
+  }
+  return false
+}

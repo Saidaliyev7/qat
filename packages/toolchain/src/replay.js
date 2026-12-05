@@ -10,7 +10,7 @@
 //                                       asserting the signals' final values
 //
 // The structure comes from the program graph (.qat/graph.json, D194), never from the source.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { readManifest } from '@qatjs/schemas'
@@ -84,7 +84,7 @@ async function chromium(/** @type {string} */ root) {
   try {
     return (await import('playwright-core')).chromium
   } catch {
-    throw new Error('qatjs replay --to-test: it runs the replay in Chrome through Playwright: add @playwright/test (or playwright-core) to the app')
+    throw new Error('qatjs replay --to-test: it runs the replay in Chrome through Playwright, which is not installed (an optional peer of @qatjs/toolchain) — npm i -D @playwright/test, or playwright-core for the browser alone; the test it writes needs @playwright/test to run')
   }
 }
 
@@ -267,7 +267,7 @@ import { repro } from '@qatjs/toolchain/src/repro.js'
 const bug = JSON.parse(readFileSync(join(import.meta.dirname, ${q(basename(json))}), 'utf8'))
 
 it(${q(`repro ${basename(out, '.test.ts')}: ${basename(file)}`)}, async () => {
-  const r = await repro(join(import.meta.dirname, ${q(relative(dirname(out), root).replace(/\\/g, '/') || '.')}), bug)
+  const r = await repro(join(import.meta.dirname, ${q(relative(realpathSync(dirname(out)), realpathSync(root)).replace(/\\/g, '/') || '.')}), bug)
   expect(r.missing).toBeUndefined()
 ${first ? `  // the recording reached onError: the replay does too\n  expect(r.errors[0]).toBe(${q(first)})\n` : ''}  expect(r.values).toEqual(${JSON.stringify(sequence.expect, null, 2).replace(/\n/g, '\n  ')})
 }, 60_000)

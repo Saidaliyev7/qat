@@ -51,6 +51,7 @@
     "yaml": "2.9.1"
   },
   "peerDependencies": {
+    "playwright-core": ">=1.40",
     "postcss": ">=8.4",
     "sass-embedded": ">=1.70",
     "tailwindcss": ">=4",
@@ -58,6 +59,9 @@
   },
   "peerDependenciesMeta": {
     "typescript": {
+      "optional": true
+    },
+    "playwright-core": {
       "optional": true
     },
     "sass-embedded": {

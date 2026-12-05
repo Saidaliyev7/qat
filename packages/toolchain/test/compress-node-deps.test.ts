@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { compress } from '../src/compress.js'
+import { compress, readsProcess } from '../src/compress.js'
 
 const app = (name: string, deps: Record<string, string>, main: string) => {
   const root = join(process.cwd(), `packages/toolchain/test/.out/node-deps-${name}`)
@@ -54,4 +54,16 @@ describe('qatjs compress: a dependency written for Node', () => {
     expect(js(withIt)).toContain('process-package-here')
     expect(said2.join('\n')).not.toContain('QX-COMPRESS-NODE-GLOBAL')
   }, 60_000)
+})
+
+describe('QX-COMPRESS-NODE-GLOBAL: a read of `process` that asks first is not one (D375)', () => {
+  it('lib0’s forms, minified: guarded by typeof process in the same expression', () => {
+    expect(readsProcess('const n=typeof process<"u"&&process.release&&/node|io\\.js/.test(process.release.name);const m=typeof process>"u"?/Mac/.test(navigator.platform):process.platform==="darwin";')).toBe(false)
+    expect(readsProcess('var isNode = typeof process !== "undefined" && process.version && process.platform')).toBe(false)
+  })
+  it('a read with no test before it, and one whose test was in another statement, still are', () => {
+    expect(readsProcess('function go(f){process.nextTick(f)}')).toBe(true)
+    expect(readsProcess('const has=typeof process<"u";function p(){return process.platform}')).toBe(true)
+    expect(readsProcess('myprocess.platform;x.process.cwd()')).toBe(false)
+  })
 })

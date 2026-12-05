@@ -4,9 +4,9 @@
 // store, the catalog's scoped store, component state, kept pages, the load cache, the router, form
 // values and <Head> — and `qatjs repro` turns a recorded session into a Vitest test that passes.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { bundleRecording } from '../src/repro.js'
@@ -288,6 +288,21 @@ describe('qatjs repro', () => {
   // file is part of, and a second Vitest that finds it stale removes it under the first — ENOTEMPTY, D344)
   const NESTED_CACHE = join(repo, 'packages/toolchain/test/.out/devtools-vitest-cache')
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('--out outside the app: the test names the app by where the two really are (D375)', async () => {
+    // (the system's temp folder is a link on macOS: /tmp is /private/tmp. The path was counted from
+    // the folder as it was written, and the test resolves it from where the file really is — it
+    // named a folder that is not there)
+    const away = mkdtempSync(join(tmpdir(), 'qat-repro-'))
+    try {
+      await reproCommand(bugFile, shop, { out: join(away, 'nested/cart.test.ts'), log: () => {} })
+      const code = readFileSync(join(away, 'nested/cart.test.ts'), 'utf8')
+      const named = /repro\(join\(import\.meta\.dirname, ['"]([^'"]+)['"]\)/.exec(code)![1]
+      expect(realpathSync(resolve(realpathSync(join(away, 'nested')), named))).toBe(realpathSync(shop))
+    } finally {
+      rmSync(away, { recursive: true, force: true })
+    }
+  })
 
   it('qatjs repro bugs/cart-checkout.json writes a happy-dom test that passes', async () => {
     await reproCommand(bugFile, shop, { out: 'tests/repro/cart-checkout.test.ts', log: () => {} })

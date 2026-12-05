@@ -215,7 +215,11 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
         for (const [spec, url] of Object.entries(map)) if (url === `/@deps/${id}.js`) delete map[spec]
       }
     if (Object.keys(entryPoints).length) await build({ entryPoints, ...options })
-    if (skipped.length) console.warn(`qatjs dev: not served to the browser (they need Node): ${skipped.join(', ')}`)
+    // (said for what a page could ask for; an export that is a `.cjs` file by name — lib0's
+    // `./dist/performance.cjs` — is Node's own way in, which no browser import names: left out
+    // without a word, where it read as the app's fault, D375)
+    const said = skipped.filter((id) => !/_cjs$/.test(id))
+    if (said.length) console.warn(`qatjs dev: not served to the browser (they need Node): ${said.join(', ')}`)
   }
   writeFileSync(metaFile, JSON.stringify({ stamp, map }))
   return map

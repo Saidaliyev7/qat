@@ -2346,6 +2346,28 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
 
 /** `qatjs migrate <dir> [--to tsx|qx] [--audit] [--json] [--dry] [--write-package]`: the CLI */
 /**
+ * What to say of package.json after a migration without --write-package: nothing when the app's
+ * manifest — the nearest one at or above `dir`, which may be a folder of the app (`src/`) — lists
+ * `@qatjs/core`; else that it does not, with the command. It read `dir/package.json` alone and
+ * looked for a dependency called `qat` (the name before 0.9): after `qatjs migrate src`, in an app
+ * that already ran on Qat, it said "it lists no qat" (D375).
+ * @param {string} dir
+ * @returns {string | null}
+ */
+export function packageNote(dir) {
+  let at = dir
+  while (!existsSync(join(at, 'package.json')) && dirname(at) !== at) at = dirname(at)
+  const file = join(at, 'package.json')
+  /** @type {any} */ let pkg = {}
+  try {
+    pkg = JSON.parse(readFileSync(file, 'utf8'))
+  } catch {}
+  if ({ ...pkg.dependencies, ...pkg.devDependencies }['@qatjs/core']) return null
+  const where = existsSync(file) ? relative(process.cwd(), file) || 'package.json' : 'package.json'
+  return `${where} is as it was: it lists no @qatjs/core, so the app does not run yet — run \`qatjs migrate ${relative(process.cwd(), at) || '.'} --write-package\` (React and its libraries out, @qatjs/core and the @qatjs packages the code imports in)`
+}
+
+/**
  * @param {string} dir
  * @param {import('./types').MigrateOptions} [options]
  * @returns {Promise<number>}
@@ -2392,8 +2414,8 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
   // (without --write-package, package.json still lists React and no qat: `qatjs dev` would serve an
   // empty import map — said, with the command, 14 D M4)
   if (!pkgToo && !json && !dry && report.files.length) {
-    const pkg = existsSync(join(resolve(dir), 'package.json')) ? JSON.parse(readFileSync(join(resolve(dir), 'package.json'), 'utf8')) : {}
-    if (!{ ...pkg.dependencies, ...pkg.devDependencies }.qat) log('package.json is as it was: it lists no qat, so the app does not run yet — run `qatjs migrate <dir> --write-package` (React and its libraries out, qat and the @qatjs packages the code imports in)')
+    const said = packageNote(resolve(dir))
+    if (said) log(said)
   }
   if (pkgToo) {
     // (a package the migrated code still imports — the hand-left `useSelector` from react-redux —
