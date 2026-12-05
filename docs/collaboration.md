@@ -169,6 +169,12 @@ server.listen(3000)
   values)`, such as `pg`'s).
 - **It never reads content.** It keeps an operation or not by its id, and counts bytes. Each
   client drops an operation whose id holds no valid clock, and a key `__proto__`.
+- **Who may join is said, never assumed.** `attach(server, relay, { onJoin: (request, room) => … })`
+  decides it by the request (its session cookie); without `onJoin` nobody joins — each join is
+  closed with 4003, and the server says why, once. The relay's own command does not start without
+  the choice: `qatjs-sync-server --allow-all` serves rooms to anyone who can reach the port (for
+  development, or behind a proxy that has checked who asks). `qatjs dev` and `qatjs preview`, on
+  your machine, let everyone in.
 - **The inspector:** `qatjs-sync-server --room board --store file:./rooms` prints a room's version,
   size and clients, never its content.
 - **Server rendering:** `withSync(handler, rooms)` wraps your server's handler. It seeds a page
