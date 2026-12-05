@@ -1,6 +1,6 @@
 // Per-file transforms for `qatjs dev` (main spec §9): `.qx`/`.tsx`/`.jsx` through @qatjs/compiler,
 // `routes.js` through compileRoutes, `.ts` through esbuild (types stripped), CSS and assets imported
-// from JS as small modules. Results are cached by file and mtime.
+// from JS as small modules. Results are cached by file, mtime and size.
 import { loadPolicy } from './policy.js'
 import { i18nKeys } from './i18n.js'
 import { intlImports, intlLocales } from './intl.js'
@@ -216,8 +216,17 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     }
   }
 
+  /**
+   * what a kept result is of: the file's time and its size — by the time alone, a file read empty
+   * (an editor's save in two writes, a file being made) and finished in the same tick of the
+   * clock kept its empty module, D375
+   */
+  const stampOf = (/** @type {string} */ file) => {
+    const st = statSync(file)
+    return st.mtimeMs + ':' + st.size
+  }
   async function transform(/** @type {string} */ file) {
-    const mtime = statSync(file).mtimeMs
+    const mtime = stampOf(file)
     const hit = cache.get(file)
     if (hit && hit.mtime === mtime) return hit.result
     const key = file + '\0' + mtime
@@ -227,8 +236,9 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     return p
   }
 
-  async function run(/** @type {string} */ file, /** @type {number} */ mtime) {
+  async function run(/** @type {string} */ file, /** @type {string} */ mtime) {
     let code = readFileSync(file, 'utf8')
+    const blank = !code.trim()
     /** @type {any} */
     let result
     if (plugins) code = (await plugins.load(file)) ?? code
@@ -249,7 +259,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
         if (errors.length) throw new TransformError(file, errors.map((e) => ({ code: e.code, message: e.message, line: e.line, col: 1, severity: 'error' })))
         r = (await load()).compile(code, { ...options, statics: results })
       }
-      if (!saved && !found?.length && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, map: r.map, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
+      if (!blank && !saved && !found?.length && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, map: r.map, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
       const errors = r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)
       result = { code: r.code, map: r.map ?? null, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning'), program: r.meta?.program ?? null }
@@ -312,7 +322,14 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       result.code += `\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString('base64')}\n`
       result.map = null
     }
-    cache.set(file, { mtime, result })
+    // (kept only as the file still is — one saved again while it compiled is compiled again — and
+    // never for a file with nothing in it: that is a save half done, not a module)
+    let same = false
+    try {
+      same = stampOf(file) === mtime
+    } catch {}
+    if (same && !blank) cache.set(file, { mtime, result })
+    else cache.delete(file)
     self.onProgram?.(file, result.program ?? null)
     return result
   }

@@ -180,6 +180,11 @@ panel opens, never before — and the page's dev hooks:
 | Federation | the remotes, the versions they share, the import map's scopes, which shell routes import each remote (graph edges) |
 | Routes | each route's chunks and sizes (the production view in dev, `graph.json` and `report.json` after a build) and the budget table: `qatjs budget`'s, after a `qatjs compress`, with the field p75s from `package.json#qat.vitals` ([vitals.md](vitals.md#where-qatjs-budget-and-the-devtools-read-it-packagejsonqatvitals)) |
 
+The corner of a page in dev says what the route costs in production ("this route: 14.2 kB in
+production, budget 15 kB, 6 chunks"). It takes no click; where it lies over the app's own corner —
+a bottom navigation, a floating button — **Alt+Shift+B** hides it and shows it again, and the
+choice is kept for the origin. The Routes tab has the same numbers.
+
 When a component's unmounts leave more resources open each time — three times in a row — the
 console says so:
 

@@ -291,7 +291,31 @@ export function parseArgs(args) {
  * @param {string[]} args
  * @returns {Promise<number>} the exit code
  */
+/**
+ * `qatjs <command> --help`: that command's own part of the usage — its lines, every form of it
+ * (`migrate` has three) — and null for a name that is no command (the whole usage is then said).
+ * @param {string} cmd
+ * @returns {string | null}
+ */
+export function usageOf(cmd) {
+  const lines = USAGE.split('\n')
+  /** @type {string[]} */ const out = []
+  let mine = false
+  for (const l of lines.slice(2)) {
+    // (a command's line starts two spaces in; what it says is indented under it)
+    if (/^ {2}\S/.test(l)) mine = l.slice(2).split(/[\s[<]/)[0] === cmd
+    if (mine) out.push(l)
+  }
+  return out.length ? `usage: qatjs ${cmd}\n\n${out.join('\n').replace(/\s+$/, '')}\n` : null
+}
+
 export async function main(args) {
+  // (`qatjs dev --help` said "unknown option --help": each command's own usage, exit 0 — D375)
+  if (args.length > 1 && args.slice(1).some((x) => x === '--help' || x === '-h')) {
+    const own = usageOf(args[0])
+    console.log(own ?? USAGE)
+    return own ? 0 : 1
+  }
   const a = parseArgs(args)
   const { cmd, dir, opt, all } = a
   if (a.error) {

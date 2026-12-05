@@ -474,7 +474,7 @@ G.__qat = Object.assign(G.__qat ?? {}, { explain })
  * This route in production (the server computes it from the compiler's graph, no bundling:
  * bundle/dev-view.js), shown in a corner of the page and in `__qat.explain().production`:
  * "this route: 14.2 kB in production, budget 15 kB, 6 chunks". Asked again after a navigation and
- * after each hot update.
+ * after each hot update. Alt+Shift+B hides the corner note (below).
  */
 let prodAsked = 0
 async function production() {
@@ -487,8 +487,31 @@ async function production() {
   } catch {}
 }
 /** @type {any} */ let prodBox
+/**
+ * The corner note is the developer's to put away: Alt+Shift+B hides it and shows it again, and the
+ * choice is kept for this origin (localStorage `qat-dev-size`). It never took a click, but it lay
+ * over what an app has in that corner — a bottom navigation, a floating button — with no way to
+ * move it (D375). The Routes tab of the devtools drawer has the same numbers.
+ */
+const BADGE = 'qat-dev-size'
+const badgeOff = () => {
+  try {
+    return localStorage.getItem(BADGE) === 'off'
+  } catch {
+    return false
+  }
+}
+if (!primary && typeof addEventListener === 'function')
+  addEventListener('keydown', (/** @type {any} */ e) => {
+    if (!e.altKey || !e.shiftKey || e.code !== 'KeyB') return
+    try {
+      badgeOff() ? localStorage.removeItem(BADGE) : localStorage.setItem(BADGE, 'off')
+    } catch {}
+    G.__qat_prod && badge(G.__qat_prod)
+  })
 function badge(/** @type {any} */ v) {
   if (!document.body) return
+  if (badgeOff()) return void prodBox?.remove()
   if (!prodBox) {
     prodBox = document.createElement('qat-dev-size')
     // (not part of the page: hidden from assistive technology, never in the way of a click; under the

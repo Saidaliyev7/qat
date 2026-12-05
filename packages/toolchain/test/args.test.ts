@@ -75,3 +75,32 @@ describe('the binary', () => {
     }
   })
 })
+
+// `qatjs <command> --help` (D375): it said "unknown option --help", exit 2
+describe('qatjs <command> --help', () => {
+  it('each command’s own usage, every form of it; the whole usage for a name that is no command', async () => {
+    const { usageOf } = await import('../src/cli.js')
+    expect(usageOf('dev')).toMatch(/^usage: qatjs dev\n\n {2}dev \[dir\] \[--port 5173\]/)
+    expect(usageOf('dev')).not.toContain('\n  compress ')
+    expect(usageOf('migrate')!.match(/^ {2}migrate /gm)).toHaveLength(3)
+    expect(usageOf('federate')).toContain('federate check --shell')
+    expect(usageOf('nope')).toBeNull()
+    for (const cmd of ['dev', 'compress', 'check', 'init', 'test', 'federate', 'preview', 'add', 'migrate', 'replay', 'repro', 'upgrade', 'env', 'graph', 'budget', 'explain', 'i18n', 'api', 'dts', 'compare', 'verify']) expect(usageOf(cmd), cmd).toContain(`  ${cmd}`)
+  })
+  it('exit 0 for a command, with -h too, and nothing is run', async () => {
+    const { main } = await import('../src/cli.js')
+    const said: string[] = []
+    const log = console.log
+    console.log = (s: string) => void said.push(s)
+    try {
+      expect(await main(['dev', '--help'])).toBe(0)
+      expect(await main(['compress', 'some/dir', '-h'])).toBe(0)
+      expect(await main(['nope', '--help'])).toBe(1)
+    } finally {
+      console.log = log
+    }
+    expect(said[0]).toContain('usage: qatjs dev')
+    expect(said[1]).toContain('usage: qatjs compress')
+    expect(said[2]).toContain('usage: qatjs <command>')
+  })
+})
