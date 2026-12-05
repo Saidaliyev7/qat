@@ -563,7 +563,11 @@ export default ({ env }) => ({
 The override is accepted only when the token matches; it is then kept for that browser
 (localStorage) until `?__qat_override=off`, and it can only replace remotes the shell already has.
 A shell without `overrides` ignores override attempts entirely. The token is a switch, not a
-secret — it ships in the page — so set it in staging builds, not in builds that must never load
+secret — it ships in the page — so an override may only name **this machine**
+(`http://localhost:…`, `127.0.0.1`, `[::1]`: what `qatjs dev --shell` gives it) or an origin the
+shell lists: `overrides: { token, origins: ['https://staging.pay.example'] }`. An address of any
+other origin is ignored — a link with the token could otherwise point a remote at any server, and
+the browser kept it. Still, set the token in staging builds, not in builds that must never load
 code from elsewhere. `--token` defaults to `PUBLIC_QAT_OVERRIDE_TOKEN` from the remote's own env;
 `--no-open` prints the URL instead of opening it.
 

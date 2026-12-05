@@ -212,6 +212,16 @@ describe('Standard Schema: zod and valibot', () => {
       expect([({} as any).polluted, got]).toEqual([undefined, { name: 'n' }])
       delete (Object.prototype as any).polluted
     })
+    it('a field named constructor.prototype.x writes no prototype either (D375)', async () => {
+      const f = formFor(null, { op: 'x', body: 'X', fields: { 'constructor.prototype.polluted': {}, name: {} }, skipped: [] })
+      const el = mount(f, ['constructor.prototype.polluted', 'name'])
+      type(el['constructor.prototype.polluted'], 'yes')
+      type(el.name, 'n')
+      let got: any
+      await f.submit((b) => (got = b))()
+      expect([({} as any).polluted, got]).toEqual([undefined, { name: 'n' }])
+      delete (Object.prototype as any).polluted
+    })
   })
 
   it('the handler is given what the schema made of the values: a text zod turned into a number (D368)', async () => {

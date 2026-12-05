@@ -111,9 +111,11 @@ export interface FederateOptions {
    * Accept remote URL overrides on this page (`qatjs dev --shell`): only when `token` matches the
    * `?__qat_override=` parameter (then kept in localStorage; `?__qat_override=off` clears it), each
    * `?__qat_remote=payments=http://localhost:5174/qat.json` replaces that remote's URL. The token
-   * is a switch, not a secret (it is in the page). Without this option overrides are ignored.
+   * is a switch, not a secret (it is in the page), so an override may only name this machine
+   * (`http://localhost:…`, `127.0.0.1`, `[::1]`) or an origin listed in `origins`
+   * (`['https://staging.pay.example']`). Without this option overrides are ignored.
    */
-  overrides?: { token?: string }
+  overrides?: { token?: string; origins?: string[] }
   /**
    * Values the shell gives its remotes (`{ PUBLIC_API_URL }`): a remote reads them with
    * `inject(ShellEnv)`, never from its own `import.meta.env`. A `null` value is read from the
@@ -278,7 +280,11 @@ function overridden(options: FederateOptions): [Record<string, string>, Record<s
   try {
     localStorage.setItem(KEY, JSON.stringify({ token, remotes: list }))
   } catch {}
-  for (const name in list) if (name in urls) (urls[name] = list[name]), (source[name] = 'override')
+  // (an override names this machine — what `qatjs dev --shell` gives it — or an origin the shell
+  // lists: the token is in the page, so with it alone a link could point a remote at any server,
+  // and the browser kept that; D375)
+  for (const name in list)
+    if (name in urls && (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1])(:\d+)?\//.test(list[name]) || options.overrides!.origins?.some((o) => list[name].startsWith(o + '/')))) (urls[name] = list[name]), (source[name] = 'override')
   return [urls, source]
 }
 

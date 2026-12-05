@@ -77,14 +77,18 @@ export interface ContractForm<B> extends Omit<Form<Rules>, 'submit' | 'field' | 
 
 const { entries, fromEntries, keys } = Object
 
+/** a part of a field's path that names an object's prototype, not a field */
+const unsafe = (k: string) => k == '__proto__' || k == 'constructor' || k == 'prototype'
+
 /** `a.b` field names → `{ a: { b } }` (the body the operation takes) */
 const nest = (values: Record<string, unknown>) => {
   const out: any = {}
   for (const [k, v] of entries(values)) {
     const path = k.split('.')
     let o = out
-    // (a name that would write the prototype of every object is no field, D356)
-    if (path.includes('__proto__')) continue
+    // (a name that would write the prototype of every object is no field, D356 — and
+    // `constructor.prototype.x` reaches it as `__proto__.x` does: it wrote Object.prototype, D375)
+    if (path.some(unsafe)) continue
     for (const p of path.slice(0, -1)) o = o[p] ??= {}
     if (v !== '' && v !== undefined) o[path[path.length - 1]] = v
   }
@@ -100,7 +104,7 @@ const shapeOf = (s: any): Record<string, boolean> => {
 /** `b` laid over `a`: a record into a record, field by field; anything else is `b` */
 const over = (a: any, b: any): any => {
   if (!(a && b && a.constructor == Object && b.constructor == Object)) return b
-  for (const k of keys(b)) if (k != '__proto__') a[k] = over(a[k], b[k])
+  for (const k of keys(b)) if (!unsafe(k)) a[k] = over(a[k], b[k])
   return a
 }
 

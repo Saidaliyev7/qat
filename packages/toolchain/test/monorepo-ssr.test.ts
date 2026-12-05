@@ -118,13 +118,9 @@ describe('qatjs check: the app’s @qatjs/* packages and the toolchain’s (QX-I
   it('one install: nothing', () => {
     expect(checkInstall(app('check-shared', []))).toEqual([])
   })
-  it('a second copy at the same version: one note for the install, whatever the number of packages', () => {
-    const one = checkInstall(app('check-own', ['@qatjs/core']))
-    expect(one.map((d) => [d.code, d.severity, d.file])).toEqual([['QX-INSTALL-DUPLICATE', 'info', 'package.json']])
-    expect(one[0].message).toContain('@qatjs/core is installed more than once, at the same version: in node_modules and ')
-    const two = checkInstall(app('check-own-2', ['@qatjs/core', '@qatjs/router']))
-    expect(two.map((d) => d.severity)).toEqual(['info'])
-    expect(two[0].message).toContain('2 @qatjs/* packages are installed more than once, at the same version (@qatjs/core, @qatjs/router)')
+  it('a second copy at the same version is not reported: the build resolves one', () => {
+    expect(checkInstall(app('check-own', ['@qatjs/core']))).toEqual([])
+    expect(checkInstall(app('check-own-2', ['@qatjs/core', '@qatjs/router']))).toEqual([])
   })
   it('a second copy at another version: an error', () => {
     const root = app('check-skew', [])

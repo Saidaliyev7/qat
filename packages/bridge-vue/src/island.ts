@@ -49,8 +49,11 @@ const HOST = template('<qat-vue data-qat-island="vue"></qat-vue>')
 
 export function vue(Component: unknown) {
   return function Vue(props: Props = {}) {
-    // (a page the server rendered: the server's render of it was a load, matched by position — this
-    // one takes its place, and the island renders again with Vue)
+    // (a page the server rendered: the server's render of it was a load — Vue's renderToString,
+    // @qatjs/bridge-vue/server — and a resumed page's loads are matched to the server's by their
+    // position. This one stands at that position and takes the server's value, so the loads after
+    // it keep theirs; its own source is empty on purpose: nothing is fetched, and the island
+    // renders again with Vue. Without it every later load of the page would take its neighbour's value.)
     if (document.getElementById('qat-state')) createLoad(() => '', { stream: 'critical' })
     // (from a template, as the server's: on a resumed page the server's host is claimed — its
     // place among the nodes kept — and Vue renders the island in it again)

@@ -32,6 +32,25 @@ describe('@qatjs/report-sentry', () => {
     expect(envelope(e, dsn, null).trimEnd().split('\n')).toHaveLength(3)
   })
 
+  it('beforeSend as Sentry has it: the returned event is the one sent, null or nothing drops it, a promise is awaited, the hint has the error (D375)', async () => {
+    const sent: any[] = []
+    const real = globalThis.fetch
+    globalThis.fetch = (async (_: any, o: any) => (sent.push(JSON.parse(o.body.split('\n')[2])), new Response('{}'))) as any
+    try {
+      const error = new Error('x')
+      let hint: any
+      const id = await capture(error, { dsn, beforeSend: async (e, h) => ((hint = h), { ...e, environment: 'changed' }) })
+      expect(id).toMatch(/^[0-9a-f]{32}$/)
+      expect(sent[0]).toMatchObject({ event_id: id, environment: 'changed' })
+      expect(hint.originalException).toBe(error)
+      expect(await capture(error, { dsn, beforeSend: async () => null })).toBeNull()
+      expect(await capture(error, { dsn, beforeSend: () => undefined })).toBeNull()
+      expect(sent).toHaveLength(1)
+    } finally {
+      globalThis.fetch = real
+    }
+  })
+
   it('capture: posts the envelope; beforeSend can drop it', async () => {
     const sent: any[] = []
     const real = globalThis.fetch

@@ -20,8 +20,12 @@ export interface SentryOptions {
   environment?: string
   /** attach `report()` when @qatjs/devtools is present (default false: the page's state, which a third party then holds — 14 D, H1) */
   report?: boolean
-  /** change the event, or drop it (null), before it is sent */
-  beforeSend?: (event: SentryEvent) => SentryEvent | null
+  /**
+   * Change the event, or drop it, before it is sent — Sentry's contract: the event that is
+   * returned is the one sent; `null` (or nothing) drops it; a promise of either is awaited. The
+   * second argument is Sentry's hint, with the error as it was thrown.
+   */
+  beforeSend?: (event: SentryEvent, hint: { originalException: unknown }) => SentryEvent | null | undefined | void | Promise<SentryEvent | null | undefined | void>
 }
 /** the event as Sentry's envelope carries it (the fields this adapter sets) */
 export interface SentryEvent {
@@ -101,7 +105,8 @@ export function envelope(e: SentryEvent, dsn: string, report: Record<string, unk
 /** send one error; resolves to its event id (null when beforeSend dropped it) */
 export async function capture(error: unknown, o: SentryOptions): Promise<string | null> {
   let e: SentryEvent | null = await event(error, o)
-  if (o.beforeSend) e = o.beforeSend(e)
+  // (awaited: a beforeSend that is async — Sentry takes one — gave a promise, which was sent as the event, D375)
+  if (o.beforeSend) e = (await o.beforeSend(e, { originalException: error })) ?? null
   if (!e) return null
   const body = envelope(e, o.dsn, o.report ? context() : null)
   // (keepalive: an error on the way out of the page still arrives; it caps the body at 64 kB)

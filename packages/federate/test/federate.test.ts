@@ -63,6 +63,31 @@ describe('federate()', () => {
     expect(fetched.at(-1)).toBe('https://pay.example/qat.json')
   })
 
+  it('overrides: an address of another origin is ignored — this machine, or an origin the shell lists (D375)', async () => {
+    const to = (url: string) => '?__qat_override=t0k&__qat_remote=' + encodeURIComponent('payments=' + url)
+    const shell = (origins?: string[]) => federate({ remotes: { payments: 'https://pay.example/qat.json' }, overrides: { token: 't0k', ...(origins ? { origins } : {}) } })
+    for (const evil of ['https://evil.example/qat.json', 'http://localhost.evil.example/qat.json', 'https://pay.example.evil.test/qat.json', 'javascript:alert(1)//http://localhost/']) {
+      at(to(evil))
+      const r = await shell(['https://staging.pay.example'])
+      expect([evil, fetched.at(-1), r.remotes.payments.source]).toEqual([evil, 'https://pay.example/qat.json', undefined])
+      at('?__qat_override=off')
+      await shell()
+    }
+    for (const ok of ['http://127.0.0.1:5174/qat.json', 'http://[::1]:5174/qat.json', 'https://staging.pay.example/qat.json']) {
+      at(to(ok))
+      await shell(['https://staging.pay.example'])
+      expect(fetched.at(-1)).toBe(ok)
+      at('?__qat_override=off')
+      await shell()
+    }
+    // (an origin not listed: ignored)
+    at(to('https://staging.pay.example/qat.json'))
+    await shell()
+    expect(fetched.at(-1)).toBe('https://pay.example/qat.json')
+    at('?__qat_override=off')
+    await shell()
+  })
+
   it('overrides: a wrong token, or a remote the shell does not have, is ignored', async () => {
     at(local.replace('t0k', 'guess') + '&__qat_remote=evil%3Dhttps%3A%2F%2Fevil.example%2Fqat.json')
     await federate({ remotes: { payments: 'https://pay.example/qat.json' }, overrides: { token: 't0k' } })

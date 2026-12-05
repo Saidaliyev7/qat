@@ -205,11 +205,10 @@ What the toolchain does about it:
 - **`QX-COMPRESS-DUPLICATE`** (`qatjs compress`, an error): a build that still holds a package
   twice — one the app does not depend on, that two dependencies each carry — stops, and names
   both folders.
-- **`QX-INSTALL-DUPLICATE`** (`qatjs check`): a package installed twice where the app and the
-  toolchain find it. An error, a package, when the versions differ — the toolchain's
-  `@qatjs/server` then runs with a core it was not released with. At the same version it is one
-  note (`info`) for the whole install, whatever the number of packages: the build is right, and a
-  script or a test outside it may get the other copy.
+- **`QX-INSTALL-DUPLICATE`** (`qatjs check`, an error): a package installed twice **at different
+  versions** where the app and the toolchain find it — the toolchain's `@qatjs/server` then runs
+  with a core it was not released with. Two copies of one version are not reported: the build
+  resolves one.
 
 ### What a load may give
 

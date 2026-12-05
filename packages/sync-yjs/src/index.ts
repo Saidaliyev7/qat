@@ -22,7 +22,13 @@ export interface YjsRoom {
   close(): void
 }
 
-const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u))
+// (in pieces: all of a large update's bytes as the arguments of one call is a RangeError — a
+// pasted page of text, an image kept in a map, D375)
+const b64 = (u: Uint8Array) => {
+  let s = ''
+  for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768))
+  return btoa(s)
+}
 const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 const REMOTE = Symbol('relay')
 
@@ -33,6 +39,8 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
   const status = signal<'connecting' | 'open' | 'offline' | 'denied'>('connecting')
   let n = 0
   let from = 0
+  /** the relay's room as this client last knew it: another one, after a restart, may lack the document */
+  let epoch = ''
   let out: [string, string][] = []
   let ws: WebSocket | undefined
   let closed = false
@@ -54,13 +62,21 @@ export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoo
     url.protocol = url.protocol.replace('http', 'ws')
     url.searchParams.set('room', room)
     ws = new WebSocket(url)
-    ws.onopen = () => ((delay = 500), send(['j', 1, from, out, me]))
+    ws.onopen = () => ((delay = 500), send(['j', 1, from, out, me, epoch]))
     ws.onmessage = (m) => {
       // (a socket that is closing still delivers what was on its way: a closed room said 'open',
       // and took what came into a document it had let go of, D370)
       if (closed) return
-      const [t, ops, at] = JSON.parse(m.data)
-      if (t == 'w') status.set('open')
+      const [t, ops, at, ep, whole] = JSON.parse(m.data)
+      if (t == 'w') {
+        status.set('open')
+        // (a relay that is not the one this client knew — it restarted, maybe without the room —
+        // is given the document again, as one update; its epoch is this client's once it says it
+        // has it, 's'. The join carried no epoch, and what the old relay had confirmed was this
+        // client's alone: one who joined later did not get it, D375)
+        whole && epoch ? send(['o', [[`${++n}.${me}`, b64(Y.encodeStateAsUpdate(doc))]], 1]) : (epoch = ep)
+      }
+      if (t == 's') epoch = ops
       if (t != 'o') return
       Y.transact(doc, () => ops.forEach((op: [string, string]) => Y.applyUpdate(doc, bytes(op[1]), REMOTE)), REMOTE)
       from = at
