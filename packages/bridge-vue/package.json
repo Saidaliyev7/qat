@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/bridge-vue",
-  "version": "0.9.0-rc.6",
+  "version": "0.9.0-rc.7",
   "description": "Vue 3 components in a Qat app: imported from a Vue package and used as a tag, a component renders with the app's Vue (props, attributes, events as CustomEvent, slots, v-model as bind:modelValue).",
   "type": "module",
   "repository": {

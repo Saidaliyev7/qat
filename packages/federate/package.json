@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/federate",
-  "version": "0.9.0-rc.6",
+  "version": "0.9.0-rc.7",
   "description": "Qat federation without a build step: remote manifests → one import map (qat is a singleton), remote() route tables, framework remotes through bridges.",
   "type": "module",
   "repository": {
