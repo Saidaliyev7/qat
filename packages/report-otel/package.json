@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/report-otel",
-  "version": "0.9.0-rc.5",
+  "version": "0.9.0-rc.6",
   "description": "Errors to OpenTelemetry with stacks at the .qx line (@qatjs/stack): onError(otel({ endpoint })) as an OTLP/HTTP log record, or an exception span on the app's tracer; report() attached when @qatjs/devtools is present.",
   "type": "module",
   "repository": {

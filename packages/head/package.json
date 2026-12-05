@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/head",
-  "version": "0.9.0-rc.5",
+  "version": "0.9.0-rc.6",
   "description": "<Head> for Qat: reactive, deduplicated title, meta and link tags; the deepest mounted wins.",
   "type": "module",
   "repository": {
