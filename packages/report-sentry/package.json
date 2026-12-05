@@ -1,6 +1,6 @@
 {
   "name": "@qatjs/report-sentry",
-  "version": "0.9.0-rc.4",
+  "version": "0.9.0-rc.5",
   "description": "Errors to Sentry with stacks at the .qx line (@qatjs/stack): onError(sentry({ dsn })); its envelope endpoint, no SDK; report() attached when @qatjs/devtools is present.",
   "type": "module",
   "repository": {
