@@ -296,7 +296,7 @@
       "name": "@qatjs/form/contract (form(api.x.y), Standard Schema; over @qatjs/form)",
       "path": "packages/form/dist/min/contract.js",
       "import": "*",
-      "limit": "1260 B",
+      "limit": "1280 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -343,7 +343,7 @@
       "name": "@qatjs/federate",
       "path": "packages/federate/dist/min/index.js",
       "import": "*",
-      "limit": "2.1 kB",
+      "limit": "2110 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -430,7 +430,7 @@
         "@qatjs/core",
         "yjs"
       ],
-      "limit": "1.1 kB",
+      "limit": "1140 B",
       "gzip": true
     },
     {
@@ -479,7 +479,7 @@
     {
       "name": "all first-party runtime packages (D3)",
       "path": "scripts/size/first-party.js",
-      "limit": "15.05 kB",
+      "limit": "15.1 kB",
       "gzip": true
     },
     {
@@ -674,7 +674,7 @@
         "@angular/core",
         "@angular/platform-browser"
       ],
-      "limit": "600 B",
+      "limit": "850 B",
       "gzip": true
     },
     {

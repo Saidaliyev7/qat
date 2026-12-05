@@ -11,7 +11,7 @@ describe('@qatjs/bridge-angular: zoneless change detection', () => {
     expect(zonelessOf({ provideExperimentalZonelessChangeDetection: experimental })).toBe(experimental)
   })
   it('an Angular with neither is said, with its version', () => {
-    expect(() => zonelessOf({ VERSION: { full: '17.3.1' } })).toThrow(/this Angular \(17\.3\.1\) has no zoneless change detection.*Angular 20 or later/)
+    expect(() => zonelessOf({ VERSION: { full: '17.3.1' } })).toThrow(/needs Angular 20 or later: 17\.3\.1 has no zoneless change detection/)
   })
   it('the installed Angular gives a provider', () => {
     expect(zoneless()).toBeTruthy()

@@ -2241,3 +2241,80 @@ entry is as it was written.
     unknown; the vault's twelve words and IV check; sync-yjs's RangeError and epoch; a Vue
     island's load line; the federate override token. The `latest` dist-tag (rc.2) is the
     owner's to move.
+- **D375 (2026-12-05) — The second report of the app built by an outside agent (Lumen: a shell
+  with React, Vue and Angular remotes, a server-rendered app beside it, a vault app, sync), item
+  by item on rc.6.** Each was run first; where the report's cause was not the cause, the entry says so.
+  - **`qatjs <command> --help`** prints that command's own part of the usage, exit 0 (it said
+    "unknown option --help").
+  - **The dev transform cache** keeps a result by the file's time *and size*, never for a file
+    with nothing in it, and not when the file changed while it compiled. An empty module read in
+    the middle of an editor's save stayed for the finished file when both writes fell in one tick.
+    (The report's disk cache was already keyed by the content; only the memory one was by time.)
+  - **The dev corner note** is hidden and shown with Alt+Shift+B, kept for the origin.
+  - **`store()`**: a text of the state that starts with U+E000 is written with the mark twice and
+    read back as itself (it came back an invalid Date). *Kept*: the storage is read as `store()`
+    is called — "`persist` hydrates on creation" is the spec, and a later hydrate is bytes in an
+    entry of the 15 kB total; the listener of a module-scope store lives as long as the page, a
+    scoped store's goes with its owner (tested). Both are said in docs/state.md.
+  - **`ref={variable}`** is an assignment by the element to the type check (the `.qx` shadow):
+    `let el: HTMLDivElement` was "used before being assigned", and one that starts as `null` was
+    `never` in every closure. A variable of another element's type is still an error. `.tsx` is
+    read by TypeScript as written: docs/tsx.md says to declare it without a start value.
+  - **`on:escape`** stays a keydown on the element (the components of `@qatjs/ui` layer on it);
+    a form that listens on the window would be new grammar — the owner's to decide.
+  - **`@qatjs/tanstack-query`**: `loading`, `data` and `error` read before the query's effect has
+    run (a component's setup, a server render) threw on `fetchStatus`; the query is then pending.
+  - **`@qatjs/bridge-angular`** takes the zoneless provider by the name the installed Angular has
+    (`provideZonelessChangeDetection`, or the experimental one of 18–19) and says an Angular with
+    neither by its version. Not run against Angular 19: the workspace has 22. The declaration of
+    `bridge-react` in the Vue and Angular bridges' `dist` is not stray: their own declarations
+    re-export `define` and `tagOf` from it.
+  - **A React remote's expose** is the export `export` names, else the file's default, else its
+    one exported component (the wrapper imported the default: MISSING_EXPORT for
+    `export function Rating`); a name the file does not export stops the build with what it has.
+  - **The dev import map** wraps each entry of a dependency as what it is. A package with one
+    CommonJS entry had all of them wrapped as CommonJS, and an ESM entry then failed at load:
+    "Cannot destructure property 'Observable' of 'm'" — reproduced with that message in a fixture
+    package. (rxjs itself is not classed so in this workspace; in the report's app some entry of
+    it, or of what re-exports it, was.)
+  - **`qatjs compress` writes what `qatjs federate` does into qat.json** — the build's id, the
+    contract, `consumes` — so a shell built by its `build` script checks against its remotes
+    (every one was "unknown").
+  - **A vault in a federation shell** stays refused (Phase 14 C); docs/vault.md says why, and
+    the layout that works: the vault's own app on its own origin, asked through `postMessage`.
+  - **The vault's claims**: escrow is "not a 2-of-3 threshold scheme" wherever it was called 2 of
+    3 — the recovery code is the root and opens the vault alone; a nonce's uniqueness is said to
+    rest on its 96 random bits, the page's record of what it issued being a check beside it. No
+    Shamir sharing: the vault has no arithmetic of its own, by its design.
+  - **`qatjs-sync-server`** does not start without `--allow-all` (it started, and closed every
+    join with 4003), and says how to check a session in one's own server. `attach()` without
+    `onJoin` still lets nobody join.
+  - **`@qatjs/sync-yjs`**: a large update is encoded in pieces (all its bytes as the arguments of
+    one call was a RangeError at 400 kB); the join carries the room's epoch, and a relay that is
+    another one is given the document again (a client that joined after a restart did not get it).
+  - **A federation override** names this machine only (`localhost`, `127.0.0.1`, `[::1]`): the
+    token is in the page, so a link could point a remote at any server, and the browser kept it.
+    An `origins` list was written and taken out again for its bytes in the boot.
+  - **A form's path**: `constructor` and `prototype` are refused like `__proto__` —
+    `constructor.prototype.x` wrote `Object.prototype` (reproduced).
+  - **`@qatjs/report-sentry`**: `beforeSend` is awaited and given Sentry's hint; an async one's
+    promise was sent as the event.
+  - **`QX-INSTALL-DUPLICATE`** is said only for copies at different versions.
+  - **The toolchain**: `qatjs repro --out` outside the app counts the app's path from where the
+    test really is (the temp folder is a link on macOS: the path named `/private/Users`);
+    Playwright is an optional peer, and its absence says what to install; a read of `process`
+    behind `typeof process` (lib0) is not `QX-COMPRESS-NODE-GLOBAL`, and a Node-only `.cjs` export
+    is left out of the dev map without a word; `qatjs migrate`'s note reads the app's nearest
+    package.json for `@qatjs/core` (it read `<dir>/package.json` for a dependency called `qat`).
+  - **`@qatjs/devtools`**: `snapshot()` in a build that registered nothing says so once, with
+    the flags that make one (`--report`, `--devtools`).
+  - **A README at the repository's root** (there was none; GitHub showed docs/README.md).
+  - **Kept as decided**: a form's `validate` is synchronous — awaiting it, with a pending state,
+    is 100 B or more in `@qatjs/form`, and the first-party total has none to give; routes.json's
+    field names (D373); TypeScript 7 loads no plugin, and the editor's support is `qatjs lsp`
+    (docs/dev.md); the Vue island's load with an empty source is the server render's place among
+    the page's loads, said in its comment.
+  - **Sizes**: the first-party total is 15.09 kB, its budget raised from 15.05 to 15.1 kB — 25 B
+    for the store's mark and 18 B for the override's rule. Raised as measured: `@qatjs/federate`
+    2110 B, `@qatjs/form/contract` 1280 B, `@qatjs/sync-yjs` 1140 B, `@qatjs/bridge-angular/mount`
+    850 B (the provider's two names and the error).

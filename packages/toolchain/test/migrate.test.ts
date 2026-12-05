@@ -362,7 +362,8 @@ describe('the outside review’s findings on migrate (14 D: M2, M3, M4, M5)', ()
     const { migrate } = await import('../src/migrate.js')
     const said: string[] = []
     await migrate(dir, { log: (s: string) => said.push(s) })
-    expect(said.join('\n')).toContain('run `qatjs migrate <dir> --write-package`')
+    // (the app's own folder in the command, and the package the app must list — it named `qat`, D375)
+    expect(said.join('\n')).toMatch(/it lists no @qatjs\/core, so the app does not run yet — run `qatjs migrate \S+ --write-package`/)
   })
   it('M3: a .tsx made from JavaScript says so; a callback gets the arguments it declares; the classes React used are warnings', async () => {
     fresh()

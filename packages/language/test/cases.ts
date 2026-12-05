@@ -58,7 +58,9 @@ export const ERRORS: Record<string, string> = {
   'on: handler must be a function': c('', `<button @@on:click={'go'}>x</button>`),
   'on: event object has no such member': c('', `<button on:click={(e) => e.@@keyCode}>x</button>`),
   'on: currentTarget is the element': c('', `<input on:input={(e) => e.currentTarget.@@checkedd} />`),
-  'ref: element type must match': c(`let el: HTMLDivElement | undefined`, `<input @@ref={el} />`),
+  // (the element is assigned to the variable, D375: a <div> is no HTMLInputElement. The other way
+  // round — an <input> into an HTMLDivElement — is assignable to TypeScript itself: every member of one is the other's)
+  'ref: element type must match': c(`let el: HTMLInputElement | undefined`, `<div ref={@@el} />`),
   'style: value must be a string or number': c('', `<p @@style:color={{}}>x</p>`),
   'style object: values are strings or numbers': c('', `<p style={{ @@color: true }}>x</p>`),
   'attribute: unknown name (typo)': c('', `<p @@clas="x">x</p>`),

@@ -244,11 +244,27 @@ const fieldsOf = (r: Reg): [string, () => unknown][] =>
         ? []
         : [[r.id, () => r.value()]]
 
+/** has this build told the registry anything? (a build without the compiler's hooks never does) */
+let registered = false
+let saidEmpty = false
+/**
+ * Said once, by `snapshot()` and `report()`, in a page whose code registered nothing: a production
+ * build has no devtools hooks unless it was made for them (`qatjs compress --report`, or
+ * `--devtools`), so the state it would list is not known here. It returned an empty snapshot —
+ * 0 signals, 0 instances — which read as an app with no state (D375).
+ */
+const warnEmpty = () => {
+  if (registered || saidEmpty) return
+  saidEmpty = true
+  console.warn('@qatjs/devtools: snapshot() has nothing to list — this build registers no state with devtools. A production build does only when it is made for it: qatjs compress --report (a recording build: snapshot() and report() work) or --devtools (the drawer too); qatjs dev always does.')
+}
+
 /**
  * Told by the dev client and `@qatjs/devtools/hot`: a store, a module signal, a component's state,
  * load or form. Called during module evaluation or a component's setup (its owner disposes it).
  */
 export function register(kind: Kind, id: string, value: any, ref: InstanceRef | null = null, extra?: any): void {
+  registered = true
   // (a module re-executed by HMR hands back the same store or signal)
   if (!ref) for (const r of regs) if (r.id === id && r.value === value) return
   let inst: Inst | null = null
@@ -797,6 +813,7 @@ const loadKey = (r: Reg): string | null => {
 
 /** the whole reactive state, by graph id (schema `snapshot` v1) */
 export function snapshot(o: SnapshotOptions = {}): Snapshot {
+  warnEmpty()
   const hidden = new Set<string>()
   const hook = o.redact
   const red = (id: string) => {

@@ -288,10 +288,6 @@ export function parseArgs(args) {
 }
 
 /**
- * @param {string[]} args
- * @returns {Promise<number>} the exit code
- */
-/**
  * What a federated build's qat.json says beyond its files (D311, D371): the build's id, its
  * elements' contract (custom-elements.json beside it) with the required props marked (`facts`),
  * and for a shell what it uses of its remotes (`consumes`) — what `qatjs federate check` compares.
@@ -350,6 +346,10 @@ export function usageOf(cmd) {
   return out.length ? `usage: qatjs ${cmd}\n\n${out.join('\n').replace(/\s+$/, '')}\n` : null
 }
 
+/**
+ * @param {string[]} args
+ * @returns {Promise<number>} the exit code
+ */
 export async function main(args) {
   // (`qatjs dev --help` said "unknown option --help": each command's own usage, exit 0 — D375)
   if (args.length > 1 && args.slice(1).some((x) => x === '--help' || x === '-h')) {

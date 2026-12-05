@@ -8,6 +8,6 @@ import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
 import type { Expose } from '@qatjs/core/jsx-runtime'
 export default function Case() {
-let el: HTMLDivElement | undefined
-return (<input ref={el} />)
+let el: HTMLInputElement | undefined
+return (<div ref={el} />)
 }

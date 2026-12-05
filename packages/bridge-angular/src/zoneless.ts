@@ -10,9 +10,11 @@ import * as ng from '@angular/core'
 /** @internal the provider of `core` (the installed `@angular/core`), or an error that names its version */
 export const zonelessOf = (core: any): (() => any) => {
   const f = core.provideZonelessChangeDetection ?? core.provideExperimentalZonelessChangeDetection
-  if (!f) throw new Error(`@qatjs/bridge-angular: this Angular (${core.VERSION?.full ?? 'unknown version'}) has no zoneless change detection, which the bridge renders with — it needs Angular 20 or later (it is tested with 22)`)
+  if (!f) throw Error(`@qatjs/bridge-angular needs Angular 20 or later: ${core.VERSION?.full} has no zoneless change detection`)
   return f
 }
 
 /** the zoneless provider of the installed Angular */
-export const zoneless = () => zonelessOf(ng)()
+// (each name read from the namespace where it stands: the namespace handed on as a value kept
+// all of Angular in the build — 125 kB where the bridge's runtime is under 100)
+export const zoneless = () => zonelessOf({ provideZonelessChangeDetection: ng.provideZonelessChangeDetection, provideExperimentalZonelessChangeDetection: (ng as any).provideExperimentalZonelessChangeDetection, VERSION: ng.VERSION })()

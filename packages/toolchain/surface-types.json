@@ -595,7 +595,7 @@
   "@qatjs/report-sentry": {
    "SentryEvent": "interface { event_id: string; timestamp: number; platform: \"javascript\"; level: \"error\"; release?: string | undefined; environment?: string | undefined; sdk: { name: string; version: string; }; request?: { url: string; headers: Record<string, string>; } | undefined; exception: { values: { type: string; value: string; stacktrace: { frames: SentryFrame[]; }; mechanism: { type: string; handled: boolean; }; }[]; }; tags?: Record<string, string> | undefined }",
    "SentryFrame": "interface { filename: string; function: string; lineno: number; colno: number; in_app: boolean }",
-   "SentryOptions": "interface { dsn: string; release?: string | undefined; environment?: string | undefined; report?: boolean | undefined; beforeSend?: ((event: SentryEvent) => SentryEvent | null) | undefined }",
+   "SentryOptions": "interface { dsn: string; release?: string | undefined; environment?: string | undefined; report?: boolean | undefined; beforeSend?: ((event: SentryEvent, hint: { originalException: unknown; }) => void | SentryEvent | Promise<void | SentryEvent | null | undefined> | null | undefined) | undefined }",
    "capture": "{ (error: unknown, o: SentryOptions) => Promise<string | null> }",
    "endpoint": "{ (dsn: string) => string }",
    "envelope": "{ (e: SentryEvent, dsn: string, report: Record<string, unknown> | null) => string }",
