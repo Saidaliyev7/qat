@@ -66,16 +66,19 @@ export type Store<S, D = object, A = object> = Signal<StoreView<S, D, A>> & { [K
 /**
  * What is kept, as text and back (D357): a Date in it is a Date when it is read. JSON has none — a
  * kept Date came back a text, and at the top of the state, where a Date was expected, was not
- * taken at all. Marked on the way out with a private-use character, as a server's page marks one.
+ * taken at all. Marked on the way out with a private-use character (U+E000 before its ISO text), as
+ * a server's page marks one; a text that starts with that character is written with it twice.
  */
 const DATE = '\uE000'
 /** @internal */
 export const keep = (v: unknown) =>
   JSON.stringify(v, function (this: any, k, x) {
-    return this[k] instanceof Date ? DATE + x : x
+    // (a text of the state's own that starts with the mark is marked too — twice, then — so it is
+    // not read as a Date: it came back an invalid one, D375)
+    return this[k] instanceof Date || (typeof x == 'string' && x[0] == DATE) ? DATE + x : x
   })
 /** @internal */
-export const kept = (text: string) => JSON.parse(text, (_, x) => (typeof x == 'string' && x[0] == DATE ? new Date(x.slice(1)) : x))
+export const kept = (text: string) => JSON.parse(text, (_, x) => (typeof x == 'string' && x[0] == DATE ? (x[1] == DATE ? x.slice(1) : new Date(x.slice(1))) : x))
 
 export function store<S extends object, D = object, A = object>(def: StoreDef<S, D, A>): Store<S, D, A> {
   const name = def.name ?? 'store'

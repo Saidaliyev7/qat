@@ -246,3 +246,33 @@ describe('persist: a Date, a full storage, another tab (D357)', () => {
   })
 })
 
+
+// D375: what the mark of a kept Date must not take, and whose the other tab's listener is
+describe('persist: a text that starts with the Date mark; the storage listener of a scoped store', () => {
+  it('a text of the state that starts with U+E000 is that text when it is read, not a Date', () => {
+    const def = () => ({ name: 'marked', state: { icon: '', at: null as Date | null, tags: [] as string[] }, actions: { set(s: any, icon: string, at: Date, tags: string[]) { s.icon = icon; s.at = at; s.tags = tags } }, persist: 'local' as const })
+    const a: any = store(def())
+    const when = new Date(Date.UTC(2026, 11, 5))
+    a.set('glyph', when, ['', 'x', 'plain'])
+    const b: any = store(def())
+    expect([b.icon(), [...b.tags()], b.at() instanceof Date, b.at().getTime()]).toEqual(['glyph', ['', 'x', 'plain'], true, when.getTime()])
+    // (what an earlier version kept reads as it did: a Date marked once)
+    localStorage.setItem('qat:marked', JSON.stringify({ icon: 'i', at: '' + when.toISOString(), tags: [] }))
+    expect((store(def()) as any).at().getTime()).toBe(when.getTime())
+  })
+  it('a scoped store’s listener for the other tab goes with its owner; a module’s store lives as long as the page', () => {
+    const added: unknown[] = []
+    const removed: unknown[] = []
+    const add = vi.spyOn(window, 'addEventListener').mockImplementation(((t: string, f: unknown) => void (t === 'storage' && added.push(f))) as any)
+    const remove = vi.spyOn(window, 'removeEventListener').mockImplementation(((t: string, f: unknown) => void (t === 'storage' && removed.push(f))) as any)
+    try {
+      const dispose = root((d) => (store.scoped({ name: 'owned', state: { n: 0 }, persist: 'local' }), d))
+      expect([added.length, removed.length]).toEqual([1, 0])
+      dispose()
+      expect(removed).toEqual(added)
+    } finally {
+      add.mockRestore()
+      remove.mockRestore()
+    }
+  })
+})

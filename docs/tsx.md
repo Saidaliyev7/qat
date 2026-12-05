@@ -96,6 +96,15 @@ export default function UserCard({ user }) {
 }
 ```
 
+## `ref` on an element
+
+`let el: HTMLDivElement | undefined` and `<div ref={el}>`, as in `.qx`: the compiler assigns the
+element to the variable. Declare it **without a start value** in `.tsx` — TypeScript reads the file
+as written, where `ref={el}` is a read, so `let el: HTMLElement | null = null` stays `null` to it
+in every closure (`el?.focus()` in `mount`: "does not exist on type never"). Or give the function:
+`ref={(node) => (el = node)}`. (`.qx` has neither limit: `qatjs check` tells TypeScript the
+variable is assigned by the element.)
+
 ## Events, `bind:` and `ref` on a `.tsx` component
 
 A `.qx` component's events and handle are inferred from `emits<E>()` and `expose()`. A `.tsx`

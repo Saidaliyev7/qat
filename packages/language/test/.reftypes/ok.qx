@@ -1,0 +1,8 @@
+export default function Ok() {
+  let el
+  let typed: HTMLDivElement
+  let maybe: HTMLInputElement | undefined
+  let nul: HTMLElement | null = null
+  mount(() => { el.focus(); typed.focus(); maybe?.focus(); nul?.focus() })
+  return <div ref={el}><div ref={typed} /><input aria-label="x" ref={maybe} /><section ref={nul} /></div>
+}

@@ -131,6 +131,23 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
         })
     }
 
+    // `let el` + `ref={el}`: the compiler assigns the node to the variable, and TypeScript saw a
+    // read of it — "used before being assigned" for `let el: HTMLDivElement`, and `el` narrowed to
+    // its initializer in every closure (`let el: HTMLElement | null = null`, then `el?.focus()` in
+    // mount: "focus does not exist on never"). Said to TypeScript as what it is, an assignment by
+    // the element (D375); a mismatch of the variable's type and the element's is still an error.
+    const lets = new Set<string>()
+    walk(program, (n) => {
+      if (n.type === 'VariableDeclaration' && n.kind !== 'const') for (const d of n.declarations) if (d.id.type === 'Identifier') lets.add(d.id.name)
+    })
+    walk(program, (n) => {
+      if (n.type !== 'JSXAttribute' || n.name.type !== 'JSXIdentifier' || n.name.name !== 'ref' || n.value?.type !== 'JSXExpressionContainer') return
+      const id = n.value.expression
+      if (id.type !== 'Identifier' || !lets.has(id.name)) return
+      insert(id.start, '(__qx_r) => { ', -1e9)
+      insert(id.end, ' = __qx_r }', 1e9)
+    })
+
     // (e, el, value) on a field (9b B3): `value` typed exactly from the field's literal `type`
     walk(program, (n) => {
       if (n.type !== 'JSXAttribute' || n.value?.type !== 'JSXExpressionContainer') return

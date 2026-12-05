@@ -1,0 +1,5 @@
+export default function Wrong() {
+  let field: HTMLInputElement
+  mount(() => field.select())
+  return <div ref={field} />
+}
