@@ -391,6 +391,29 @@ export async function checkFederationEnv(/** @type {string} */ root) {
 export const relativeTo = (/** @type {string} */ root, /** @type {any} */ f) => relative(root, f)
 
 /**
+ * What a React module exports: whether it has a default, every name, and the names that are
+ * components (a function or a class whose name starts with a capital, a `const` of one).
+ * @param {any} program
+ * @returns {{ default: boolean, names: string[], components: string[] }}
+ */
+export function reactExports(program) {
+  const out = { default: false, names: /** @type {string[]} */ ([]), components: /** @type {string[]} */ ([]) }
+  const add = (/** @type {string} */ n, component = false) => (out.names.push(n), component && /^[A-Z]/.test(n) && out.components.push(n))
+  for (const s of program.body) {
+    if (s.type === 'ExportDefaultDeclaration') out.default = true
+    if (s.type !== 'ExportNamedDeclaration') continue
+    const d = s.declaration
+    if (d?.type === 'FunctionDeclaration' || d?.type === 'ClassDeclaration') add(d.id.name, true)
+    else if (d?.type === 'VariableDeclaration') for (const v of d.declarations) if (v.id.type === 'Identifier') add(v.id.name, /Function|Class|Call/.test(v.init?.type ?? ''))
+    for (const sp of s.specifiers ?? []) {
+      const n = sp.exported.name ?? sp.exported.value
+      n === 'default' ? (out.default = true) : add(n, true)
+    }
+  }
+  return out
+}
+
+/**
  * A `framework: 'react'` remote: each expose is wrapped as a bridge module (@qatjs/bridge-react's
  * `adapter`, with this remote's own React), built with React's JSX; nothing is shared.
  */
@@ -402,10 +425,26 @@ export async function compressReact(/** @type {string} */ root, /** @type {any} 
   const wrappers = {}
   /** @type {Record<string, any>} */
   const input = {}
+  const { parseSync } = await import('oxc-parser')
+  const { readFileSync } = await import('node:fs')
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const file = join(root, typeof e === 'string' ? e : e.file)
     const name = key.slice(2).replace(/[^\w]+/g, '-')
-    wrappers['\0qat-expose:' + name] = `import Component from ${JSON.stringify(file)}\nimport { createElement } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport { adapter } from '@qatjs/bridge-react/remote'\nexport default adapter(Component, { createElement, createRoot })\n`
+    // which export is the component (D375): the one `export` names; else the file's default; else
+    // its one exported component. The wrapper imported the default, so `export function Rating`
+    // failed the build with MISSING_EXPORT "default" — and a Vue or an Angular expose could name its own.
+    const found = reactExports(parseSync(file, readFileSync(file, 'utf8')).program)
+    const at = relative(root, file).replaceAll('\\', '/')
+    const asked = typeof e === 'string' ? undefined : e.export
+    let pick = 'default'
+    if (asked) {
+      if (asked !== 'default' ? !found.names.includes(asked) : !found.default) throw new Error(`qatjs federate: expose ${key}: ${at} exports no ${JSON.stringify(asked)} (it exports ${[...(found.default ? ['default'] : []), ...found.names].join(', ') || 'nothing'})`)
+      pick = asked
+    } else if (!found.default) {
+      if (found.components.length !== 1) throw new Error(`qatjs federate: expose ${key}: ${at} has no default export and ${found.components.length ? 'more than one component' : 'no component'} (${found.names.join(', ') || 'no exports'}) — name it: exposes: { ${JSON.stringify(key)}: { file: ${JSON.stringify(typeof e === 'string' ? e : e.file)}, export: 'Name' } }`)
+      pick = found.components[0]
+    }
+    wrappers['\0qat-expose:' + name] = `import { ${pick} as Component } from ${JSON.stringify(file)}\nimport { createElement } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport { adapter } from '@qatjs/bridge-react/remote'\nexport default adapter(Component, { createElement, createRoot })\n`
     input[name] = '\0qat-expose:' + name
   }
   const { rolldown } = await import('rolldown')

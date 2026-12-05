@@ -11,7 +11,8 @@
  * the shell as a CustomEvent. The component is created in an element of its selector's tag, inside
  * the shell's element, when Angular is ready.
  */
-import { type ApplicationRef, type ComponentRef, type Type, createComponent, provideZonelessChangeDetection, reflectComponentType } from '@angular/core'
+import { type ApplicationRef, type ComponentRef, type Type, createComponent, reflectComponentType } from '@angular/core'
+import { zoneless } from './zoneless'
 import { createApplication } from '@angular/platform-browser'
 
 export interface Mounted {
@@ -34,7 +35,7 @@ export function adapter(Component: Type<unknown>) {
         for (const k in p) inputs.has(k) && ref!.setInput(k, p[k])
         ref!.changeDetectorRef.detectChanges()
       }
-      ;(app ??= createApplication({ providers: [provideZonelessChangeDetection()] })).then((a) => {
+      ;(app ??= createApplication({ providers: [zoneless()] })).then((a) => {
         if (!alive) return
         ref = createComponent(Component, { environmentInjector: a.injector, hostElement: el })
         for (const o of meta.outputs) ref.instance[o.propName]?.subscribe?.((v: unknown) => emit(o.templateName, v))

@@ -67,7 +67,10 @@ export function query<T>(fn: (ctx: LoadContext) => T | Promise<T>, options: Quer
   })
   let key: QueryKey = []
   let observer: QueryObserver<any> | undefined
-  const result = signal<QueryObserverResult<Awaited<T>>>(undefined as any)
+  // (until the effect below has run — a component's setup reads `loading` before its effects, a
+  // server render runs none — there is no observer's result: the query is then about to fetch.
+  // It was `undefined`, and the read threw "reading 'fetchStatus'", D375)
+  const result = signal<QueryObserverResult<Awaited<T>>>({ fetchStatus: 'fetching' } as any)
   // (a rejected mutate's error, until the next fetch or key)
   const failed = signal<unknown>(undefined)
   // (a reload: loading for the whole of it, data kept)

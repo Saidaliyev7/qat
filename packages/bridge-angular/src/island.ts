@@ -25,7 +25,8 @@
 // (JIT: a local component's template, and a library's partial declarations, compile on the page —
 // v1; build-time linking is a carry-over, D268)
 import '@angular/compiler'
-import { type ApplicationRef, ChangeDetectorRef, type ComponentRef, type EnvironmentProviders, type Provider, type Type, createComponent, provideZonelessChangeDetection, reflectComponentType } from '@angular/core'
+import { type ApplicationRef, ChangeDetectorRef, type ComponentRef, type EnvironmentProviders, type Provider, type Type, createComponent, reflectComponentType } from '@angular/core'
+import { zoneless } from './zoneless'
 import { createApplication } from '@angular/platform-browser'
 import { effect, getOwner, onCleanup, runWithOwner, template, untrack } from '@qatjs/core'
 
@@ -34,7 +35,7 @@ type Props = Record<string, any>
 let shared: Promise<ApplicationRef> | undefined
 /** the page's Angular application (zoneless); its own one when the component brings providers */
 const app = (providers?: (Provider | EnvironmentProviders)[]) =>
-  providers ? createApplication({ providers: [provideZonelessChangeDetection(), ...providers] }) : (shared ??= createApplication({ providers: [provideZonelessChangeDetection()] }))
+  providers ? createApplication({ providers: [zoneless(), ...providers] }) : (shared ??= createApplication({ providers: [zoneless()] }))
 
 /** Qat content as a list of nodes */
 const nodes = (c: any): Node[] => (c == null || c === false ? [] : Array.isArray(c) ? c.flatMap(nodes) : c.nodeType == 11 ? [...c.childNodes] : [c.nodeType ? c : document.createTextNode('' + c)])

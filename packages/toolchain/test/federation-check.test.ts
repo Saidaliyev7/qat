@@ -350,6 +350,15 @@ describe('qatjs federate check, end to end', () => {
       })
       expect(m.shared['@qatjs/core'].trimmed).toContain('transition')
 
+      // the shell built by its build script, `qatjs compress`: the same record — it wrote none, and
+      // every remote then checked as unknown (D375)
+      expect((await qatjs('compress', shop, '--out', 'dist-compress')).code).toBe(0)
+      const viaCompress = JSON.parse(readFileSync(join(shop, 'dist-compress/qat.json'), 'utf8'))
+      expect(viaCompress.consumes).toEqual(m.consumes)
+      expect(viaCompress.build).toBeTruthy()
+      const fits = await qatjs('federate', 'check', '--shell', join(shop, 'dist-compress'), '--json')
+      expect(JSON.parse(fits.text)).toMatchObject({ result: 'compatible', checks: [{ remote: { name: 'pay' }, findings: [] }] })
+
       // the build the shell was built against fits it — read where it is deployed, with no --remote
       const same = await qatjs('federate', 'check', '--shell', join(shop, 'dist'), '--json')
       expect(same.code).toBe(0)

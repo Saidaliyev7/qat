@@ -292,6 +292,47 @@ export function parseArgs(args) {
  * @returns {Promise<number>} the exit code
  */
 /**
+ * What a federated build's qat.json says beyond its files (D311, D371): the build's id, its
+ * elements' contract (custom-elements.json beside it) with the required props marked (`facts`),
+ * and for a shell what it uses of its remotes (`consumes`) — what `qatjs federate check` compares.
+ * `qatjs federate` wrote them and `qatjs compress` did not, so a shell built by its `build` script
+ * checked as "unknown" for every remote (D375): both write them now.
+ * @param {string} dir
+ * @param {any} r the build's result
+ * @returns {Promise<string>} the qat.json's path
+ */
+async function federationFacts(dir, r) {
+  const { readFederation } = await import('./federation.js')
+  const file = join(r.outDir, 'qat.json')
+  // the remote's elements (B5): its define() calls, or the exposes a bridge defines, as the standard manifest
+  const fed = /** @type {any} */ (await readFederation(dir))
+  const { federationElements } = await import('./lib.js')
+  const { compile } = await import('@qatjs/compiler')
+  const elements = /** @type {any} */ (r).elements ?? (await federationElements(dir, fed, (f) => compile(readFileSync(f, 'utf8'), { filename: f })))
+  const { writeFileSync, existsSync } = await import('node:fs')
+  const contract = elements.modules.length ? JSON.stringify(elements, null, 2) + '\n' : null
+  if (contract) {
+    writeFileSync(join(r.outDir, 'custom-elements.json'), contract)
+    console.log(`custom-elements.json → ${relative(process.cwd(), join(r.outDir, 'custom-elements.json'))} (${elements.modules.flatMap((/** @type {any} */ m) => m.declarations.map((/** @type {any} */ d) => '<' + d.tagName + '>')).join(', ')})`)
+  }
+  // (12 A2, D311: the build's id and its elements' contract, for a shell's @qatjs/federate/live)
+  const versions = join(r.outDir, 'versions.json')
+  if (existsSync(file)) {
+    const { createHash } = await import('node:crypto')
+    const m = JSON.parse(readFileSync(file, 'utf8'))
+    if (existsSync(versions)) m.build = JSON.parse(readFileSync(versions, 'utf8')).current.id
+    if (contract) m.contract = createHash('sha256').update(contract).digest('hex').slice(0, 12)
+    // (D371, for `qatjs federate check`: a remote's contract marks its required props — `facts`
+    // says so; a shell records what it uses of its remotes, and their contracts as it read them)
+    const { FACTS, shellUses } = await import('./federation-check.js')
+    if (contract) m.facts = FACTS
+    if (Object.keys(fed.remotes ?? {}).length) m.consumes = await shellUses(dir, fed, r.outDir, (source, filename) => compile(source, { filename, ir: true }))
+    writeFileSync(file, JSON.stringify(m, null, 2))
+  }
+  return file
+}
+
+/**
  * `qatjs <command> --help`: that command's own part of the usage — its lines, every form of it
  * (`migrate` has three) — and null for a name that is no command (the whole usage is then said).
  * @param {string} cmd
@@ -342,6 +383,8 @@ export async function main(args) {
         console.error(/** @type {any} */ (e).message)
         return 1
       }
+      // (a federated app built by `qatjs compress`: its qat.json says what `qatjs federate`'s does, D375)
+      if (existsSync(join(r.outDir, 'qat.json')) && existsSync(join(dir, 'qat.federate.js'))) await federationFacts(dir, r)
       failed ||= !!r.failed?.length
     }
     return failed ? 1 : 0
@@ -511,32 +554,7 @@ export async function main(args) {
     }
     const { compress } = await import('./compress.js')
     const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), base: opt('--base') })
-    const file = join(r.outDir, 'qat.json')
-    // the remote's elements (B5): its define() calls, or the exposes a bridge defines, as the standard manifest
-    const fed = await readFederation(dir)
-    const { federationElements } = await import('./lib.js')
-    const { compile } = await import('@qatjs/compiler')
-    const elements = /** @type {any} */ (r).elements ?? (await federationElements(dir, fed, (f) => compile(readFileSync(f, 'utf8'), { filename: f })))
-    const { writeFileSync, existsSync } = await import('node:fs')
-    const contract = elements.modules.length ? JSON.stringify(elements, null, 2) + '\n' : null
-    if (contract) {
-      writeFileSync(join(r.outDir, 'custom-elements.json'), contract)
-      console.log(`custom-elements.json → ${relative(process.cwd(), join(r.outDir, 'custom-elements.json'))} (${elements.modules.flatMap((/** @type {any} */ m) => m.declarations.map((/** @type {any} */ d) => '<' + d.tagName + '>')).join(', ')})`)
-    }
-    // (12 A2, D311: the build's id and its elements' contract, for a shell's @qatjs/federate/live)
-    const versions = join(r.outDir, 'versions.json')
-    if (existsSync(file)) {
-      const { createHash } = await import('node:crypto')
-      const m = JSON.parse(readFileSync(file, 'utf8'))
-      if (existsSync(versions)) m.build = JSON.parse(readFileSync(versions, 'utf8')).current.id
-      if (contract) m.contract = createHash('sha256').update(contract).digest('hex').slice(0, 12)
-      // (D371, for `qatjs federate check`: a remote's contract marks its required props — `facts`
-      // says so; a shell records what it uses of its remotes, and their contracts as it read them)
-      const { FACTS, shellUses } = await import('./federation-check.js')
-      if (contract) m.facts = FACTS
-      if (Object.keys(fed.remotes ?? {}).length) m.consumes = await shellUses(dir, fed, r.outDir, (source, filename) => compile(source, { filename, ir: true }))
-      writeFileSync(file, JSON.stringify(m, null, 2))
-    }
+    const file = await federationFacts(dir, r)
     if (opt('--sign')) {
       const { sign } = await import('./sign.js')
       const { writeFileSync } = await import('node:fs')
