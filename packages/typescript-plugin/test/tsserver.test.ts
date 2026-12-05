@@ -77,7 +77,7 @@ describe('@qatjs/typescript-plugin in tsserver', () => {
   it('a link to no route is said as qatjs check says it (D351)', async () => {
     await request('open', { file: dir + 'link.tsx', projectRootPath: dir })
     const ds = await request('semanticDiagnosticsSync', { file: dir + 'link.tsx' })
-    expect(ds.map((d: any) => d.text)).toEqual(['"/cataloge" is not a route of this app. The nearest is /catalog. (routes.d.ts lists them; an external link starts with its scheme: https://…)'])
+    expect(ds.map((d: any) => d.text)).toEqual(['"/cataloge" is not a route of this app. The nearest is /catalog. (routes.d.ts lists them; an external link starts with its scheme: https://…; a link to what is no route — a folder of public/, another app here — takes `data-no-router`)'])
   }, 60_000)
 
   it('quick info on an event handler parameter', async () => {

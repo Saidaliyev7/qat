@@ -117,10 +117,11 @@ export function duplicateErrors(ids, root, what = 'build') {
  * `qatjs check`: a @qatjs/* package installed more than once where the app at `root` and the
  * toolchain find it — in a node_modules above the app (its own, its workspace's) and in what the
  * toolchain itself resolves. A build takes the app's copy for every import; the others are what an
- * import outside a build (a script, a test, a tool) gets. An error when their versions differ: the
- * toolchain's @qatjs/server then renders with a core it was not released with.
+ * import outside a build (a script, a test, a tool) gets. An error a package when their versions
+ * differ: the toolchain's @qatjs/server then renders with a core it was not released with. The
+ * same version: one note (`info`) for the whole install.
  * @param {string} root
- * @returns {{ file: string, line: number, col: number, endLine: number, endCol: number, start: number, end: number, code: string, severity: 'error' | 'warning', message: string }[]}
+ * @returns {{ file: string, line: number, col: number, endLine: number, endCol: number, start: number, end: number, code: string, severity: 'error' | 'info', message: string }[]}
  */
 export function checkInstall(root) {
   /** @type {Map<string, Map<string, string>>} name → directory → version, the nearest to the app first */
@@ -142,13 +143,21 @@ export function checkInstall(root) {
     const dir = packageDir(name, here)
     if (dir) add(name, dir)
   }
-  return [...found]
-    .filter(([, dirs]) => dirs.size > 1)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([name, dirs]) => {
-      const d = { dirs: [...dirs.keys()], versions: [...dirs.values()] }
-      const skew = new Set(d.versions).size > 1
-      const message = `${name} is installed ${d.dirs.length === 2 ? 'twice' : d.dirs.length + ' times'}: ${copies(root, d)} — ${WHY}. ${skew ? 'Their versions differ: the toolchain’s packages run with a copy they were not released with. ' : 'A build takes the first for every import; an import outside a build may get another. '}Keep one: depend on it in one place of the workspace (one install, one lockfile)`
-      return { file: 'package.json', line: 1, col: 1, endLine: 1, endCol: 1, start: 0, end: 0, code: 'QX-INSTALL-DUPLICATE', severity: /** @type {'error' | 'warning'} */ (skew ? 'error' : 'warning'), message }
-    })
+  const twice = [...found].filter(([, dirs]) => dirs.size > 1).sort(([a], [b]) => (a < b ? -1 : 1))
+  const at = { file: 'package.json', line: 1, col: 1, endLine: 1, endCol: 1, start: 0, end: 0, code: 'QX-INSTALL-DUPLICATE' }
+  const skewed = twice.filter(([, dirs]) => new Set(dirs.values()).size > 1)
+  const same = twice.filter(([, dirs]) => new Set(dirs.values()).size === 1)
+  const KEEP = 'Keep one: depend on it in one place of the workspace (one install, one lockfile)'
+  /** @type {ReturnType<typeof checkInstall>} */
+  const out = skewed.map(([name, dirs]) => {
+    const d = { dirs: [...dirs.keys()], versions: [...dirs.values()] }
+    return { ...at, severity: /** @type {const} */ ('error'), message: `${name} is installed ${d.dirs.length === 2 ? 'twice' : d.dirs.length + ' times'}, at different versions: ${copies(root, d)} — ${WHY}, and the toolchain’s packages run with a copy they were not released with. ${KEEP}` }
+  })
+  // (the same version twice: a build takes the app's copy for every import, so it is one note for
+  // the whole install — a line a package was seven warnings for one fact)
+  if (same.length) {
+    const places = [...new Set(same.flatMap(([name, dirs]) => [...dirs.keys()].map((dir) => posix(relative(root, dir.slice(0, dir.length - name.length - 1))) || '.')))]
+    out.push({ ...at, severity: 'info', message: `${same.length === 1 ? same[0][0] + ' is' : same.length + ' @qatjs/* packages are'} installed more than once, at the same version${same.length === 1 ? '' : ` (${same.map(([n]) => n).join(', ')})`}: in ${places.join(' and ')}. A build takes the app’s copy for every import, so the app is right; a script or a test outside a build may get another copy. One install for the workspace (one lockfile) removes it` })
+  }
+  return out
 }

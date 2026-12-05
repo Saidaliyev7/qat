@@ -42,7 +42,7 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
   const deps = { '@qatjs/core': VERSION, '@qatjs/router': VERSION, '@qatjs/load': VERSION, '@qatjs/form': VERSION, ...(shell || remote ? { '@qatjs/federate': VERSION } : {}) }
   /** @type {Record<string, string>} */
   const files = {
-    'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' }, dependencies: deps, devDependencies: { '@qatjs/toolchain': VERSION, typescript: TYPESCRIPT } }, null, 2) + '\n',
+    'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qatjs dev', build: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' }, dependencies: deps, devDependencies: { '@qatjs/toolchain': VERSION, typescript: TYPESCRIPT } }, null, 2) + '\n',
     '.gitignore': 'node_modules\ndist\nenv.d.ts\nglob.d.ts\nremotes.d.ts\nsrc/routes.d.ts\nqat.profile.json\n.env.local\n.env.*.local\n',
     'index.html': `<!doctype html>
 <html lang="en">
@@ -81,6 +81,11 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
     --line: #2a2e37;
     --accent: #6cb0ff;
   }
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 body {
   margin: 0;

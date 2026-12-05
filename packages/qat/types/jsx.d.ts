@@ -234,8 +234,14 @@ declare global {
 }
 /** a remote's element: its props (set as properties), `on:x` for each event (the value is the CustomEvent's detail), an element's attributes */
 export type RemoteElement<P, E> = Flat<Omit<ElementAttributes<HTMLElement>, keyof P | `on:${keyof E & string}`> & { [K in keyof P]?: P[K] } & { [K in keyof E as `on:${K & string}`]?: (e: CustomEvent<E[K]>) => void }>
-/** what `<a href>` takes: a route of the app, or an external, hash or query URL */
-export type QatHref = QatRoutes extends { href: infer H } ? H | `${string}:${string}` | `#${string}` | `?${string}` | `//${string}` : string
+/**
+ * What `<a href>` takes: a route of the app; an external, hash or query URL; a relative link
+ * (`./x`, `../x`); a file (`/report.pdf`: a path with an extension). `qatjs check` and the editor
+ * also let through a link the router leaves to the browser — one with `data-no-router`,
+ * `download` or `target` — and a string that is not a literal (`href={item.url}`); for `tsc`
+ * alone, write those `href={url as QatHref}`.
+ */
+export type QatHref = QatRoutes extends { href: infer H } ? H | `${string}:${string}` | `#${string}` | `?${string}` | `//${string}` | `./${string}` | `../${string}` | `/${string}.${string}` : string
 
 type HTMLTags = { [K in keyof HTMLElementTagNameMap]: ElementAttributes<HTMLElementTagNameMap[K]> & (K extends 'a' ? { href?: QatHref | null } : {}) }
 type SVGTags = { [K in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: ElementAttributes<SVGElementTagNameMap[K], SVGElementEventMap, SVGAttributeName> }

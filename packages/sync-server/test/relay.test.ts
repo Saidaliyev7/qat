@@ -9,7 +9,7 @@ import { createServer } from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import WebSocket from 'ws'
 import { attach, file, memory, postgres, relay, withSync, type PgClient } from '../src/index'
 
@@ -39,8 +39,13 @@ const until = async (fn: () => boolean) => {
 describe('@qatjs/sync-server', () => {
   // (14 D, H3: the default let anyone who could name a room write to it — now nobody joins without onJoin)
   it('attach() without onJoin lets nobody join: 4003', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const url = await serve(relay(), null)
     expect(await client(url, 'todos').closed).toBe(4003)
+    expect(await client(url, 'todos').closed).toBe(4003)
+    // (and the server says why, once: the client is told only "not allowed")
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([expect.stringContaining('attach() was given no onJoin')])
+    warn.mockRestore()
   })
 
   it('passes each operation to everyone in the room; a joining client gets what it has not seen', async () => {

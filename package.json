@@ -29,7 +29,7 @@
     "@types/ws": "8.18.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.13.0",
-    "happy-dom": "^21.0.3",
+    "happy-dom": "^21.0.4",
     "size-limit": "^14.2.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.2",
@@ -308,7 +308,7 @@
       "name": "@qatjs/form/offline (with @qatjs/form)",
       "path": "packages/form/dist/min/offline.js",
       "import": "*",
-      "limit": "2530 B",
+      "limit": "2560 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",

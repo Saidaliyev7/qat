@@ -31,7 +31,9 @@ describe('qatjs init', () => {
     expect(Object.keys(pkg.dependencies).every((n) => n.startsWith('@qatjs/'))).toBe(true) // (no name this project does not own)
     // (and TypeScript 7 for `qatjs check`: the native checker — without a TypeScript of the project's own, the check ran on the 6.x the toolchain brings for editors, three times slower, D361)
     expect(pkg.devDependencies).toEqual({ '@qatjs/toolchain': range, typescript: '7.0.2' })
-    expect(pkg.scripts).toEqual({ dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' })
+    expect(pkg.scripts).toEqual({ dev: 'qatjs dev', build: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' })
+    // (as the templates have it: a width is the box's, padding and border included)
+    expect(readFileSync(join(dir, 'src/global.css'), 'utf8')).toContain('box-sizing: border-box')
   })
 
   it('writes AGENTS.md (the dictionary, the reserved names, the rules, qatjs check --json) and a CLAUDE.md that includes it', async () => {

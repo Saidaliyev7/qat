@@ -51,7 +51,7 @@ describe('compileRoutes', () => {
     expect(r.dts).toContain('"detail": (p: { id: string | number }) => `/users/${string}`')
     expect(r.dts).toContain("type RoutePath = `/` | `/users` | `/users/${string}` | `/admin` | `/files/${string}`")
     // a link may add a query or a fragment (`/long#second`)
-    expect(r.dts).toContain('href: RoutePath | `${RoutePath}?${string}` | `${RoutePath}#${string}`')
+    expect(r.dts).toContain('href: RoutePath | `${RoutePath}/` | `${RoutePath}?${string}` | `${RoutePath}#${string}`') // (a route with a slash after it, D374)
   })
   it('a federation remote mounted with remote() is a valid link prefix (its pages are typed in the remote)', () => {
     const m = compileRoutes(`import { router, page } from '@qatjs/router'\nimport { remote } from '@qatjs/federate'\nexport default router({ '/': page('./pages/home.qx'), '/pay/**': remote('payments', './routes') })\n`)

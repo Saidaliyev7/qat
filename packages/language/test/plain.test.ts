@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { plain } from '../src/plain'
 
-const tail = '(routes.d.ts lists them; an external link starts with its scheme: https://…)'
+const tail = '(routes.d.ts lists them; an external link starts with its scheme: https://…; a link to what is no route — a folder of public/, another app here — takes `data-no-router`)'
 describe('plain(): a TypeScript message as qatjs check gives it', () => {
   it('a link to no route: the path, the nearest route, how an external link is written', () => {
     const type = '"/" | `/users/${string}` | `/teams/${string}/members/${string}` | `/?${string}` | `/users/${string}?${string}` | `/#${string}` | `${string}:${string}` | `#${string}` | `?${string}` | `//${string}` | null | undefined'

@@ -372,6 +372,19 @@ export class Ctx {
   }
 
   /**
+   * A diagnostic made outside `error()` (a pass with its own walk: i18n), at the project's level
+   * for its code and under `qat-ignore` like any other — it was pushed as made, so
+   * `"lint": { "i18n-bare-text": "off" }` did nothing (D374).
+   */
+  report(d: Diagnostic) {
+    const level = this.lintLevel(d.code)
+    if (level === 'off' || this.ignored(d.start, d.code)) return
+    if (level === 'error') d.severity = 'error'
+    else if (level === 'warn' && d.severity === 'error') d.severity = 'warning'
+    this.diagnostics.push(d)
+  }
+
+  /**
    * Is `code` suppressed at offset `at`? A `qat-ignore` comment on that line or the line above,
    * naming the code (`QX-A11Y-NAME`) or its lint name (`a11y-name`); several may follow one another.
    */

@@ -37,6 +37,21 @@ describe('create-qatjs', () => {
     expect(readFileSync(join(tmp, 'pay/qat.federate.js'), 'utf8')).toContain('name: "payments"')
   })
 
+  it('passes --template <name> through — also when npm took it for its own (written before `--`)', () => {
+    const r = run(['store', '--template', 'shop'])
+    expect(r.status).toBe(0)
+    expect(r.stdout).toContain('(the shop template)')
+    expect(pkg('store').scripts.build).toBe('qatjs compress')
+    expect(existsSync(join(tmp, 'store/src/stores/cart.js'))).toBe(true)
+    // (`npm create qatjs back --template admin`: npm passes `back` alone, and leaves the option in the environment)
+    const taken = spawnSync(process.execPath, [bin, 'back'], { cwd: tmp, env: { ...env(), npm_config_template: 'admin' }, encoding: 'utf8' })
+    expect(taken.status).toBe(0)
+    expect(taken.stdout).toContain('(the admin template)')
+    expect(pkg('back').name).toBe('back')
+    expect(run(['nope', '--template', 'blog']).stderr).toMatch(/^create-qatjs: no template "blog" \(there are /)
+    expect(run(['a', '--template', 'shop', '--shell']).stderr).toContain('one of them')
+  })
+
   it('prints the steps for the package manager that runs it', () => {
     expect(run(['p-app'], 'pnpm/11.0.9 npm/? node/v22.20.0').stdout).toContain('  cd p-app\n  pnpm install\n  pnpm dev\n')
     expect(run(['y-app'], 'yarn/4.9.0 npm/? node/v22.20.0').stdout).toContain('  cd y-app\n  yarn\n  yarn dev\n')

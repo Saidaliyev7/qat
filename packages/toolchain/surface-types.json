@@ -531,6 +531,7 @@
    "emitDeclarations": "{ (root: string, outDir?: string | undefined) => string[] }",
    "generateRoutes": "{ (root: string) => string[] }",
    "globalStylesheets": "{ (root: string) => Map<string, string> }",
+   "letThrough": "{ (code: number, message: string, source?: string | undefined, start?: number | undefined) => boolean }",
    "loadProject": "{ (dir: string, files?: string[] | undefined) => Project }",
    "plain": "{ (code: number, message: string) => string }",
    "projectStyles": "{ (root: string, sources?: Record<string, string>) => Promise<ProjectStyles> }",

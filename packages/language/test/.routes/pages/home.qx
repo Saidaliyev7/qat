@@ -1,4 +1,5 @@
 import { to } from '../routes.js'
+const links = [{ href: '/users/7', label: 'seven' }]
 export default function Home() {
   return <nav>
     <a href="/users/7">ok</a>
@@ -8,5 +9,9 @@ export default function Home() {
     <a href="/userz/7">typo</a>
     <a href={to.users.detail({})}>missing id</a>
     <a href="/#reviews">a route with a fragment</a> <a href="/?page=2">and a query</a>
+    <a href="./notes">relative</a> <a href="../up">up</a> <a href="/report.pdf">a file</a> <a href="/users/7/">a route, with a slash</a>
+    <a href="/vault/" data-no-router>another app on this origin</a> <a href="/old/" target="_blank">another window</a> <a href="/data/" download="data.zip">a download</a>
+    <a href={links[0].href}>a string that is not a literal</a>
+    <a href="/vault/">no route, and the router's link</a>
   </nav>
 }

@@ -16,7 +16,7 @@ import type * as TS from 'typescript-6'
 import { createQatLanguagePlugin } from './plugin'
 import { nativeEmitDeclarations, nativeTypeDiagnostics, typescriptMajor } from './native'
 import { inside, relativePosix } from './paths'
-import { plain } from './plain'
+import { letThrough, plain } from './plain'
 
 /** defaults when the project has no tsconfig.json (DECISIONS D30) */
 export const DEFAULT_OPTIONS: TS.CompilerOptions = {
@@ -88,6 +88,8 @@ export function typeDiagnostics(project: Project, root: string, shard: { only?: 
     const file = d.file.fileName
     if (/[\\/]node_modules[\\/]/.test(file) || file.endsWith('.d.ts')) continue
     const text = file.endsWith('.qx') ? readFileSync(file, 'utf8') : d.file.text
+    const said = ts.flattenDiagnosticMessageText(d.messageText, '\n')
+    if (letThrough(d.code, said, text, d.start)) continue
     const [line, col] = lineCol(text, d.start)
     const [endLine, endCol] = lineCol(text, d.start + (d.length ?? 0))
     out.push({
@@ -100,7 +102,7 @@ export function typeDiagnostics(project: Project, root: string, shard: { only?: 
       end: d.start + (d.length ?? 0),
       code: 'TS' + d.code,
       severity: d.category === ts.DiagnosticCategory.Error ? 'error' : 'warning',
-      message: plain(d.code, ts.flattenDiagnosticMessageText(d.messageText, '\n')),
+      message: plain(d.code, said),
     })
   }
   return out

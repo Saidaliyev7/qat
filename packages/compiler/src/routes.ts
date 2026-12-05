@@ -387,7 +387,7 @@ export declare const to: ${ts(tree, 0)}
 declare global {
   /** the app's internal links: \`<a href>\` takes one of these (or an external / hash / query URL) */
   interface QatRoutes {
-    href: RoutePath | \`\${RoutePath}?\${string}\` | \`\${RoutePath}#\${string}\`
+    href: RoutePath | \`\${RoutePath}/\` | \`\${RoutePath}?\${string}\` | \`\${RoutePath}#\${string}\`
   }
 }
 `

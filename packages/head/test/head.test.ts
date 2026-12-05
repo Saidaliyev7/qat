@@ -83,6 +83,19 @@ describe('<Head>', () => {
     await tick()
     expect([titles(), metas('t')]).toEqual([['Shop'], []])
   })
+  it('a link’s key is its parts apart: two languages of one address, an icon in two sizes, a sheet for two media are each two (D374)', async () => {
+    const links = [
+      '<link rel="alternate" hreflang="x-default" href="/a">', '<link rel="alternate" hreflang="en" href="/a">',
+      '<link rel="icon" sizes="16x16" href="/i.png">', '<link rel="icon" sizes="32x32" href="/i.png">',
+      '<link rel="stylesheet" media="print" href="/s.css">', '<link rel="stylesheet" media="screen" href="/s.css">',
+      '<link rel="a" href="bc">', '<link rel="ab" href="c">',
+      '<link rel="canonical" href="/a">', '<link rel="canonical" href="/a">', // (the same link twice is one)
+    ]
+    const dispose = render(() => component(Head, { children: () => links.map((l) => el(l)()) }), document.body)
+    await tick()
+    expect(document.head.querySelectorAll('link').length).toBe(9)
+    dispose()
+  })
   it('the mounted heads are inspectable (for a future string renderer)', async () => {
     const dispose = render(page('X', 'd'), document.body)
     await tick()

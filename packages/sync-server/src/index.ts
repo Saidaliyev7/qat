@@ -32,6 +32,9 @@ import { join } from 'node:path'
 import { WebSocketServer } from 'ws'
 
 /** an operation, as @qatjs/core/sync writes it; the relay reads its id only */
+/** the missing-onJoin notice was given */
+let said = false
+
 export type Op = [string, ...unknown[]]
 /** a room as a store keeps it */
 export interface Saved {
@@ -391,6 +394,8 @@ export function attach<S extends Server>(server: S, r: Relay | null, o: { path?:
     // (no onJoin: nobody joins — a room is the app's to open, by its session; qatjs dev and qatjs preview,
     // on this machine, pass their own; 14 D, H3)
     const ok = !!name && !!o.onJoin && (await o.onJoin(req, name))
+    // (said once, on the server: the client sees only 4003, which reads as a bug of the relay)
+    if (!o.onJoin && !said) (said = true), console.warn(`@qatjs/sync-server: a join to room ${JSON.stringify(name)} was refused (4003) — attach() was given no onJoin, and without one nobody joins. Pass onJoin: (request, room) => …, true for who may write to the room (by the request's session)`)
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (!ok) return ws.close(4003, 'not allowed')
       const c = r.join(name, ws)

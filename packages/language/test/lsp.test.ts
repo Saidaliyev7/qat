@@ -114,7 +114,7 @@ describe.each([
       client.notify('textDocument/didOpen', { textDocument: { uri: uri('link.qx'), languageId: 'qat', version: 1, text: files['link.qx'] } })
       const items: any[] = (await client.request('textDocument/diagnostic', { textDocument: { uri: uri('link.qx') } })).items
       const d = items.find((x) => x.range.start.line === 1 && (x.code === 2322 || x.code === 2820))
-      expect(d?.message).toBe('"/cataloge" is not a route of this app. The nearest is /catalog. (routes.d.ts lists them; an external link starts with its scheme: https://…)')
+      expect(d?.message).toBe('"/cataloge" is not a route of this app. The nearest is /catalog. (routes.d.ts lists them; an external link starts with its scheme: https://…; a link to what is no route — a folder of public/, another app here — takes `data-no-router`)')
       // (one error on that line: the link that is a route has none)
       expect(items.filter((x) => x.range.start.line === 1).length).toBe(1)
     }, 60_000)

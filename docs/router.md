@@ -192,3 +192,15 @@ export default function Nav({ id }) {
 literal `<a href="/userz/7">` that matches no route (external, `#hash` and `?query` links are fine).
 Both are TypeScript's errors: `qatjs check --no-types` skips TypeScript, so it neither writes
 `routes.d.ts` nor reports them.
+
+What a link may be besides a route: an external URL, `#hash`, `?query`, a relative link (`./x`,
+`../x`), a file (`/report.pdf` — a path with an extension), and a route with a slash after it
+(`/users/7/`). Two more are let through by `qatjs check` and the editor, since no route can be
+checked against them:
+
+- **a string that is not a literal** — `href={item.url}`, a list of links typed `string`;
+- **any address on a link the router leaves to the browser** — `<a href="/vault/" data-no-router>`
+  (a folder of `public/`, another app on this origin), and links with `download` or `target`.
+
+`tsc` run by itself knows only the type: there, write those `href={url as QatHref}` (`QatHref`
+is exported by `@qatjs/core`).

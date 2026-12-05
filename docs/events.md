@@ -95,11 +95,26 @@ export default function Card() {
 | Gesture | Fires |
 |---|---|
 | `on:outside` | a pointerdown outside the element (dropdowns, dialogs) |
-| `on:escape`, `on:enter` | keydown of that key, as `on:keydown\|key:Escape` |
+| `on:escape`, `on:enter` | keydown of that key, as `on:keydown\|key:Escape`: on the element, so **focus is in it** (see below) |
 | `on:long` | the pointer held 500 ms (`on:long\|long:800` for another time); moving does not end it |
 | `on:swipe:left` `:right` `:up` `:down` | more than 30 px, mostly along that axis |
 | `on:doubletap` | two taps within 300 ms |
 | `on:drag` | one stream `{ dx, dy, phase: 'start' \| 'move' \| 'end', event }`, the pointer captured |
+
+`on:escape` is a keydown, and a keydown goes to the element that has focus and up from it. A
+card nobody focused hears none: Escape pressed with focus on the button that opened it, or on the
+page, does not reach it. So what closes on Escape takes focus as it opens — `tabindex="-1"` and
+`mount(() => card.focus())`, which is also what a screen reader's user needs — and layers then
+close one at a time, the inner first (`on:escape|stop`). `Dialog`, `Popover` and `Menu` of
+`@qatjs/ui` do this. For Escape wherever focus is, listen on the window, in `mount`:
+
+```js
+mount(() => {
+  const close = (e) => e.key === 'Escape' && (open = false)
+  addEventListener('keydown', close)
+  return () => removeEventListener('keydown', close)
+})
+```
 
 `on:drag` is the pointer gesture; HTML drag and drop (a `draggable` element dropped elsewhere) is
 `on:dragstart`, `on:dragover`, `on:drop`. In development, two mounted handlers of one `|key:`

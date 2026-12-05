@@ -2188,3 +2188,56 @@ entry is as it was written.
     `--static` read, so they are described — in the schema and in docs/server.md — and kept.
   - **Not done**: `qatjs dev` was not tried in this layout (its import map is over the app's
     folder: one copy by name), nor an edge adapter's build of it.
+- **D374 (2026-12-05) — What an app built on rc.5 by an outside agent met, the part that could be
+  read from the report: fourteen changes.** The app (Lumen) checked, tested and built on rc.5;
+  its report listed what rc.5 added and what earlier releases had left.
+  - **`QX-INSTALL-DUPLICATE` is one note for an install** (D373 gave a warning a package: seven
+    for one fact). The same version twice is one `info`, naming the packages and the two places;
+    a package at two versions is still an error of its own.
+  - **A link's type lets through what no route is checked against.** `QatHref` takes a relative
+    link (`./x`, `../x`), a file (`/report.pdf`), and — in `routes.d.ts` — a route with a slash
+    after it. `qatjs check` and the editor drop TypeScript's error for a string that is not a
+    literal (`href={item.url}`) and for any address on a link the router leaves to the browser
+    (`data-no-router`, `download`, `target`): `letThrough` in `@qatjs/language`. A union of
+    attribute shapes for `<a>` was tried first and refused every link. The plain message names
+    `data-no-router`. `tsc` by itself knows only the type: `href={url as QatHref}` there.
+  - **`qatjs test` says what is missing**: which of Vitest and `@qatjs/test` is not installed,
+    and, for a Vitest that is installed and does not load, the package it could not find
+    (`vite`) — it said "Vitest … not installed" for all three.
+  - **`create-qatjs --template <name>`**, and the options npm takes for its own when they are
+    written before `--` (`npm create qatjs app --template shop` made the default app in silence):
+    read from `npm_config_template`, `npm_config_shell`, `npm_config_remote`. `--help` through
+    npm is npm's own; the usage says `npm create qatjs -- --help`.
+  - **The default app** has a `build` script (it was `compress`; the templates said `build`) and
+    `box-sizing: border-box`, as the templates have.
+  - **The i18n checks follow `package.json#qat.lint` and `qat-ignore`**: they were pushed as
+    made, so `"i18n-bare-text": "off"` did nothing (79 warnings in an app not translated yet).
+  - **`<RelativeTime>` follows the clock** while it is on the page (a timer paced by the age:
+    a second under a minute, half a minute under an hour, ten minutes after), in both surfaces;
+    with `now` given it stays. It read `Date.now()` once.
+  - **`@qatjs/form/offline` keeps what the server answered 5xx to**: a submission of an offline
+    form is queued, and a replay that meets a 5xx keeps the item and stops — it was taken out of
+    the queue and reported failed. The `--pwa` service worker has the same rule. The entry's
+    budget is raised as measured.
+  - **`<Head>`: a link's key is the link as written** (its `outerHTML`) — by `rel` + `href`,
+    `x-default` and `en` of one address, an icon in two sizes, a stylesheet for two media were
+    one key, and the later took the earlier out. The same link twice is still one. Listing the
+    attributes cost 10 B and took the first-party total past 15.05 kB; this is 21 B under the
+    entry's budget. The server's keys say the same by `rel`, `href`, `hreflang`, `media` and
+    `sizes`, and are each kind's own there too (`<meta name="t">` had the title's).
+  - **`@qatjs/sync-server` says once, on the server, why a join was refused** when `attach()` was
+    given no `onJoin`. Nobody joining without one is the decision (14 D, H3) and stays.
+  - **`ws` 8.23.1** (GHSA-37g9-w4hg-h9qr) in the toolchain and the relay; `happy-dom` 21.0.4 for
+    the tests. `pnpm audit --prod`: none.
+  - **Docs**: `on:escape` is a keydown on the element — focus is in it — with what a card that
+    closes on Escape does, and the window's listener for Escape anywhere (the behaviour is kept:
+    the components of `@qatjs/ui` layer on it, the inner closing first).
+  - **Kept as decided**: a form's `validate` is synchronous (the dev error says so, D356);
+    routes.json's field names (D373); TypeScript 7's tsserver loads no plugins (D233: the
+    editor's `.qx` support is `qatjs lsp`).
+  - **Not done — the report names them in a few words, without a case to run**: the dev
+    server's empty compile cache and route badge; a store's hydration, U+E000 and listeners; the
+    TanStack adapter's `fetchStatus`; the Angular bridge's version; `federate check` saying
+    unknown; the vault's twelve words and IV check; sync-yjs's RangeError and epoch; a Vue
+    island's load line; the federate override token. The `latest` dist-tag (rc.2) is the
+    owner's to move.

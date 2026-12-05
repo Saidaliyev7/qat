@@ -33,7 +33,7 @@
     "build": "node ../../scripts/build.js sync-server && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "dependencies": {
-    "ws": "8.22.0"
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@types/ws": "8.18.1"

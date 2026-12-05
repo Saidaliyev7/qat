@@ -10,7 +10,7 @@ import { create as createTypeScriptServices } from 'volar-service-typescript'
 import { createQatLanguagePlugin } from './plugin'
 import { createQatServicePlugin } from './service'
 import { qatCompletions } from './complete'
-import { plain } from './plain'
+import { letThrough, plain } from './plain'
 import type { LanguageServicePlugin } from '@volar/language-server'
 import { URI } from 'vscode-uri'
 import { compile } from '@qatjs/compiler'
@@ -73,8 +73,11 @@ function ownNames(plugin: LanguageServicePlugin): LanguageServicePlugin {
             // (a link to no route, said as `qatjs check` says it — TypeScript's text for it is the
             // type of every route, and the fact nowhere in it: D338 left the editor with that, D351)
             const found = await diagnose.call(instance, document, ...rest)
-            for (const d of Array.isArray(found) ? found : []) if (typeof d?.code === 'number' && typeof d.message === 'string') d.message = plain(d.code, d.message)
-            return found
+            if (!Array.isArray(found)) return found
+            // (and what `qatjs check` lets through: a string that is not a literal — D374)
+            const kept = found.filter((d) => !(typeof d?.code === 'number' && typeof d.message === 'string' && letThrough(d.code, d.message)))
+            for (const d of kept) if (typeof d?.code === 'number' && typeof d.message === 'string') d.message = plain(d.code, d.message)
+            return kept
           }
       }
       return instance

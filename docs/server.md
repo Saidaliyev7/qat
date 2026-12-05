@@ -206,9 +206,10 @@ What the toolchain does about it:
   twice — one the app does not depend on, that two dependencies each carry — stops, and names
   both folders.
 - **`QX-INSTALL-DUPLICATE`** (`qatjs check`): a package installed twice where the app and the
-  toolchain find it. A warning when the copies are the same version (a build is right; a script
-  or a test outside it may get the other copy), an error when the versions differ — the
-  toolchain's `@qatjs/server` then runs with a core it was not released with.
+  toolchain find it. An error, a package, when the versions differ — the toolchain's
+  `@qatjs/server` then runs with a core it was not released with. At the same version it is one
+  note (`info`) for the whole install, whatever the number of packages: the build is right, and a
+  script or a test outside it may get the other copy.
 
 ### What a load may give
 

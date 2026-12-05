@@ -291,9 +291,9 @@ QX-INCREMENTAL-UNPROVED \`‹name›\` asks for delta mode, and the chain is lef
 QX-INCREMENTAL-UNPROVED \`‹name›\` delta rejimini istəyir, zəncir isə yazıldığı kimi qalır: ‹reason›
 → Hər callback-i yerində yazın, yalnız öz elementini, siqnalları və sabitləri oxusun (docs/reactivity.md, "Large collections")
 
-QX-INSTALL-DUPLICATE ‹name› is installed ‹times›: ‹copies› — two copies share no state (signals, the renderer, the router’s route)
+QX-INSTALL-DUPLICATE ‹name› is installed ‹times›, at different versions: ‹copies› — two copies share no state (signals, the renderer, the router’s route)
 → Keep one: depend on it in one place of the workspace (one install, one lockfile)
-QX-INSTALL-DUPLICATE ‹name› ‹times› quraşdırılıb: ‹copies› — iki nüsxə vəziyyəti bölüşmür (siqnallar, renderer, router-in cari route-u)
+QX-INSTALL-DUPLICATE ‹name› ‹times›, fərqli versiyalarda quraşdırılıb: ‹copies› — iki nüsxə vəziyyəti bölüşmür (siqnallar, renderer, router-in cari route-u)
 → Birini saxlayın: workspace-in bir yerində ondan asılı olun (bir quraşdırma, bir lockfile)
 
 QX-INVARIANT The rule '‹message›' does not hold (‹where›)

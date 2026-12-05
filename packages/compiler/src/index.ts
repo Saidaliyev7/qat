@@ -194,7 +194,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   // the JSX output passes to `hot.h`/`hot.d` (the graph of the same analysis; nothing else changes)
   if (ctx.instrumented && !ctx.diagnostics.some((d) => d.severity === 'error')) programGraph(ctx, facts.dynamic, (ctx.idsAt = new Map()))
   // (i18n-ignore marks text for QX-I18N-BARE-TEXT; it is not an attribute of the page)
-  if (options.i18n) ctx.diagnostics.push(...i18nDiagnostics(program, source, file, options.i18n))
+  if (options.i18n) for (const d of i18nDiagnostics(program, source, file, options.i18n)) ctx.report(d)
   stripI18nIgnore(program)
   transformJSX(ctx, components)
   bridgeImports(ctx)

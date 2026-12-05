@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 /**
  * `@qatjs/form/offline` (additions §6.2): a `form(schema, options)` that sends itself, and with
- * `offline: true` keeps a submission that failed for lack of network in IndexedDB, then replays
- * the queue in order when the network returns. A separate entry: an app that does not import it
+ * `offline: true` keeps a submission that failed for lack of network — or that the server could
+ * not take, a 5xx answer — in IndexedDB, then replays the queue in order when the network returns
+ * (at the next `online`, submission or page load). A separate entry: an app that does not import it
  * pays 0 B.
  *
  *   let f = form(schema, { action: '/api/messages', offline: true, onSubmitted, onFailed })
@@ -92,7 +93,7 @@ const post = (m: Message) => (dispatch(m), channel?.postMessage(m))
 
 /**
  * Send the queue, oldest first, under the `qat-form` lock (one replayer at a time: tabs and the
- * service worker). Stops at the first network failure, so the order is kept.
+ * service worker). Stops at the first network failure or 5xx answer, so the order is kept.
  */
 // (one at a time in this page too: where there are no Web Locks two replays read the same queue
 // and each sent what it found — and a submission that joins the queue asks for one, D366)
@@ -107,6 +108,10 @@ const drain = async (q: QueueAdapter) => {
     } catch {
       return
     }
+    // (a server that cannot answer now — 5xx — is no answer: the item stays and the replay stops,
+    // as without network. It was taken out and reported failed, and what was typed offline was
+    // gone with a restart of the server, D374)
+    if (res.status > 499) return
     await q.delete(item.id!)
     post({ form: item.form, status: res.status, text: await res.text(), body: item.body })
   }
@@ -149,7 +154,8 @@ export function form<S extends Schema>(schema: S, options: OfflineOptions<S>): O
       } catch (x) {
         if (!offline) return onFailed?.({ status: 0, message: String(x) }, values)
       }
-    if (res) return result(res.status, await res.text(), values)
+    // (an offline form keeps what a server that is down — 5xx — did not take: it is queued)
+    if (res && !(offline && res.status > 499)) return result(res.status, await res.text(), values)
     await q.add(item)
     post({ form: name })
     if (behind && navigator.onLine) return void replay(q)

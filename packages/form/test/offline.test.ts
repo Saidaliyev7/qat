@@ -115,6 +115,23 @@ describe('@qatjs/form/offline', () => {
     expect(f.error).toBe('')
   })
 
+  it('offline: a 5xx answer is no answer — the submission is queued, and a replay that meets one keeps it and stops (D374)', async () => {
+    const { f, queue, submitted, failed, submit } = setup({ offline: true, action: '/api/down' })
+    reply = () => new Response('Service Unavailable', { status: 503 })
+    await submit('a')
+    expect([f.queued, failed, submitted]).toEqual([1, [], []])
+    reply = () => new Response('Internal Server Error', { status: 500 })
+    dispatchEvent(new Event('online')) // the server still down: sent again, kept
+    await tick()
+    await tick()
+    expect(queue.items.map((i) => JSON.parse(i.body).msg)).toEqual(['a'])
+    expect(failed).toEqual([])
+    reply = () => new Response(JSON.stringify({ id: 9 }), { status: 200 })
+    await submit('b') // (goes after the one waiting: both sent, in order)
+    await vi.waitFor(() => expect(f.queued).toBe(0))
+    expect(submitted).toEqual([[{ id: 9 }, 'a'], [{ id: 9 }, 'b']])
+  })
+
   it('other errors go to onFailed only (text bodies too); without offline, no network is onFailed with status 0', async () => {
     const { f, failed, submit } = setup()
     reply = () => new Response('Server down', { status: 503 })

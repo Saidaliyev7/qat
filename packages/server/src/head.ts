@@ -2,7 +2,7 @@
 /**
  * `<Head>` on the server (a server build resolves `@qatjs/head` here): its elements are collected
  * for the request instead of moving into `document.head`; `headHTML()` writes the winners — one
- * `title`, `meta` by name/property, `link` by rel + href, the last mounted winning — marked
+ * `title`, `meta` by name/property, `link` by rel + href (+ hreflang, media, sizes), the last mounted winning — marked
  * `data-qat-head` so the browser's `<Head>` takes them over on resume.
  */
 import { current } from './context'
@@ -15,8 +15,12 @@ export function Head(props: { children?: () => unknown }): null {
   return null
 }
 
-export const headKey = (e: { localName: string; getAttribute(k: string): string | null }): string | null | undefined =>
-  (({ title: 't', meta: e.getAttribute('name') ?? e.getAttribute('property'), link: e.getAttribute('rel')! + e.getAttribute('href') }) as Record<string, string | null>)[e.localName]
+// (as @qatjs/head's keyOf: a key is its kind's own — `<meta name="t">` had the title's — and a
+// link's is its parts apart: two languages of one address, an icon in two sizes, were one, D374)
+export const headKey = (e: { localName: string; getAttribute(k: string): string | null }): string | null | undefined => {
+  const meta = e.getAttribute('name') ?? e.getAttribute('property')
+  return ({ title: 't', meta: meta == null ? meta : 'm ' + meta, link: 'l ' + ['rel', 'href', 'hreflang', 'media', 'sizes'].map((a) => e.getAttribute(a)) } as Record<string, string | null>)[e.localName]
+}
 
 /** the winning elements of the request's `<Head>`s, in mount order */
 export function winners(entries: SNode[][]): SNode[] {

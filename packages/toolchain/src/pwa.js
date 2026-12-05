@@ -228,6 +228,7 @@ async function replay() {
   try {
     for (const item of await req(d.transaction('queue').objectStore('queue').getAll())) {
       const res = await fetch(item.url, item) // (offline: throws, the sync is retried)
+      if (res.status > 499) throw new Error('qat-form: ' + res.status) // (a server that is down: kept, and the sync retried — @qatjs/form/offline's rule)
       await req(d.transaction('queue', 'readwrite').objectStore('queue').delete(item.id))
       channel.postMessage({ form: item.form, status: res.status, text: await res.text(), body: item.body })
     }

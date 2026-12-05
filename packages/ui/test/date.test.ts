@@ -3,7 +3,7 @@
 // weekday, today, the chosen day, a range and its hover preview, disabled days; the WAI-APG keys),
 // the date picker (typed in the locale's format, chosen from the popup, Today, invalid text), the
 // range picker (presets, two picks), the time picker (typed, the columns' keys), relative time.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { load, mount } from './harness'
 
 afterEach(() => (document.body.innerHTML = ''))
@@ -183,6 +183,22 @@ for (const surface of ['qx', 'tsx']) {
       const { RelativeTime } = await load(`date/date.${surface}`)
       const t = await mount(RelativeTime, { date: '2026-10-23T11:12', locale: 'en-GB', now: new Date('2026-10-23T14:12').getTime() })
       expect([t.q('time').textContent?.trim(), t.q('time').getAttribute('datetime'), sp(t.q('time').title)]).toEqual(['3 hours ago', '2026-10-23T11:12', '23 October 2026 at 11:12'])
+    })
+    it('RelativeTime follows the clock while it is on the page, and stops when it is gone', async () => {
+      const { RelativeTime } = await load(`date/date.${surface}`)
+      vi.useFakeTimers({ now: new Date('2026-10-23T14:12:00Z') })
+      try {
+        const t = await mount(RelativeTime, { date: '2026-10-23T14:11:55Z', locale: 'en-GB' })
+        expect(t.q('time').textContent?.trim()).toBe('5 seconds ago')
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(t.q('time').textContent?.trim()).toBe('15 seconds ago')
+        await vi.advanceTimersByTimeAsync(120_000)
+        expect(t.q('time').textContent?.trim()).toBe('2 minutes ago')
+        t.dispose()
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 }

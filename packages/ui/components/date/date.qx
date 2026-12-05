@@ -466,13 +466,31 @@ export const ago = (date: string, locale: string, now: number) => {
   return extra(locale)?.ago(v, unit) ?? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(v, unit)
 }
 
-/** when something happened, in words ("3 hours ago"), the full date and time in its title */
+/** how long until the words may change: seconds under a minute, half a minute under an hour, ten minutes after */
+const pace = (date: string, now: number) => {
+  const ms = date ? Math.abs(new Date(date).getTime() - now) : 36e5
+  return ms < 6e4 ? 1e3 : ms < 36e5 ? 3e4 : 6e5
+}
+
+/**
+ * When something happened, in words ("3 hours ago"), the full date and time in its title. The
+ * words follow the clock while the element is on the page (they were said once, as it was made,
+ * and "5 seconds ago" stayed for an hour); with `now` given they are of that moment and stay.
+ */
 export function RelativeTime(props: { date: string; locale?: string; now?: number }) {
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
   // (D356: the date as its ISO text — a Date is taken too — and '' when there is none yet, a load's,
   // or it is no date: the element is there and empty. It threw a RangeError, or of a Date "slice is
   // not a function", and was not rendered)
   let at = derived(moment(props.date))
+  let clock = state(Date.now())
+  mount(() => {
+    if (props.now !== undefined) return
+    let timer: ReturnType<typeof setTimeout>
+    const next = () => (timer = setTimeout(() => ((clock = Date.now()), next()), pace(at, clock)))
+    next()
+    return () => clearTimeout(timer)
+  })
   return (
     <time
       class="ui-relative"
@@ -485,7 +503,7 @@ export function RelativeTime(props: { date: string; locale?: string; now?: numbe
             : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(at))
       }
     >
-      {at ? ago(at, locale, props.now ?? Date.now()) : ''}
+      {at ? ago(at, locale, props.now ?? clock) : ''}
     </time>
   )
 }
