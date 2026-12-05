@@ -2318,3 +2318,22 @@ entry is as it was written.
     for the store's mark and 18 B for the override's rule. Raised as measured: `@qatjs/federate`
     2110 B, `@qatjs/form/contract` 1280 B, `@qatjs/sync-yjs` 1140 B, `@qatjs/bridge-angular/mount`
     850 B (the provider's two names and the error).
+- **D376 (2026-12-05) — The four of D375 left to the owner, done on the owner's word ("do them
+  all; raise the bytes where it takes them").**
+  - **A form's `validate` may answer later.** A promise is awaited: `f.checking[name]` is true
+    and `f.valid` false meanwhile; the rule is asked once for a value of its field (every check
+    of the form would have asked the server again), and when the value changes first the older
+    answer is dropped and the `signal` it was given — a third argument — aborted. `submit` waits
+    for the answers still out, `submitting` true meanwhile. A check that rejects is the field's
+    error, in the failure's words. `@qatjs/server/form` awaits the same rule for a submit without
+    JavaScript. The dev error of D356 ("is async, so it always passes") is gone with its cause.
+  - **`|window`**, a modifier: the listener is on the window from mount to the owner's end —
+    `on:escape|window`, `on:keydown|window|key:Ctrl+k`, `on:resize|window` — with the other
+    modifiers, the element still the handler's second argument. Not on a pointer gesture
+    (`QX-MODIFIER-PLACE`). `on:escape` without it is as it was: the components layer on it. It
+    is the grammar's first addition since the freeze of Phase 2, and an addition only.
+  - **`hydrate(store)` and `dispose(store)`** from `@qatjs/store`: the storage read again and
+    taken as at creation; a module-scope store's listener removed and its saving stopped. The
+    storage is still read as `store()` is called — the spec's "hydrates on creation" — so a store
+    is never without its saved state between its creation and its first read.
+  - **Sizes**, raised as measured: `@qatjs/form`, `@qatjs/store` and the first-party total.

@@ -18,7 +18,7 @@ const tick = async (n = 4) => {
 const asked = () => {
   const open = new Map<string, { ok: (r: unknown) => void; no: (e: unknown) => void; signal?: AbortSignal }>()
   const calls: string[] = []
-  const rule = (v: string, _all: unknown, signal: AbortSignal) => (calls.push(v), new Promise((ok, no) => open.set(v, { ok, no, signal })))
+  const rule = (v: string, _all: unknown, signal: AbortSignal) => (calls.push(v), new Promise<string | boolean | undefined>((ok, no) => open.set(v, { ok: ok as (r: unknown) => void, no, signal })))
   return { rule, calls, open, answer: (v: string, r: unknown) => open.get(v)!.ok(r), fail: (v: string, e: unknown) => open.get(v)!.no(e) }
 }
 

@@ -17,7 +17,7 @@ describe('qatCompletions', () => {
   })
   it('modifiers after |, the parameterized ones as snippets', () => {
     const r = at(A('<input on:input|prevent|‸={() => {}} />'))!
-    expect(r.labels).toEqual(['prevent', 'stop', 'self', 'once', 'capture', 'passive', 'debounce', 'throttle', 'key', 'long'])
+    expect(r.labels).toEqual(['prevent', 'stop', 'self', 'once', 'capture', 'passive', 'window', 'debounce', 'throttle', 'key', 'long'])
     expect(r.insert.debounce).toBe('debounce:${1:300}')
   })
   it('bind: targets and transitions', () => {

@@ -565,6 +565,64 @@
         "@qatjs/vault#Code",
         "@qatjs/vault#vault"
       ]
+    },
+    {
+      "id": "form-validate-promise",
+      "from": "0.9.0-rc.6",
+      "to": "1.0.0-rc.1",
+      "kind": "addition",
+      "packages": [
+        "@qatjs/form",
+        "@qatjs/server"
+      ],
+      "surface": "@qatjs/form: a field's validate may return a promise; Form has checking",
+      "changed": "A validate that returns a promise is awaited: f.checking[name] is true and f.valid false meanwhile, the rule is asked once for a value of its field and given an AbortSignal as its third argument, and submit waits for the answer. It was not awaited: such a rule passed whatever it would find, with an error in dev only (D376).",
+      "adapt": "Nothing to adapt for a rule that answers at once. A rule that was async and passed by accident now decides: check what it returns (a message, or false, when invalid), and pass its signal to fetch.",
+      "codemod": {
+        "id": "1.0/form-validate-promise",
+        "status": "report"
+      },
+      "decision": "D376",
+      "exports": [
+        "@qatjs/form#FieldRule",
+        "@qatjs/form#Form"
+      ]
+    },
+    {
+      "id": "sync-server-allow-all",
+      "from": "0.9.0-rc.6",
+      "to": "1.0.0-rc.1",
+      "kind": "breaking",
+      "packages": [
+        "@qatjs/sync-server"
+      ],
+      "surface": "@qatjs/sync-server: the qatjs-sync-server command needs --allow-all",
+      "changed": "qatjs-sync-server exits 1 unless it is told who may join: --allow-all (anyone who reaches the port). It started without it and closed every join with 4003 (D375).",
+      "adapt": "Add --allow-all where the command is run for development or behind a proxy that checks who asks; in production, attach() the relay in your own server with onJoin.",
+      "codemod": {
+        "id": "1.0/sync-server-allow-all",
+        "status": "report"
+      },
+      "decision": "D375",
+      "exports": []
+    },
+    {
+      "id": "federate-override-local",
+      "from": "0.9.0-rc.6",
+      "to": "1.0.0-rc.1",
+      "kind": "breaking",
+      "packages": [
+        "@qatjs/federate"
+      ],
+      "surface": "@qatjs/federate: a remote override (?__qat_remote=) may only name this machine",
+      "changed": "An override accepted by a shell's token replaces a remote's URL only with one of localhost, 127.0.0.1 or [::1]. Any address was taken: the token is in the page, so a link could point a remote at any server, and the browser kept it (D375).",
+      "adapt": "qatjs dev --shell works as before. To try a remote from another host in a deployed shell, build the shell with that remote's address.",
+      "codemod": {
+        "id": "1.0/federate-override-local",
+        "status": "report"
+      },
+      "decision": "D375",
+      "exports": []
     }
   ]
 }

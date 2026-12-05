@@ -80,16 +80,19 @@ export const cart = store({
   the store works.
 
   What follows from "hydrates on creation":
-  - **The storage is read once, as `store()` is called** — for a module-scope store, when its
-    module is first imported. There is no later hydrate: a test puts the saved state in storage
-    *before* it imports the store's module (or passes its own adapter as `persist`), and on the
-    server, where there is no storage, the store starts from `state`.
+  - **The storage is read as `store()` is called** — for a module-scope store, when its module is
+    first imported; on the server, where there is no storage, the store starts from `state`. To
+    read it again later, `hydrate(cart)` (from `@qatjs/store`): what is kept is taken as at
+    creation — for a test that puts the saved state in storage after importing the store, or
+    code that writes the storage itself.
   - **A `Date` is kept as a Date.** JSON has none, so it is written as its ISO text after one
     private-use character, U+E000, and read back a Date; a text of yours that starts with that
     character is written with it twice and read back as the text it was.
   - **Another tab's write is taken** (`'local'` only), by a `storage` listener that lives as long
-    as the store: the page's life for a module-scope store, its owner's for `store.scoped(…)`,
-    which removes it when the tree is disposed.
+    as the store: its owner's life for `store.scoped(…)`, which removes it when the tree is
+    disposed, and the page's for a module-scope store — unless you let that one go with
+    `dispose(cart)`, which removes the listener and stops the saving (a test's teardown, an app
+    that leaves the page).
 - **`devtools: true`** logs every action with a snapshot to `window.__QAT_DEVTOOLS__.log`, and
   `window.__QAT_DEVTOOLS__.stores[name]()` returns the current state.
 - **`redact: ['token']`**: those fields' values never leave the page through `@qatjs/devtools`

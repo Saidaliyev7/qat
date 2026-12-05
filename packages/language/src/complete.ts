@@ -33,6 +33,7 @@ const MODIFIERS: [string, string, string?][] = [
   ['once', 'the first time only'],
   ['capture', 'in the capture phase'],
   ['passive', 'a passive listener'],
+  ['window', 'on the window while the element is mounted: on:escape|window'],
   ['debounce', 'after a pause of <ms>', 'debounce:${1:300}'],
   ['throttle', 'at most every <ms>', 'throttle:${1:100}'],
   ['key', 'only for a key or a combination: key:Enter, key:Ctrl+s', 'key:${1:Enter}'],

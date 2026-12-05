@@ -10,7 +10,9 @@ import type { Node } from './ast'
 import { type FixSpec, type Phrase, phrase } from './diagnostics'
 
 /** the modifiers without a parameter (Phase 2) */
-export const PLAIN = new Set(['prevent', 'stop', 'self', 'once', 'capture', 'passive'])
+// (`window`, D376: the listener is on the window while the element is mounted — `on:escape|window`,
+// Escape wherever focus is; the handler still gets the element as its second argument)
+export const PLAIN = new Set(['prevent', 'stop', 'self', 'once', 'capture', 'passive', 'window'])
 /** the modifiers with one, and an example for a fix-it (an edit the developer sees, not a default) */
 export const PARAM: Record<string, { what: string; example: string }> = {
   debounce: { what: 'the milliseconds after the last event', example: '300' },

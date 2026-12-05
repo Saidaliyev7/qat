@@ -308,7 +308,7 @@
       "name": "@qatjs/form/offline (with @qatjs/form)",
       "path": "packages/form/dist/min/offline.js",
       "import": "*",
-      "limit": "2560 B",
+      "limit": "2760 B",
       "gzip": true,
       "ignore": [
         "@qatjs/core",
@@ -479,7 +479,7 @@
     {
       "name": "all first-party runtime packages (D3)",
       "path": "scripts/size/first-party.js",
-      "limit": "15.1 kB",
+      "limit": "15.35 kB",
       "gzip": true
     },
     {

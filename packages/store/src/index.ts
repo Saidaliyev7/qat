@@ -80,6 +80,23 @@ export const keep = (v: unknown) =>
 /** @internal */
 export const kept = (text: string) => JSON.parse(text, (_, x) => (typeof x == 'string' && x[0] == DATE ? (x[1] == DATE ? x.slice(1) : new Date(x.slice(1))) : x))
 
+const HOOKS = Symbol()
+/**
+ * Read a persisted store's storage again and take what is kept there, as at its creation: for
+ * what was put in storage after the store's module was imported (a test's setup, a login that
+ * writes the saved state). Fields the storage has not, or has of another kind, stay as they are.
+ * @example localStorage.setItem('qat:cart', saved); hydrate(cart)
+ */
+export const hydrate = (s: Store<any, any, any>): void => void (s as any)[HOOKS][0]()
+/**
+ * Let a module-scope store go: its listener for another tab's writes is removed and it stops
+ * saving. A store made in a component (`store.scoped`) is let go with its owner; one made at
+ * module scope lives as long as the page unless this is called (a test's teardown, a micro-app
+ * that leaves the page).
+ * @example dispose(cart)
+ */
+export const dispose = (s: Store<any, any, any>): void => void (s as any)[HOOKS][1]()
+
 export function store<S extends object, D = object, A = object>(def: StoreDef<S, D, A>): Store<S, D, A> {
   const name = def.name ?? 'store'
   const view: any = {}
@@ -137,21 +154,26 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
   // (another tab's write is this store's state too, D357: the tab that wrote next put back what
   // it had, and the other's change was gone. Taken as a kept value is, and not written back)
   let taking = 0
-  const other = (e: StorageEvent) => {
+  /** what is kept, taken as the state (another tab's write; `hydrate`) and not written back */
+  const take = (text: string | null) => {
     // (a key removed is null: no record, and nothing is taken)
-    if (e.key == key)
-      try {
-        saved = kept(e.newValue!)
-        taking = 1
-        batch(() => {
-          for (const k in def.state) takes(k) && fields[k].set(saved[k])
-        })
-      } catch {}
+    try {
+      saved = kept(text!)
+      taking = 1
+      batch(() => {
+        for (const k in def.state) takes(k) && fields[k].set(saved[k])
+      })
+    } catch {}
     taking = 0
   }
-  if (def.persist == 'local' && g.window) addEventListener('storage', other), onCleanup(() => removeEventListener('storage', other))
+  const other = (e: StorageEvent) => e.key == key && take(e.newValue)
+  const tabs = def.persist == 'local' && g.window
+  if (tabs) addEventListener('storage', other), onCleanup(() => removeEventListener('storage', other))
+  let stop: (() => void) | undefined
+  // (`hydrate` and `dispose`, D376: the storage read again, and the store's hold on the page let go)
+  fields[HOOKS] = [() => storage && take(storage.getItem(key)), () => (tabs && removeEventListener('storage', other), stop?.())]
   if (storage)
-    effect(() => {
+    stop = effect(() => {
       const text = keep(state())
       // (a storage that is full keeps nothing more, and the store goes on: every write was an error, D357)
       try {

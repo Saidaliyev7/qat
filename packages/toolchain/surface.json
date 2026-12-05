@@ -819,6 +819,8 @@
    "Store",
    "StoreDef",
    "StoreView",
+   "dispose",
+   "hydrate",
    "keep",
    "kept",
    "store"

@@ -1213,7 +1213,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         const parsed = parseMods(mods, modsStart, event, (code, at, args, fixes) => ctx.error(code, at, args, fixes))
         if (!parsed) return ''
         if (GESTURES.has(event)) {
-          const opt = parsed.plain.find((m) => m === 'capture' || m === 'passive')
+          // (`escape` and `enter` are keys, not pointer gestures: they take |window)
+          const opt = parsed.plain.find((m) => m === 'capture' || m === 'passive' || (m === 'window' && event !== 'escape' && event !== 'enter'))
           if (opt) {
             ctx.error('QX-MODIFIER-PLACE', a, { mod: opt, event, hint: phrase(': a gesture listens on its own') })
             return ''
@@ -1395,6 +1396,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           const [P, X, Y] = ['p', 'x', 'y'].map(name)
           return [gen(`${ev('pointer')}(${el}, (${P}, ${E}, ${X}, ${Y}) => ${P} == 2 && ${SWIPE[event.slice(6)].replace(/\bx\b/g, X).replace(/\by\b/g, Y)} && `, a.start), ...callOf(E), gen(')', a.end)]
         default:
+          // (|window: on the window from mount to the owner's end — in the mount phase, so a server
+          // render never reaches for the window; `self` there is "the window itself")
+          if (mods.plain.includes('window')) {
+            const w = ctx.uid('onWindow')
+            const o = options.length ? `, { ${options.map((m) => m + ': true').join(', ')} }` : ''
+            return [gen(`const ${w} = `, a.start), ...named$, gen(`;\n${ctx.core('onMount')}(() => (addEventListener(${quote(dom)}, ${w}${o}), () => removeEventListener(${quote(dom)}, ${w}${o})))`, a.end)]
+          }
           return [gen(`${on}(${el}, ${quote(dom)}, `, a.start), ...named$, gen(opts + ')', a.end)]
       }
     }

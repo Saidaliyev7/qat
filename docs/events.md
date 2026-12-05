@@ -24,6 +24,7 @@ export default function Search() {
 | Modifier | Meaning |
 |---|---|
 | `\|prevent` `\|stop` `\|self` `\|once` `\|capture` `\|passive` | as before, chained in any order |
+| `\|window` | the listener is on the window while the element is mounted: `on:escape\|window`, `on:resize\|window` ([below](#gestures)) |
 | `\|debounce:300` | one call, 300 ms after the last event |
 | `\|throttle:100` | at most one call per 100 ms: the first at once, the last one kept |
 | `\|key:Enter`, `\|key:Ctrl+K` | that `KeyboardEvent.key`, with exactly those of Ctrl, Shift, Alt and Meta held (`Space` is the space bar) |
@@ -106,15 +107,21 @@ card nobody focused hears none: Escape pressed with focus on the button that ope
 page, does not reach it. So what closes on Escape takes focus as it opens — `tabindex="-1"` and
 `mount(() => card.focus())`, which is also what a screen reader's user needs — and layers then
 close one at a time, the inner first (`on:escape|stop`). `Dialog`, `Popover` and `Menu` of
-`@qatjs/ui` do this. For Escape wherever focus is, listen on the window, in `mount`:
+`@qatjs/ui` do this.
 
-```js
-mount(() => {
-  const close = (e) => e.key === 'Escape' && (open = false)
-  addEventListener('keydown', close)
-  return () => removeEventListener('keydown', close)
-})
+For a key **wherever focus is**, add `|window`: the listener is on the window for as long as the
+element is mounted, and gone with it.
+
+```jsx
+<div class="sheet" on:escape|window={() => (open = false)}>…</div>
+<main on:keydown|window|key:Ctrl+k|prevent={() => (palette = true)}>…</main>
 ```
+
+`|window` goes on any event that is not a pointer gesture (`on:resize|window`, `on:scroll|window`),
+with the other modifiers; the handler's second argument is still the element the attribute is
+on. Every mounted element with `on:escape|window` hears the key: put it on what is open (inside
+the `{if}` that shows it), not on what is always there. In `.tsx`, listen in `mount`
+(`addEventListener` there, `removeEventListener` in what it returns).
 
 `on:drag` is the pointer gesture; HTML drag and drop (a `draggable` element dropped elsewhere) is
 `on:dragstart`, `on:dragover`, `on:drop`. In development, two mounted handlers of one `|key:`

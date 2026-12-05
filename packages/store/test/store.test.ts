@@ -2,7 +2,7 @@
 import { effect, inject, onError, provide, root, u } from '@qatjs/core'
 import '@qatjs/core/deep/collections'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { store } from '../src'
+import { dispose, hydrate, store } from '../src'
 
 afterEach(() => {
   localStorage.clear()
@@ -270,6 +270,40 @@ describe('persist: a text that starts with the Date mark; the storage listener o
       expect([added.length, removed.length]).toEqual([1, 0])
       dispose()
       expect(removed).toEqual(added)
+    } finally {
+      add.mockRestore()
+      remove.mockRestore()
+    }
+  })
+})
+
+// D376: the storage read again when asked, and a module-scope store let go
+describe('hydrate(store) and dispose(store)', () => {
+  it('hydrate: what was put in storage after the store was made is taken, and not written back as a change', () => {
+    const s: any = store({ name: 'late', state: { n: 0, tags: ['a'] }, persist: 'local' })
+    expect(s.n()).toBe(0)
+    localStorage.setItem('qat:late', JSON.stringify({ n: 7, tags: 'not a list', gone: 1 }))
+    hydrate(s)
+    // (a field of another kind than the state's is not taken, as at creation)
+    expect([s.n(), [...s.tags()]]).toEqual([7, ['a']])
+    // (a store that keeps nothing has nothing to read)
+    const plain: any = store({ name: 'plain', state: { n: 1 } })
+    hydrate(plain)
+    expect(plain.n()).toBe(1)
+  })
+  it('dispose: a module-scope store’s listener is removed, and it saves no more', () => {
+    const added: unknown[] = []
+    const removed: unknown[] = []
+    const add = vi.spyOn(window, 'addEventListener').mockImplementation(((t: string, f: unknown) => void (t === 'storage' && added.push(f))) as any)
+    const remove = vi.spyOn(window, 'removeEventListener').mockImplementation(((t: string, f: unknown) => void (t === 'storage' && removed.push(f))) as any)
+    try {
+      const s: any = store({ name: 'let-go', state: { n: 0 }, actions: { inc(st: any) { st.n++ } }, persist: 'local' })
+      s.inc()
+      expect(JSON.parse(localStorage.getItem('qat:let-go')!).n).toBe(1)
+      dispose(s)
+      expect(removed).toEqual(added)
+      s.inc()
+      expect([s.n(), JSON.parse(localStorage.getItem('qat:let-go')!).n]).toEqual([2, 1])
     } finally {
       add.mockRestore()
       remove.mockRestore()
