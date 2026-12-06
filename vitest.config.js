@@ -26,8 +26,9 @@ export default defineConfig({
   // (a CI runner is several times slower than a laptop, a Windows one more: a test that takes two
   // seconds here was timing out at five there. And a Windows runner's memory does not hold a
   // worker for each core beside the builds the tests start: one ran out of heap, one's worker
-  // crashed — two workers there. Under Node 24 a worker still ran out (exit 134 in
-  // packages/language's corpus, then `spawn UNKNOWN` for the next ones): each of the two is given
-  // 6 GB of the runner's 16, D378)
-  test: { hookTimeout: 30_000, testTimeout: process.env.CI ? 30_000 : 5_000, ...(process.env.CI && process.platform === 'win32' ? { maxWorkers: 2, execArgv: ['--max-old-space-size=6144'] } : {}), fsModuleCachePath: new URL('./node_modules/.vitest-suite-cache', import.meta.url).pathname, exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', 'reports/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it; reports: Part D's repros, which pass while the finding stands)
+  // crashed — two workers there. Under Node 24 a worker still dies there (exit 134, "Zone
+  // Allocation failed", a second into a file that loads TypeScript, its heap at 80 MB): it is the
+  // machine's memory, not the heap's limit — 6 GB of heap for each changed nothing in two runs and
+  // was taken out again; open, D379)
+  test: { hookTimeout: 30_000, testTimeout: process.env.CI ? 30_000 : 5_000, ...(process.env.CI && process.platform === 'win32' ? { maxWorkers: 2 } : {}), fsModuleCachePath: new URL('./node_modules/.vitest-suite-cache', import.meta.url).pathname, exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', 'reports/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it; reports: Part D's repros, which pass while the finding stands)
 })

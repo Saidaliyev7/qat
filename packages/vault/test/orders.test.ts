@@ -20,10 +20,16 @@ let busy = 0
 const counted = <T>(p: Promise<T>): Promise<T> => (busy++, p.finally(() => busy--))
 /** a wait that is the order's to end is not on its way: it does not hold a step open */
 const held = <T>(p: Promise<T>): Promise<T> => (busy--, p.finally(() => busy++))
+// (it waits while something is on its way, however long that takes: it gave up after 5000 turns of
+// the loop — a few milliseconds — and a WebCrypto call that a CI runner's busy thread pool kept
+// longer was left behind; the step ended before the write it had started, and the scenario was
+// "not the same each run". 30 s of nothing ending is said, not passed over, D379)
 const quiet = async () => {
-  for (let i = 0, calm = 0; i < 5000 && calm < 4; i++) {
+  const end = Date.now() + 30_000
+  for (let calm = 0; calm < 4; ) {
     await new Promise((ok) => setImmediate(ok))
     calm = busy ? 0 : calm + 1
+    if (busy && Date.now() > end) throw new Error(`orders: ${busy} still on its way after 30 s`)
   }
 }
 const names = Object.getOwnPropertyNames(Object.getPrototypeOf(subtle)).filter((k) => k != 'constructor' && typeof subtle[k] == 'function')

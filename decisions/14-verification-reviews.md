@@ -2387,3 +2387,31 @@ entry is as it was written.
     since, and seven release candidates went out with Windows, the Node versions and the shop
     end to end last run on the 29th. A nightly run would close that; it is the owner's rule to
     change.
+
+- **D379 (2026-12-06) — the full matrix, run twice after D378.** Run by hand (D235's rule is as
+  it was). Of 22 jobs: 17 green, then 18.
+  - **Node 22.12**: one differential row needs Node's own type stripper, which 22.12 has not:
+    skipped there (D378's last commit). Green in the second run.
+  - **The dev cold start** was over its limit once (109 ms against 105). The gates print what
+    they measure now: 56–84 ms on Linux in the second run, against 55–70 calibrated on
+    2026-11-28. A slow runner, not a drift; nothing changed. If it comes back, `calibrate.yml`
+    is the way, by hand.
+  - **`packages/vault/test/orders.test.ts`**, red on Node 24 Linux, then on Windows under Node 22
+    too: "the scenario is not the same each run", or a version one behind. Counting a
+    response's body read (D378) was not it. The test's `quiet()` — "nothing is on its way" —
+    stopped after 5000 turns of the event loop whether or not anything still was: 64 ms on a
+    laptop, and a WebCrypto call waiting for a thread on a loaded runner takes longer. The step
+    ended before the write it had started. It waits for as long as something is on its way now,
+    and throws after 30 s of that instead of going on. The second failure of the same file
+    ("Cipher job failed") was the first one's: a search that stops halfway leaves saves going,
+    and they reach the next test's server. Not reproduced here (a delay put into each WebCrypto
+    call slowed the search past its time before it showed anything): the matrix decides.
+  - **Windows, Node 24** (open): a worker exits 134 with "Zone Allocation failed — process out of
+    memory" about a second after it starts a file that loads TypeScript's classic API
+    (`packages/language/test/corpus.test.ts`, `packages/qat/test/secret-types.test.ts`), its
+    heap at 80 MB. That is the machine refusing memory, not V8's heap limit: D378's 6 GB for
+    each worker changed nothing (one of the two jobs green in the first run, neither in the
+    second) and is taken out. Node 22 on the same runner passes. What would be tried next, each
+    a change to the workflow and so proposed, not made: a larger page file on the Windows
+    runner, or one worker under Node 24 there.
+
