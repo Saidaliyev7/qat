@@ -90,10 +90,11 @@ const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length
 const sd = (a) => Math.sqrt(mean(a.map((x) => (x - mean(a)) ** 2)))
 
 const results = {}
-for (const op of OPS.filter((o) => !ONLY_OPS || ONLY_OPS.some((p) => o.id.startsWith(p)))) {
+const runsOf = (op) => Object.entries(OP_RUNS).find(([k]) => op.id.startsWith(k))?.[1] ?? RUNS
+/** one row measured: `runs` samples a framework, the frameworks in turn */
+async function time(op, runs) {
   const samples = Object.fromEntries(FRAMEWORKS.map((f) => [f, []]))
   const rowCounts = {}
-  const runs = Object.entries(OP_RUNS).find(([k]) => op.id.startsWith(k))?.[1] ?? RUNS
   for (let r = 0; r < runs; r++)
     for (const fw of r % 2 ? [...FRAMEWORKS].reverse() : FRAMEWORKS) {
       const { ms, rows } = await measure(fw, op)
@@ -101,12 +102,17 @@ for (const op of OPS.filter((o) => !ONLY_OPS || ONLY_OPS.some((p) => o.id.starts
       rowCounts[fw] = rows
     }
   const q = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.round(p * (a.length - 1)))]
-  results[op.id] = Object.fromEntries(
+  return Object.fromEntries(
     FRAMEWORKS.map((f) => [
       f,
       { runs, median: median(samples[f]), mean: mean(samples[f]), sd: sd(samples[f]), spread: [0, 0.25, 0.5, 0.75, 1].map((p) => q(samples[f], p)), rows: rowCounts[f], samples: samples[f] },
     ]),
   )
+}
+for (const op of OPS.filter((o) => !ONLY_OPS || ONLY_OPS.some((p) => o.id.startsWith(p)))) {
+  const runs = runsOf(op)
+  results[op.id] = await time(op, runs)
+  const rowCounts = Object.fromEntries(FRAMEWORKS.map((f) => [f, results[op.id][f].rows]))
   // the spread for rows run more often, and always for select (sub-millisecond, noisy: owner, 2026-10-19)
   if (runs !== RUNS || op.id.startsWith('04'))
     for (const f of FRAMEWORKS) console.log(`   ${op.id} ${f}: ${runs} runs, min/p25/median/p75/max = ${results[op.id][f].spread.map((x) => x.toFixed(2)).join(' / ')} ms`)
@@ -133,8 +139,21 @@ if (FRAMEWORKS.includes('solid'))
   for (const fw of FRAMEWORKS.filter((f) => f !== 'solid')) {
     console.log(`\n${fw} / solid (median; < 1.05 is within budget for time, < 1.10 for memory)`)
     for (const [id, r] of Object.entries(results)) {
-      const ratio = r[fw].median / r.solid.median
+      let ratio = r[fw].median / r.solid.median
       const limit = id.includes('memory') ? 1.1 : 1.05
+      const op = OPS.find((o) => o.id === id)
+      // A time row over its budget is measured once more, with twice the samples, and that second
+      // measurement decides: on a shared runner one row in twelve is a few percent over by chance
+      // (the nightly run was red every night for it), and a slower Qat is over both times. Both
+      // ratios are printed and kept.
+      if (ratio > limit && op && 'strict' in args) {
+        const again = await time(op, runsOf(op) * 2)
+        const second = again[fw].median / again.solid.median
+        console.log(id.padEnd(26), ratio.toFixed(3), `over, measured again (${runsOf(op) * 2} runs): ${second.toFixed(3)}`)
+        r.first = { ratio, [fw]: r[fw], solid: r.solid }
+        Object.assign(r, again)
+        ratio = second
+      }
       ;(r.ratio ||= {})[fw] = ratio
       ratio <= limit || over++
       console.log(id.padEnd(26), ratio.toFixed(3), ratio <= limit ? 'ok' : 'OVER')

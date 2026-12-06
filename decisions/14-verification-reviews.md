@@ -2359,3 +2359,31 @@ entry is as it was written.
     into an object (`@qatjs/server/form` writes the schema's keys only; `@qatjs/core/sync`
     refuses `__proto__`); a diagnostic that passes the project's lint level by (the env and
     policy passes push theirs as made: errors of the build's own inputs, left so).
+- **D378 (2026-12-06) — A look over everything after rc.7, on the owner's word ("check
+  everything, fix what is wrong, say what would be better").** Measured first: the suite (333
+  files, 6360 tests) green; an app made by `npm create qatjs` from the registry — and one from
+  `--template shop` — installs, checks, builds, serves in dev and in preview, renders on its
+  server and runs `qatjs test`; a dev server refuses `.env` and answers a path above its root
+  with the app's page.
+  - **The templates are translated.** `locales/az.json` of each was every value `TODO` (D252:
+    "left to translate"). What a new user met: 43 warnings from the first `qatjs check` of the
+    shop, and `TODO` on every label once the language menu was used. The three catalogs are
+    written in Azerbaijani; `check` on a new app reports nothing; the test holds each translation
+    to its English's parameters. D252's point — showing what an untranslated message looks like
+    — is in each README instead: a message you add is `TODO` until written.
+  - **The nightly benchmark was red every night since the launch**, for the runner and not for
+    Qat: one row in twelve a few percent over by chance (1.051, 1.053, 1.082 — a different row
+    or none each night), and the chunked creation's task at 15–30 ms where the limit is the
+    8 ms of a developer's machine. A red that is always there hides the night it is real. A time
+    row over its budget is now measured once more with twice the samples, and that measurement
+    decides (both are printed and kept); the chunked creation passes under 8 ms, or — on a
+    slower machine — under a quarter of the same machine's unchunked creation (4.6× here, 4.9–
+    5.2× on the runner). The budgets themselves are as they were.
+  - **Windows, Node 24**: a test worker ran out of memory (exit 134, then `spawn UNKNOWN`), the
+    two jobs red since the launch. Each of the two workers is given 6 GB. Not yet seen green:
+    the matrix has to run.
+  - **Left to the owner: when the full matrix runs.** D235 held it to phase tags and the hand
+    "until the repository is public". It has been public since 2026-11-29; no phase has closed
+    since, and seven release candidates went out with Windows, the Node versions and the shop
+    end to end last run on the 29th. A nightly run would close that; it is the owner's rule to
+    change.

@@ -64,7 +64,9 @@ Every text is a message: `t('cart.heading', 'Your cart')`. The English after the
 `npm run i18n` (`qatjs i18n extract`) writes new keys into `locales/en.json` and adds them to every
 other locale as `TODO`.
 
-- **Translate:** replace the `TODO`s in `locales/az.json`. The language menu switches between
+- **Translate:** the app is in English and Azerbaijani (`locales/az.json`). A message you add is
+  `TODO` in the other locale until you write it, and `npm run check` names each one.
+  The language menu switches between
   English and Azerbaijani.
 - **Add a language:** create `locales/de.json` with `{}`, run `npm run i18n`, translate, and add an
   `<option>` to the menu in `src/layouts/shell.qx`.
