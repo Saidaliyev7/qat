@@ -101,6 +101,13 @@ const scenario = (o: { again?: boolean; lock?: boolean } = {}) => async (s: Scen
         const mine = u.startsWith('/b/')
         const res = (await api.handle(new Request(new URL(mine ? u.slice(2) : u, 'http://app.test/'), init))) ?? new Response(null, { status: 404 })
         if (mine && gate.on && init?.method == 'PUT' && u.endsWith('blob%3Anotes')) await held(s.defer(`the answer to b's PUT ${++puts}`)).catch(() => Promise.reject(new TypeError('Failed to fetch')))
+        // (and the reading of its body is on its way too: `await r.json()` after the answer was
+        // counted by nobody — under Node 24 on a CI runner it took longer than quiet() waits, the
+        // step ended before the write it started, and the scenario was "not the same each run")
+        for (const k of ['json', 'text', 'arrayBuffer'] as const) {
+          const read = res[k].bind(res) as () => Promise<unknown>
+          ;(res as any)[k] = () => counted(read())
+        }
         return res
       })(),
     )

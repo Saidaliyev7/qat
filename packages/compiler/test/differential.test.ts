@@ -7,6 +7,7 @@
 // What is not here, because it is meant to differ: a deep state's value is its proxy (`(o = src)
 // !== src`), a derived is recomputed (the plain run takes it once), destructuring assignment to a
 // state is refused (QX-MACRO-ARGS).
+import * as nodeModule from 'node:module'
 import { afterEach, describe, expect, it } from 'vitest'
 import { load, mount, qx } from './harness'
 
@@ -53,9 +54,14 @@ async function compiled(pre: string, body: string) {
 /** `js`: the body without its types, where it has any */
 type Row = [name: string, pre: string, body: string, js?: { pre?: string; body?: string }]
 
+/** Node's own TypeScript stripper, the compiler's safety net (Node ≥ 22.13; not on 22.12, D117) */
+const stripper = typeof (nodeModule as { stripTypeScriptTypes?: unknown }).stripTypeScriptTypes === 'function'
+/** the rows whose TypeScript the compiler leaves to it (a class's `private readonly`, its type parameters): QX-TS-UNSUPPORTED without */
+const STRIPPED = new Set(['typed fields'])
+
 function table(rows: Row[]) {
   for (const [name, pre, body, js] of rows)
-    it(name, async () => {
+    (STRIPPED.has(name) && !stripper ? it.skip : it)(name, async () => {
       const want = await plain(js?.pre ?? pre, js?.body ?? body)
       const got = await compiled(pre, body)
       expect({ seen: got.seen, thrown: got.thrown }, got.code).toEqual(want)

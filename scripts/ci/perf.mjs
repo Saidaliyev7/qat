@@ -38,7 +38,11 @@ export function limit(/** @type {string} */ name, /** @type {number} */ value, /
   // minimum Node's `linux@node22.12`, D235)
   const b = budgets.gates?.[name]?.[key]
   if (!b) throw new Error(`ci.budgets.json has no gate '${name}' for ${key}: run .github/workflows/calibrate.yml and record its median`)
-  return limitOf(b.median_max)
+  const max = limitOf(b.median_max)
+  // (what a run measured, in its log whether it passed or not: a gate that fails once is then read
+  // against the runs before it — a drift or one slow runner, D378)
+  console.log(`[perf] ${name} ${key}: ${Math.round(value * 10) / 10} (limit ${Math.round(max * 10) / 10}, calibrated ${b.median_max})`)
+  return max
 }
 
 /**
