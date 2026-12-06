@@ -74,7 +74,8 @@ export function scanPackages(/** @type {string} */ root) {
   const pkgs = new Map()
   const visit = (/** @type {any} */ name, /** @type {any} */ from) => {
     if (pkgs.has(name) || name.startsWith('@types/')) return // (types only: nothing for the browser)
-    const dir = packageDir(name, from)
+    // (a @qatjs/* package: the app's copy, whoever depends on it — one copy, the one a build takes, D373)
+    const dir = (name.startsWith('@qatjs/') && packageDir(name, root)) || packageDir(name, from)
     if (!dir) return
     const pkg = read(join(dir, 'package.json'))
     // an entry as Node finds it: `lib` is lib.js or lib/index.js (old `main` fields say so)

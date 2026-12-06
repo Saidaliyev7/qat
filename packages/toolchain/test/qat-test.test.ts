@@ -1,7 +1,7 @@
 // `qatjs test` (9c B2): an app's tests in Vitest with no config file — a .qx component, a test that
 // imports `qat/test`; a passing run exits 0, a failing one 1 with the nodes' diff.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -44,6 +44,19 @@ describe('qatjs test', () => {
     const r = run()
     // (Vitest colours its summary even with CI set)
     expect((r.stdout + r.stderr).replace(/\x1b\[\d+m/g, '')).toMatch(/Test Files\s+1 passed \(1\)/)
+    expect(r.status).toBe(0)
+  }, 120_000)
+  it('an app with its own @qatjs/core below a hoisted @qatjs/test: one core in the run — unmount runs', () => {
+    // (@qatjs/test rendered with the core beside it, the component was written with the app's:
+    // the component's `unmount` found no owner and never ran)
+    setup(`import { expect, it } from 'vitest'\nimport { render } from '@qatjs/test'\nimport Counter from './counter.qx'\nit('counts', () => {\n  const r = render(Counter)\n  expect(r.click('button')).toUpdate(['output'])\n  expect((globalThis as any).up).toBe(true)\n  r.unmount()\n  expect((globalThis as any).gone).toBe(true)\n})\n`)
+    writeFileSync(join(app, 'src/counter.qx'), `export default function Counter() {\n  let n = state(0)\n  mount(() => { globalThis.up = true })\n  unmount(() => { globalThis.gone = true })\n  return <div><button on:click={() => n++}>+</button><output>{n}</output></div>\n}\n`)
+    const to = join(app, 'node_modules/@qatjs/core')
+    mkdirSync(to, { recursive: true })
+    cpSync(join(repo, 'packages/qat/dist'), join(to, 'dist'), { recursive: true })
+    writeFileSync(join(to, 'package.json'), readFileSync(join(repo, 'packages/qat/package.json')))
+    const r = run()
+    expect((r.stdout + r.stderr).replace(/\x1b\[\d+m/g, '')).toMatch(/Tests\s+1 passed \(1\)/)
     expect(r.status).toBe(0)
   }, 120_000)
 })

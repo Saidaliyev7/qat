@@ -38,7 +38,8 @@ export function prodView(o) {
 
   /** one module: compiled as compress compiles it, its imports resolved, minified alone */
   async function read(/** @type {string} */ file) {
-    const mtime = statSync(file).mtimeMs
+    const st = statSync(file)
+    const mtime = st.mtimeMs + st.size / 1e12 // (and its size: a save within the clock's tick of the last, as the dev cache, D375)
     const hit = modules.get(file)
     if (hit && hit.mtime === mtime) return hit
     const t = await load()

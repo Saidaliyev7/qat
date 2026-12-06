@@ -33,7 +33,7 @@ export function serveStatic(dir: string, exclude: (path: string) => boolean = (p
     const headers: Record<string, string> = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /-[\w-]{8}\.\w+$/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding', 'access-control-allow-origin': '*' }
     let body: Uint8Array = await readFile(file)
     if (ZIP.test(file) && /\bgzip\b/.test(request.headers.get('accept-encoding') ?? '')) {
-      const key = file + '\0' + s.mtimeMs
+      const key = file + '\0' + s.mtimeMs + ':' + body.length // (and its size: a deploy within the clock's tick of the last)
       body = zipped.get(key) ?? zipped.set(key, gzipSync(body)).get(key)!
       headers['content-encoding'] = 'gzip'
     }

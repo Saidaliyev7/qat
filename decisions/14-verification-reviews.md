@@ -2337,3 +2337,25 @@ entry is as it was written.
     storage is still read as `store()` is called — the spec's "hydrates on creation" — so a store
     is never without its saved state between its creation and its first read.
   - **Sizes**, raised as measured: `@qatjs/form`, `@qatjs/store` and the first-party total.
+- **D377 (2026-12-06) — The kinds of fault of D373–D375, looked for in the places nobody
+  reported.** The owner's question after rc.7: are there more of the same kind. By kind:
+  - **Two copies of a `@qatjs/*` package (D373).** Found, in `qatjs test`: `@qatjs/test` (and its
+    `@qatjs/devtools`) import `@qatjs/core` from where they are installed, an app's components
+    from the app. Hoisted above an app with its own core, `render` made its root with one core
+    and the component registered `unmount` with the other: it never ran (the click still updated
+    the page, so a simple test passed). The plugin now aliases every export of every `@qatjs/*`
+    package the app resolves to the file it resolves, and sends itself and its devtools through
+    Vite so the aliases reach their imports. Aliases, not `resolveId`: Vitest's runner resolves a
+    bare import without asking a plugin, and an alias's `customResolver` is deprecated in Vite.
+    Hardened, in `qatjs dev`: the import map holds one URL a name already; which copy was the
+    first dependency to name it — now the app's. Looked at and left: `qatjs preview` (the built
+    entry holds its own copies; `withLive` keeps no module state), `compress`'s read of `BOOT`
+    (a constant; a version skew is QX-INSTALL-DUPLICATE).
+  - **A cache keyed by a file's time alone (D375's dev cache).** The gzip caches of `qatjs
+    preview` and `@qatjs/server/node`'s `serveStatic`, and the dev size view's modules: the size
+    is in the key now.
+  - **Looked for and not found.** A spread of a large array into `String.fromCharCode` (the one
+    left, `@qatjs/server/styles`, is bounded at 6000 characters); a key of a request written
+    into an object (`@qatjs/server/form` writes the schema's keys only; `@qatjs/core/sync`
+    refuses `__proto__`); a diagnostic that passes the project's lint level by (the env and
+    policy passes push theirs as made: errors of the build's own inputs, left so).

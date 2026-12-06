@@ -122,7 +122,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     // PUBLIC_X or QAT_PUBLIC_X — as qatjs dev fills them and a deployment would, Phase 14 C)
     if (extname(file) === '.html' && runtimeNames.length) body = Buffer.from(fillEnv(body.toString('utf8'), runtimeEnv(runtimeNames, process.env)))
     if (COMPRESSIBLE.test(file) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
-      const key = file + '\0' + statSync(file).mtimeMs
+      const key = file + '\0' + statSync(file).mtimeMs + ':' + body.length // (and its size: a build within the clock's tick of the last, as the dev cache, D375)
       body = zipped.get(key) ?? zipped.set(key, gzipSync(body)).get(key)
       Object.assign(headers, { 'content-encoding': 'gzip' })
     }
